@@ -111,7 +111,7 @@ Gold changes hands by `/pay`, Shopfronts and NPC trade, not by being picked up o
   dropped items.
 - **It despawns like any dropped item:** after 5 minutes on the ground (the same as everything else you drop when you die), and lava, fire, cactus and the void destroy it, as in vanilla. Gold you were carrying when you died is gone if you don't get back to it in time.
 - **Look at it to see whose it is:** small text under the crosshair ("Dev's gold", `client/GoldOwnerHud`). It's named that, but the floating name tag is hidden (too big).
-- **`/pay death` can collect it, and takes it first** (before your inventory or chests: `Insurance.md` > Paying). A Purge killer gets only the death tax, never the
+- **`/pay death` can collect it** (`Insurance.md` > Paying). A Purge killer gets only the death tax, never the
   victim's dropped gold.
 - Gold dropped before this rule existed isn't locked.
 ## Container locks

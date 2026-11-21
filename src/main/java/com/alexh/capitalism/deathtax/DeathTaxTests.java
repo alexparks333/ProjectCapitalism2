@@ -405,7 +405,7 @@ public final class DeathTaxTests {
         clearDebt(back);
     }
 
-    // ── all your gold: the base counts owned chests; collecting goes ground -> inventory -> chests, never raw gold ──
+    // ── all your gold: the base counts owned chests; collecting goes inventory -> chests -> ground -> raw gold ──
 
     // a chest here owned by this player (as placing it would: the owner on the block, the ledger told), with these items
     private static BlockPos ownedChest(GameTests.Checks c, double x, double z, UUID owner, ItemStack... items) {
@@ -492,7 +492,7 @@ public final class DeathTaxTests {
         ServerPlayer pb = respawn(p);
         clearDebt(pb);
 
-        // the order: their gold on the ground, then inventory, then their chests; raw gold never
+        // the order: inventory, then their chests, then their gold on the ground, then raw gold
         UUID otherId = UUID.randomUUID();
         ServerPlayer q = c.player("Collected", UUID.randomUUID());
         setGold(q, GoldMoney.fromGold(2), 0);
@@ -507,13 +507,13 @@ public final class DeathTaxTests {
         c.check(DeathTax.taxableGold(q) == GoldMoney.fromGold(10), "their gold: 2 carried + 5 Raw Gold (1 gold each) + 3 in their chest; a City Chest (the town's) isn't in it, nor another player's chest");
         owe(q, null, "Death", GoldMoney.fromGold(3));
         run(q, "pay death");
-        c.check(DeathTax.owed(q) == 0 && !myDrop.isAlive() && GoldMoney.carried(q) == GoldMoney.fromGold(1) && goldIn(level, mine) == GoldMoney.fromGold(3),
-            "3 gold: their 2 on the ground first (before it despawns), then 1 of the 2 on them (the chest untouched)");
+        c.check(DeathTax.owed(q) == 0 && GoldMoney.carried(q) == 0 && goldIn(level, mine) == GoldMoney.fromGold(2) && myDrop.isAlive(),
+            "3 gold: their 2 on them first, then 1 from their chest (the ground untouched)");
         owe(q, null, "Death", GoldMoney.fromGold(6));
         run(q, "pay death");
         int raw = q.getInventory().countItem(Items.RAW_GOLD);
-        c.check(DeathTax.owed(q) == GoldMoney.fromGold(2) && GoldMoney.carried(q) == 0 && goldIn(level, mine) == 0 && raw == 5,
-            "6 more: the 1 on them, the chest's 3, and 2 still owed: Raw Gold never pays (all 5 kept, to smelt): " + raw);
+        c.check(DeathTax.owed(q) == GoldMoney.fromGold(2) && goldIn(level, mine) == 0 && !myDrop.isAlive() && raw == 5,
+            "6 more: the chest's 2, their 2 on the ground, and 2 still owed: Raw Gold never pays (all 5 kept, to smelt): " + raw);
         for (int i = 0, left = 2; i < q.getInventory().getContainerSize() && left > 0; i++) {
             ItemStack s = q.getInventory().getItem(i);
             if (s.is(Items.RAW_GOLD)) { int n = Math.min(left, s.getCount()); s.shrink(n); left -= n; }
