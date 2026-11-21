@@ -171,6 +171,7 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> {
                 com.alexh.capitalism.client.ClientRules.rules = java.util.List.copyOf(packet.rules());
                 com.alexh.capitalism.client.ClientRules.bloodMoonInsurancePrice = packet.bloodMoonInsurancePrice();
+                com.alexh.capitalism.client.ClientRules.deathTaxPercent = packet.deathTaxPercent();
             })
         );
         registrar.playToClient(

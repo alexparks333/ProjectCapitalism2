@@ -231,6 +231,7 @@ The sidebar shows everyone's **total gold**, updated every 10 seconds:
 |---|---|---|
 | `bankPricesV5` | see above | What the Banker pays in nuggets, `"item_id=N"` or `"item_id=N/M"` (the key name stays V5; the list inside is upgraded) |
 | `bankPricesVersion` | set by the mod | Which version of the Banker's list the server has; leave it alone |
+| `bankPriceMultiplier` | `1.0` | Every Banker price times this (0.1 to 10; the panel's Banker tab has buttons for 0.5, 1, 2, 3, 4, 5). Rounded to the nearest nugget; under a nugget each it becomes "1 for so many" (`1/2` at x0.5 = `1/4`). NPC shop prices and crafting caps still apply AFTER it, so a big multiplier can't open a buy-from-an-NPC, sell-to-the-bank loop (`BankerEvents.prices`) |
 | `leaderboardEnabled` | `true` | Show the sidebar |
 | `leaderboardIntervalTicks` | `200` | Update speed (200 = 10 sec) |
 | `investmentMarket` | `true` | The Investment Chest's market: the rate rerolls every 3 days (4-7%, rarely 8-9% or 2-3%) |
@@ -252,9 +253,16 @@ The sidebar shows everyone's **total gold**, updated every 10 seconds:
   when saved.
 - **Banker:** every item the Banker buys and its price (`54` = 54 nuggets each, `1/2` = a nugget for 2, `0` = not
   bought). Under each name, what it really pays: red when an NPC shop's price or a crafting cap makes it less.
-  **+ Held item** adds what's in your hand (at 0 until you price it).
-- **Commands:** every operator command with what it does (hover for the whole line). Click one and it's typed into
-  chat, up to the first thing to fill in.
+  **+ Held item** adds what's in your hand (at 0 until you price it). **All prices x** (top): 0.5, 1, 2, 3, 4 or 5,
+  every price times that (`bankPriceMultiplier`; waits for Save like any change). The prices listed are the base ones;
+  "Pays ..." under each is after the multiplier and caps.
+- **Commands:** every operator command with what it does (hover for the whole line), one group at a time (the group
+  tabs: Admin, Economy, Town & NPCs...; a search looks through all of them). Click one and it's typed into chat, up to
+  the first thing to fill in.
+- **The scroll bar** (right edge) can be dragged, or clicked to jump; the mouse wheel scrolls too.
+- **Hidden:** settings nothing in the mod reads (left over from early plans: `startingBalance`, `jobChangeCost`,
+  `jobChangeCooldownDays`, `newPlayerGraceMinutes`, the chef `gourmet*`/`nerf*` multipliers) aren't shown
+  (`AdminPanel.unused`). Every setting the panel shows is checked by `core/SettingsTests`.
 
 Every change is logged on the server console and told to the admin who made it in chat. The client sends
 `network/AdminSetPacket`; the server checks the sender is an operator, then sends the new figures back

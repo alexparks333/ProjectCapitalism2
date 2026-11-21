@@ -64,6 +64,12 @@ public final class ServerRules {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) PacketDistributor.sendToPlayer(player, new RulesPacket(load(), com.alexh.capitalism.deathtax.Insurance.bloodMoonPrice()));
+        if (event.getEntity() instanceof ServerPlayer player) send(player);
+    }
+
+    // at login, and again when an admin changes settings (core/AdminPanel.pushToPlayers)
+    public static void send(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new RulesPacket(load(), com.alexh.capitalism.deathtax.Insurance.bloodMoonPrice(),
+            com.alexh.capitalism.deathtax.Insurance.baseRate()));
     }
 }

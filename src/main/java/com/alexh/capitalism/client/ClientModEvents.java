@@ -376,8 +376,8 @@ public class ClientModEvents {
             // Not rolled yet (e.g. sitting in the crafting result slot): "?" out of the best YOU could roll (no Grail)
             var player = Minecraft.getInstance().player;
             boolean smith = player != null && ClientJobData.has(Job.WEAPONSMITH);
-            int topSharpness = smith ? SwordForging.SMITH_SHARPNESS_MAX : SwordForging.OTHERS_SHARPNESS_MAX;
-            int topEdge = smith ? SwordForging.SMITH_EDGE_MAX : SwordForging.OTHERS_EDGE_MAX;
+            int topSharpness = smith ? SwordForging.smithSharpnessMax() : SwordForging.othersSharpnessMax();
+            int topEdge = (int) Math.round((smith ? SwordForging.smithEdgeMax() : SwordForging.othersEdgeMax()) * Sharpness.material(event.getItemStack()));
             event.getToolTip().add(Component.literal("Sharpness: ?/" + topSharpness).withStyle(ChatFormatting.GRAY));
             event.getToolTip().add(Component.literal("Edge: ?/" + topEdge + " hits").withStyle(ChatFormatting.GRAY));
         } else if (Sharpness.isSword(event.getItemStack())) {
@@ -396,7 +396,7 @@ public class ClientModEvents {
                 if (!event.getToolTip().isEmpty()) {
                     event.getToolTip().set(0, Component.literal("Dull ").withStyle(ChatFormatting.GRAY).append(event.getToolTip().get(0)));
                 }
-                event.getToolTip().add(Component.literal("Dull: half damage").withStyle(ChatFormatting.RED));
+                event.getToolTip().add(Component.literal("Dull: " + com.alexh.capitalism.weaponsmith.Wear.dullDamage() + " damage").withStyle(ChatFormatting.RED));
                 event.getToolTip().add(Component.literal("Sharpen it at a Sword Whetstone").withStyle(ChatFormatting.DARK_GRAY));
             } else {
                 ChatFormatting color = left > max / 2 ? ChatFormatting.GREEN : left > max / 5 ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
@@ -412,7 +412,7 @@ public class ClientModEvents {
                 // Not rolled yet: "?" out of the best YOU could roll (no Grail)
                 var player = Minecraft.getInstance().player;
                 boolean smith = player != null && ClientJobData.has(Job.TOOLSMITH);
-                int top = smith ? ToolForging.SMITH_MAX : ToolForging.OTHERS_MAX;
+                int top = smith ? ToolForging.smithMax() : ToolForging.othersMax();
                 event.getToolTip().add(Component.literal("Efficiency: ?/" + top).withStyle(ChatFormatting.GRAY));
             } else if (ToolForging.isGrail(tool)) {
                 event.getToolTip().add(Component.literal("Efficiency: " + ToolForging.efficiency(tool) + " ★ Grail").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -433,7 +433,8 @@ public class ClientModEvents {
                     event.getToolTip().set(0, Component.literal(pickaxe ? "Dull " : "Dented ").withStyle(ChatFormatting.GRAY)
                         .append(event.getToolTip().get(0)));
                 }
-                event.getToolTip().add(Component.literal(pickaxe ? "Dull: half mining speed" : "Dented: half protection").withStyle(ChatFormatting.RED));
+                event.getToolTip().add(Component.literal(pickaxe ? "Dull: " + com.alexh.capitalism.weaponsmith.Wear.dullSpeed() + " mining speed"
+                    : "Dented: " + com.alexh.capitalism.weaponsmith.Wear.dentedProtection() + " protection").withStyle(ChatFormatting.RED));
                 event.getToolTip().add(Component.literal(pickaxe ? "Sharpen it at a Tool Whetstone" : "Fix it at an Armor Whetstone")
                     .withStyle(ChatFormatting.DARK_GRAY));
             } else {

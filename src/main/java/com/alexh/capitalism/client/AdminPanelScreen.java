@@ -59,6 +59,8 @@ public class AdminPanelScreen extends Screen {
     private static int lastTab;
     // the Settings section showing (null: the first); a search looks through every section
     private static @Nullable String shownSection;
+    // the Commands group showing (null: the first)
+    private static @Nullable String shownCommands;
 
     // changes made but not saved yet (key -> new value), in the order they were made; Save sends them all
     private static final Map<String, String> pending = new java.util.LinkedHashMap<>();
@@ -74,6 +76,8 @@ public class AdminPanelScreen extends Screen {
     private @Nullable Row editing;
     // Esc pressed once with unsaved changes (a second Esc throws them away)
     private boolean warned;
+    // dragging the scroll bar
+    private boolean dragging;
     // this frame's mouse, and the reset button's tooltip if it's under it
     private int mouseX, mouseY;
     private @Nullable Component resetTip;
@@ -193,18 +197,68 @@ public class AdminPanelScreen extends Screen {
     }
 
     private int listTop() {
-        if (this.tab != 0) return this.top() + LIST_TOP;
+        // the Banker: the price multiplier buttons above the list
+        if (this.tab == 1) return this.top() + 55 + 18;
         List<int[]> chips = chips();
         int lowest = chips.isEmpty() ? this.top() + LIST_TOP - 16 : chips.getLast()[1];
         return lowest + 16;
     }
 
-    // ── the Settings tab's section tabs ──
+    // ── the section tabs (Settings: the config's sections; Commands: its groups) ──
 
     private static String currentSection() {
         List<String> sections = sections();
         if (shownSection != null && sections.contains(shownSection)) return shownSection;
         return sections.isEmpty() ? "" : sections.getFirst();
+    }
+
+    // the Commands tab's groups ("Admin", "Economy"...), in order
+    private static List<String> commandSections() {
+        List<String> out = new ArrayList<>();
+        for (String[] command : COMMANDS) if (command[1] == null) out.add(command[0]);
+        return out;
+    }
+
+    private static String currentCommandSection() {
+        List<String> sections = commandSections();
+        if (shownCommands != null && sections.contains(shownCommands)) return shownCommands;
+        return sections.isEmpty() ? "" : sections.getFirst();
+    }
+
+    // this tab's section tabs: their names, the one showing, what they say
+    private List<String> chipNames() {
+        return this.tab == 0 ? sections() : this.tab == 2 ? commandSections() : List.of();
+    }
+
+    private String currentChip() {
+        return this.tab == 0 ? currentSection() : currentCommandSection();
+    }
+
+    private String chipTitle(String name) {
+        return this.tab == 0 ? sectionTitle(name) : name;
+    }
+
+    // ── the Banker's price multiplier (economy.bankPriceMultiplier) ──
+
+    private static final String MULTIPLIER = "economy.bankPriceMultiplier";
+    private static final String[] MULTIPLIERS = {"0.5", "1", "2", "3", "4", "5"};
+
+    // what the server has for it ("1.0"), or "" if it hasn't said
+    private static String serverMultiplier() {
+        for (String line : settings) {
+            String[] f = line.split(AdminPanel.SEP, -1);
+            if (f.length > 3 && f[1].equals(MULTIPLIER)) return f[3];
+        }
+        return "";
+    }
+
+    private static String shownMultiplier() {
+        return pending.getOrDefault(MULTIPLIER, serverMultiplier());
+    }
+
+    // each multiplier button's x (the label "Prices x" first), all on one row
+    private int multiplierX(int i) {
+        return left() + 8 + this.font.width("All prices x") + 6 + i * 34;
     }
 
     // the sections, in the order the settings come
@@ -221,8 +275,8 @@ public class AdminPanelScreen extends Screen {
     private List<int[]> chips() {
         List<int[]> out = new ArrayList<>();
         int x0 = left() + 8, x = x0, y = this.top() + 55, right = left() + panelW() - 8;
-        for (String s : sections()) {
-            int w = this.font.width(sectionTitle(s)) + 10;
+        for (String s : chipNames()) {
+            int w = this.font.width(chipTitle(s)) + 10;
             if (x + w > right && x > x0) {
                 x = x0;
                 y += 15;
@@ -309,17 +363,19 @@ public class AdminPanelScreen extends Screen {
             priced.sort(java.util.Comparator.comparing(Row::title));
             this.rows.addAll(priced);
         } else {
+            // one group at a time (its tab); a search looks through them all, with headings
             String section = null;
             List<Row> inSection = new ArrayList<>();
             for (String[] command : COMMANDS) {
                 if (command[1] == null) {
-                    flushSection(section, inSection);
+                    flushSection(find.isEmpty() ? null : section, inSection);
                     section = command[0];
                     continue;
                 }
+                if (find.isEmpty() && !currentCommandSection().equals(section)) continue;
                 if (matches(find, command[0], command[1])) inSection.add(new Row(Kind.COMMAND, command[0], command[0], "", command[1], "", "", null, ""));
             }
-            flushSection(section, inSection);
+            flushSection(find.isEmpty() ? null : section, inSection);
         }
         this.scroll = Mth.clamp(this.scroll, 0, maxScroll());
         if (this.editing != null) {
@@ -330,9 +386,10 @@ public class AdminPanelScreen extends Screen {
         }
     }
 
+    // a group's rows, under its heading (no heading: null)
     private void flushSection(@Nullable String section, List<Row> inSection) {
-        if (section != null && !inSection.isEmpty()) {
-            this.rows.add(new Row(Kind.SECTION, "", section, "", "", "", "", null, ""));
+        if (!inSection.isEmpty()) {
+            if (section != null) this.rows.add(new Row(Kind.SECTION, "", section, "", "", "", "", null, ""));
             this.rows.addAll(inSection);
         }
         inSection.clear();
@@ -476,21 +533,40 @@ public class AdminPanelScreen extends Screen {
                 return true;
             }
         }
-        // a section tab (Settings)
-        if (this.tab == 0) {
-            List<String> sections = sections();
-            List<int[]> chips = chips();
-            for (int i = 0; i < chips.size(); i++) {
-                int[] r = chips.get(i);
-                if (mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + 13) {
-                    shownSection = sections.get(i);
-                    this.scroll = 0;
-                    this.cancelEdit();
-                    if (!this.search.getValue().isEmpty()) this.search.setValue("");
-                    this.rebuild();
+        // a section tab (Settings, Commands)
+        List<String> names = chipNames();
+        List<int[]> chips = chips();
+        for (int i = 0; i < chips.size(); i++) {
+            int[] r = chips.get(i);
+            if (mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + 13) {
+                if (this.tab == 0) shownSection = names.get(i);
+                else shownCommands = names.get(i);
+                this.scroll = 0;
+                this.cancelEdit();
+                if (!this.search.getValue().isEmpty()) this.search.setValue("");
+                this.rebuild();
+                return true;
+            }
+        }
+        // the Banker's price multiplier: waits for Save like any change
+        if (this.tab == 1 && my >= this.top() + 55 && my < this.top() + 69) {
+            for (int i = 0; i < MULTIPLIERS.length; i++) {
+                if (mx >= multiplierX(i) && mx < multiplierX(i) + 30) {
+                    if (this.editing != null) this.commitEdit();
+                    String server = serverMultiplier();
+                    if (!server.isEmpty() && same(MULTIPLIERS[i], server, "D")) pending.remove(MULTIPLIER);
+                    else pending.put(MULTIPLIER, MULTIPLIERS[i]);
+                    this.warned = false;
                     return true;
                 }
             }
+        }
+        // the scroll bar: grab it (or click the track) and drag
+        if (maxScroll() > 0 && mx >= left() + panelW() - 7 && mx < left() + panelW() && my >= listTop() && my < listBottom()) {
+            if (this.editing != null) this.commitEdit();
+            this.dragging = true;
+            this.dragTo(my);
+            return true;
         }
         // a row
         if (my >= listTop() && my < listBottom() && mx >= left() + 6 && mx < left() + panelW() - 6) {
@@ -534,6 +610,29 @@ public class AdminPanelScreen extends Screen {
             default -> {
             }
         }
+    }
+
+    // the scroll bar's knob centred on the mouse
+    private void dragTo(int my) {
+        int track = listBottom() - listTop(), max = maxScroll();
+        int knob = Math.max(16, track * track / (track + max));
+        if (track <= knob) return;
+        this.scroll = Mth.clamp((int) ((long) (my - listTop() - knob / 2) * max / (track - knob)), 0, max);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (this.dragging) {
+            this.dragTo((int) event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        this.dragging = false;
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -603,17 +702,33 @@ public class AdminPanelScreen extends Screen {
         int count = (int) this.rows.stream().filter(r -> r.kind != Kind.SECTION).count();
         String counted = count + (this.tab == 0 ? " settings" : this.tab == 1 ? " items" : " commands");
         if (this.tab != 1) g.text(this.font, counted, l + w - 8 - this.font.width(counted), t + 19, DIM, false);
-        if (this.tab == 0) {
-            List<String> sections = sections();
-            List<int[]> chips = chips();
-            boolean searching = !this.search.getValue().trim().isEmpty();
-            for (int i = 0; i < chips.size(); i++) {
-                int[] r = chips.get(i);
-                boolean on = !searching && sections.get(i).equals(currentSection());
-                boolean hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + 13;
-                g.fill(r[0], r[1], r[0] + r[2], r[1] + 13, on ? 0xFFB07A30 : hover ? 0xFF4A3A30 : 0xFF2E2A2A);
-                g.centeredText(this.font, sectionTitle(sections.get(i)), r[0] + r[2] / 2, r[1] + 3, on ? 0xFF201008 : TEXT);
+        List<String> names = chipNames();
+        List<int[]> chips = chips();
+        boolean searching = !this.search.getValue().trim().isEmpty();
+        for (int i = 0; i < chips.size(); i++) {
+            int[] r = chips.get(i);
+            boolean on = !searching && names.get(i).equals(currentChip());
+            boolean hover = mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + 13;
+            g.fill(r[0], r[1], r[0] + r[2], r[1] + 13, on ? 0xFFB07A30 : hover ? 0xFF4A3A30 : 0xFF2E2A2A);
+            g.centeredText(this.font, chipTitle(names.get(i)), r[0] + r[2] / 2, r[1] + 3, on ? 0xFF201008 : TEXT);
+        }
+        if (this.tab == 1) {
+            // the price multiplier: every Banker price times this
+            int my0 = t + 55;
+            g.text(this.font, "All prices x", l + 8, my0 + 3, TEXT, false);
+            String shown = shownMultiplier();
+            boolean unsaved = pending.containsKey(MULTIPLIER);
+            for (int i = 0; i < MULTIPLIERS.length; i++) {
+                int x = multiplierX(i);
+                boolean on = !shown.isEmpty() && same(MULTIPLIERS[i], shown, "D");
+                boolean hover = mouseX >= x && mouseX < x + 30 && mouseY >= my0 && mouseY < my0 + 14;
+                g.fill(x, my0, x + 30, my0 + 14, on ? (unsaved ? GOLD : 0xFFB07A30) : hover ? 0xFF4A3A30 : 0xFF2E2A2A);
+                g.centeredText(this.font, MULTIPLIERS[i], x + 15, my0 + 3, on ? 0xFF201008 : TEXT);
             }
+            // set to something else (in the file or the Settings tab): say so
+            boolean other = !shown.isEmpty() && java.util.Arrays.stream(MULTIPLIERS).noneMatch(m -> same(m, shown, "D"));
+            String about = other ? "now x" + shown : unsaved ? "press Save" : "";
+            if (!about.isEmpty()) g.text(this.font, about, multiplierX(MULTIPLIERS.length) + 2, my0 + 3, unsaved ? GOLD : DIM, false);
         }
         g.fill(l + 6, listTop() - 2, l + w - 6, listTop() - 1, 0x60E0A040);
 

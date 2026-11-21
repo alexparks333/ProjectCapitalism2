@@ -127,7 +127,7 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         list.add(new Entry(SHARPNESS, new ItemStack(Items.IRON_SWORD), "Forged Swords", null, List.of(new ItemStack(Items.IRON_SWORD)), List.of(
             "Sharpness is how hard a sword hits.", "Edge is how long it stays sharp.")));
         list.add(new Entry(SHARPNESS, dullSword, "Dull Swords", null, List.of(dullSword), List.of(
-            "A sword with no edge left does half damage.", "Sharpen it at a Sword Whetstone.")));
+            "A sword with no edge left does " + com.alexh.capitalism.weaponsmith.Wear.dullDamage() + " damage.", "Sharpen it at a Sword Whetstone.")));
         list.add(new Entry(SHARPNESS, whetstone, "Sharpening", null, List.of(whetstone, new ItemStack(Items.IRON_SWORD)), List.of(
             "Hold the sword and right-click the Whetstone,", "with a Water Bucket in your inventory.", "Each Whetstone sharpens once, then breaks.")));
 

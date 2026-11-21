@@ -106,8 +106,17 @@ public final class AdminPanel {
     private static void walk(UnmodifiableConfig config, List<ModConfigSpec.ConfigValue<?>> out) {
         for (Object entry : config.valueMap().values()) {
             if (entry instanceof UnmodifiableConfig inner) walk(inner, out);
-            else if (entry instanceof ModConfigSpec.ConfigValue<?> value && value != CapitalismConfig.BANK_PRICES_VERSION) out.add(value);
+            else if (entry instanceof ModConfigSpec.ConfigValue<?> value && value != CapitalismConfig.BANK_PRICES_VERSION && !unused().contains(value)) out.add(value);
         }
+    }
+
+    // Settings left over from the first plans that nothing in the mod reads (a money balance, paying to change jobs,
+    // chef food nerfs, a new player grace period): kept in the file, hidden from the panel so nobody changes them
+    // expecting something to happen.
+    static List<ModConfigSpec.ConfigValue<?>> unused() {
+        return List.of(CapitalismConfig.CHEF_GOURMET_HUNGER_MULTIPLIER, CapitalismConfig.CHEF_GOURMET_SPEED_MULTIPLIER,
+            CapitalismConfig.CHEF_NERF_HUNGER_MULTIPLIER, CapitalismConfig.CHEF_NERF_SPEED_MULTIPLIER, CapitalismConfig.STARTING_BALANCE,
+            CapitalismConfig.JOB_CHANGE_COST, CapitalismConfig.JOB_CHANGE_COOLDOWN_DAYS, CapitalismConfig.NEW_PLAYER_GRACE_MINUTES);
     }
 
     // ── changing things ──
@@ -207,6 +216,33 @@ public final class AdminPanel {
             if (error != null) player.sendSystemMessage(Component.literal("[Admin] ").withStyle(ChatFormatting.RED)
                 .append(Component.literal(keys.get(i) + ": " + error).withStyle(ChatFormatting.YELLOW)));
         }
+        pushToPlayers(player.level().getServer());
         open(player, false);
+    }
+
+    // Everyone online gets the new settings now, not at their next login: NeoForge only sends a server's config to a
+    // player as they join (or when the file is reloaded from disk), and some of it is read on the player's side too
+    // (tooltips, the mining speed their game predicts, the Wellness screen, guides). Same packet NeoForge sends
+    // (ConfigFilePayload: the saved file). Single player shares one config, so it's skipped there. Also the General
+    // Guide's figures (core/ServerRules: the death tax rate, Blood Moon Insurance).
+    public static void pushToPlayers(net.minecraft.server.MinecraftServer server) {
+        byte[] file = null;
+        String name = null;
+        for (net.neoforged.fml.config.ModConfig config : net.neoforged.fml.config.ModConfigs.getConfigSet(net.neoforged.fml.config.ModConfig.Type.SERVER)) {
+            if (config.getSpec() != CapitalismConfig.spec()) continue;
+            try {
+                file = java.nio.file.Files.readAllBytes(config.getFullPath());
+                name = config.getFileName();
+            } catch (java.io.IOException | RuntimeException e) {
+                Capitalism.LOGGER.warn("[Admin panel] couldn't read the config to send it out: {}", e.toString());
+            }
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (file != null && !p.connection.getConnection().isMemoryConnection()
+                && p.connection.hasChannel(net.neoforged.neoforge.network.payload.ConfigFilePayload.TYPE)) {
+                PacketDistributor.sendToPlayer(p, new net.neoforged.neoforge.network.payload.ConfigFilePayload(name, file));
+            }
+            ServerRules.send(p);
+        }
     }
 }

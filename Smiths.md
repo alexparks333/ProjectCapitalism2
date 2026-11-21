@@ -41,6 +41,16 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 | Pickaxe, Shovel, Axe | each block (Obsidian = 100) | wood 113, gold 158, stone 225, copper 270, iron 450, diamond 675, netherite 900 | half its mining speed | **Tool Whetstone** (Toolsmith) |
 | Armor (each piece) | each hit you take that armor blocks | leather 45, gold 54, chain/copper 68, iron 90, diamond 135, netherite 180 | half its armor & toughness | **Armor Whetstone** (Armorsmith) |
 
+- **All of these numbers are server settings** (`[weaponsmith]` in `capitalism-server.toml`, the admin panel's Wear &
+  tear tab), the defaults are what's shown above: the roll ranges and Grail values and odds (`swordEdgeMin`...,
+  `smithSwordSharpnessMax`..., `swordGrailOdds`, `toolEfficiencyMin`..., `toolGrailOdds`), the iron figures
+  (`pickaxeBlocksBeforeDull`, `armorHitsBeforeDented`) with each material as a multiplier of iron (`toolWearWood` 0.25,
+  `toolWearStone` 0.5, `toolWearCopper` 0.6, `toolWearGold` 0.35, `toolWearDiamond` 1.5, `toolWearNetherite` 2;
+  `armorWearLeather` 0.5, `armorWearGold` 0.6, `armorWearChainmail`/`Copper` 0.75, `armorWearTurtle` 1,
+  `armorWearDiamond` 1.5, `armorWearNetherite` 2), `obsidianWear` (100), and what worn out does (`dullDamageMultiplier`,
+  `dullToolSpeed`, `dentedArmorShare`, all 0.5). **Swords by material:** `swordEdgeWood` ... `swordEdgeNetherite`
+  multiply a sword's rolled edge (all 1 by default: a sword's edge doesn't depend on its material unless you set one).
+  Material multipliers and the worn-out shares work on gear already out there; roll ranges only on new rolls.
 - Signs: red chat message, "Dull" / "Dented" in front of the name, red tooltip lines, the hairline bar under the durability bar turns grey.
 - Whetstones: Grindstone + Compacted Iron at that smith's table. **Only that smith can make one; anyone can place and use it** (right-click with the item and a Water Bucket in your inventory). **One use:** the Whetstone breaks (no drop) after it sharpens / un-dents something, so you need a new one each time (creative keeps it).
 

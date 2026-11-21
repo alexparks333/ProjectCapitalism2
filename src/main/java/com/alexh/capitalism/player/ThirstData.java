@@ -96,7 +96,7 @@ public class ThirstData {
         thirstF = Math.min(thirstCap, Math.max(thirstF, total));
         // Only drinking past a truly full bar hydrates (a bar lowered by Low purity doesn't count; a bar raised by
         // Excellent purity has to fill its bonus drop first).
-        float overflow = total - Math.max(MAX, thirstCap);
+        float overflow = total - Math.max(CapitalismConfig.get(CapitalismConfig.THIRST_MAX), thirstCap);
         if (overflow > 0f) {
             float maxHydration = (float) CapitalismConfig.THIRST_MAX_HYDRATION.get().doubleValue();
             hydration = Math.min(maxHydration, hydration + overflow);

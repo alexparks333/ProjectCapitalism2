@@ -63,6 +63,20 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue DULL_DAMAGE_MULTIPLIER;
     public static ModConfigSpec.IntValue PICKAXE_BLOCKS_BEFORE_DULL;
     public static ModConfigSpec.IntValue ARMOR_HITS_BEFORE_DENTED;
+    public static ModConfigSpec.DoubleValue BANK_PRICE_MULTIPLIER;
+    // what a crafted (or found) sword rolls: weaponsmith/SwordForging
+    public static ModConfigSpec.IntValue SWORD_EDGE_MIN, SWORD_EDGE_MAX, SMITH_SWORD_EDGE_MIN, SMITH_SWORD_EDGE_MAX, SWORD_GRAIL_EDGE;
+    public static ModConfigSpec.IntValue SWORD_SHARPNESS_MIN, SWORD_SHARPNESS_MAX, SMITH_SWORD_SHARPNESS_MIN, SMITH_SWORD_SHARPNESS_MAX, SWORD_GRAIL_SHARPNESS;
+    public static ModConfigSpec.IntValue SWORD_GRAIL_ODDS;
+    // a sword's edge by material (x its rolled edge): weaponsmith/Sharpness
+    public static ModConfigSpec.DoubleValue SWORD_EDGE_WOOD, SWORD_EDGE_STONE, SWORD_EDGE_COPPER, SWORD_EDGE_GOLD, SWORD_EDGE_IRON, SWORD_EDGE_DIAMOND, SWORD_EDGE_NETHERITE;
+    // what a crafted (or found) pickaxe, shovel or axe rolls: weaponsmith/ToolForging
+    public static ModConfigSpec.IntValue TOOL_EFFICIENCY_MIN, TOOL_EFFICIENCY_MAX, SMITH_TOOL_EFFICIENCY_MIN, SMITH_TOOL_EFFICIENCY_MAX, TOOL_GRAIL_EFFICIENCY, TOOL_GRAIL_ODDS;
+    // tool and armor wear by material (x the iron figure), and what being worn out does: weaponsmith/Wear
+    public static ModConfigSpec.DoubleValue TOOL_WEAR_WOOD, TOOL_WEAR_STONE, TOOL_WEAR_COPPER, TOOL_WEAR_GOLD, TOOL_WEAR_DIAMOND, TOOL_WEAR_NETHERITE;
+    public static ModConfigSpec.DoubleValue ARMOR_WEAR_LEATHER, ARMOR_WEAR_CHAINMAIL, ARMOR_WEAR_COPPER, ARMOR_WEAR_GOLD, ARMOR_WEAR_TURTLE, ARMOR_WEAR_DIAMOND, ARMOR_WEAR_NETHERITE;
+    public static ModConfigSpec.IntValue OBSIDIAN_WEAR;
+    public static ModConfigSpec.DoubleValue DULL_TOOL_SPEED, DENTED_ARMOR_SHARE;
     public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
@@ -290,6 +304,23 @@ public class CapitalismConfig {
         return SPEC;
     }
 
+    // a setting's value, or its default while the config isn't loaded (a client before joining a world)
+    public static int get(ModConfigSpec.IntValue value) {
+        try {
+            return value.get();
+        } catch (IllegalStateException notLoaded) {
+            return value.getDefault();
+        }
+    }
+
+    public static double get(ModConfigSpec.DoubleValue value) {
+        try {
+            return value.get();
+        } catch (IllegalStateException notLoaded) {
+            return value.getDefault();
+        }
+    }
+
     // The town (town/Town): where the Whisperer walks, and the protected town center (no breaking blocks)
     public static ModConfigSpec.IntValue TOWN_WALK_MIN_X;
     public static ModConfigSpec.IntValue TOWN_WALK_MAX_X;
@@ -307,7 +338,7 @@ public class CapitalismConfig {
         var builder = new ModConfigSpec.Builder();
 
         builder.comment("Thirst system settings").push("thirst");
-        THIRST_MAX = builder.comment("Max thirst points (like hunger's 20)").defineInRange("maxThirst", 20, 1, 100);
+        THIRST_MAX = builder.comment("Max thirst points: the size of the thirst bar (20 = 10 drops, like hunger's 20). Water purity adds or takes a drop on top. Lowering it takes effect at once").defineInRange("maxThirst", 20, 2, 40);
         THIRST_DRAIN_PER_TICK = builder.comment("Thirst drained per game tick (1/20s)").defineInRange("drainPerTick", 0.0008, 0.0, 1.0);
         THIRST_DRAIN_SPRINT_MULTIPLIER = builder.comment("Extra drain multiplier while sprinting").defineInRange("sprintMultiplier", 2.0, 1.0, 10.0);
         THIRST_RAW_WATER_RESTORE = builder.comment("Thirst restored by raw/unpurified water").defineInRange("rawWaterRestore", 6.0, 0.0, 20.0);
@@ -336,8 +367,53 @@ public class CapitalismConfig {
         builder.comment("Weaponsmith settings").push("weaponsmith");
         SWORD_HITS_BEFORE_DULL = builder.comment("Edge (hits before dull) of a sword that somehow has no rolled stats yet. Crafted, looted and traded swords roll their own edge (weaponsmith/SwordForging); anyone sharpens them at a Sword Whetstone").defineInRange("swordHitsBeforeDull", 150, 1, 100000);
         DULL_DAMAGE_MULTIPLIER = builder.comment("Damage a dull sword does, as a share of normal (0.5 = half)").defineInRange("dullDamageMultiplier", 0.5, 0.0, 1.0);
-        PICKAXE_BLOCKS_BEFORE_DULL = builder.comment("Blocks an IRON pickaxe, shovel or axe mines before it goes dull (half mining speed until a Tool Whetstone sharpens it). Other materials scale from this: wood x0.25, gold x0.35, stone x0.5, copper x0.6, diamond x1.5, netherite x2. Obsidian counts as 100 blocks").defineInRange("pickaxeBlocksBeforeDull", 450, 1, 1000000);
-        ARMOR_HITS_BEFORE_DENTED = builder.comment("Hits an IRON armor piece takes before it's dented (half protection until an Armor Whetstone fixes it). Other materials scale from this: leather x0.5, gold x0.6, chainmail and copper x0.75, diamond x1.5, netherite x2").defineInRange("armorHitsBeforeDented", 90, 1, 1000000);
+        PICKAXE_BLOCKS_BEFORE_DULL = builder.comment("Blocks an IRON pickaxe, shovel or axe mines before it goes dull (slower until a Tool Whetstone sharpens it: dullToolSpeed). Other materials are this times their toolWear setting; obsidian counts as obsidianWear blocks").defineInRange("pickaxeBlocksBeforeDull", 450, 1, 1000000);
+        ARMOR_HITS_BEFORE_DENTED = builder.comment("Hits an IRON armor piece takes before it's dented (less protection until an Armor Whetstone fixes it: dentedArmorShare). Other materials are this times their armorWear setting").defineInRange("armorHitsBeforeDented", 90, 1, 1000000);
+        // swords: what a new sword rolls (once, when it's crafted, looted or first lands in an inventory)
+        SWORD_EDGE_MIN = builder.comment("Lowest edge (hits before dull) a sword rolls when anyone but a Weaponsmith makes it (and every looted or traded sword)").defineInRange("swordEdgeMin", 113, 1, 100000);
+        SWORD_EDGE_MAX = builder.comment("Highest edge a sword rolls when anyone but a Weaponsmith makes it").defineInRange("swordEdgeMax", 169, 1, 100000);
+        SMITH_SWORD_EDGE_MIN = builder.comment("Lowest edge a Weaponsmith's sword rolls").defineInRange("smithSwordEdgeMin", 150, 1, 100000);
+        SMITH_SWORD_EDGE_MAX = builder.comment("Highest edge a Weaponsmith's sword rolls (not counting a Grail)").defineInRange("smithSwordEdgeMax", 225, 1, 100000);
+        SWORD_GRAIL_EDGE = builder.comment("Edge of a Grail sword (a Weaponsmith's rare roll)").defineInRange("swordGrailEdge", 263, 1, 100000);
+        SWORD_SHARPNESS_MIN = builder.comment("Lowest sharpness (damage, % of normal) a sword rolls when anyone but a Weaponsmith makes it").defineInRange("swordSharpnessMin", 60, 1, 1000);
+        SWORD_SHARPNESS_MAX = builder.comment("Highest sharpness a sword rolls when anyone but a Weaponsmith makes it").defineInRange("swordSharpnessMax", 110, 1, 1000);
+        SMITH_SWORD_SHARPNESS_MIN = builder.comment("Lowest sharpness a Weaponsmith's sword rolls").defineInRange("smithSwordSharpnessMin", 78, 1, 1000);
+        SMITH_SWORD_SHARPNESS_MAX = builder.comment("Highest sharpness a Weaponsmith's sword rolls (not counting a Grail)").defineInRange("smithSwordSharpnessMax", 120, 1, 1000);
+        SWORD_GRAIL_SHARPNESS = builder.comment("Sharpness of a Grail sword").defineInRange("swordGrailSharpness", 135, 1, 1000);
+        SWORD_GRAIL_ODDS = builder.comment("A Weaponsmith's sword is a Grail 1 time in this many, rolled for edge and sharpness separately").defineInRange("swordGrailOdds", 150, 1, 1000000);
+        // swords by material: x the sword's rolled edge (works on swords already out there too)
+        SWORD_EDGE_WOOD = builder.comment("Wooden sword edge, x its rolled edge (1 = no change)").defineInRange("swordEdgeWood", 1.0, 0.01, 100.0);
+        SWORD_EDGE_STONE = builder.comment("Stone sword edge, x its rolled edge").defineInRange("swordEdgeStone", 1.0, 0.01, 100.0);
+        SWORD_EDGE_COPPER = builder.comment("Copper sword edge, x its rolled edge").defineInRange("swordEdgeCopper", 1.0, 0.01, 100.0);
+        SWORD_EDGE_GOLD = builder.comment("Golden sword edge, x its rolled edge").defineInRange("swordEdgeGold", 1.0, 0.01, 100.0);
+        SWORD_EDGE_IRON = builder.comment("Iron sword edge, x its rolled edge").defineInRange("swordEdgeIron", 1.0, 0.01, 100.0);
+        SWORD_EDGE_DIAMOND = builder.comment("Diamond sword edge, x its rolled edge").defineInRange("swordEdgeDiamond", 1.0, 0.01, 100.0);
+        SWORD_EDGE_NETHERITE = builder.comment("Netherite sword edge, x its rolled edge").defineInRange("swordEdgeNetherite", 1.0, 0.01, 100.0);
+        // tools: what a new pickaxe, shovel or axe rolls
+        TOOL_EFFICIENCY_MIN = builder.comment("Lowest efficiency (mining speed, % of normal) a tool rolls when anyone but a Toolsmith makes it (and every looted tool)").defineInRange("toolEfficiencyMin", 75, 1, 1000);
+        TOOL_EFFICIENCY_MAX = builder.comment("Highest efficiency a tool rolls when anyone but a Toolsmith makes it").defineInRange("toolEfficiencyMax", 105, 1, 1000);
+        SMITH_TOOL_EFFICIENCY_MIN = builder.comment("Lowest efficiency a Toolsmith's tool rolls").defineInRange("smithToolEfficiencyMin", 85, 1, 1000);
+        SMITH_TOOL_EFFICIENCY_MAX = builder.comment("Highest efficiency a Toolsmith's tool rolls (not counting a Grail)").defineInRange("smithToolEfficiencyMax", 110, 1, 1000);
+        TOOL_GRAIL_EFFICIENCY = builder.comment("Efficiency of a Grail tool (a Toolsmith's rare roll)").defineInRange("toolGrailEfficiency", 125, 1, 1000);
+        TOOL_GRAIL_ODDS = builder.comment("A Toolsmith's tool is a Grail 1 time in this many").defineInRange("toolGrailOdds", 150, 1, 1000000);
+        // tools by material: x pickaxeBlocksBeforeDull (iron)
+        TOOL_WEAR_WOOD = builder.comment("Wooden pickaxe/shovel/axe: blocks before dull, x the iron figure").defineInRange("toolWearWood", 0.25, 0.01, 100.0);
+        TOOL_WEAR_STONE = builder.comment("Stone tools: blocks before dull, x the iron figure").defineInRange("toolWearStone", 0.5, 0.01, 100.0);
+        TOOL_WEAR_COPPER = builder.comment("Copper tools: blocks before dull, x the iron figure").defineInRange("toolWearCopper", 0.6, 0.01, 100.0);
+        TOOL_WEAR_GOLD = builder.comment("Golden tools: blocks before dull, x the iron figure").defineInRange("toolWearGold", 0.35, 0.01, 100.0);
+        TOOL_WEAR_DIAMOND = builder.comment("Diamond tools: blocks before dull, x the iron figure").defineInRange("toolWearDiamond", 1.5, 0.01, 100.0);
+        TOOL_WEAR_NETHERITE = builder.comment("Netherite tools: blocks before dull, x the iron figure").defineInRange("toolWearNetherite", 2.0, 0.01, 100.0);
+        OBSIDIAN_WEAR = builder.comment("Blocks of a tool's edge one obsidian (or crying obsidian) block uses up").defineInRange("obsidianWear", 100, 1, 100000);
+        DULL_TOOL_SPEED = builder.comment("Mining speed of a dull tool, as a share of its own (0.5 = half; Efficiency enchantments still add in full)").defineInRange("dullToolSpeed", 0.5, 0.0, 1.0);
+        // armor by material: x armorHitsBeforeDented (iron)
+        ARMOR_WEAR_LEATHER = builder.comment("Leather armor: hits before dented, x the iron figure").defineInRange("armorWearLeather", 0.5, 0.01, 100.0);
+        ARMOR_WEAR_CHAINMAIL = builder.comment("Chainmail armor: hits before dented, x the iron figure").defineInRange("armorWearChainmail", 0.75, 0.01, 100.0);
+        ARMOR_WEAR_COPPER = builder.comment("Copper armor: hits before dented, x the iron figure").defineInRange("armorWearCopper", 0.75, 0.01, 100.0);
+        ARMOR_WEAR_GOLD = builder.comment("Golden armor: hits before dented, x the iron figure").defineInRange("armorWearGold", 0.6, 0.01, 100.0);
+        ARMOR_WEAR_TURTLE = builder.comment("Turtle shell: hits before dented, x the iron figure").defineInRange("armorWearTurtle", 1.0, 0.01, 100.0);
+        ARMOR_WEAR_DIAMOND = builder.comment("Diamond armor: hits before dented, x the iron figure").defineInRange("armorWearDiamond", 1.5, 0.01, 100.0);
+        ARMOR_WEAR_NETHERITE = builder.comment("Netherite armor: hits before dented, x the iron figure").defineInRange("armorWearNetherite", 2.0, 0.01, 100.0);
+        DENTED_ARMOR_SHARE = builder.comment("Armor and toughness a dented piece gives, as a share of normal (0.5 = half)").defineInRange("dentedArmorShare", 0.5, 0.0, 1.0);
         builder.pop();
 
         builder.comment("Difficulty settings").push("difficulty");
@@ -365,10 +441,11 @@ public class CapitalismConfig {
                 o -> o instanceof String s && s.contains("="));
         BANK_PRICES_VERSION = builder.comment("Leave this alone: which version of the Banker's list the server has. When the mod adds new prices it brings the list up to date once (prices you changed are kept) and sets this")
             .defineInRange("bankPricesVersion", 0, 0, 1000);
+        BANK_PRICE_MULTIPLIER = builder.comment("Everything the Banker pays, times this (0.5 = half, 2 = double). NPC shop prices and crafting caps still limit it, so buying from an NPC to sell to the bank never makes money").defineInRange("bankPriceMultiplier", 1.0, 0.1, 10.0);
         LEADERBOARD_ENABLED = builder.comment("Show the Gold Leaderboard on the sidebar (gold in inventory + ender chest)").define("leaderboardEnabled", true);
         LEADERBOARD_INTERVAL_TICKS = builder.comment("How often the Gold Leaderboard updates (200 ticks = 10 seconds)").defineInRange("leaderboardIntervalTicks", 200, 20, 72000);
         INVESTMENT_MARKET = builder.comment("The Investment Chest's stock market: its daily rate rerolls every 3 days (usually 4 to 7%, rarely a bull run of 8 or 9%, rarely a crash of 2 or 3%). False: always investmentDailyPercent").define("investmentMarket", true);
-        INVESTMENT_DAILY_PERCENT = builder.comment("The Investment Chest's daily rate when investmentMarket is off: a percent of the least a player held in it since the last morning (6: 50 gold earns 3 a day)").defineInRange("investmentDailyPercent", 6, 0, 100);
+        INVESTMENT_DAILY_PERCENT = builder.comment("The Investment Chest's daily rate when investmentMarket is off: a percent of what's in the vault each morning (6: 50 gold earns 3 a day). Paid at the next morning").defineInRange("investmentDailyPercent", 6, 0, 100);
         builder.pop();
 
         builder.comment("Wellness settings (diet)").push("wellness");

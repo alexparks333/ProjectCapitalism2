@@ -124,7 +124,7 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         list.add(info(TOOLS, new ItemStack(Items.IRON_PICKAXE), "Efficiency", List.of(new ItemStack(Items.IRON_PICKAXE)),
             "Efficiency is how fast a tool mines.", "Tools you make come out faster."));
         list.add(info(TOOLS, new ItemStack(Items.STONE_PICKAXE), "Dull Pickaxes", List.of(new ItemStack(Items.IRON_PICKAXE), whetstone),
-            "Mining wears pickaxes, shovels and axes", "down. Dull ones mine at half speed.", "Sharpen them at a Tool Whetstone."));
+            "Mining wears pickaxes, shovels and axes", "down. Dull ones mine at " + com.alexh.capitalism.weaponsmith.Wear.dullSpeed() + " speed.", "Sharpen them at a Tool Whetstone."));
 
         // ── Information: Perks ──
         list.add(info(PERKS, new ItemStack(Items.NETHERITE_PICKAXE), "Toolsmith Only", List.of(new ItemStack(Items.NETHERITE_PICKAXE), whetstone),

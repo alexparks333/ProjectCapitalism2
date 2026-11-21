@@ -234,7 +234,7 @@ public class GeneralGuideScreen extends Screen {
             "gold on you, your Ender Chest, every container you own and your Shopfront earnings. Raw Gold counts too.",
             "/toggle leaderboard hides it from your screen (type it again to bring it back).")));
         list.add(new Entry(Tab.GOLD, skull, "Death Tax", null, List.of(skull), List.of(
-            "When you die you owe Death a share of all your gold (25% uninsured).",
+            "When you die you owe Death a share of all your gold (" + ClientRules.deathTaxPercent + "% uninsured).",
             "Until it's paid you're In Purgatory: no mining, no fighting. Pay with /pay death.",
             "With 10 gold or less to your name, Death takes pity: no tax.", "One death never costs more than 75 gold.",
             "Getting killed by a player doesn't trigger the death tax (unless in The Purge).",

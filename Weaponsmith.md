@@ -114,7 +114,7 @@ The only way to repair gear is the **Forge** dent game at a smith table: weapons
 - **Config:** `[weaponsmith]` in `capitalism-server.toml`: `swordHitsBeforeDull` (200, only used for a sword that somehow has no stats yet), `dullDamageMultiplier` (0.5).
 
 ## Numbers (change any of them)
-- Sword stats: see the table above (`SwordForging` constants). Grail odds: **1 in 150** per stat.
+- Sword stats: see the table above (server settings `swordEdgeMin` ... `swordGrailOdds`, read by `SwordForging`; `Smiths.md` > Wear lists them all). Grail odds: **1 in 150** per stat by default.
 - Dull = **half damage**.
 - Sharpening costs **one Water Bucket** (you keep the empty bucket).
 - Whetstone recipe: **Grindstone + Compacted Iron** at the Weaponsmith Table. It burns **1/4 Lava Bucket**.

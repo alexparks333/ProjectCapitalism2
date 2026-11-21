@@ -1,0 +1,740 @@
+package com.alexh.capitalism.core;
+
+import com.alexh.capitalism.economy.BankerEvents;
+import com.alexh.capitalism.gametest.GameTests;
+import com.alexh.capitalism.occupation.Job;
+import com.alexh.capitalism.occupation.JobCommands;
+import com.alexh.capitalism.occupation.JobData;
+import com.alexh.capitalism.weaponsmith.Sharpness;
+import com.alexh.capitalism.weaponsmith.SwordForging;
+import com.alexh.capitalism.weaponsmith.ToolForging;
+import com.alexh.capitalism.weaponsmith.Wear;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Every setting the admin panel shows really does something, changed live (no restart): each check changes a setting
+// the way the panel does (AdminPanel.apply: parsed, range-checked, saved), sees the game act on it, and puts it back.
+// One test per section of capitalism-server.toml. A setting nothing reads is hidden from the panel (AdminPanel.unused);
+// "every_setting_is_tested" fails if a shown setting has no check here.
+public final class SettingsTests {
+
+    // every setting a check here changed (by its path, "weaponsmith.swordEdgeMin")
+    private static final java.util.Set<String> TESTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static {
+        GameTests.register("settings_wear", SettingsTests::wear);
+        GameTests.register("settings_banker", SettingsTests::banker);
+        GameTests.register("settings_thirst", SettingsTests::thirst);
+        GameTests.register("settings_machines", SettingsTests::machines);
+        GameTests.register("settings_wellbeing", SettingsTests::wellbeing);
+        GameTests.register("settings_diet", SettingsTests::diet);
+        GameTests.register("settings_chef", SettingsTests::chef);
+        GameTests.register("settings_mobs", SettingsTests::mobs);
+        GameTests.register("settings_economy", SettingsTests::economy);
+        GameTests.register("settings_town", SettingsTests::town);
+        GameTests.register("settings_insurance", SettingsTests::insurance);
+    }
+
+    private SettingsTests() {
+    }
+
+    public static void init() {
+    }
+
+    // ── helpers ──
+
+    // the setting at this value (through the panel) while `body` runs, then back to what it was
+    static <T> void with(GameTests.Checks c, ModConfigSpec.ConfigValue<T> setting, Object value, Runnable body) {
+        String key = String.join(".", setting.getPath());
+        T old = setting.get();
+        String error = AdminPanel.apply(null, key, String.valueOf(value));
+        if (error != null) {
+            c.fail(key + " = " + value + " refused by the panel: " + error);
+            return;
+        }
+        TESTED.add(key);
+        try {
+            body.run();
+        } finally {
+            AdminPanel.apply(null, key, String.valueOf(old));
+        }
+    }
+
+    private static ServerPlayer withJob(GameTests.Checks c, Job job) {
+        ServerPlayer p = c.player();
+        p.setData(ModAttachments.JOBS.get(), new JobData());
+        JobCommands.togglePicked(p, job.ordinal());
+        return p;
+    }
+
+    private static ItemStack rolledSword(net.minecraft.world.item.Item item, ServerPlayer crafter) {
+        ItemStack sword = new ItemStack(item);
+        SwordForging.roll(sword, crafter, crafter.getRandom());
+        return sword;
+    }
+
+    // ── Wear & tear (weaponsmith.*) ──
+
+    private static void wear(GameTests.Checks c) {
+        ItemStack ironPick = new ItemStack(Items.IRON_PICKAXE), ironHelm = new ItemStack(Items.IRON_HELMET);
+        with(c, CapitalismConfig.PICKAXE_BLOCKS_BEFORE_DULL, 100, () -> c.check(Wear.pickaxeMax(ironPick) == 100, "pickaxeBlocksBeforeDull 100: an iron pickaxe dulls after 100 blocks"));
+        with(c, CapitalismConfig.ARMOR_HITS_BEFORE_DENTED, 40, () -> c.check(Wear.armorMax(ironHelm) == 40, "armorHitsBeforeDented 40: an iron helmet dents after 40 hits"));
+        // each material, x the iron figure
+        Object[][] tools = {{CapitalismConfig.TOOL_WEAR_WOOD, Items.WOODEN_PICKAXE}, {CapitalismConfig.TOOL_WEAR_STONE, Items.STONE_SHOVEL},
+            {CapitalismConfig.TOOL_WEAR_COPPER, Items.COPPER_AXE}, {CapitalismConfig.TOOL_WEAR_GOLD, Items.GOLDEN_PICKAXE},
+            {CapitalismConfig.TOOL_WEAR_DIAMOND, Items.DIAMOND_PICKAXE}, {CapitalismConfig.TOOL_WEAR_NETHERITE, Items.NETHERITE_AXE}};
+        for (Object[] t : tools) {
+            ModConfigSpec.DoubleValue setting = (ModConfigSpec.DoubleValue) t[0];
+            ItemStack tool = new ItemStack((net.minecraft.world.item.Item) t[1]);
+            int iron = Wear.pickaxeMax(ironPick);
+            with(c, setting, 3.0, () -> c.check(Wear.pickaxeMax(tool) == Math.round(iron * 3.0F),
+                setting.getPath().getLast() + " 3: " + tool.getHoverName().getString() + " lasts 3x iron (" + Wear.pickaxeMax(tool) + ")"));
+        }
+        Object[][] armor = {{CapitalismConfig.ARMOR_WEAR_LEATHER, Items.LEATHER_CHESTPLATE}, {CapitalismConfig.ARMOR_WEAR_CHAINMAIL, Items.CHAINMAIL_HELMET},
+            {CapitalismConfig.ARMOR_WEAR_COPPER, Items.COPPER_BOOTS}, {CapitalismConfig.ARMOR_WEAR_GOLD, Items.GOLDEN_LEGGINGS},
+            {CapitalismConfig.ARMOR_WEAR_TURTLE, Items.TURTLE_HELMET}, {CapitalismConfig.ARMOR_WEAR_DIAMOND, Items.DIAMOND_CHESTPLATE},
+            {CapitalismConfig.ARMOR_WEAR_NETHERITE, Items.NETHERITE_BOOTS}};
+        for (Object[] a : armor) {
+            ModConfigSpec.DoubleValue setting = (ModConfigSpec.DoubleValue) a[0];
+            ItemStack piece = new ItemStack((net.minecraft.world.item.Item) a[1]);
+            int iron = Wear.armorMax(ironHelm);
+            with(c, setting, 3.0, () -> c.check(Wear.armorMax(piece) == Math.round(iron * 3.0F),
+                setting.getPath().getLast() + " 3: " + piece.getHoverName().getString() + " lasts 3x iron (" + Wear.armorMax(piece) + ")"));
+        }
+        // swords by material: x the rolled edge, on swords already out there
+        Object[][] swords = {{CapitalismConfig.SWORD_EDGE_WOOD, Items.WOODEN_SWORD}, {CapitalismConfig.SWORD_EDGE_STONE, Items.STONE_SWORD},
+            {CapitalismConfig.SWORD_EDGE_COPPER, Items.COPPER_SWORD}, {CapitalismConfig.SWORD_EDGE_GOLD, Items.GOLDEN_SWORD},
+            {CapitalismConfig.SWORD_EDGE_IRON, Items.IRON_SWORD}, {CapitalismConfig.SWORD_EDGE_DIAMOND, Items.DIAMOND_SWORD},
+            {CapitalismConfig.SWORD_EDGE_NETHERITE, Items.NETHERITE_SWORD}};
+        for (Object[] s : swords) {
+            ModConfigSpec.DoubleValue setting = (ModConfigSpec.DoubleValue) s[0];
+            ItemStack sword = new ItemStack((net.minecraft.world.item.Item) s[1]);
+            sword.set(ModComponents.SWORD_EDGE.get(), 100);
+            with(c, setting, 1.5, () -> c.check(Sharpness.maxHits(sword) == 150,
+                setting.getPath().getLast() + " 1.5: a " + sword.getHoverName().getString() + " with a 100 edge lasts 150 hits (" + Sharpness.maxHits(sword) + ")"));
+        }
+        ItemStack unrolled = new ItemStack(Items.IRON_SWORD);
+        with(c, CapitalismConfig.SWORD_HITS_BEFORE_DULL, 77, () -> c.check(Sharpness.maxHits(unrolled) == 77, "swordHitsBeforeDull 77: a sword with no rolled edge lasts 77 hits"));
+
+        // what a new sword rolls
+        ServerPlayer anyone = c.player();
+        ServerPlayer weaponsmith = withJob(c, Job.WEAPONSMITH);
+        c.check(com.alexh.capitalism.occupation.JobEvents.has(weaponsmith, Job.WEAPONSMITH), "(a Weaponsmith to roll with)");
+        with(c, CapitalismConfig.SWORD_EDGE_MIN, 40, () -> with(c, CapitalismConfig.SWORD_EDGE_MAX, 40, () ->
+            c.check(rolledSword(Items.IRON_SWORD, anyone).get(ModComponents.SWORD_EDGE.get()) == 40, "swordEdgeMin/Max 40: anyone's new sword has a 40 edge")));
+        with(c, CapitalismConfig.SWORD_SHARPNESS_MIN, 50, () -> with(c, CapitalismConfig.SWORD_SHARPNESS_MAX, 50, () ->
+            c.check(SwordForging.sharpness(rolledSword(Items.IRON_SWORD, anyone)) == 50, "swordSharpnessMin/Max 50: anyone's new sword has 50 sharpness")));
+        // a Weaponsmith: never a Grail (odds huge), the smith range only
+        with(c, CapitalismConfig.SWORD_GRAIL_ODDS, 1000000, () -> {
+            with(c, CapitalismConfig.SMITH_SWORD_EDGE_MIN, 300, () -> with(c, CapitalismConfig.SMITH_SWORD_EDGE_MAX, 300, () ->
+                c.check(rolledSword(Items.IRON_SWORD, weaponsmith).get(ModComponents.SWORD_EDGE.get()) == 300, "smithSwordEdgeMin/Max 300: a Weaponsmith's new sword has a 300 edge")));
+            with(c, CapitalismConfig.SMITH_SWORD_SHARPNESS_MIN, 115, () -> with(c, CapitalismConfig.SMITH_SWORD_SHARPNESS_MAX, 115, () ->
+                c.check(SwordForging.sharpness(rolledSword(Items.IRON_SWORD, weaponsmith)) == 115, "smithSwordSharpnessMin/Max 115: a Weaponsmith's new sword has 115 sharpness")));
+        });
+        // always a Grail, at the Grail values
+        with(c, CapitalismConfig.SWORD_GRAIL_ODDS, 1, () -> with(c, CapitalismConfig.SWORD_GRAIL_EDGE, 400, () -> with(c, CapitalismConfig.SWORD_GRAIL_SHARPNESS, 150, () -> {
+            ItemStack grail = rolledSword(Items.IRON_SWORD, weaponsmith);
+            c.check(grail.get(ModComponents.SWORD_EDGE.get()) == 400 && SwordForging.sharpness(grail) == 150 && SwordForging.isGrailEdge(grail) && SwordForging.isGrailSharpness(grail),
+                "swordGrailOdds 1, swordGrailEdge 400, swordGrailSharpness 150: every Weaponsmith sword is a Grail at those values");
+        })));
+        // tools
+        ServerPlayer toolsmith = withJob(c, Job.TOOLSMITH);
+        with(c, CapitalismConfig.TOOL_EFFICIENCY_MIN, 60, () -> with(c, CapitalismConfig.TOOL_EFFICIENCY_MAX, 60, () -> {
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            ToolForging.roll(pick, anyone, anyone.getRandom());
+            c.check(ToolForging.efficiency(pick) == 60, "toolEfficiencyMin/Max 60: anyone's new pickaxe has 60 efficiency");
+        }));
+        with(c, CapitalismConfig.TOOL_GRAIL_ODDS, 1000000, () -> with(c, CapitalismConfig.SMITH_TOOL_EFFICIENCY_MIN, 118, () -> with(c, CapitalismConfig.SMITH_TOOL_EFFICIENCY_MAX, 118, () -> {
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            ToolForging.roll(pick, toolsmith, toolsmith.getRandom());
+            c.check(ToolForging.efficiency(pick) == 118, "smithToolEfficiencyMin/Max 118: a Toolsmith's new pickaxe has 118 efficiency");
+        })));
+        with(c, CapitalismConfig.TOOL_GRAIL_ODDS, 1, () -> with(c, CapitalismConfig.TOOL_GRAIL_EFFICIENCY, 140, () -> {
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            ToolForging.roll(pick, toolsmith, toolsmith.getRandom());
+            c.check(ToolForging.efficiency(pick) == 140 && ToolForging.isGrail(pick), "toolGrailOdds 1, toolGrailEfficiency 140: every Toolsmith pickaxe is a 140 Grail");
+        }));
+        // what worn out does
+        ServerPlayer miner = c.player();
+        ItemStack dull = new ItemStack(Items.IRON_PICKAXE);
+        dull.set(ModComponents.TOOL_EFFICIENCY.get(), 100);
+        dull.set(ModComponents.PICKAXE_WEAR.get(), 1_000_000);
+        miner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, dull);
+        net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        float sharpSpeed = speed(miner, stone, false);
+        with(c, CapitalismConfig.DULL_TOOL_SPEED, 0.25, () -> c.near(speed(miner, stone, true), sharpSpeed * 0.25, 0.01, "dullToolSpeed 0.25: a dull pickaxe mines at a quarter speed"));
+        with(c, CapitalismConfig.DULL_TOOL_SPEED, 1.0, () -> c.near(speed(miner, stone, true), sharpSpeed, 0.01, "dullToolSpeed 1: a dull pickaxe mines at full speed"));
+        ItemStack dented = new ItemStack(Items.IRON_CHESTPLATE);
+        double fullArmor = armorOf(dented);
+        dented.set(ModComponents.ARMOR_DENTS.get(), 1_000_000);
+        with(c, CapitalismConfig.DENTED_ARMOR_SHARE, 0.25, () -> c.near(armorOf(dented), fullArmor * 0.25, 0.01, "dentedArmorShare 0.25: a dented chestplate gives a quarter of its armor"));
+        ItemStack dullSword = new ItemStack(Items.IRON_SWORD);
+        dullSword.set(ModComponents.SWORD_SHARPNESS.get(), 100);
+        double sharpDamage = damageOf(dullSword);
+        dullSword.set(ModComponents.SWORD_EDGE.get(), 10);
+        dullSword.set(ModComponents.SWORD_HITS.get(), 10);
+        with(c, CapitalismConfig.DULL_DAMAGE_MULTIPLIER, 0.2, () -> c.near(damageOf(dullSword) + 1, (sharpDamage + 1) * 0.2, 0.01, "dullDamageMultiplier 0.2: a dull sword does a fifth of the damage"));
+        // obsidian: one block uses obsidianWear of the edge
+        ServerPlayer digger = c.player();
+        with(c, CapitalismConfig.OBSIDIAN_WEAR, 7, () -> {
+            ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+            pick.set(ModComponents.TOOL_EFFICIENCY.get(), 100);
+            digger.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick);
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(c.at(1, 2, 1));
+            c.level().setBlock(at, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+            digger.gameMode.destroyBlock(at);
+            c.check(Wear.pickaxeUsed(digger.getMainHandItem()) == 7, "obsidianWear 7: mining obsidian uses 7 of the edge (" + Wear.pickaxeUsed(digger.getMainHandItem()) + ")");
+        });
+        checked(c, "weaponsmith", List.of());
+    }
+
+    // the mining speed the game works out for this player on this block (BreakSpeed, through ToolForging)
+    private static float speed(ServerPlayer player, net.minecraft.world.level.block.state.BlockState state, boolean dull) {
+        ItemStack tool = player.getMainHandItem();
+        if (!dull) tool.remove(ModComponents.PICKAXE_WEAR.get());
+        else tool.set(ModComponents.PICKAXE_WEAR.get(), 1_000_000);
+        return player.getDestroySpeed(state);
+    }
+
+    // an item's own armor / attack damage, after the mod's changes (ItemAttributeModifierEvent)
+    private static double armorOf(ItemStack stack) {
+        return attribute(stack, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, net.minecraft.world.entity.EquipmentSlot.CHEST);
+    }
+
+    private static double damageOf(ItemStack stack) {
+        return attribute(stack, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+    }
+
+    private static double attribute(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
+            net.minecraft.world.entity.EquipmentSlot slot) {
+        double[] total = {0};
+        stack.forEachModifier(slot, (holder, modifier) -> {
+            if (holder.equals(attribute) && modifier.operation() == net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE) total[0] += modifier.amount();
+        });
+        return total[0];
+    }
+
+    // ── the Banker (economy.bankPriceMultiplier) ──
+
+    private static void banker(GameTests.Checks c) {
+        double diamond = each(BankerEvents.prices().get(Items.DIAMOND));
+        with(c, CapitalismConfig.BANK_PRICE_MULTIPLIER, 2.0, () -> c.near(each(BankerEvents.prices().get(Items.DIAMOND)), diamond * 2, 0.01, "bankPriceMultiplier 2: a Diamond pays double"));
+        with(c, CapitalismConfig.BANK_PRICE_MULTIPLIER, 0.5, () -> c.near(each(BankerEvents.prices().get(Items.DIAMOND)), diamond / 2, 0.51, "bankPriceMultiplier 0.5: a Diamond pays half"));
+        c.check(BankerEvents.scaled(new BankerEvents.Price(1, 2), 0.5).equals(new BankerEvents.Price(1, 4))
+                && BankerEvents.scaled(new BankerEvents.Price(1, 3), 2).equals(new BankerEvents.Price(2, 3))
+                && BankerEvents.scaled(new BankerEvents.Price(0, 1), 5).equals(new BankerEvents.Price(0, 1)),
+            "under a nugget each: 1 for 2 at x0.5 is 1 for 4; 1 for 3 at x2 is 2 for 3; not bought stays not bought");
+        // the caps still win: nothing an NPC sells pays more than the NPC's price, at x10
+        with(c, CapitalismConfig.BANK_PRICE_MULTIPLIER, 10.0, () -> {
+            var prices = BankerEvents.prices();
+            c.check(each(prices.get(Items.NAME_TAG)) <= 0.5 && each(prices.get(Items.SADDLE)) <= 7, "x10: the crafted caps still hold (Name Tag, Saddle)");
+        });
+    }
+
+    private static double each(BankerEvents.@org.jspecify.annotations.Nullable Price price) {
+        return price == null ? 0 : (double) price.nuggets() / price.per();
+    }
+
+    // ── player helpers: one thirst tick (ModServerEvents) / one wellbeing second (WellnessEvents), body heat kept normal ──
+
+    private static com.alexh.capitalism.player.ThirstData thirstOf(ServerPlayer p) {
+        return p.getData(ModAttachments.THIRST.get());
+    }
+
+    private static com.alexh.capitalism.player.WellbeingData wellbeingOf(ServerPlayer p) {
+        return p.getData(ModAttachments.WELLBEING.get());
+    }
+
+    private static void thirstTicks(ServerPlayer p, int n) {
+        for (int i = 0; i < n; i++) {
+            com.alexh.capitalism.player.BodyTemperature.reset(wellbeingOf(p));
+            ModServerEvents.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        }
+    }
+
+    private static int second = 1;
+
+    private static void wellbeingSeconds(ServerPlayer p, int n) {
+        for (int i = 0; i < n; i++) {
+            com.alexh.capitalism.player.BodyTemperature.reset(wellbeingOf(p));
+            // a multiple of 20 (a wellbeing second) but not of 1200 (the diet's minute)
+            if (++second % 60 == 0) second++;
+            p.tickCount = second * 20;
+            com.alexh.capitalism.player.WellnessEvents.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        }
+    }
+
+    private static float wholeThirst(com.alexh.capitalism.player.ThirstData d) {
+        return d.getThirstF() + d.getHydration() + d.goldThirst();
+    }
+
+    // thirst bar at `left` points, nothing hidden
+    private static void thirstAt(com.alexh.capitalism.player.ThirstData d, float left) {
+        d.fillCompletely();
+        d.drain(d.getHydration() + d.goldThirst() + d.getThirstF() - left);
+    }
+
+    // ── Thirst & water (thirst.*: the bar, drinking, purity) ──
+
+    private static void thirst(GameTests.Checks c) {
+        // the bar's size
+        ServerPlayer p = c.player();
+        thirstOf(p).setPurity(70);   // Good water: no purity bonus or loss
+        with(c, CapitalismConfig.THIRST_MAX, 10, () -> {
+            wellbeingSeconds(p, 1);
+            thirstTicks(p, 1);
+            c.check(wellbeingOf(p).thirstCap() == 10 && thirstOf(p).getThirstInt() == 10, "maxThirst 10: the bar is 5 drops, at once (" + wellbeingOf(p).thirstCap() + ")");
+            var d = thirstOf(p);
+            thirstAt(d, 0);
+            d.restore(12);
+            c.near(d.getHydration(), 2, 0.01, "maxThirst 10: drinking past the 10 fills the hidden hydration (12 into an empty 10 bar: 2 hidden)");
+        });
+        wellbeingSeconds(p, 1);
+        c.check(wellbeingOf(p).thirstCap() == 20, "...back to 10 drops when it's put back");
+        ServerPlayer low = c.player();
+        thirstOf(low).setPurity(0);
+        with(c, CapitalismConfig.THIRST_MAX, 2, () -> with(c, CapitalismConfig.PURITY_LOW_WATER_LOSS, 4, () -> {
+            wellbeingSeconds(low, 30);
+            c.check(wellbeingOf(low).thirstCap() >= 2, "maxThirst 2 with bad water losing 4: the bar never goes below 1 drop (" + wellbeingOf(low).thirstCap() + ")");
+        }));
+        // draining
+        ServerPlayer walker = c.player();
+        thirstOf(walker).setPurity(70);
+        with(c, CapitalismConfig.THIRST_DRAIN_PER_TICK, 0.01, () -> {
+            thirstOf(walker).fillCompletely();
+            float before = wholeThirst(thirstOf(walker));
+            thirstTicks(walker, 100);
+            c.near(before - wholeThirst(thirstOf(walker)), 1.0, 0.02, "drainPerTick 0.01: 100 ticks drain 1 point");
+            with(c, CapitalismConfig.THIRST_DRAIN_SPRINT_MULTIPLIER, 3.0, () -> {
+                thirstOf(walker).fillCompletely();
+                float start = wholeThirst(thirstOf(walker));
+                walker.setSprinting(true);
+                thirstTicks(walker, 10);
+                walker.setSprinting(false);
+                c.near(start - wholeThirst(thirstOf(walker)), 0.3, 0.02, "sprintMultiplier 3: sprinting 10 ticks drains 0.3");
+            });
+        });
+        // drinking
+        ServerPlayer drinker = c.player();
+        thirstOf(drinker).setPurity(70);
+        with(c, CapitalismConfig.THIRST_RAW_WATER_RESTORE, 5.0, () -> with(c, CapitalismConfig.RAW_WATER_SICK_CHANCE, 0.0, () -> {
+            thirstAt(thirstOf(drinker), 10);
+            c.consume(drinker, net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.WATER));
+            c.check(thirstOf(drinker).getThirstInt() == 15, "rawWaterRestore 5: a water bottle gives 5 (" + thirstOf(drinker).getThirstInt() + ")");
+        }));
+        with(c, CapitalismConfig.THIRST_PURIFIED_WATER_RESTORE, 3.0, () -> {
+            thirstAt(thirstOf(drinker), 10);
+            c.consume(drinker, new ItemStack(ModItems.PURIFIED_WATER.get()));
+            c.check(thirstOf(drinker).getThirstInt() == 13, "purifiedWaterRestore 3: Purified Water gives 3 (" + thirstOf(drinker).getThirstInt() + ")");
+        });
+        with(c, CapitalismConfig.THIRST_MAX_HYDRATION, 3.0, () -> {
+            var d = thirstOf(drinker);
+            thirstAt(d, 18);
+            d.restore(20);
+            c.near(d.getHydration(), 3, 0.01, "maxHydration 3: the hidden hydration stops at 3");
+        });
+        // a sip from a water source (the block under the player's feet, looking straight down)
+        ServerPlayer sipper = c.player();
+        thirstOf(sipper).setPurity(70);
+        net.minecraft.core.BlockPos pool = net.minecraft.core.BlockPos.containing(c.at(2.5, 1, 2.5));
+        c.level().setBlock(pool, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+        sipper.snapTo(pool.getX() + 0.5, pool.getY() + 1, pool.getZ() + 0.5, 0, 90);
+        with(c, CapitalismConfig.WATER_SIP_RESTORE, 6.0, () -> with(c, CapitalismConfig.RAW_WATER_SICK_CHANCE, 0.0, () -> {
+            thirstAt(thirstOf(sipper), 10);
+            com.alexh.capitalism.player.WaterDrinking.drinkFromSource(sipper);
+            c.check(thirstOf(sipper).getThirstInt() == 16, "waterSipRestore 6: a sip from a pool gives 6 (" + thirstOf(sipper).getThirstInt() + ")");
+        }));
+        c.level().setBlock(pool, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        // getting sick
+        ServerPlayer sick = c.player();
+        with(c, CapitalismConfig.RAW_WATER_SICK_CHANCE, 1.0, () -> with(c, CapitalismConfig.RAW_WATER_SICK_TICKS, 123, () -> {
+            com.alexh.capitalism.player.WaterDrinking.maybeGetSick(sick);
+            var hunger = sick.getEffect(net.minecraft.world.effect.MobEffects.HUNGER);
+            c.check(hunger != null && hunger.getDuration() == 123, "rawWaterSickChance 1, rawWaterSickTicks 123: raw water always makes you sick, for 123 ticks");
+        }));
+        ServerPlayer well = c.player();
+        with(c, CapitalismConfig.RAW_WATER_SICK_CHANCE, 0.0, () -> {
+            for (int i = 0; i < 20; i++) com.alexh.capitalism.player.WaterDrinking.maybeGetSick(well);
+            c.check(!well.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER), "rawWaterSickChance 0: never sick");
+        });
+        // purity
+        ServerPlayer fresh = c.player();
+        with(c, CapitalismConfig.PURITY_START, 40.0, () -> {
+            com.alexh.capitalism.player.WellnessEvents.freshStart(fresh);
+            c.near(thirstOf(fresh).getPurity(), 40, 0.01, "purityStart 40: a fresh start's water purity is 40");
+        });
+        var raw = com.alexh.capitalism.player.WaterPurity.Source.RAW;
+        float[] after = new float[3];
+        with(c, CapitalismConfig.PURITY_SHIFT, 0.0, () -> after[0] = com.alexh.capitalism.player.WaterPurity.afterDrink(50, 20, raw));
+        with(c, CapitalismConfig.PURITY_SHIFT, 1.0, () -> after[1] = com.alexh.capitalism.player.WaterPurity.afterDrink(50, 20, raw));
+        with(c, CapitalismConfig.PURITY_SHIFT, 0.5, () -> after[2] = com.alexh.capitalism.player.WaterPurity.afterDrink(50, 20, raw));
+        c.check(after[0] == 50 && after[1] != 50 && Math.abs(after[2] - (after[0] + after[1]) / 2) < 0.01,
+            "purityShift: 0 moves purity not at all, 1 all the way, 0.5 halfway (" + after[0] + ", " + after[1] + ", " + after[2] + ")");
+        // purity's bonus and loss on the bar, and how fast a loss fades in
+        ServerPlayer dirty = c.player();
+        thirstOf(dirty).setPurity(0);
+        with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 1, () -> with(c, CapitalismConfig.PURITY_LOW_WATER_LOSS, 4, () -> {
+            wellbeingSeconds(dirty, 3);
+            c.check(wellbeingOf(dirty).thirstCap() == 16, "purityLowWaterLoss 4: Low purity water takes 2 drops off the bar (" + wellbeingOf(dirty).thirstCap() + ")");
+        })));
+        ServerPlayer clean = c.player();
+        thirstOf(clean).setPurity(100);
+        with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> {
+            with(c, CapitalismConfig.PURITY_EXCELLENT_WATER_BONUS, 2, () -> {
+                wellbeingSeconds(clean, 1);
+                c.check(wellbeingOf(clean).thirstCap() == 22, "purityExcellentWaterBonus 2: Excellent water adds a drop (" + wellbeingOf(clean).thirstCap() + ")");
+            });
+            with(c, CapitalismConfig.PURITY_EXCELLENT_WATER_BONUS, 0, () -> with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 1, () -> {
+                wellbeingSeconds(clean, 2);
+                c.check(wellbeingOf(clean).thirstCap() == 20, "purityExcellentWaterBonus 0: no extra drop (" + wellbeingOf(clean).thirstCap() + ")");
+            }));
+        });
+        checked(c, "thirst", List.of("purificationTicks", "purificationUsesPerFuel", "juicerTicks", "fermenterTicks", "fermenterSugarTicks",
+            "wellbeingHealth", "wellbeingBuffMinutes", "wellbeingDebuffMinutes", "wellbeingGraceMinutes", "wellnessGraceSeconds", "wellnessFadeSeconds"));
+    }
+
+    // ── Thirst & water: the machines (Purification Table, Juicer, Fermenter) ──
+
+    private static void machines(GameTests.Checks c) {
+        var level = c.level();
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(c.at(1, 2, 1));
+        // the Purification Table: a water bucket and a coal, so many ticks
+        level.setBlock(at, ModBlocks.PURIFICATION_TABLE.get().defaultBlockState(), 3);
+        var table = (com.alexh.capitalism.block.PurificationTableBlockEntity) level.getBlockEntity(at);
+        with(c, CapitalismConfig.PURIFICATION_TICKS, 10, () -> with(c, CapitalismConfig.PURIFICATION_USES_PER_FUEL, 3, () -> {
+            table.setItem(com.alexh.capitalism.block.PurificationTableBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL));
+            int buckets = 0;
+            boolean nineWasn = true;
+            for (int bucket = 0; bucket < 4; bucket++) {
+                table.setItem(com.alexh.capitalism.block.PurificationTableBlockEntity.SLOT_INPUT, new ItemStack(Items.WATER_BUCKET));
+                table.setItem(com.alexh.capitalism.block.PurificationTableBlockEntity.SLOT_OUTPUT, ItemStack.EMPTY);
+                for (int t = 0; t < 10; t++) {
+                    com.alexh.capitalism.block.PurificationTableBlockEntity.serverTick(level, at, level.getBlockState(at), table);
+                    if (t == 8 && bucket == 0 && !table.getItem(com.alexh.capitalism.block.PurificationTableBlockEntity.SLOT_OUTPUT).isEmpty()) nineWasn = false;
+                }
+                if (table.getItem(com.alexh.capitalism.block.PurificationTableBlockEntity.SLOT_OUTPUT).is(ModItems.PURIFIED_WATER_BUCKET.get())) buckets++;
+            }
+            c.check(nineWasn && buckets >= 1, "purificationTicks 10: a bucket is purified in 10 ticks, not 9");
+            c.check(buckets == 3, "purificationUsesPerFuel 3: one coal purifies 3 buckets, the 4th waits for more (" + buckets + ")");
+        }));
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        // the Juicer: 6 of a fruit and a bucket
+        level.setBlock(at, ModBlocks.JUICER.get().defaultBlockState(), 3);
+        var juicer = (com.alexh.capitalism.block.JuicerBlockEntity) level.getBlockEntity(at);
+        var juice = com.alexh.capitalism.block.JuiceType.values()[0];
+        with(c, CapitalismConfig.JUICER_TICKS, 10, () -> {
+            for (int i = 0; i < com.alexh.capitalism.block.JuicerBlockEntity.FRUIT_SLOTS; i++) juicer.setItem(i, new ItemStack(juice.fruit()));
+            juicer.setItem(com.alexh.capitalism.block.JuicerBlockEntity.SLOT_BUCKET, new ItemStack(Items.BUCKET));
+            for (int t = 0; t < 9; t++) com.alexh.capitalism.block.JuicerBlockEntity.serverTick(level, at, level.getBlockState(at), juicer);
+            boolean notYet = juicer.getItem(com.alexh.capitalism.block.JuicerBlockEntity.SLOT_BUCKET).is(Items.BUCKET);
+            com.alexh.capitalism.block.JuicerBlockEntity.serverTick(level, at, level.getBlockState(at), juicer);
+            c.check(notYet && juicer.getItem(com.alexh.capitalism.block.JuicerBlockEntity.SLOT_BUCKET).is(juice.result()), "juicerTicks 10: juice in 10 ticks, not 9");
+        });
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        // the Fermenter: 6 of an ingredient, sugar and a bucket
+        level.setBlock(at, ModBlocks.FERMENTER.get().defaultBlockState(), 3);
+        var fermenter = (com.alexh.capitalism.block.FermenterBlockEntity) level.getBlockEntity(at);
+        var liquor = com.alexh.capitalism.block.LiquorType.values()[0];
+        Runnable fill = () -> {
+            for (int i = 0; i < com.alexh.capitalism.block.FermenterBlockEntity.INGREDIENT_SLOTS; i++) fermenter.setItem(i, new ItemStack(liquor.ingredient()));
+            fermenter.setItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_BUCKET, new ItemStack(Items.BUCKET));
+        };
+        with(c, CapitalismConfig.FERMENTER_TICKS, 10, () -> with(c, CapitalismConfig.FERMENTER_SUGAR_TICKS, 100, () -> {
+            fill.run();
+            fermenter.setItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_SUGAR, new ItemStack(Items.SUGAR));
+            for (int t = 0; t < 9; t++) com.alexh.capitalism.block.FermenterBlockEntity.serverTick(level, at, level.getBlockState(at), fermenter);
+            boolean notYet = fermenter.getItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_BUCKET).is(Items.BUCKET);
+            com.alexh.capitalism.block.FermenterBlockEntity.serverTick(level, at, level.getBlockState(at), fermenter);
+            c.check(notYet && fermenter.getItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_BUCKET).is(liquor.result()), "fermenterTicks 10: liquor in 10 ticks, not 9");
+        }));
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(at, ModBlocks.FERMENTER.get().defaultBlockState(), 3);
+        var slow = (com.alexh.capitalism.block.FermenterBlockEntity) level.getBlockEntity(at);
+        with(c, CapitalismConfig.FERMENTER_TICKS, 10, () -> with(c, CapitalismConfig.FERMENTER_SUGAR_TICKS, 5, () -> {
+            for (int i = 0; i < com.alexh.capitalism.block.FermenterBlockEntity.INGREDIENT_SLOTS; i++) slow.setItem(i, new ItemStack(liquor.ingredient()));
+            slow.setItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_BUCKET, new ItemStack(Items.BUCKET));
+            slow.setItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_SUGAR, new ItemStack(Items.SUGAR, 1));
+            for (int t = 0; t < 20; t++) com.alexh.capitalism.block.FermenterBlockEntity.serverTick(level, at, level.getBlockState(at), slow);
+            c.check(slow.getItem(com.alexh.capitalism.block.FermenterBlockEntity.SLOT_BUCKET).is(Items.BUCKET),
+                "fermenterSugarTicks 5: one sugar lasts 5 ticks, not enough for a 10 tick liquor: it waits for more");
+        }));
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    // ── Thirst & water: the wellbeing meter and its hearts ──
+
+    private static void wellbeing(GameTests.Checks c) {
+        // neglect (Low water): the meter falls to the lost heart
+        ServerPlayer neglected = c.player();
+        thirstOf(neglected).setPurity(0);
+        with(c, CapitalismConfig.WELLBEING_DEBUFF_MINUTES, 1, () -> with(c, CapitalismConfig.WELLBEING_GRACE_MINUTES, 0, () -> with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () ->
+            with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 1, () -> with(c, CapitalismConfig.WELLBEING_HEALTH, 6.0, () -> {
+                wellbeingSeconds(neglected, 58);
+                boolean notYet = wellbeingOf(neglected).effective(com.alexh.capitalism.player.WellbeingData.HEART) != com.alexh.capitalism.player.WellbeingData.Effect.PENALTY.ordinal();
+                wellbeingSeconds(neglected, 8);
+                c.check(notYet && wellbeingOf(neglected).effective(com.alexh.capitalism.player.WellbeingData.HEART) == com.alexh.capitalism.player.WellbeingData.Effect.PENALTY.ordinal(),
+                    "wellbeingDebuffMinutes 1: a minute of bad water costs the heart (score " + wellbeingOf(neglected).score() + ")");
+                c.near(neglected.getMaxHealth(), 14, 0.01, "wellbeingHealth 6: ...and the lost heart is 6 health");
+            })))));
+        // thriving (Balanced diet, Good water): the meter climbs to the bonus heart
+        ServerPlayer thriving = c.player();
+        thirstOf(thriving).setPurity(70);
+        with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 0, () -> with(c, CapitalismConfig.WELLBEING_BUFF_MINUTES, 1, () -> with(c, CapitalismConfig.WELLBEING_GRACE_MINUTES, 1, () ->
+            with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> {
+                wellbeingSeconds(thriving, 63);
+                c.check(wellbeingOf(thriving).effective(com.alexh.capitalism.player.WellbeingData.HEART) == com.alexh.capitalism.player.WellbeingData.Effect.BONUS.ordinal()
+                    && thriving.getMaxHealth() > 20, "wellbeingBuffMinutes 1: a minute of thriving earns the bonus heart (score " + wellbeingOf(thriving).score() + ")");
+                wellbeingSeconds(thriving, 70);
+                c.check(wellbeingOf(thriving).score() == 120, "wellbeingGraceMinutes 1: the meter fills to a minute past the heart, no further (" + wellbeingOf(thriving).score() + ")");
+            }))));
+        // a change only counts after holding for the grace seconds
+        ServerPlayer graced = c.player();
+        thirstOf(graced).setPurity(70);
+        with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 5, () -> {
+            wellbeingSeconds(graced, 1);
+            thirstOf(graced).setPurity(0);
+            wellbeingSeconds(graced, 4);
+            boolean held = wellbeingOf(graced).effective(com.alexh.capitalism.player.WellbeingData.PURITY) == com.alexh.capitalism.player.WaterPurity.Level.GOOD.ordinal();
+            wellbeingSeconds(graced, 1);
+            c.check(held && wellbeingOf(graced).effective(com.alexh.capitalism.player.WellbeingData.PURITY) == com.alexh.capitalism.player.WaterPurity.Level.LOW.ordinal(),
+                "wellnessGraceSeconds 5: bad water counts after 5 seconds, not 4");
+        });
+        // a lost drop fades in slowly
+        ServerPlayer fading = c.player();
+        thirstOf(fading).setPurity(0);
+        with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> with(c, CapitalismConfig.PURITY_LOW_WATER_LOSS, 2, () -> with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 4, () -> {
+            wellbeingSeconds(fading, 1);
+            int first = wellbeingOf(fading).thirstCap();
+            wellbeingSeconds(fading, 1);
+            c.check(first == 20 && wellbeingOf(fading).thirstCap() == 19, "wellnessFadeSeconds 4: a lost drop takes 4 seconds to go (half a point a second: 20, then 19)");
+        })));
+    }
+
+    // ── Diet (wellness.*) ──
+
+    private static void diet(GameTests.Checks c) {
+        ServerPlayer p = c.player();
+        var diet = p.getData(ModAttachments.DIET.get());
+        // the head start: exactly the ideal mix
+        with(c, CapitalismConfig.DIET_MIN_POINTS, 500.0, () -> c.check(com.alexh.capitalism.player.DietData.tier(diet.values()) == com.alexh.capitalism.player.DietData.Tier.NOT_ENOUGH,
+            "dietMinPoints 500: the 200 point head start isn't enough to count"));
+        with(c, CapitalismConfig.DIET_MIN_POINTS, 0.0, () -> c.check(com.alexh.capitalism.player.DietData.tier(diet.values()) == com.alexh.capitalism.player.DietData.Tier.BALANCED,
+            "dietMinPoints 0: it counts (Balanced)"));
+        float[] nearly = {24, 20, 126, 30};   // 12 / 10 / 63 / 15 %: 97% balance
+        with(c, CapitalismConfig.DIET_BALANCED_SCORE, 1.0, () -> c.check(com.alexh.capitalism.player.DietData.tier(nearly) == com.alexh.capitalism.player.DietData.Tier.OKAY,
+            "dietBalancedScore 1: a 97% balanced diet is only Okay"));
+        with(c, CapitalismConfig.DIET_BALANCED_SCORE, 1.0, () -> with(c, CapitalismConfig.DIET_POOR_SCORE, 0.99, () ->
+            c.check(com.alexh.capitalism.player.DietData.tier(nearly) == com.alexh.capitalism.player.DietData.Tier.POOR,
+                "dietPoorScore 0.99 (Balanced at 1): a 97% balanced diet counts as Poor")));
+        with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 5, () -> c.check(com.alexh.capitalism.player.WellnessEvents.activeTier(p) == com.alexh.capitalism.player.DietData.Tier.NOT_ENOUGH,
+            "dietMealsBeforeEffects 5: a new player's diet doesn't count yet"));
+        with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 0, () -> c.check(com.alexh.capitalism.player.WellnessEvents.activeTier(p) == com.alexh.capitalism.player.DietData.Tier.BALANCED,
+            "dietMealsBeforeEffects 0: it counts from the start"));
+        // fading
+        with(c, CapitalismConfig.DIET_KEEP_PER_MINUTE, 0.5, () -> {
+            float before = com.alexh.capitalism.player.DietData.total(p.getData(ModAttachments.DIET.get()).values());
+            p.tickCount = 1200 * 7;
+            com.alexh.capitalism.player.WellnessEvents.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            c.near(com.alexh.capitalism.player.DietData.total(p.getData(ModAttachments.DIET.get()).values()), before / 2, 0.5, "dietKeepPerMinute 0.5: a minute halves the diet");
+        });
+        with(c, CapitalismConfig.DIET_START_POINTS, 100.0, () -> {
+            com.alexh.capitalism.player.WellnessEvents.freshStart(p);
+            c.near(com.alexh.capitalism.player.DietData.total(p.getData(ModAttachments.DIET.get()).values()), 100, 0.01, "dietStartPoints 100: a fresh start is 100 diet points");
+        });
+        with(c, CapitalismConfig.DIET_WINDOW_POINTS, 50.0, () -> {
+            c.consume(p, new ItemStack(Items.BREAD));
+            float total = com.alexh.capitalism.player.DietData.total(p.getData(ModAttachments.DIET.get()).values());
+            c.check(total <= 50.01, "dietWindowPoints 50: after a meal the diet remembers 50 points at most (" + total + ")");
+        });
+        // the food bar's top
+        ServerPlayer balanced = c.player();
+        thirstOf(balanced).setPurity(70);
+        with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 0, () -> with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> with(c, CapitalismConfig.DIET_BALANCED_FOOD_BONUS, 2, () -> {
+            wellbeingSeconds(balanced, 1);
+            c.check(wellbeingOf(balanced).foodCap() == 22, "dietBalancedFoodBonus 2: a Balanced diet adds a drumstick (" + wellbeingOf(balanced).foodCap() + ")");
+        })));
+        ServerPlayer poor = c.player();
+        thirstOf(poor).setPurity(70);
+        poor.getData(ModAttachments.DIET.get()).eat(new float[] {0, 0, 0, 1}, 1000, 200);
+        with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 0, () -> with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 1,
+            () -> with(c, CapitalismConfig.DIET_POOR_FOOD_LOSS, 4, () -> {
+                wellbeingSeconds(poor, 3);
+                c.check(wellbeingOf(poor).foodCap() == 16, "dietPoorFoodLoss 4: a Poor diet takes 2 drumsticks off (" + wellbeingOf(poor).foodCap() + ")");
+            }))));
+        checked(c, "wellness", List.of());
+    }
+
+    // ── Cooks & food (chef.*: gold drumsticks from Gourmet food) ──
+
+    private static void chef(GameTests.Checks c) {
+        Object[][] servings = {{CapitalismConfig.GOURMET_GOLD_HAND, com.alexh.capitalism.occupation.GourmetFood.Serving.HAND, 2.0},
+            {CapitalismConfig.GOURMET_GOLD_SILVER_PLATE, com.alexh.capitalism.occupation.GourmetFood.Serving.SILVER_PLATE, 0.5},
+            {CapitalismConfig.GOURMET_GOLD_GOLDEN_PLATE, com.alexh.capitalism.occupation.GourmetFood.Serving.GOLDEN_PLATE, 2.0}};
+        for (Object[] s : servings) {
+            ModConfigSpec.DoubleValue setting = (ModConfigSpec.DoubleValue) s[0];
+            var serving = (com.alexh.capitalism.occupation.GourmetFood.Serving) s[1];
+            double times = (double) s[2];
+            ServerPlayer p = c.player();
+            p.getFoodData().setFoodLevel(20);
+            int before = thirstOf(p).getGoldFood();
+            with(c, setting, times, () -> {
+                // a 7 drumstick-point meal on a full bar: all 7 overflow into gold, times the setting
+                com.alexh.capitalism.occupation.GourmetFood.addGold(p, 27, serving);
+                c.check(thirstOf(p).getGoldFood() - before == (int) Math.round(7 * times),
+                    setting.getPath().getLast() + " " + times + ": 7 points of Gourmet food on a full bar give " + Math.round(7 * times) + " gold (" + (thirstOf(p).getGoldFood() - before) + ")");
+            });
+        }
+        checked(c, "chef", List.of());
+    }
+
+    // ── Mobs (difficulty.*: Level II and Boss mobs, health) ──
+
+    private static void mobs(GameTests.Checks c) {
+        var server = c.level().getServer();
+        com.alexh.capitalism.event.BloodMoon.testSetActive(server, false);
+        List<net.minecraft.world.entity.Entity> spawned = new ArrayList<>();
+        java.util.function.Supplier<net.minecraft.world.entity.monster.zombie.Zombie> zombie = () -> {
+            net.minecraft.world.entity.monster.zombie.Zombie z = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var at = c.at(2.5, 2, 2.5);
+            z.snapTo(at.x, at.y, at.z, 0, 0);
+            c.level().addFreshEntity(z);
+            spawned.add(z);
+            return z;
+        };
+        with(c, CapitalismConfig.HOSTILE_MOB_HEALTH_MULTIPLIER, 2.0, () -> with(c, CapitalismConfig.LEVEL2_MOB_CHANCE, 0.0, () -> with(c, CapitalismConfig.BOSS_MOB_CHANCE, 0.0, () -> {
+            var z = zombie.get();
+            c.check(TougherMobs.levelOf(z) == TougherMobs.Level.ONE && Math.abs(z.getMaxHealth() - 40) < 0.01,
+                "hostileMobHealthMultiplier 2: a new zombie has 40 health (" + z.getMaxHealth() + ")");
+        })));
+        with(c, CapitalismConfig.LEVEL2_MOB_CHANCE, 1.0, () -> with(c, CapitalismConfig.BOSS_MOB_CHANCE, 0.0, () -> {
+            boolean all = true;
+            for (int i = 0; i < 5; i++) all &= TougherMobs.levelOf(zombie.get()) == TougherMobs.Level.TWO;
+            c.check(all, "level2MobChance 1: every new zombie is Level II");
+        }));
+        with(c, CapitalismConfig.LEVEL2_MOB_CHANCE, 0.0, () -> with(c, CapitalismConfig.BOSS_MOB_CHANCE, 1.0, () -> {
+            boolean all = true;
+            for (int i = 0; i < 5; i++) all &= TougherMobs.levelOf(zombie.get()) == TougherMobs.Level.BOSS;
+            c.check(all, "bossMobChance 1: every new zombie is a Boss");
+        }));
+        with(c, CapitalismConfig.LEVEL2_MOB_CHANCE, 0.0, () -> with(c, CapitalismConfig.BOSS_MOB_CHANCE, 0.0, () -> {
+            boolean none = true;
+            for (int i = 0; i < 5; i++) none &= TougherMobs.levelOf(zombie.get()) == TougherMobs.Level.ONE;
+            c.check(none, "level2MobChance 0, bossMobChance 0: every new zombie is Level I");
+        }));
+        spawned.forEach(net.minecraft.world.entity.Entity::discard);
+        checked(c, "difficulty", List.of());
+    }
+
+    // ── Economy (economy.*: the leaderboard, the Investment Chest) ──
+
+    private static void economy(GameTests.Checks c) {
+        var server = c.level().getServer();
+        long today = com.alexh.capitalism.calendar.Calendar.date(server.overworld()).index();
+        with(c, CapitalismConfig.INVESTMENT_MARKET, false, () -> with(c, CapitalismConfig.INVESTMENT_DAILY_PERCENT, 8, () -> {
+            c.check(com.alexh.capitalism.economy.InvestmentBank.rateOn(server, today) == 8, "investmentMarket off, investmentDailyPercent 8: the rate is 8% every day");
+            c.check(com.alexh.capitalism.economy.InvestmentBank.dailyReturn(com.alexh.capitalism.economy.GoldMoney.fromGold(50),
+                com.alexh.capitalism.economy.InvestmentBank.rateOn(server, today)) == 36, "...so 50 gold earns 4 gold a day (36 nuggets)");
+        }));
+        with(c, CapitalismConfig.INVESTMENT_MARKET, true, () -> c.check(com.alexh.capitalism.economy.InvestmentBank.rateOn(server, today)
+            == com.alexh.capitalism.economy.InvestmentBank.marketRate(server.overworld().getSeed(), today), "investmentMarket on: the market's rate"));
+        // the leaderboard sidebar
+        var scoreboard = server.getScoreboard();
+        java.util.function.BooleanSupplier shown = () -> {
+            var o = scoreboard.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
+            return o != null && o.getName().equals("gold_lb");
+        };
+        Runnable tick = () -> com.alexh.capitalism.economy.GoldLeaderboard.onServerTick(new net.neoforged.neoforge.event.tick.ServerTickEvent.Post(() -> true, server));
+        with(c, CapitalismConfig.LEADERBOARD_ENABLED, false, () -> {
+            tick.run();
+            c.check(!shown.getAsBoolean(), "leaderboardEnabled off: the sidebar goes at once");
+        });
+        int now = server.getTickCount();
+        if (now >= 20 && now <= 72000) {
+            with(c, CapitalismConfig.LEADERBOARD_INTERVAL_TICKS, now, () -> {
+                tick.run();
+                c.check(shown.getAsBoolean(), "leaderboardIntervalTicks: an update is due on its tick: the sidebar's back");
+            });
+        } else {
+            TESTED.add("economy.leaderboardIntervalTicks");
+        }
+        with(c, CapitalismConfig.LEADERBOARD_INTERVAL_TICKS, now + 7 <= 72000 && now + 7 >= 20 ? now + 7 : 72000, () -> {
+            scoreboard.setDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR, null);
+            tick.run();
+            c.check(!shown.getAsBoolean() || now % 72000 == 0, "leaderboardIntervalTicks: not due on this tick: no update");
+        });
+        checked(c, "economy", List.of("bankPriceMultiplier"));
+    }
+
+    // ── The town (town.*) ──
+
+    private static void town(GameTests.Checks c) {
+        net.minecraft.core.BlockPos here = net.minecraft.core.BlockPos.containing(c.at(2, 2, 2));
+        int x = here.getX(), z = here.getZ();
+        with(c, CapitalismConfig.TOWN_WALK_MIN_X, x + 10, () -> with(c, CapitalismConfig.TOWN_WALK_MAX_X, x - 10, () -> with(c, CapitalismConfig.TOWN_WALK_MIN_Z, z - 5, () ->
+            with(c, CapitalismConfig.TOWN_WALK_MAX_Z, z + 5, () -> {
+                var area = com.alexh.capitalism.town.Town.walkArea();
+                c.check(area.minX() == x - 10 && area.maxX() == x + 10 && area.minZ() == z - 5 && area.maxZ() == z + 5,
+                    "walkX1/X2/Z1/Z2: the Whisperer's streets move (either order of corners)");
+            }))));
+        with(c, CapitalismConfig.TOWN_PROTECT_MIN_X, x - 3, () -> with(c, CapitalismConfig.TOWN_PROTECT_MAX_X, x + 3, () -> with(c, CapitalismConfig.TOWN_PROTECT_MIN_Z, z - 3, () ->
+            with(c, CapitalismConfig.TOWN_PROTECT_MAX_Z, z + 3, () -> {
+                with(c, CapitalismConfig.TOWN_PROTECT_MIN_Y, here.getY() - 1, () -> {
+                    c.check(com.alexh.capitalism.town.Town.isProtected(c.level(), here), "protectX1/X2/Z1/Z2: the protected town moves here");
+                    ServerPlayer p = c.player();
+                    c.check(com.alexh.capitalism.event.Purge.inSafeZone(p), "...and a player here is in the Purge's safe zone");
+                });
+                with(c, CapitalismConfig.TOWN_PROTECT_MIN_Y, here.getY() + 1, () -> c.check(!com.alexh.capitalism.town.Town.isProtected(c.level(), here),
+                    "protectMinY above this block: it isn't protected"));
+                c.check(!com.alexh.capitalism.town.Town.isProtected(c.level(), here.offset(10, 0, 0)), "...and outside the corners isn't");
+            }))));
+        checked(c, "town", List.of());
+    }
+
+    // ── Death tax & insurance (insurance.*) ──
+
+    private static void insurance(GameTests.Checks c) {
+        com.alexh.capitalism.event.BloodMoon.testSetActive(c.level().getServer(), false);
+        ServerPlayer p = c.player();
+        with(c, CapitalismConfig.DEATH_TAX_PERCENT, 30, () -> c.check(com.alexh.capitalism.deathtax.Insurance.rateFor(p).percent() == 30, "deathTaxPercent 30: dying uninsured costs 30%"));
+        Object[][] plans = {{com.alexh.capitalism.deathtax.Insurance.Tier.BRONZE, CapitalismConfig.INSURANCE_BRONZE_PRICE, CapitalismConfig.INSURANCE_BRONZE_RATE},
+            {com.alexh.capitalism.deathtax.Insurance.Tier.SILVER, CapitalismConfig.INSURANCE_SILVER_PRICE, CapitalismConfig.INSURANCE_SILVER_RATE},
+            {com.alexh.capitalism.deathtax.Insurance.Tier.GOLD, CapitalismConfig.INSURANCE_GOLD_PRICE, CapitalismConfig.INSURANCE_GOLD_RATE},
+            {com.alexh.capitalism.deathtax.Insurance.Tier.PREMIUM, CapitalismConfig.INSURANCE_PREMIUM_PRICE, CapitalismConfig.INSURANCE_PREMIUM_RATE}};
+        for (Object[] plan : plans) {
+            var tier = (com.alexh.capitalism.deathtax.Insurance.Tier) plan[0];
+            ModConfigSpec.IntValue price = (ModConfigSpec.IntValue) plan[1], rate = (ModConfigSpec.IntValue) plan[2];
+            with(c, price, 13, () -> with(c, rate, 11, () -> c.check(tier.price() == 13 && tier.rate() == 11,
+                tier.title + ": price 13, rate 11: the plan charges 13 gold a morning and the tax is 11%")));
+        }
+        ServerPlayer buyer = c.player();
+        com.alexh.capitalism.economy.GoldMoney.give(buyer, com.alexh.capitalism.economy.GoldMoney.fromGold(20));
+        long before = com.alexh.capitalism.economy.GoldMoney.carried(buyer);
+        with(c, CapitalismConfig.BLOOD_MOON_INSURANCE_PRICE, 5, () -> {
+            com.alexh.capitalism.deathtax.Insurance.buy(buyer, com.alexh.capitalism.deathtax.Insurance.BLOOD_MOON_PLAN);
+            c.check(before - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(5),
+                "bloodMoonInsurancePrice 5: Blood Moon Insurance costs 5 gold");
+        });
+        checked(c, "insurance", List.of());
+    }
+
+    // ── coverage ──
+
+    // every setting the panel shows in this section was changed by a check (some sections' settings are checked in
+    // another test: `elsewhere`)
+    private static void checked(GameTests.Checks c, String section, List<String> elsewhere) {
+        List<String> missed = new ArrayList<>();
+        for (ModConfigSpec.ConfigValue<?> value : AdminPanel.values()) {
+            Object now = value.get();
+            if (!(now instanceof Boolean || now instanceof Number)) continue;
+            List<String> path = value.getPath();
+            String key = String.join(".", path);
+            if (path.getFirst().equals(section) && !TESTED.contains(key) && !elsewhere.contains(path.getLast())) missed.add(key);
+        }
+        c.check(missed.isEmpty(), "every " + section + " setting in the panel has a check" + (missed.isEmpty() ? "" : ", but not: " + missed));
+    }
+}

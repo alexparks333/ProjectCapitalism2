@@ -75,6 +75,7 @@ public final class GameTests {
         com.alexh.capitalism.deathtax.DeathTaxTests.init();
         com.alexh.capitalism.economy.InvestmentTests.init();
         com.alexh.capitalism.core.AdminPanelTests.init();
+        com.alexh.capitalism.core.SettingsTests.init();
     }
 
     public static void register(String name, Consumer<Checks> body) {

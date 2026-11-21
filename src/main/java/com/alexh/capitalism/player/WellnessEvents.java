@@ -200,10 +200,16 @@ public class WellnessEvents {
         };
         float foodTarget = ThirstData.MAX + (diet == DietData.Tier.BALANCED ? CapitalismConfig.DIET_BALANCED_FOOD_BONUS.get()
             : diet == DietData.Tier.POOR ? -CapitalismConfig.DIET_POOR_FOOD_LOSS.get() : 0);
-        float thirstTarget = ThirstData.MAX + (water == WaterPurity.Level.EXCELLENT ? CapitalismConfig.PURITY_EXCELLENT_WATER_BONUS.get()
-            : water == WaterPurity.Level.LOW ? -CapitalismConfig.PURITY_LOW_WATER_LOSS.get() : 0);
+        // the thirst bar's size: maxThirst (the server setting, 20 = 10 drops) +/- the water purity bonus
+        int maxThirst = CapitalismConfig.THIRST_MAX.get();
+        float waterBonus = water == WaterPurity.Level.EXCELLENT ? CapitalismConfig.PURITY_EXCELLENT_WATER_BONUS.get()
+            : water == WaterPurity.Level.LOW ? -CapitalismConfig.PURITY_LOW_WATER_LOSS.get() : 0;
+        // never under 1 drop, or a tiny bar with Low purity water could leave no room to drink at all
+        float thirstTarget = Math.max(2f, maxThirst + waterBonus);
         float perSecond = 2f / CapitalismConfig.WELLNESS_FADE_SECONDS.get();
         wellbeing.fade(healthTarget, foodTarget, thirstTarget, perSecond, perSecond);
+        // an admin lowering maxThirst takes effect at once (only the purity bonus or loss fades)
+        wellbeing.capThirst(Math.max(2f, maxThirst + Math.max(0f, waterBonus)));
         player.setData(ModAttachments.WELLBEING.get(), wellbeing);
 
         applyHealthMod(player, wellbeing.healthMod());

@@ -1,6 +1,7 @@
 package com.alexh.capitalism.weaponsmith;
 
 import com.alexh.capitalism.Capitalism;
+import com.alexh.capitalism.core.CapitalismConfig;
 import com.alexh.capitalism.core.ModComponents;
 import com.alexh.capitalism.occupation.Job;
 import com.alexh.capitalism.occupation.JobEvents;
@@ -23,16 +24,21 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class ToolForging {
 
-    // Everyone else (and every tool that wasn't crafted): 75-105
-    public static final int OTHERS_MIN = 75;
-    public static final int OTHERS_MAX = 105;
-    // Toolsmith: 85-110, or 125 on a 1 in GRAIL_ODDS roll
-    public static final int SMITH_MIN = 85;
-    public static final int SMITH_MAX = 110;
-    public static final int GRAIL = 125;
-    public static final int GRAIL_ODDS = 150;
-
+    // The ranges are server settings (CapitalismConfig, weaponsmith.*). Defaults: everyone else (and every tool that
+    // wasn't crafted) 75-105; Toolsmith 85-110, or 125 on a 1 in 150 grail roll.
     private ToolForging() {
+    }
+
+    public static int othersMax() {
+        return CapitalismConfig.get(CapitalismConfig.TOOL_EFFICIENCY_MAX);
+    }
+
+    public static int smithMax() {
+        return CapitalismConfig.get(CapitalismConfig.SMITH_TOOL_EFFICIENCY_MAX);
+    }
+
+    public static int grail() {
+        return CapitalismConfig.get(CapitalismConfig.TOOL_GRAIL_EFFICIENCY);
     }
 
     public static boolean isTool(ItemStack stack) {
@@ -50,9 +56,10 @@ public final class ToolForging {
         boolean smith = crafter != null && JobEvents.has(crafter, Job.TOOLSMITH);
         int efficiency;
         if (smith) {
-            efficiency = random.nextInt(GRAIL_ODDS) == 0 ? GRAIL : SMITH_MIN + random.nextInt(SMITH_MAX - SMITH_MIN + 1);
+            efficiency = random.nextInt(CapitalismConfig.get(CapitalismConfig.TOOL_GRAIL_ODDS)) == 0 ? grail()
+                : SwordForging.between(random, CapitalismConfig.get(CapitalismConfig.SMITH_TOOL_EFFICIENCY_MIN), smithMax());
         } else {
-            efficiency = OTHERS_MIN + random.nextInt(OTHERS_MAX - OTHERS_MIN + 1);
+            efficiency = SwordForging.between(random, CapitalismConfig.get(CapitalismConfig.TOOL_EFFICIENCY_MIN), othersMax());
         }
         stack.set(ModComponents.TOOL_EFFICIENCY.get(), efficiency);
     }
@@ -62,7 +69,7 @@ public final class ToolForging {
     }
 
     public static boolean isGrail(ItemStack stack) {
-        return efficiency(stack) >= GRAIL;
+        return efficiency(stack) >= grail();
     }
 
     // Vanilla mining speed = (tool speed + Efficiency enchantment) x Haste, fatigue, water, jumping...
@@ -73,7 +80,7 @@ public final class ToolForging {
         Player player = event.getEntity();
         ItemStack tool = player.getMainHandItem();
         if (!isTool(tool)) return;
-        float factor = efficiency(tool) / 100.0F * (Wear.isDullTool(tool) ? 0.5F : 1.0F);
+        float factor = efficiency(tool) / 100.0F * (Wear.isDullTool(tool) ? (float) CapitalismConfig.get(CapitalismConfig.DULL_TOOL_SPEED) : 1.0F);
         if (factor == 1.0F) return;
         float toolSpeed = tool.getDestroySpeed(event.getState());
         if (toolSpeed <= 1.0F) return; // wrong tool for this block: no bonus either way

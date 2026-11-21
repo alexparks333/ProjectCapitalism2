@@ -1,6 +1,7 @@
 package com.alexh.capitalism.weaponsmith;
 
 import com.alexh.capitalism.Capitalism;
+import com.alexh.capitalism.core.CapitalismConfig;
 import com.alexh.capitalism.core.ModComponents;
 import com.alexh.capitalism.occupation.Job;
 import com.alexh.capitalism.occupation.JobEvents;
@@ -26,22 +27,35 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class SwordForging {
 
-    // Everyone else (and every sword that wasn't crafted): sharpness 60-110, edge 113-169
-    public static final int OTHERS_SHARPNESS_MIN = 60;
-    public static final int OTHERS_SHARPNESS_MAX = 110;
-    public static final int OTHERS_EDGE_MIN = 113;
-    public static final int OTHERS_EDGE_MAX = 169;
-    // Weaponsmith: sharpness 78-120 (or 135 on a grail roll), edge 150-225 (or 263 on a grail roll)
-    public static final int SMITH_SHARPNESS_MIN = 78;
-    public static final int SMITH_SHARPNESS_MAX = 120;
-    public static final int SMITH_EDGE_MIN = 150;
-    public static final int SMITH_EDGE_MAX = 225;
-    public static final int GRAIL_SHARPNESS = 135;
-    public static final int GRAIL_EDGE = 263;
-    // 1 in 150 crafts, rolled separately for each stat
-    public static final int GRAIL_ODDS = 150;
-
+    // The ranges are server settings (CapitalismConfig, weaponsmith.*; the admin panel's Wear & tear tab). Defaults:
+    //  - everyone else (and every sword that wasn't crafted): sharpness 60-110, edge 113-169;
+    //  - Weaponsmith: sharpness 78-120 (or 135 on a grail roll), edge 150-225 (or 263 on a grail roll);
+    //  - a grail: 1 in 150 crafts, rolled separately for each stat.
     private SwordForging() {
+    }
+
+    public static int othersSharpnessMax() {
+        return CapitalismConfig.get(CapitalismConfig.SWORD_SHARPNESS_MAX);
+    }
+
+    public static int smithSharpnessMax() {
+        return CapitalismConfig.get(CapitalismConfig.SMITH_SWORD_SHARPNESS_MAX);
+    }
+
+    public static int othersEdgeMax() {
+        return CapitalismConfig.get(CapitalismConfig.SWORD_EDGE_MAX);
+    }
+
+    public static int smithEdgeMax() {
+        return CapitalismConfig.get(CapitalismConfig.SMITH_SWORD_EDGE_MAX);
+    }
+
+    public static int grailSharpness() {
+        return CapitalismConfig.get(CapitalismConfig.SWORD_GRAIL_SHARPNESS);
+    }
+
+    public static int grailEdge() {
+        return CapitalismConfig.get(CapitalismConfig.SWORD_GRAIL_EDGE);
     }
 
     public static boolean isForged(ItemStack stack) {
@@ -56,11 +70,13 @@ public final class SwordForging {
         int sharpness;
         int edge;
         if (smith) {
-            sharpness = random.nextInt(GRAIL_ODDS) == 0 ? GRAIL_SHARPNESS : between(random, SMITH_SHARPNESS_MIN, SMITH_SHARPNESS_MAX);
-            edge = random.nextInt(GRAIL_ODDS) == 0 ? GRAIL_EDGE : between(random, SMITH_EDGE_MIN, SMITH_EDGE_MAX);
+            int odds = CapitalismConfig.get(CapitalismConfig.SWORD_GRAIL_ODDS);
+            sharpness = random.nextInt(odds) == 0 ? grailSharpness()
+                : between(random, CapitalismConfig.get(CapitalismConfig.SMITH_SWORD_SHARPNESS_MIN), smithSharpnessMax());
+            edge = random.nextInt(odds) == 0 ? grailEdge() : between(random, CapitalismConfig.get(CapitalismConfig.SMITH_SWORD_EDGE_MIN), smithEdgeMax());
         } else {
-            sharpness = between(random, OTHERS_SHARPNESS_MIN, OTHERS_SHARPNESS_MAX);
-            edge = between(random, OTHERS_EDGE_MIN, OTHERS_EDGE_MAX);
+            sharpness = between(random, CapitalismConfig.get(CapitalismConfig.SWORD_SHARPNESS_MIN), othersSharpnessMax());
+            edge = between(random, CapitalismConfig.get(CapitalismConfig.SWORD_EDGE_MIN), othersEdgeMax());
         }
         stack.set(ModComponents.SWORD_SHARPNESS.get(), sharpness);
         stack.set(ModComponents.SWORD_EDGE.get(), edge);
@@ -77,7 +93,9 @@ public final class SwordForging {
         }
     }
 
-    private static int between(RandomSource random, int min, int max) {
+    // (either order: an admin may set the min above the max)
+    static int between(RandomSource random, int a, int b) {
+        int min = Math.min(a, b), max = Math.max(a, b);
         return min + random.nextInt(max - min + 1);
     }
 
@@ -87,10 +105,10 @@ public final class SwordForging {
     }
 
     public static boolean isGrailSharpness(ItemStack stack) {
-        return sharpness(stack) >= GRAIL_SHARPNESS;
+        return sharpness(stack) >= grailSharpness();
     }
 
     public static boolean isGrailEdge(ItemStack stack) {
-        return stack.getOrDefault(ModComponents.SWORD_EDGE.get(), 0) >= GRAIL_EDGE;
+        return stack.getOrDefault(ModComponents.SWORD_EDGE.get(), 0) >= grailEdge();
     }
 }

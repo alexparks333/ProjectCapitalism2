@@ -134,6 +134,11 @@ public class WellbeingData {
         this.thirstCap = approach(this.thirstCap, thirstTarget, barPerSecond);
     }
 
+    // the thirst bar never above this (maxThirst lowered: at once, no fading)
+    public void capThirst(float most) {
+        this.thirstCap = Math.min(this.thirstCap, most);
+    }
+
     private static float approach(float current, float target, float down) {
         return target >= current ? target : Math.max(target, current - down);
     }

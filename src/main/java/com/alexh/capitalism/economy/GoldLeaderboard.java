@@ -35,6 +35,11 @@ public class GoldLeaderboard {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        // switched off: gone at once, not at the next update (which can be up to an hour away)
+        if (!CapitalismConfig.LEADERBOARD_ENABLED.get() && !com.alexh.capitalism.event.BloodMoon.isActive()) {
+            Objective shown = server.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+            if (shown != null && shown.getName().equals(OBJECTIVE)) server.getScoreboard().setDisplayObjective(DisplaySlot.SIDEBAR, null);
+        }
         if (server.getTickCount() % CapitalismConfig.LEADERBOARD_INTERVAL_TICKS.get() != 0) return;
 
         GoldLedger ledger = GoldLedger.get(server);

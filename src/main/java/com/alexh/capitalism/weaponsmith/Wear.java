@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -30,20 +31,36 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import java.util.List;
 
 // Wear, like a sword's edge (Sharpness), for pickaxes and armor:
-//  - Pickaxes, shovels and axes: every block mined with one (when it's the right tool) counts (PICKAXE_WEAR); obsidian counts 100. After
-//    pickaxeMax (pickaxeBlocksBeforeDull for iron, 600; more for diamond / netherite, less for stone / wood) it's DULL: half its own mining speed (ToolForging.onBreakSpeed; the Efficiency enchantment still adds in
+//  - Pickaxes, shovels and axes: every block mined with one (when it's the right tool) counts (PICKAXE_WEAR); obsidian counts obsidianWear (100). After
+//    pickaxeMax (pickaxeBlocksBeforeDull for iron, 450; x toolWear<Material> for the rest) it's DULL: dullToolSpeed (half) its own mining speed (ToolForging.onBreakSpeed; the Efficiency enchantment still adds in
 //    full) until it's sharpened at a Tool Whetstone (Toolsmiths make them).
 //  - Armor: every hit the wearer takes that armor would block counts, on every armor piece worn (ARMOR_DENTS). After
-//    armorMax (armorHitsBeforeDented for iron, 120; more for diamond / netherite, less for leather / gold) the piece is DENTED: half its armor and toughness until it's fixed at an Armor
+//    armorMax (armorHitsBeforeDented for iron, 90; x armorWear<Material> for the rest) the piece is DENTED: dentedArmorShare (half) its armor and toughness until it's fixed at an Armor
 //    Whetstone (Armorsmiths make them).
 // Creative players don't wear anything down.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Wear {
 
-    public static final int OBSIDIAN_WEAR = 100;
     private static final List<EquipmentSlot> ARMOR_SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
     private Wear() {
+    }
+
+    // "half" for 0.5, else "25%" (the dull / dented settings, in messages and tooltips)
+    public static String share(double share) {
+        return Math.abs(share - 0.5) < 1e-9 ? "half" : Math.round(share * 100) + "%";
+    }
+
+    public static String dullDamage() {
+        return share(CapitalismConfig.get(CapitalismConfig.DULL_DAMAGE_MULTIPLIER));
+    }
+
+    public static String dullSpeed() {
+        return share(CapitalismConfig.get(CapitalismConfig.DULL_TOOL_SPEED));
+    }
+
+    public static String dentedProtection() {
+        return share(CapitalismConfig.get(CapitalismConfig.DENTED_ARMOR_SHARE));
     }
 
     // ── Pickaxes ──
@@ -105,23 +122,28 @@ public final class Wear {
         return Math.max(1, Math.round(ironArmorMax() * tier(stack)));
     }
 
-    // How long a material lasts compared to iron, from the item's name (iron_pickaxe, diamond_helmet...)
+    // How long a material lasts compared to iron, from the item's name (iron_pickaxe, diamond_helmet...): the server
+    // settings toolWear* and armorWear* (CapitalismConfig, weaponsmith.*)
     public static float tier(ItemStack stack) {
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (path.startsWith("netherite_")) return 2.0F;
-        if (path.startsWith("diamond_")) return 1.5F;
-        if (path.startsWith("iron_") || path.startsWith("turtle_")) return 1.0F;
-        if (path.startsWith("copper_") || path.startsWith("chainmail_")) return Wear.isArmor(stack) ? 0.75F : 0.6F;
-        if (path.startsWith("stone_")) return 0.5F;
-        if (path.startsWith("golden_")) return Wear.isArmor(stack) ? 0.6F : 0.35F;
-        if (path.startsWith("leather_")) return 0.5F;
-        if (path.startsWith("wooden_")) return 0.25F;
-        return 1.0F;
+        boolean armor = isArmor(stack);
+        ModConfigSpec.DoubleValue setting;
+        if (path.startsWith("netherite_")) setting = armor ? CapitalismConfig.ARMOR_WEAR_NETHERITE : CapitalismConfig.TOOL_WEAR_NETHERITE;
+        else if (path.startsWith("diamond_")) setting = armor ? CapitalismConfig.ARMOR_WEAR_DIAMOND : CapitalismConfig.TOOL_WEAR_DIAMOND;
+        else if (path.startsWith("turtle_")) setting = CapitalismConfig.ARMOR_WEAR_TURTLE;
+        else if (path.startsWith("copper_")) setting = armor ? CapitalismConfig.ARMOR_WEAR_COPPER : CapitalismConfig.TOOL_WEAR_COPPER;
+        else if (path.startsWith("chainmail_")) setting = CapitalismConfig.ARMOR_WEAR_CHAINMAIL;
+        else if (path.startsWith("stone_")) setting = CapitalismConfig.TOOL_WEAR_STONE;
+        else if (path.startsWith("golden_")) setting = armor ? CapitalismConfig.ARMOR_WEAR_GOLD : CapitalismConfig.TOOL_WEAR_GOLD;
+        else if (path.startsWith("leather_")) setting = CapitalismConfig.ARMOR_WEAR_LEATHER;
+        else if (path.startsWith("wooden_")) setting = CapitalismConfig.TOOL_WEAR_WOOD;
+        else setting = null; // iron, and anything else: the iron figure itself
+        return setting == null ? 1.0F : (float) CapitalismConfig.get(setting);
     }
 
-    // Obsidian is hard on a pickaxe: 100 blocks of its edge at once
+    // Obsidian is hard on a pickaxe: obsidianWear (100) blocks of its edge at once
     private static int wearFor(BlockState state) {
-        return state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) ? OBSIDIAN_WEAR : 1;
+        return state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) ? CapitalismConfig.get(CapitalismConfig.OBSIDIAN_WEAR) : 1;
     }
 
     public static int armorDents(ItemStack stack) {
@@ -159,7 +181,7 @@ public final class Wear {
         pickaxe.set(ModComponents.PICKAXE_WEAR.get(), used);
         if (used >= pickaxeMax(pickaxe)) {
             player.sendSystemMessage(Component.literal("Your ").append(pickaxe.getHoverName())
-                .append(" has gone dull! It mines at half speed until it's sharpened at a Tool Whetstone.")
+                .append(" has gone dull! It mines at " + dullSpeed() + " speed until it's sharpened at a Tool Whetstone.")
                 .withStyle(ChatFormatting.RED));
             player.level().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
         }
@@ -178,7 +200,7 @@ public final class Wear {
             piece.set(ModComponents.ARMOR_DENTS.get(), dents);
             if (dents >= armorMax(piece)) {
                 player.sendSystemMessage(Component.literal("Your ").append(piece.getHoverName())
-                    .append(" is dented! It gives half protection until it's fixed at an Armor Whetstone.")
+                    .append(" is dented! It gives " + dentedProtection() + " protection until it's fixed at an Armor Whetstone.")
                     .withStyle(ChatFormatting.RED));
                 player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.7F, 0.5F);
             }
@@ -195,7 +217,8 @@ public final class Wear {
             if (!attribute.is(Attributes.ARMOR) && !attribute.is(Attributes.ARMOR_TOUGHNESS)) continue;
             AttributeModifier modifier = entry.modifier();
             if (modifier.operation() != AttributeModifier.Operation.ADD_VALUE) continue;
-            event.replaceModifier(attribute, new AttributeModifier(modifier.id(), modifier.amount() * 0.5, modifier.operation()), entry.slot());
+            event.replaceModifier(attribute, new AttributeModifier(modifier.id(), modifier.amount() * CapitalismConfig.get(CapitalismConfig.DENTED_ARMOR_SHARE),
+                modifier.operation()), entry.slot());
         }
     }
 }

@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -54,9 +55,22 @@ public final class Sharpness {
         }
     }
 
-    // This sword's edge: hits it lands before it goes dull
+    // This sword's edge: hits it lands before it goes dull (its rolled edge x its material's setting, swordEdgeIron...)
     public static int maxHits(ItemStack stack) {
-        return stack.getOrDefault(ModComponents.SWORD_EDGE.get(), maxHits());
+        return Math.max(1, (int) Math.round(stack.getOrDefault(ModComponents.SWORD_EDGE.get(), maxHits()) * material(stack)));
+    }
+
+    // the sword's material setting (1 = its rolled edge as it is)
+    public static double material(ItemStack stack) {
+        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        ModConfigSpec.DoubleValue setting = path.startsWith("netherite_") ? CapitalismConfig.SWORD_EDGE_NETHERITE
+            : path.startsWith("diamond_") ? CapitalismConfig.SWORD_EDGE_DIAMOND
+            : path.startsWith("iron_") ? CapitalismConfig.SWORD_EDGE_IRON
+            : path.startsWith("copper_") ? CapitalismConfig.SWORD_EDGE_COPPER
+            : path.startsWith("golden_") ? CapitalismConfig.SWORD_EDGE_GOLD
+            : path.startsWith("stone_") ? CapitalismConfig.SWORD_EDGE_STONE
+            : path.startsWith("wooden_") ? CapitalismConfig.SWORD_EDGE_WOOD : null;
+        return setting == null ? 1.0 : CapitalismConfig.get(setting);
     }
 
     public static int hits(ItemStack stack) {
@@ -106,7 +120,7 @@ public final class Sharpness {
         sword.set(ModComponents.SWORD_HITS.get(), hits);
         if (hits >= maxHits(sword)) {
             player.sendSystemMessage(Component.literal("Your ").append(sword.getHoverName())
-                .append(" has gone dull! It does half damage until it's sharpened at a Sword Whetstone.")
+                .append(" has gone dull! It does " + Wear.dullDamage() + " damage until it's sharpened at a Sword Whetstone.")
                 .withStyle(ChatFormatting.RED));
             player.level().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
         }

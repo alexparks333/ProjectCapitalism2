@@ -116,6 +116,7 @@ public class BankerEvents {
     // buying from an NPC to sell to the bank can't make money.
     public static Map<Item, Price> prices() {
         Map<Item, Price> prices = new HashMap<>();
+        double multiplier = CapitalismConfig.get(CapitalismConfig.BANK_PRICE_MULTIPLIER);
         for (String line : CapitalismConfig.BANK_PRICES.get()) {
             int split = line.lastIndexOf('=');
             if (split <= 0) continue;
@@ -126,7 +127,7 @@ public class BankerEvents {
                 int slash = value.indexOf('/');
                 int nuggets = Integer.parseInt((slash < 0 ? value : value.substring(0, slash)).trim());
                 int per = slash < 0 ? 1 : Integer.parseInt(value.substring(slash + 1).trim());
-                if (per > 0) prices.put(BuiltInRegistries.ITEM.getValue(id), new Price(nuggets, per));
+                if (per > 0) prices.put(BuiltInRegistries.ITEM.getValue(id), scaled(new Price(nuggets, per), multiplier));
             } catch (NumberFormatException ignored) {
                 // skip bad price
             }
@@ -152,6 +153,15 @@ public class BankerEvents {
             if (price != null && (long) price.nuggets() * most.per() > (long) most.nuggets() * price.per()) prices.put(cap.getKey(), most);
         }
         return prices;
+    }
+
+    // A price times bankPriceMultiplier, rounded to the nearest nugget; under a nugget each it's "1 for so many" instead
+    // (1/2 at x0.5 = 1 for 4). Not bought stays not bought.
+    public static Price scaled(Price price, double multiplier) {
+        if (multiplier == 1.0 || price.nuggets() <= 0) return price;
+        double nuggets = price.nuggets() * multiplier;
+        if (nuggets >= 1.0) return new Price((int) Math.min(Integer.MAX_VALUE, Math.round(nuggets)), price.per());
+        return new Price(1, (int) Math.max(1, Math.min(Integer.MAX_VALUE, Math.round(price.per() / nuggets))));
     }
 
     // the most the bank pays for things crafted from cheap parts (nuggets / per):
