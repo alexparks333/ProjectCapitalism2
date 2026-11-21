@@ -18,8 +18,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionCheck;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -59,7 +57,6 @@ import java.util.List;
 public final class DeathTax {
 
     static final int RED = 0xFF5050;
-    private static final PermissionCheck OPS = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
 
     private DeathTax() {
     }
@@ -401,14 +398,12 @@ public final class DeathTax {
                 .executes(c -> pay(c.getSource().getPlayerOrException(), null))
                 .then(Commands.argument("gold", IntegerArgumentType.integer(1))
                     .executes(c -> pay(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "gold"))))));
+        // (the ops' versions, someone else's and forgive, are /admin deathtax <player> [forgive]: core/AdminCommands)
         event.getDispatcher().register(Commands.literal("deathtax")
-            .executes(c -> show(c.getSource(), c.getSource().getPlayerOrException()))
-            .then(Commands.argument("player", EntityArgument.player()).requires(Commands.hasPermission(OPS))
-                .executes(c -> show(c.getSource(), EntityArgument.getPlayer(c, "player")))
-                .then(Commands.literal("forgive").executes(DeathTax::forgive))));
+            .executes(c -> show(c.getSource(), c.getSource().getPlayerOrException())));
     }
 
-    private static int show(CommandSourceStack source, ServerPlayer player) {
+    public static int show(CommandSourceStack source, ServerPlayer player) {
         DeathTaxData d = data(player);
         MutableComponent text = skull().append(Component.literal(player.getGameProfile().name() + (d.owed() > 0 ? " owes " + GoldMoney.format(d.owed()) : " owes nothing"))
             .withStyle(ChatFormatting.WHITE));
@@ -420,7 +415,7 @@ public final class DeathTax {
     }
 
     // (ops) wipes a player's death tax debts: the only way besides paying. Creditors get nothing for it.
-    private static int forgive(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    public static int forgive(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = EntityArgument.getPlayer(c, "player");
         DeathTaxData d = data(player);
         long was = d.owed();

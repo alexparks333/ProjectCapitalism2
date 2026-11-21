@@ -43,10 +43,11 @@ import java.util.function.Supplier;
 
 // Collecting the death tax (/pay death, Insurance.md > Paying): gold is taken from everything that's the player's and
 // within reach, in this order:
-//  1. their inventory (the item on their cursor, shulker boxes in it, the bag on their back),
-//  2. their Ender Chest, then every container they own (GoldLeaderboard.ledgerOwner: never someone else's, never the
+//  1. their gold lying on the ground (loaded item entities tagged as theirs: their death drops and what they threw),
+//     first, since it's about to despawn (or burn),
+//  2. their inventory (the item on their cursor, shulker boxes in it, the bag on their back),
+//  3. their Ender Chest, then every container they own (GoldLeaderboard.ledgerOwner: never someone else's, never the
 //     town's City Chests, Mayoral Chest or Town Hall Mailbox) in a loaded chunk, then their Shopfronts' earnings,
-//  3. their gold lying on the ground (loaded item entities tagged as theirs: their death drops and what they threw),
 //  Raw Gold never pays: it counts toward their gold (the tax), but they smelt it into ingots first (furnaces work in
 //     Purgatory); if it's all they have left, /pay death tells them so.
 // Within each place: ingots, then nuggets, then blocks (like /pay). Breaking a block (or the last ingot or raw gold)
@@ -233,7 +234,7 @@ public final class GoldCollector {
         return items;
     }
 
-    // 1. the inventory, the cursor, the bag on their back
+    // 2. the inventory, the cursor, the bag on their back
     static List<Spot> inventory(ServerPlayer player) {
         List<Spot> out = new ArrayList<>();
         Inventory inventory = player.getInventory();
@@ -245,7 +246,7 @@ public final class GoldCollector {
         return out;
     }
 
-    // 2. the Ender Chest and their own containers in loaded chunks (and the Shopfronts among them, for their earnings)
+    // 3. the Ender Chest and their own containers in loaded chunks (and the Shopfronts among them, for their earnings)
     static List<Spot> storage(ServerPlayer player, List<ShopfrontBlockEntity> shops, boolean[] unloaded) {
         List<Spot> out = new ArrayList<>();
         Container ender = player.getEnderChestInventory();
@@ -271,7 +272,7 @@ public final class GoldCollector {
         return out;
     }
 
-    // 3. their gold on the ground (loaded only): as much of each stack as is theirs
+    // 1. their gold on the ground (loaded only): as much of each stack as is theirs
     static List<Spot> ground(ServerPlayer player) {
         List<Spot> out = new ArrayList<>();
         UUID id = player.getUUID();
@@ -342,12 +343,13 @@ public final class GoldCollector {
         List<Spot> inventory = inventory(player);
         List<Spot> storage = storage(player, shops, unloaded);
         long remaining = wanted;
+        // their dropped gold first (it's about to despawn, or burn), then what's on them, then their storage
+        remaining = take(ground(player), GOLD, remaining);
         remaining = take(inventory, GOLD, remaining);
         remaining = take(storage, GOLD, remaining);
         for (ShopfrontBlockEntity shop : shops) {
             if (remaining > 0) remaining -= shop.takeEarnings(remaining);
         }
-        if (remaining > 0) remaining = take(ground(player), GOLD, remaining);
         // Raw Gold counts toward their gold (the tax) but never pays: they smelt it into ingots first (a furnace works fine
         // in Purgatory). Just note whether they have some, to tell them.
         boolean rawLeft = remaining > 0 && (has(inventory, RAW) || has(storage, RAW) || has(ground(player), RAW));

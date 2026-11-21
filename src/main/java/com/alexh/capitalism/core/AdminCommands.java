@@ -27,6 +27,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 //  Both let them pick straight away, whatever job draft is running.
 //  - /admin stock refill <player>: they can buy the Blood Merchant's Essential Wishing Star again (one per player);
 //    /admin stock drain <player>: they can't (counted as having had it).
+//  - /admin deathtax <player>: what they owe Death; /admin deathtax <player> forgive wipes it (deathtax/DeathTax).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class AdminCommands {
 
@@ -58,6 +59,11 @@ public final class AdminCommands {
                     .executes(context -> starStock(context, true))))
                 .then(Commands.literal("drain").then(Commands.argument("player", EntityArgument.player())
                     .executes(context -> starStock(context, false)))))
+            // someone's death tax (deathtax/DeathTax, Insurance.md): what they owe, or wipe it
+            .then(Commands.literal("deathtax")
+                .then(Commands.argument("player", EntityArgument.player())
+                    .executes(context -> com.alexh.capitalism.deathtax.DeathTax.show(context.getSource(), EntityArgument.getPlayer(context, "player")))
+                    .then(Commands.literal("forgive").executes(com.alexh.capitalism.deathtax.DeathTax::forgive))))
             // the job drafts (occupation/JobDraft, Jobs.md > The job draft): /admin draft essential|fun ...
             .then(draftCommands("essential", com.alexh.capitalism.occupation.Job.Category.ESSENTIAL))
             .then(draftCommands("fun", com.alexh.capitalism.occupation.Job.Category.FUN)));

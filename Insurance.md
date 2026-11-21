@@ -83,16 +83,19 @@ While a player owes anything they're **In Purgatory**:
 
 - `/pay death` pays the whole debt. **Death collects from all their gold within reach** (`GoldCollector`), in this
   order:
-  1. **Their inventory:** the cursor, shulker boxes in it, the bag on their back (through its live slots, so nothing
-     is duplicated).
-  2. **Their Ender Chest, then every container they own in a loaded chunk** (locked or not), then their Shopfronts'
-     uncollected earnings.
-  3. **Their gold lying on the ground.** Gold and raw gold item entities are tagged with whose they are (and how many
-     of the stack) when they drop: everything that appears while they're dying (their inventory, a spilled bag), and
-     what they throw.
+  1. **Their gold lying on the ground, first** (it's about to despawn, or burn). Gold and raw gold item entities are
+     tagged with whose they are (and how many of the stack) when they drop: everything that appears while they're
+     dying (their inventory, a spilled bag), and what they throw. So right after dying, `/pay death` pays from the
+     gold they just dropped before touching anything else.
      - The tag stays for good: the item is locked to them (`Economy.md` > Gold belongs to its owner). Nobody else can
        pick it up, and it despawns after 5 minutes like any drop.
      - Only loaded entities can be reached. An emptied entity is discarded at once.
+     - Gold that fell in lava or the void is gone: it was counted for the tax (the tax is worked out as they die,
+       before anything drops) but can't pay it.
+  2. **Their inventory:** the cursor, shulker boxes in it, the bag on their back (through its live slots, so nothing
+     is duplicated).
+  3. **Their Ender Chest, then every container they own in a loaded chunk** (locked or not), then their Shopfronts'
+     uncollected earnings.
   - **Raw Gold never pays.** It counts toward their gold (so it's taxed), but Death won't take it: they smelt it into
     ingots first (furnaces work fine in Purgatory), then /pay death. If Raw Gold is all they have left, /pay death says so.
 - **Within each place:** ingots first, then nuggets, then blocks. A broken block (or the last ingot)
@@ -116,9 +119,9 @@ While a player owes anything they're **In Purgatory**:
   - Paying in full pays every debt exactly.
   - The chat shows the breakdown.
 - `/deathtax`: your debts and your last death's tax.
-- Ops:
-  - `/deathtax <player>` shows theirs.
-  - `/deathtax <player> forgive` wipes their debts. It's the only way besides paying, and an explicit admin command.
+- Ops (`core/AdminCommands`):
+  - `/admin deathtax <player>` shows theirs.
+  - `/admin deathtax <player> forgive` wipes their debts. It's the only way besides paying, and an explicit admin command.
     Creditors get nothing for it.
 
 ## Not-A-Scam Insurance: `/insurance`
@@ -208,7 +211,7 @@ every coin a killer gets was collected from the victim's own gold.
   - 32 on them + 32 in their own chest = 64 gold, so 16 owed.
   - Their dropped gold is tagged.
   - A City Chest and another player's chest aren't in their gold.
-  - The order: inventory, then their chest, then their gold on the ground (exact counts at each step); Raw Gold never pays, kept to smelt.
+  - The order: their gold on the ground, then inventory, then their chest (exact counts at each step); Raw Gold never pays, kept to smelt.
   - Never another player's chest, the City Chest or another player's ground gold.
   - A gold block for 21 nuggets gives 60 back in change.
   - An unloaded chest counts at its last count, but paying takes only what's in reach and reports it.
