@@ -27,7 +27,7 @@ Every animal a Pet Trainer can train into a pet (`PetTrainer.md` has how trainin
 ## Can't be pets
 Horses, donkeys and mules (skeleton and zombie horses too): they're riding animals. Llamas and camels are fine.
 
-## Small buffs (everyday farm animals)
+## Small buffs (everyday farm animals; training: 10 levels)
 | Animal | Buff when petted (once a day) | Eats |
 |---|---|---|
 | Pig | Absorption I, 5 min | Carrot, Potato, Beetroot |
@@ -36,7 +36,7 @@ Horses, donkeys and mules (skeleton and zombie horses too): they're riding anima
 | Chicken | Slow Falling, 5 min | Wheat / Pumpkin / Melon / Beetroot / Torchflower Seeds, Pitcher Pod |
 | Rabbit | Jump Boost I, 5 min | Dandelion, Carrot, Golden Carrot |
 
-## Good buffs (tamed or harder to come by)
+## Good buffs (tamed or harder to come by; training: 17 levels)
 | Animal | Buff when petted (once a day) | Eats |
 |---|---|---|
 | Wolf | Strength I, 2.5 min | Any meat or fish, raw or cooked (Porkchop, Beef, Chicken, Mutton, Rabbit, Cod, Salmon, Tropical Fish, Pufferfish), Rabbit Stew, Rotten Flesh |
@@ -52,7 +52,7 @@ Horses, donkeys and mules (skeleton and zombie horses too): they're riding anima
 | Armadillo | Resistance II, 5 min | Spider Eye |
 | Axolotl | Conduit Power, 5 min | Tropical Fish |
 
-## Great buffs (hard to tame, rare or far away)
+## Great buffs (hard to tame, rare or far away; training: 25 levels)
 | Animal | Buff when petted (once a day) | Eats |
 |---|---|---|
 | Panda | Health Boost I (+2 hearts), 3.5 min + Regeneration I, 4 min | Bamboo |

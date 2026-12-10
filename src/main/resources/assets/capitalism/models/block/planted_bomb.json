@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "particle": "capitalism:block/planted_bomb_side", "top": "capitalism:block/planted_bomb_top", "side": "capitalism:block/planted_bomb_side" },
+  "elements": [
+    {
+      "from": [3, 0, 4], "to": [13, 3, 12],
+      "faces": {
+        "north": { "uv": [3, 12, 13, 15], "texture": "#side" },
+        "south": { "uv": [3, 12, 13, 15], "texture": "#side" },
+        "east": { "uv": [4, 12, 12, 15], "texture": "#side" },
+        "west": { "uv": [4, 12, 12, 15], "texture": "#side" },
+        "up": { "uv": [3, 4, 13, 12], "texture": "#top" },
+        "down": { "uv": [3, 4, 13, 12], "texture": "#side", "cullface": "down" }
+      }
+    }
+  ]
+}

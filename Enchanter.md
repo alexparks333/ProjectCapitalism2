@@ -39,8 +39,8 @@ Librarians enchant books). It stays open while you're within 8 blocks of him; cl
   - **Book** (big slot) + **Blaze Rod** (small slot) = an **Ench-Removal** (a flaming book, stacks to 16, fireproof).
     Free besides the items.
   - **An enchanted item** (big slot) + an **Ench-Removal** (small slot): its enchantments are listed underneath (curses
-    in red), each costing **5 levels**. Click one to pick it: the result is the item **without it, gone for good**
-    (curses too). Taking the result costs the 5 levels and the Ench-Removal. An Enchanted Book with 2 or more
+    in red), each costing **5 levels**. Click one to pick it: the result is the item **without it**, and the Ench-Removal comes back as an **Enchanted Book of that enchantment** (its level too: `EnchantRemoval.book`), so it can go on other gear
+    (a curse just burns away, no book). Taking the result costs the 5 levels and the Ench-Removal. An Enchanted Book with 2 or more
     enchantments works the same. Scroll the list if there are more than 5.
 - Items left in the slots go back to you when you close it.
 - **Look:** a dark oak desk with violet rune panels, a purple velvet top, an open red spellbook and two lit purple

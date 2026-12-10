@@ -62,7 +62,10 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
             HowToMake.crafting(iron, new ItemStack(Items.IRON_PICKAXE), iron, planks, new ItemStack(Items.SMITHING_TABLE), planks, planks, e, planks),
             "Toolsmiths only. Runs on Lava Buckets."));
         list.add(made(BLOCKS, whetstone, "Tool Whetstone", whetstoneRecipe,
-            "Sharpens a pickaxe. Needs a Water Bucket.", "Breaks after one use."));
+            "Sharpens pickaxes, shovels, axes and", "Butcher Knives. Needs a Water Bucket. One use."));
+        list.add(made(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",
+            HowToMake.crafting(iron, new ItemStack(Items.BLAZE_ROD), iron, iron, new ItemStack(Items.CAULDRON), iron, iron, iron, iron),
+            "Smiths only. Brews Refined Lava", "for your table."));
 
         // ── Forge: Items ──
         ItemStack hammer = new ItemStack(ModItems.SALVAGE_HAMMER.get());
@@ -89,7 +92,7 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         list.add(made(USING, token, "Rerolling", HowToMake.table(atTable, new ItemStack(Items.IRON_PICKAXE), token),
             "New Efficiency."));
         list.add(made(USING, hammer, "Salvaging", HowToMake.table(atTable, new ItemStack(Items.GOLDEN_PICKAXE), hammer),
-            "Gear back into 1 of its material."));
+            "Breaks gear back down into its material."));
         list.add(made(USING, socket, "Molten Sockets", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_PICKAXE), socket),
             "Adds a gem socket to a pickaxe or axe.", "Try different gems."));
         list.add(made(USING, new ItemStack(Items.REDSTONE), "Setting Gems", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.REDSTONE)),
@@ -124,15 +127,15 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         list.add(info(TOOLS, new ItemStack(Items.IRON_PICKAXE), "Efficiency", List.of(new ItemStack(Items.IRON_PICKAXE)),
             "Efficiency is how fast a tool mines.", "Tools you make come out faster."));
         list.add(info(TOOLS, new ItemStack(Items.STONE_PICKAXE), "Dull Pickaxes", List.of(new ItemStack(Items.IRON_PICKAXE), whetstone),
-            "Mining wears pickaxes, shovels and axes", "down. Dull ones mine at " + com.alexh.capitalism.weaponsmith.Wear.dullSpeed() + " speed.", "Sharpen them at a Tool Whetstone."));
+            "Mining wears pickaxes, shovels and axes,", "and fighting wears axes. Dull ones are much weaker.", "Sharpen them at a Tool Whetstone."));
 
         // ── Information: Perks ──
         list.add(info(PERKS, new ItemStack(Items.NETHERITE_PICKAXE), "Toolsmith Only", List.of(new ItemStack(Items.NETHERITE_PICKAXE), whetstone),
-            "Only you can make Netherite tools and Tool Whetstones."));
+            "Only you can make Netherite pickaxes, shovels", "and hoes, and Tool Whetstones."));
         list.add(info(PERKS, diamond, "Cheaper Tools", List.of(iron, diamond),
             "You make tools with plain ingots and diamonds.", "Others need twice as much."));
         list.add(info(PERKS, table, "Repairs", List.of(table),
-            "Only you can repair tools, at your Toolsmith Table."));
+            "Only you repair tools, shears, fishing", "rods and Scythes, at your Toolsmith Table."));
 
         // ── Information: Player Debuffs (what everyone without the job can't do) ──
         list.add(info(DEBUFFS, new ItemStack(Items.WOODEN_PICKAXE), "Slower Tools", List.of(),
@@ -146,7 +149,7 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         list.add(info(DEBUFFS, new ItemStack(ModItems.SCYTHE.get()), "No Farm Tools", List.of(),
             "Others can't make Scythes", "or Butcher Knives."));
         list.add(info(DEBUFFS, table, "Table Locked", List.of(),
-            "Others can't use the Toolsmith Table", "or make Tool Whetstones."));
+            "Others can't make or use the Toolsmith Table,", "or make Tool Whetstones."));
         return list;
     }
 }

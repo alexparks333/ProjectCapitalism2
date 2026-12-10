@@ -29,7 +29,7 @@ import java.util.function.Supplier;
 //  - Kitchen: everything a Cook works with, in two tabs (Blocks: the stations; Accessories: plates, rice...):
 //    how to make it, and what it does.
 //    Black silhouettes until you've made one.
-//  - Recipes: tabs for Sushi, Specialty Sushi, Food (Cooking Table dishes) and Specialty Food (the ones that give
+//  - Recipes: tabs for Sushi (the specialty roll too), Food (Cooking Table dishes) and Specialty Food (the ones that give
 //    effects), an icon grid, click a dish for its recipe.
 //    Built straight from KitchenRecipes, so new dishes show up on their own. Dishes you haven't made yet are black
 //    silhouettes named "???" (the recipe still shows); making one once unlocks it (guide/Discoveries).
@@ -75,7 +75,7 @@ public class CooksGuideScreen extends Screen {
     }
 
     private enum Tab {
-        SUSHI("Sushi"), SPECIALTY_SUSHI("Specialty Sushi"), FOOD("Food"), SPECIALTY("Specialty Food");
+        SUSHI("Sushi"), FOOD("Food"), SPECIALTY("Specialty Food");
 
         final String title;
 
@@ -86,7 +86,6 @@ public class CooksGuideScreen extends Screen {
         ItemStack icon() {
             return new ItemStack(switch (this) {
                 case SUSHI -> ModItems.SALMON_NIGIRI.get();
-                case SPECIALTY_SUSHI -> ModItems.OCEAN_SOVEREIGN_ROLL.get();
                 case FOOD -> ModItems.CHICKEN_POT_PIE.get();
                 case SPECIALTY -> ModItems.FIERY_MUSHROOM_BOWL.get();
             });
@@ -123,7 +122,9 @@ public class CooksGuideScreen extends Screen {
     // Information has one tab for now: what everyone without the Cook job can't do.
     private static final List<Topic> DEBUFFS = List.of(
         new Topic("Weaker Food", List.of("Food others cook fills you up less.")),
-        new Topic("Locked Kitchen", List.of("Others can't use the Sushi Table,", "Cooking Table or Oven.")),
+        new Topic("Locked Kitchen", List.of("Others can't use the Sushi Table,", "Cooking Table, Oven or Grill.")),
+        new Topic("No Oven or Grill", List.of("Others can't make an Oven or a Grill.")),
+        new Topic("No Training Feed", List.of("Others can't make Training Feed.")),
         new Topic("No Serving", List.of("Others can't place plates", "or serve meals on them.")));
     private static final int BOX_W = DETAIL_X - GRID_X - 6;
     private static final int BOX_H = 16;
@@ -213,16 +214,16 @@ public class CooksGuideScreen extends Screen {
             "its own slot, clockwise from the top.")));
         list.add(new KitchenItem(KitchenTab.BLOCKS, new ItemStack(ModItems.OVEN.get()),
             HowToMake.crafting(bricks, bricks, bricks, bricks, new ItemStack(Items.FURNACE), bricks, bricks, iron, bricks), List.of(
-            "Bakes 3 dishes at once with fuel. Dings",
-            "when done. Take meals out or they burn!")));
+            "Cooks only. Bakes several dishes at once.",
+            "Dings when done. Take meals out or they burn!")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, silverPlate,
             HowToMake.crafting(iron, ironNugget, iron, iron, iron, iron, e, e, e), List.of(
-            "Serve one meal on it. Eating off it gives",
-            "full gold. Only Cooks place and serve.")));
+            "Serve one meal on it. Eating off it fills",
+            "the gold food bar. Only Cooks place and serve.")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, new ItemStack(ModItems.GOLDEN_PLATE.get()),
             HowToMake.crafting(gold, goldNugget, gold, gold, gold, gold, e, e, e), List.of(
             "Like the Silver Plate, but meals give",
-            "1.5x gold.")));
+            "more gold.")));
         list.add(new KitchenItem(KitchenTab.BLOCKS, new ItemStack(ModItems.SINK.get()),
             HowToMake.crafting(e, iron, e, smooth, new ItemStack(Items.CAULDRON), smooth, e, e, e), List.of(
             "Right-click it with a Dirty Plate",
@@ -243,8 +244,7 @@ public class CooksGuideScreen extends Screen {
             "Every sushi starts with it.")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, new ItemStack(ModItems.BURNT_FOOD.get()),
             HowToMake.steps("Leave a finished meal in a lit Oven too long.", new ItemStack(ModItems.OVEN.get())), List.of(
-            "Edible in a pinch: half a drumstick,",
-            "no diet points.")));
+            "Edible in a pinch, but barely filling.")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, new ItemStack(ModItems.SQUASHED_SUSHI.get()),
             HowToMake.steps("Let go of ROLL too early or too late.", new ItemStack(ModItems.SUSHI_TABLE.get())), List.of(
             "Can't be eaten.")));
@@ -271,12 +271,12 @@ public class CooksGuideScreen extends Screen {
         list.add(new KitchenItem(KitchenTab.BLOCKS, grill,
             HowToMake.crafting(new ItemStack(Items.IRON_BARS), new ItemStack(Items.IRON_BARS), new ItemStack(Items.IRON_BARS),
                 iron, new ItemStack(Items.CAMPFIRE), iron, iron, e, iron), List.of(
-            "Sear up to three cuts at once: flip",
+            "Cooks only. Sear up to three cuts: flip",
             "each in time or it burns! Pull at MR.")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, new ItemStack(ModItems.SEARED_CUTS.get(com.alexh.capitalism.farmer.MeatCut.BEEF_RIB).get()),
             HowToMake.steps("Sear a fine cut on the Grill, with coal for heat.", grill), List.of(
-            "Medium Rare fills most (chicken: Well",
-            "Done, or it makes you ill!).")));
+            "Cooked perfectly (MR; chicken: Well",
+            "Done) it fills most and makes you strong.")));
         list.add(new KitchenItem(KitchenTab.ACCESSORIES, new ItemStack(com.alexh.capitalism.farmer.MeatCut.BEEF_CHUCK.cut()),
             HowToMake.steps("Leave a fine cut in a running Fridge (not a Freezer).", new ItemStack(ModItems.FRIDGE.get())), List.of(
             "It dry-ages: Dry-Aged, then Prime. Aged",
@@ -292,7 +292,7 @@ public class CooksGuideScreen extends Screen {
         List<Dish> list = new ArrayList<>();
         for (KitchenRecipes.Assembly recipe : KitchenRecipes.SUSHI) {
             ItemStack made = new ItemStack(recipe.result().get(), recipe.count());
-            list.add(new Dish(hasEffects(made) ? Tab.SPECIALTY_SUSHI : Tab.SUSHI, true, recipe, made, null, made));
+            list.add(new Dish(Tab.SUSHI, true, recipe, made, null, made));   // (the specialty roll too: there's only one)
         }
         for (KitchenRecipes.Assembly recipe : KitchenRecipes.COOKING) {
             ItemStack made = new ItemStack(recipe.result().get(), recipe.count());
@@ -535,11 +535,9 @@ public class CooksGuideScreen extends Screen {
 
         List<Supplier<? extends Item>> ingredients = dish.recipe().ingredients();
         int rowY = y + 24;
+        graphics.text(this.font, "Made in the Sushi Table", x, rowY - 10, TEXT_DIM, false);
         for (int i = 0; i < ingredients.size(); i++) {
             int sx = x + i * 20;
-            if (i < dish.recipe().ordered()) {
-                graphics.centeredText(this.font, String.valueOf(i + 1), sx + 9, rowY - 10, TEXT_DIM);
-            }
             itemSlot(graphics, new ItemStack(ingredients.get(i).get()), sx, rowY, mouseX, mouseY);
         }
         int resultX = x + 4 * 20 + 14;
@@ -549,8 +547,8 @@ public class CooksGuideScreen extends Screen {
         int ty = rowY + 24;
         int loose = ingredients.size() - dish.recipe().ordered();
         if (loose > 1) {
-            graphics.text(this.font, "Numbered slots first; the", x, ty, TEXT_DIM, false);
-            graphics.text(this.font, "rest in any order.", x, ty + 10, TEXT_DIM, false);
+            graphics.text(this.font, "The first " + dish.recipe().ordered() + " in this order;", x, ty, TEXT_DIM, false);
+            graphics.text(this.font, "the rest in any order.", x, ty + 10, TEXT_DIM, false);
             ty += 22;
         } else {
             graphics.text(this.font, "Slots in this order.", x, ty, TEXT_DIM, false);

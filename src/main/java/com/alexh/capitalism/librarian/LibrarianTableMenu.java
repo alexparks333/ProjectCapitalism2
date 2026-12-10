@@ -148,7 +148,15 @@ public class LibrarianTableMenu extends AbstractContainerMenu {
             slot.set(stack);
         }
         ItemStack clicked = stack.copy();
-        if (slotIndex < INV_START) {
+        if (slotIndex == RESULT && !this.moveItemStackTo(stack, INV_START, INV_END, true)) {
+            // a full inventory: the written book is never left in the slot (new inputs would write over it): it drops
+            if (!player.level().isClientSide()) player.drop(stack.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
+            slot.set(ItemStack.EMPTY);
+            return ItemStack.EMPTY;
+        }
+        if (slotIndex == RESULT) {
+            // (moved into the inventory above)
+        } else if (slotIndex < INV_START) {
             if (!this.moveItemStackTo(stack, INV_START, INV_END, true)) return ItemStack.EMPTY;
         } else if (stack.is(ModItems.KNOWLEDGE_PIECE.get())) {
             if (!this.moveItemStackTo(stack, SMALL, SMALL + 1, false)) return ItemStack.EMPTY;

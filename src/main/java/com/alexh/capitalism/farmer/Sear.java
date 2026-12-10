@@ -89,19 +89,24 @@ public record Sear(int doneness, int aged) {
         return new FoodProperties(nutrition, nutrition * saturation * 2.0F, true);
     }
 
-    // A Prime Dry-Aged cut seared just right (Medium Rare; chicken: Well Done) makes you strong: Strength I for 2 minutes
+    // ANY cut seared just right (Medium Rare; chicken: Well Done: "★ Perfectly Cooked") makes you strong: Strength I for 60
+    // seconds; a Prime Dry-Aged one for 2 minutes. (So well-cooked cuts are worth buying from a good Cook.)
     public boolean strengthens(MeatCut cut) {
-        return this.aged >= 2 && this.perfect(cut);
+        return this.perfect(cut);
     }
 
-    public static final int STRENGTH_TICKS = 2 * 60 * 20;
+    public static final int STRENGTH_TICKS = 60 * 20, PRIME_STRENGTH_TICKS = 2 * 60 * 20;
 
-    // Eating it: a perfect Prime steak gives Strength; undercooked (raw in the middle, or chicken that isn't cooked
+    public int strengthTicks(MeatCut cut) {
+        return !this.strengthens(cut) ? 0 : this.aged >= 2 ? PRIME_STRENGTH_TICKS : STRENGTH_TICKS;
+    }
+
+    // Eating it: a perfectly cooked cut gives Strength; undercooked (raw in the middle, or chicken that isn't cooked
     // through) gives you food poisoning
     public Consumable consumable(MeatCut cut) {
         if (this.strengthens(cut)) {
             return Consumables.defaultFood()
-                .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.STRENGTH, STRENGTH_TICKS, 0)))
+                .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.STRENGTH, this.strengthTicks(cut), 0)))
                 .build();
         }
         if (!this.unsafe(cut)) return Consumables.DEFAULT_FOOD;

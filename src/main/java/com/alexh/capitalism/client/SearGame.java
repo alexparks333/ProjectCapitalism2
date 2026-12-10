@@ -19,15 +19,20 @@ import java.util.List;
 
 // The searing game, the Busy Grill (Cook.md > The Grill): up to three cuts on the grill at once, each cooking at its
 // own pace, and the Cook juggles them:
-//  - Each steak's thermometer (the doneness bar under it) climbs; PULL it off (its button, or Q / W / E) when it's at
+//  - Each steak cooks at its own HIDDEN pace, rolled when it goes on (70-110% of normal; never shown), and its
+//    thermometer (the doneness bar under it) climbs; PULL it off (its button, or Q / W / E) when it's at
 //    Medium Rare (chicken: Well Done), the gold band. It rests a few degrees more on the board, then it's done.
-//  - Each steak needs turning: after a while on one side a FLIP! bubble pops up over it, and it has to be flipped
+//  - Each steak needs turning: after a while on one side a FLIP! bubble pops up over it, and it has to be flipped (only
+//    then: flipping early does nothing but "Not yet!")
 //    (click it, or 1 / 2 / 3) before the bubble runs out, or it goes up in flames: burnt (Burnt Food).
 // Esc pulls everything off. As each steak comes off its result (slot, final temperature) goes to the server
 // (GrillMenu.RESULT); the game's over once they're all off.
 final class SearGame {
 
     private static final float START = 68;
+    // a steak at 100% pace heats this many °F a second; each rolls its pace between PACE_MIN and PACE_MAX %
+    private static final float NORMAL_HEAT = 4.2F;
+    private static final int PACE_MIN = 70, PACE_MAX = 110;
     private static final long FLIP_WINDOW = 1500;
     private static final long FLIP_ANIM = 260;
     private static final long REST_TIME = 1400;
@@ -42,11 +47,13 @@ final class SearGame {
         final MeatCut cut;
         final ItemStack icon;
         final int meatColor;
+        final int pace;            // how fast THIS one cooks: 70-110 (% of normal), rolled when it goes on
         final float heat;          // °F a second
         float temperature = START + SearGame.this.random.nextFloat() * 4;
         long sideSince;            // when it went on this side
         long sideTime;             // how long this side wants before it needs a flip
         long flipAt = Long.MIN_VALUE / 2;
+        long notYetUntil;          // a "Not yet!" over it after an early flip
         long flareUntil;
         boolean pulled;
         long pulledAt;
@@ -68,8 +75,9 @@ final class SearGame {
                 case CHICKEN -> 0xF0B49C;
                 case RABBIT -> 0xC4766A;
             };
-            // each cooks at its own pace, so they come due at different times
-            this.heat = 3.0F + SearGame.this.random.nextFloat() * 2.4F;
+            // each cooks at its own pace (PACE_MIN-PACE_MAX % of NORMAL_HEAT), so they come due at different times
+            this.pace = PACE_MIN + SearGame.this.random.nextInt(PACE_MAX - PACE_MIN + 1);
+            this.heat = NORMAL_HEAT * this.pace / 100.0F;
             this.sideSince = now + SearGame.this.random.nextInt(800);
             this.sideTime = this.nextSideTime();
         }
@@ -141,9 +149,16 @@ final class SearGame {
         for (Steak s : this.steaks) this.pull(s);
     }
 
+    // Only when it says FLIP! (flipping it any time made the FLIP! bubble meaningless: spam it and nothing ever burnt). Too
+    // early: a dull tap and "Not yet!", nothing else
     private void flip(Steak s) {
         if (s.pulled) return;
         long now = Util.getMillis();
+        if (!s.wantsFlip(now)) {
+            s.notYetUntil = now + 600;
+            play(SoundEvents.WOODEN_BUTTON_CLICK_OFF, 0.6F, 0.4F);
+            return;
+        }
         s.flipAt = now;
         s.sideSince = now;
         s.sideTime = s.nextSideTime();
@@ -304,6 +319,8 @@ final class SearGame {
         graphics.text(font, String.valueOf(index + 1), cx - hw - 2, cy - 28, 0xFFFFE6C0, true);
         graphics.item(s.icon, cx + hw - 14, cy - 30);
 
+        // flipped too early
+        if (now < s.notYetUntil && !s.wantsFlip(now)) graphics.centeredText(font, "Not yet!", cx, cy - 44, 0xFFFFB070);
         // FLIP! bubble, its bar running out
         if (s.wantsFlip(now)) {
             float left = 1 - Mth.clamp((now - s.sideSince - s.sideTime) / (float) FLIP_WINDOW, 0, 1);

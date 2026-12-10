@@ -28,7 +28,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 
 // Drinking straight from water with an empty hand, and salt water.
-//  - Right-click a fresh water source with an empty hand to take a sip (config waterSipRestore).
+//  - Right-click a fresh water source with an empty hand to take a sip (config waterSipRestore). A LONE source (fewer
+//    than 2 sources beside it: a bucket poured out, not endless water) is used up by the sip.
 //  - Unpurified water (sips and plain water bottles) has a chance to give Hunger (config rawWaterSick*).
 //    It also lowers your Water Purity (see WaterPurity).
 //  - Salt water = water in an ocean or beach biome. You can't drink it or fill a glass bottle from it.
@@ -78,8 +79,31 @@ public final class WaterDrinking {
         data.restore(sip);
         data.setPurity(WaterPurity.afterDrink(data.getPurity(), sip, WaterPurity.Source.RAW));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_DRINK.value(), SoundSource.PLAYERS, 0.5f, 0.9f + player.getRandom().nextFloat() * 0.2f);
+        // a lone source (a bucket poured out somewhere: not endless water) is used up by the sip
+        if (!player.isCreative() && lone(player.level(), pos)) useUp(player.level(), pos);
         maybeGetSick(player);
         PacketDistributor.sendToPlayer(player, ThirstSyncPacket.of(data, player));
+    }
+
+    // A water source that isn't endless: fewer than 2 other sources beside it (Minecraft's own rule for when water
+    // refills itself). Rivers, lakes, the sea and a 2x2 pool are endless; one bucket poured into a hole isn't.
+    public static boolean lone(Level level, BlockPos pos) {
+        int sources = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var fluid = level.getFluidState(pos.relative(d));
+            if (fluid.is(FluidTags.WATER) && fluid.isSource()) sources++;
+        }
+        return sources < 2;
+    }
+
+    // Drunk dry: the water block goes, or a waterlogged block dries out
+    private static void useUp(Level level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.is(net.minecraft.world.level.block.Blocks.WATER)) {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        } else if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+            level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        }
     }
 
     // Unpurified water: a chance of Hunger for a while.
@@ -89,13 +113,21 @@ public final class WaterDrinking {
         }
     }
 
-    // No filling glass bottles from the ocean.
+    // No filling glass bottles from the ocean. And a bottle filled from a LONE source uses it up (right after the bottle
+    // fills), like a sip does.
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         if (!event.getItemStack().is(Items.GLASS_BOTTLE)) return;
         Player player = event.getEntity();
         BlockPos pos = lookedAtWater(player);
-        if (pos == null || !isSaltWater(player.level(), pos)) return;
+        if (pos == null) return;
+        if (!isSaltWater(player.level(), pos)) {
+            if (player instanceof ServerPlayer sp && !sp.isCreative() && lone(sp.level(), pos)) {
+                BlockPos at = pos.immutable();
+                sp.level().getServer().execute(() -> useUp(sp.level(), at));
+            }
+            return;
+        }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.FAIL);
         if (player instanceof ServerPlayer serverPlayer) {

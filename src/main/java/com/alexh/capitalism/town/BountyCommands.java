@@ -20,11 +20,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-// Admin commands for the Bounty Clerk (Town.md, Bounties.md), under /npc (ops):
-//  - /npc bountyclerk: he stands exactly where you are, facing the way you face (any other Bounty Clerk goes)
-//  - /npc bountyclerk remove: every Bounty Clerk goes
-//  - /npc bountyclerk tasks <player> [reset]: their task, count and gold; reset wipes them. Only ever by hand.
-//  - /npc bountyclerk winners [reset]: the first 3 to turn in 50 bounties (Fun Wishing Stars); reset clears the places.
+// Admin commands for the Bounty Clerk (Town.md, Bounties.md), under /admin npc (ops):
+//  - /admin npc bountyclerk: he stands exactly where you are, facing the way you face (any other Bounty Clerk goes)
+//  - /admin npc bountyclerk remove: every Bounty Clerk goes
+//  - /admin npc bountyclerk tasks <player> [reset]: their task, count and gold; reset wipes them. Only ever by hand.
+//  - /admin npc bountyclerk winners [reset]: the first 3 to turn in 50 bounties (Fun Wishing Stars); reset clears the places.
 //    Only ever by hand.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class BountyCommands {
@@ -36,14 +36,14 @@ public final class BountyCommands {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("npc").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("npc")
             .then(Commands.literal("bountyclerk").executes(BountyCommands::place)
                 .then(Commands.literal("remove").executes(BountyCommands::remove))
                 .then(Commands.literal("tasks")
                     .then(Commands.argument("player", EntityArgument.player()).executes(BountyCommands::showTasks)
                         .then(Commands.literal("reset").executes(BountyCommands::resetTasks))))
                 .then(Commands.literal("winners").executes(BountyCommands::showWinners)
-                    .then(Commands.literal("reset").executes(BountyCommands::resetWinners)))));
+                    .then(Commands.literal("reset").executes(BountyCommands::resetWinners))))));
     }
 
     // every Bounty Clerk in a loaded part of any world

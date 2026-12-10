@@ -14,7 +14,7 @@ replaces it.
 
 ## The death tax
 - **Pity:** with **10 gold or less** to your name (everything the tax counts) there's no death tax at all (`DeathTax.PITY_NUGGETS`): "Death takes pity on you". Applies in The Purge too.
-- **Cap:** one death never costs more than **75 gold** (`DeathTax.MAX_TAX_NUGGETS`), whatever the rate and however much gold you have. Applies in The Purge too.
+- **Cap:** one death never costs more than **90 gold** (`deathTaxCap` in the admin panel, `DeathTax.maxTaxNuggets`), whatever the rate and however much gold you have. Applies in The Purge too.
 - **A Phoenix Feather** (only from the Traveling Merchant, `Town.md`) in your offhand when you die: no death tax that time (even in The Purge), and it burns away (`DeathTax.died`).
 
 - **Plain PvP never brings the tax:** killed by another player (their hit, arrow or pet, or the last player to hurt you) outside The Purge, there's no death tax and no Purgatory (`DeathTax.byOtherPlayer`). In The Purge a player's kill is taxed and the tax goes to the killer (below). The killer gets only the tax, never the gold you drop: dropped gold is locked to its owner (`Economy.md` > Gold belongs to its owner).
@@ -134,7 +134,7 @@ Server config `[insurance]`:
 | Bronze | 1 | 20% |
 | Silver | 3 | 15% |
 | Gold | 7 | 10% |
-| Premium | 20 | 5% |
+| Premium | 10 | 5% |
 | Blood Moon Insurance | 30 once | 0% during the next Blood Moon |
 
 **Commands:**
@@ -161,14 +161,14 @@ Server config `[insurance]`:
 **Blood Moons:**
 - During an active Blood Moon the insurers hide and **insure nobody**: every death pays the full 25%.
 - The exception is **Blood Moon Insurance:**
-  - 30 gold once, and it covers every death (0%) during the **next Blood Moon that starts after it's bought**.
+  - 15 gold once (`bloodMoonInsurancePrice`), and it covers every death (0%) during the **next Blood Moon that starts after it's bought**.
   - Bought during a Blood Moon, it's for the next one.
   - One at a time: a second purchase is refused while one is unused.
   - It's used up when that Blood Moon ends.
   - How it's tracked: `BloodMoon.start` counts Blood Moons (`DeathTaxLedger.moonsStarted`) and the insurance stores
     the number of the one it covers.
 - **Announcements:** prefixed **[Not-A-Scam Insurance]** in teal. They're sent when a Blood Moon becomes known (the
-  altar, or an admin's `/event bloodmoon delay`) and again when one begins: "You all will not be insured for this
+  altar, or an admin's `/admin event bloodmoon delay`) and again when one begins: "You all will not be insured for this
   coming Blood Moon. Buy Blood Moon Insurance if you want it."
 - Plans **do** cover Purge deaths (on a night that's a Blood Moon too, the Blood Moon's insurance rules apply).
 

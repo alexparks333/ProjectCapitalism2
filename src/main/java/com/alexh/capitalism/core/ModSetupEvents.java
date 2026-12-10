@@ -148,6 +148,7 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> {
                 ClientJobData.draftLine = new String[] {packet.essentialLine(), packet.funLine()};
                 ClientJobData.draftLocked = new boolean[] {packet.essentialLocked(), packet.funLocked()};
+                com.alexh.capitalism.client.ClientRules.gameStarted = packet.started();
             })
         );
         registrar.playToClient(
@@ -172,6 +173,7 @@ public class ModSetupEvents {
                 com.alexh.capitalism.client.ClientRules.rules = java.util.List.copyOf(packet.rules());
                 com.alexh.capitalism.client.ClientRules.bloodMoonInsurancePrice = packet.bloodMoonInsurancePrice();
                 com.alexh.capitalism.client.ClientRules.deathTaxPercent = packet.deathTaxPercent();
+                com.alexh.capitalism.client.ClientRules.deathTaxCap = packet.deathTaxCap();
             })
         );
         registrar.playToClient(
@@ -205,6 +207,109 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) AdminPanel.handle(player, packet.keys(), packet.values());
             })
+        );
+        // voice chat over the game connection (phone/VoiceTunnel): on the network thread, so voice never waits for a tick
+        final var voice = event.registrar(Capitalism.MODID).executesOn(net.neoforged.neoforge.network.registration.HandlerThread.NETWORK);
+        voice.playToServer(
+            com.alexh.capitalism.network.VoiceUpPacket.TYPE,
+            com.alexh.capitalism.network.VoiceUpPacket.STREAM_CODEC,
+            (packet, context) -> {
+                if (context.player() instanceof ServerPlayer player) com.alexh.capitalism.phone.VoiceTunnel.fromClient(player, packet.data());
+            }
+        );
+        voice.playToClient(
+            com.alexh.capitalism.network.VoiceDownPacket.TYPE,
+            com.alexh.capitalism.network.VoiceDownPacket.STREAM_CODEC,
+            (packet, context) -> com.alexh.capitalism.phone.VoiceTunnel.fromServer(packet.data())
+        );
+        // the Ol' Mayor's story and trunk (OlMayor.md): only near him / his trunk (OlMayorQuest.handle checks)
+        registrar.playToServer(
+            com.alexh.capitalism.network.OlMayorActionPacket.TYPE,
+            com.alexh.capitalism.network.OlMayorActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.town.OlMayorQuest.handle(player, packet.action(), packet.index());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.OlMayorPacket.TYPE,
+            com.alexh.capitalism.network.OlMayorPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.OlMayorScreen.receive(packet))
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.OlMayorTrunkPacket.TYPE,
+            com.alexh.capitalism.network.OlMayorTrunkPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.OlMayorTrunkScreen.receive(packet))
+        );
+        // Grandpa Phoenix's Boot Camp and keys, and his crates (Cases.md): PhoenixQuest.handle checks he's near
+        registrar.playToServer(
+            com.alexh.capitalism.network.PhoenixActionPacket.TYPE,
+            com.alexh.capitalism.network.PhoenixActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.cases.PhoenixQuest.handle(player, packet.action(), packet.index(), packet.counts());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.PhoenixPacket.TYPE,
+            com.alexh.capitalism.network.PhoenixPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.PhoenixScreen.receive(packet))
+        );
+        registrar.playToServer(
+            com.alexh.capitalism.network.CaseActionPacket.TYPE,
+            com.alexh.capitalism.network.CaseActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.cases.Crates.handle(player, packet.action(), packet.kind());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.CasePacket.TYPE,
+            com.alexh.capitalism.network.CasePacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CaseScreen.receive(packet))
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.CaseSpinPacket.TYPE,
+            com.alexh.capitalism.network.CaseSpinPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CaseScreen.spin(packet))
+        );
+        registrar.playToServer(
+            com.alexh.capitalism.network.CodCannonPacket.TYPE,
+            com.alexh.capitalism.network.CodCannonPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    if (packet.action() == com.alexh.capitalism.network.CodCannonPacket.FIRE) com.alexh.capitalism.town.OlMayorItems.CodCannon.fire(player);
+                    else if (packet.action() == com.alexh.capitalism.network.CodCannonPacket.RELOAD) com.alexh.capitalism.town.OlMayorItems.CodCannon.startReload(player);
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.EarTrumpetPacket.TYPE,
+            com.alexh.capitalism.network.EarTrumpetPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.EarTrumpetClient.receive(packet))
+        );
+        // the phone (Phone.md)
+        registrar.playToServer(
+            com.alexh.capitalism.network.PhoneActionPacket.TYPE,
+            com.alexh.capitalism.network.PhoneActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.phone.Phone.handle(player, packet.action(), packet.target(), packet.text());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.PhoneSyncPacket.TYPE,
+            com.alexh.capitalism.network.PhoneSyncPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.ClientPhoneData.receive(packet))
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.PhoneThreadPacket.TYPE,
+            com.alexh.capitalism.network.PhoneThreadPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.ClientPhoneData.receive(packet))
         );
         registrar.playToClient(
             ThirstSyncPacket.TYPE,

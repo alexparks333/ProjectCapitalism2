@@ -119,7 +119,7 @@ public final class FarmerTests {
         level.setBlockAndUpdate(bush.below(), Blocks.GRASS_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(bush, Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
         level.getBlockState(bush).useWithoutItem(level, other, new BlockHitResult(Vec3.atCenterOf(bush), Direction.UP, bush, false));
-        c.check(collect(level, bush, Items.SWEET_BERRIES) == 1, "anyone else picking a ripe bush: one berry");
+        c.check(collect(level, bush, Items.SWEET_BERRIES) == 2, "anyone else picking a ripe bush: two berries");
         level.setBlockAndUpdate(bush, Blocks.AIR.defaultBlockState());
         clearDrops(level, bush);
     }
@@ -249,7 +249,7 @@ public final class FarmerTests {
         var butcher = com.alexh.capitalism.core.ModEntities.BUTCHER.get().create(c.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (butcher != null) butcher.setUp();
         c.check(butcher != null && butcher.skin().equals(com.alexh.capitalism.npc.NpcShops.BUTCHER) && butcher.job() == null && !butcher.stillWanted(),
-            "the Butcher: his own skin, no job, gone without a spot (/npc setspot butcher)");
+            "the Butcher: his own skin, no job, gone without a spot (/admin npc setspot butcher)");
         if (butcher != null) butcher.discard();
         ServerLevel level = c.level();
         ServerPlayer farmer = farmer(c);
@@ -628,7 +628,7 @@ public final class FarmerTests {
         ItemStack rib = new ItemStack(MeatCut.BEEF_RIB.cut());
         rib.set(com.alexh.capitalism.core.ModComponents.ROTS_AT.get(), now + 60 * Freshness.MINUTE);
         fridge.setItem(0, rib);
-        fridge.setItem(ColdStorageBlockEntity.FUEL, new ItemStack(Items.COAL, 4));
+        fridge.setItem(ColdStorageBlockEntity.FUEL, new ItemStack(Items.COAL, 8));   // 40 minutes: Prime
         fridge.update(now, level);
         fridge.update(now + Freshness.DRY_AGED / 2, level);
         c.check(Freshness.agedLevel(fridge.getItem(0)) == 0 && Freshness.aging(fridge.getItem(0)) == Freshness.DRY_AGED / 2, "half way to Dry-Aged");
@@ -636,6 +636,8 @@ public final class FarmerTests {
         c.check(Freshness.agedLevel(fridge.getItem(0)) == 1, "a cut in a running Fridge is Dry-Aged in time");
         fridge.update(now + Freshness.PRIME_AGED, level);
         c.check(Freshness.agedLevel(fridge.getItem(0)) == 2, "...and Prime Dry-Aged after longer");
+        c.check(Freshness.canReachPrime(MeatCut.BEEF_RIB) && Freshness.canReachPrime(MeatCut.BEEF_ROUND) && !Freshness.canReachPrime(MeatCut.BEEF_CHUCK)
+            && !Freshness.canReachPrime(MeatCut.CHICKEN_BREAST), "only uncommon and rare cuts (not common ones or chicken) last long enough to go Prime");
         level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(at, ModBlocks.FREEZER.get().defaultBlockState());
         ColdStorageBlockEntity freezer = (ColdStorageBlockEntity) level.getBlockEntity(at);
@@ -668,10 +670,10 @@ public final class FarmerTests {
             net.minecraft.world.inventory.ContainerLevelAccess.create(level, at));
         grillMenu.getSlot(0).set(new ItemStack(MeatCut.BEEF_RIB.cut()));
         grillMenu.getSlot(2).set(new ItemStack(MeatCut.PORK_LOIN.cut()));
-        busy.setItem(GrillBlockEntity.FUEL, new ItemStack(Items.COAL, 1));
+        busy.setItem(GrillBlockEntity.FUEL, new ItemStack(Items.COAL, 2));   // one coal per steak
         grillMenu.clickMenuButton(cook, GrillMenu.SEAR);
-        c.check(grillMenu.cut(0).isEmpty() && grillMenu.cut(2).isEmpty() && busy.charges() == GrillBlockEntity.COAL_SEARS - 2,
-            "Sear! puts both cuts on the grill, one sear of heat each");
+        c.check(grillMenu.cut(0).isEmpty() && grillMenu.cut(2).isEmpty() && busy.getItem(GrillBlockEntity.FUEL).isEmpty() && busy.charges() == 0,
+            "Sear! puts both cuts on the grill, one coal each");
         grillMenu.clickMenuButton(cook, GrillMenu.RESULT + 0 * 256 + 135);
         grillMenu.clickMenuButton(cook, GrillMenu.RESULT + 2 * 256 + 165);
         boolean ribMR = false;
@@ -704,8 +706,11 @@ public final class FarmerTests {
         int nAged = aged.get(net.minecraft.core.component.DataComponents.FOOD).nutrition();
         c.check(nPerfect > nWell && nAged > nPerfect, "Medium Rare fills more than Well Done, Prime aging more still (" + nWell + " / " + nPerfect + " / " + nAged + ")");
         c.check(!aged.get(net.minecraft.core.component.DataComponents.CONSUMABLE).onConsumeEffects().isEmpty() && aged.get(com.alexh.capitalism.core.ModComponents.SEAR.get()).strengthens(MeatCut.BEEF_RIB)
-            && perfect.get(net.minecraft.core.component.DataComponents.CONSUMABLE).onConsumeEffects().isEmpty(),
-            "a Prime Dry-Aged steak at Medium Rare gives Strength; an ordinary one doesn't");
+            && !perfect.get(net.minecraft.core.component.DataComponents.CONSUMABLE).onConsumeEffects().isEmpty()
+            && wellDone.get(net.minecraft.core.component.DataComponents.CONSUMABLE).onConsumeEffects().isEmpty()
+            && aged.get(com.alexh.capitalism.core.ModComponents.SEAR.get()).strengthTicks(MeatCut.BEEF_RIB) == Sear.PRIME_STRENGTH_TICKS
+            && sear.strengthTicks(MeatCut.BEEF_RIB) == Sear.STRENGTH_TICKS,
+            "every perfectly cooked cut gives Strength (1 minute; a Prime one 2), an overcooked one doesn't");
         c.check(com.alexh.capitalism.block.KitchenRecipes.isGourmet(perfect), "a seared steak is Gourmet (gold drumsticks)");
         c.check(GrillMenu.seared(MeatCut.BEEF_RIB, 180, 0).is(ModItems.BURNT_FOOD.get()), "past Well Done it's Burnt Food");
         ItemStack pinkChicken = GrillMenu.seared(MeatCut.CHICKEN_BREAST, 140, 0);

@@ -63,7 +63,8 @@ public final class Cravings {
 
     private static final PermissionCheck OPS = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
 
-    // one possible craving: an item, a doneness for a seared cut (-1: any), how likely, and whether anyone can make it
+    // one possible craving: an item, for a seared cut its doneness and dry-aging as one code (doneness + 10 x aged:
+    // code(), doneOf(), agedOf(); -1: any), how likely, and whether anyone can make it
     public record Craving(Identifier item, int doneness, int weight, boolean plain) {
         public ItemStack icon() {
             return new ItemStack(BuiltInRegistries.ITEM.getValue(this.item));
@@ -100,6 +101,10 @@ public final class Cravings {
                 if (cut.animal == MeatCut.Animal.CHICKEN && d != Sear.Doneness.WELL_DONE) continue;   // only safe chicken
                 out.add(new Craving(id(seared), d.ordinal(), 1, false));
             }
+            // dry-aged in a Fridge (Freshness): Dry-Aged and Prime, cooked just right (Medium Rare; chicken Well Done)
+            Sear.Doneness best = cut.animal == MeatCut.Animal.CHICKEN ? Sear.Doneness.WELL_DONE : Sear.Doneness.MEDIUM_RARE;
+            // (Prime only for the cuts that can get there before they spoil: Freshness.canReachPrime)
+            for (int aged = 1; aged <= (com.alexh.capitalism.farmer.Freshness.canReachPrime(cut) ? 2 : 1); aged++) out.add(new Craving(id(seared), code(best.ordinal(), aged), 1, false));
         }
         for (Item plain : new Item[]{Items.BREAD, Items.BAKED_POTATO, Items.PUMPKIN_PIE, Items.COOKED_SALMON}) out.add(new Craving(id(plain), -1, 1, true));  // plain: rare on purpose, so Cooks get the business
         foods = List.copyOf(out);
@@ -165,11 +170,26 @@ public final class Cravings {
         return true;
     }
 
-    // "Medium Well Seared Beef Rib", "Classic Old Fashioned"
-    public static MutableComponent name(String item, int doneness) {
+    // a seared cut craving's doneness and dry-aging as one number (-1: any): doneness + 10 x aged (0, 1 Dry-Aged, 2 Prime)
+    public static int code(int doneness, int aged) {
+        return doneness + 10 * aged;
+    }
+
+    public static int doneOf(int code) {
+        return code < 0 ? -1 : code % 10;
+    }
+
+    public static int agedOf(int code) {
+        return code < 0 ? 0 : code / 10;
+    }
+
+    // "Medium Well Seared Beef Rib", "Prime Dry-Aged Medium Rare Seared Beef Rib", "Classic Old Fashioned"
+    public static MutableComponent name(String item, int code) {
         Item it = BuiltInRegistries.ITEM.getValue(Identifier.parse(item));
         MutableComponent name = it.getName(new ItemStack(it)).copy();
+        int doneness = doneOf(code), aged = agedOf(code);
         if (doneness >= 0 && doneness < Sear.Doneness.values().length) name = Component.literal(Sear.Doneness.values()[doneness].title + " ").append(name);
+        if (aged > 0) name = Component.literal(aged >= 2 ? "Prime Dry-Aged " : "Dry-Aged ").append(name);
         return name;
     }
 
@@ -177,7 +197,8 @@ public final class Cravings {
         if (data.food.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(data.food)) return false;
         if (data.foodDone < 0) return true;
         Sear sear = stack.get(ModComponents.SEAR.get());
-        return sear != null && sear.done().ordinal() == data.foodDone;
+        // exactly the doneness; aged at least as much (a Prime steak does for a Dry-Aged craving, any for a plain one)
+        return sear != null && sear.done().ordinal() == doneOf(data.foodDone) && sear.aged() >= agedOf(data.foodDone);
     }
 
     public static boolean matchesDrink(CravingData data, ItemStack stack) {
@@ -243,13 +264,14 @@ public final class Cravings {
         }
     }
 
-    // ── /cravings <player> [reroll] (ops) ──
+    // ── /admin cravings <player> [reroll] (ops) ──
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("cravings").requires(Commands.hasPermission(OPS))
-            .then(Commands.argument("player", EntityArgument.player()).executes(Cravings::show)
-                .then(Commands.literal("reroll").executes(Cravings::reroll))));
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS))
+            .then(Commands.literal("cravings")
+                .then(Commands.argument("player", EntityArgument.player()).executes(Cravings::show)
+                    .then(Commands.literal("reroll").executes(Cravings::reroll)))));
     }
 
     private static int show(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

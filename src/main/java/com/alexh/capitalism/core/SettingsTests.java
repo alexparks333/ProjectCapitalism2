@@ -67,7 +67,9 @@ public final class SettingsTests {
 
     private static ServerPlayer withJob(GameTests.Checks c, Job job) {
         ServerPlayer p = c.player();
-        p.setData(ModAttachments.JOBS.get(), new JobData());
+        JobData fresh = new JobData();
+        fresh.setFreePick(true);   // (picks freely, as after an admin's reset: a first job otherwise waits for the draft)
+        p.setData(ModAttachments.JOBS.get(), fresh);
         JobCommands.togglePicked(p, job.ordinal());
         return p;
     }
@@ -158,6 +160,24 @@ public final class SettingsTests {
             ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
             ToolForging.roll(pick, toolsmith, toolsmith.getRandom());
             c.check(ToolForging.efficiency(pick) == 140 && ToolForging.isGrail(pick), "toolGrailOdds 1, toolGrailEfficiency 140: every Toolsmith pickaxe is a 140 Grail");
+        }));
+        // armor
+        ServerPlayer armorsmith = withJob(c, Job.ARMORSMITH);
+        with(c, CapitalismConfig.ARMOR_PROTECTION_MIN, 60, () -> with(c, CapitalismConfig.ARMOR_PROTECTION_MAX, 60, () -> {
+            ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+            com.alexh.capitalism.weaponsmith.ArmorForging.roll(chest, anyone, anyone.getRandom());
+            c.check(com.alexh.capitalism.weaponsmith.ArmorForging.protection(chest) == 60, "armorProtectionMin/Max 60: anyone's new chestplate has 60 protection");
+        }));
+        with(c, CapitalismConfig.ARMOR_GRAIL_ODDS, 1000000, () -> with(c, CapitalismConfig.SMITH_ARMOR_PROTECTION_MIN, 118, () -> with(c, CapitalismConfig.SMITH_ARMOR_PROTECTION_MAX, 118, () -> {
+            ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+            com.alexh.capitalism.weaponsmith.ArmorForging.roll(chest, armorsmith, armorsmith.getRandom());
+            c.check(com.alexh.capitalism.weaponsmith.ArmorForging.protection(chest) == 118, "smithArmorProtectionMin/Max 118: an Armorsmith's new chestplate has 118 protection");
+        })));
+        with(c, CapitalismConfig.ARMOR_GRAIL_ODDS, 1, () -> with(c, CapitalismConfig.ARMOR_GRAIL_PROTECTION, 140, () -> {
+            ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+            com.alexh.capitalism.weaponsmith.ArmorForging.roll(chest, armorsmith, armorsmith.getRandom());
+            c.check(com.alexh.capitalism.weaponsmith.ArmorForging.protection(chest) == 140 && com.alexh.capitalism.weaponsmith.ArmorForging.isGrail(chest),
+                "armorGrailOdds 1, armorGrailProtection 140: every Armorsmith chestplate is a 140 Grail");
         }));
         // what worn out does
         ServerPlayer miner = c.player();
@@ -531,6 +551,19 @@ public final class SettingsTests {
         with(c, CapitalismConfig.DIET_BALANCED_SCORE, 1.0, () -> with(c, CapitalismConfig.DIET_POOR_SCORE, 0.99, () ->
             c.check(com.alexh.capitalism.player.DietData.tier(nearly) == com.alexh.capitalism.player.DietData.Tier.POOR,
                 "dietPoorScore 0.99 (Balanced at 1): a 97% balanced diet counts as Poor")));
+        {
+            var thriving = new com.alexh.capitalism.player.WellbeingData();
+            thriving.step(com.alexh.capitalism.player.WellbeingData.DIET, com.alexh.capitalism.player.DietData.Tier.BALANCED.ordinal(), 0);
+            thriving.step(com.alexh.capitalism.player.WellbeingData.PURITY, com.alexh.capitalism.player.WaterPurity.Level.EXCELLENT.ordinal(), 0);
+            with(c, CapitalismConfig.DIET_EXCELLENT_SCORE, 0.95, () -> c.check(com.alexh.capitalism.player.WellnessEvents.thrivingLevel(thriving, 0.97F) == 2
+                && com.alexh.capitalism.player.WellnessEvents.thrivingLevel(thriving, 0.92F) == 1,
+                "dietExcellentScore 0.95: Excellent water + a 97% diet = +2 hearts, a 92% diet only +1"));
+        }
+        float[] thin = {3, 10, 72, 15};   // 3% vegetables: not starved at 2, starved at 3
+        with(c, CapitalismConfig.DIET_STARVED_GROUP_PERCENT, 2, () -> with(c, CapitalismConfig.DIET_POOR_SCORE, 0.0, () -> c.check(!com.alexh.capitalism.player.DietData.starvedGroup(thin)
+            && com.alexh.capitalism.player.DietData.tier(thin) != com.alexh.capitalism.player.DietData.Tier.POOR, "dietStarvedGroupPercent 2: 3% vegetables is fine")));
+        with(c, CapitalismConfig.DIET_STARVED_GROUP_PERCENT, 3, () -> c.check(com.alexh.capitalism.player.DietData.tier(thin) == com.alexh.capitalism.player.DietData.Tier.POOR,
+            "dietStarvedGroupPercent 3: 3% vegetables makes it Poor"));
         with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 5, () -> c.check(com.alexh.capitalism.player.WellnessEvents.activeTier(p) == com.alexh.capitalism.player.DietData.Tier.NOT_ENOUGH,
             "dietMealsBeforeEffects 5: a new player's diet doesn't count yet"));
         with(c, CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS, 0, () -> c.check(com.alexh.capitalism.player.WellnessEvents.activeTier(p) == com.alexh.capitalism.player.DietData.Tier.BALANCED,
@@ -719,6 +752,8 @@ public final class SettingsTests {
             c.check(before - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(5),
                 "bloodMoonInsurancePrice 5: Blood Moon Insurance costs 5 gold");
         });
+        with(c, CapitalismConfig.DEATH_TAX_CAP, 40, () -> c.check(com.alexh.capitalism.deathtax.DeathTax.maxTaxNuggets() == com.alexh.capitalism.economy.GoldMoney.fromGold(40),
+            "deathTaxCap 40: one death never costs more than 40 gold"));
         checked(c, "insurance", List.of());
     }
 

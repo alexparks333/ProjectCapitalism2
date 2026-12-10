@@ -62,11 +62,11 @@ public class LibrariansGuideScreen extends JobGuideScreen {
         list.add(made(BLOCKS, stitching, "Stitching Table",
             HowToMake.crafting(new ItemStack(Items.STRING), new ItemStack(Items.SHEARS), new ItemStack(Items.STRING),
                 leather, new ItemStack(Items.CRAFTING_TABLE), leather, planks, planks, planks),
-            "Sews blank books. Slowly.", "Librarians only."));
+            "Sews blank books, slowly, burning coal.", "Librarians only."));
         list.add(made(BLOCKS, creator, "Knowledge Creator",
             HowToMake.crafting(book, new ItemStack(Items.FEATHER), book, planks, planks, planks,
                 new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)),
-            "Turns Enchanted Books into Knowledge Pieces.", "Librarians only."));
+            "Turns Enchanted Books into Knowledge Pieces.", "Runs on Ender Pearls. Librarians only."));
         list.add(made(BLOCKS, librarianTable, "Librarian Table",
             HowToMake.crafting(new ItemStack(Items.FEATHER), book, new ItemStack(Items.INK_SAC),
                 new ItemStack(Items.BOOKSHELF), new ItemStack(Items.LECTERN), new ItemStack(Items.BOOKSHELF), planks, planks, planks),
@@ -80,7 +80,7 @@ public class LibrariansGuideScreen extends JobGuideScreen {
             HowToMake.stitching("At the Stitching Table, with Diamond thread.", List.of(leather, hide), paper, List.of(diamond), List.of(delicate)),
             "A fine blank book. Better books."));
         list.add(made(ITEMS, piece, "Knowledge Piece",
-            HowToMake.steps("Made in the Knowledge Creator from an Enchanted Book. The Whisperer sells some too.", enchantedBook, creator),
+            HowToMake.steps("Made in the Knowledge Creator from an Enchanted Book.", enchantedBook, creator),
             "What a book is written from.", "Faded, Clear, Bright or Radiant."));
         list.add(made(ITEMS, skillBook, "Skill Book",
             HowToMake.table("At the Librarian Table.", List.of(rough, delicate), pieces, List.of(skillBook)),
@@ -108,7 +108,7 @@ public class LibrariansGuideScreen extends JobGuideScreen {
         list.add(info(DEBUFFS, stitching, "No Sewing", List.of(),
             "Others can't use a Stitching Table."));
         list.add(info(DEBUFFS, creator, "No Knowledge", List.of(),
-            "Others can't use a Knowledge Creator.", "Others can buy Knowledge Pieces from the Whisperer."));
+            "Others can't use a Knowledge Creator."));
         list.add(info(DEBUFFS, librarianTable, "No Writing", List.of(),
             "Others can't write Skill Books at a Librarian Table.", "Anyone can read them."));
         return list;

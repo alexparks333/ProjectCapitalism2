@@ -28,12 +28,12 @@ public class FoodNerf {
     private static Map<Item, int[]> table() {
         Map<Item, int[]> t = new LinkedHashMap<>();
         t.put(Items.APPLE, new int[]{4, 2});
-        t.put(Items.BAKED_POTATO, new int[]{5, 2});
+        t.put(Items.BAKED_POTATO, new int[]{5, 3});   // (rounded up, like the meats: not harder than half)
         t.put(Items.BEEF, new int[]{3, 2});
         t.put(Items.BEETROOT, new int[]{1, 1});
         t.put(Items.BEETROOT_SOUP, new int[]{6, 3});
-        t.put(Items.BREAD, new int[]{5, 2});
-        t.put(Items.CARROT, new int[]{3, 1});
+        t.put(Items.BREAD, new int[]{5, 3});
+        t.put(Items.CARROT, new int[]{3, 2});
         t.put(Items.CHICKEN, new int[]{2, 1});
         t.put(Items.CHORUS_FRUIT, new int[]{4, 2});
         t.put(Items.COD, new int[]{2, 1});
@@ -81,7 +81,8 @@ public class FoodNerf {
         FoodProperties nerfed = item.components().get(DataComponents.FOOD);
         if (points == null || nerfed == null || points[1] <= 0) return null;
         float scale = points[1] / (float) points[0];
-        return new FoodProperties(points[0], nerfed.saturation() / scale, nerfed.canAlwaysEat());
+        // always edible: Cook-made food is Gourmet, so with the bar full it still fills the gold drumsticks
+        return new FoodProperties(points[0], nerfed.saturation() / scale, true);
     }
 
     @SubscribeEvent

@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 
 // The Fisherman (Town.md > The Fisherman, Fishing.md): an old salt in a bright yellow oilskin coat and sou'wester, a
 // bushy grey beard, a pipe in his mouth and dark green waders to his chest (client/FishermanModel). An admin puts him on
-// the docks (/npc fisherman: exactly where they stand, facing their way) and he stays on that spot (home), day and night.
+// the docks (/admin npc fisherman: exactly where they stand, facing their way) and he stays on that spot (home), day and night.
 // Right-click him (FishermanMenu): he buys rare catches and Soggy Notes (fishing/FishMarket) and mounts a catch on a wall
 // plaque for gold. A puff of pipe smoke now and then. He can't be hurt or pushed and never despawns.
 public class Fisherman extends PathfinderMob {
@@ -106,7 +106,7 @@ public class Fisherman extends PathfinderMob {
         }
     }
 
-    // (/npc fisherman) stand exactly here, facing this way
+    // (/admin npc fisherman) stand exactly here, facing this way
     public void placeAt(Vec3 at, float yaw) {
         this.home = at;
         this.homeYaw = yaw;
@@ -115,7 +115,7 @@ public class Fisherman extends PathfinderMob {
         this.yBodyRot = yaw;
     }
 
-    // (/npc fisherman remove) off he goes, with a splash
+    // (/admin npc fisherman remove) off he goes, with a splash
     public void leave() {
         if (this.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.SPLASH, this.getX(), this.getY() + 0.4, this.getZ(), 30, 0.4, 0.3, 0.4, 0.1);

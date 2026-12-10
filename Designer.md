@@ -97,7 +97,7 @@ needle.** Click to start once the needle is on the seam. Keep it inside the chal
 | **Louis Vuitton Bag** (Luxury) | 14 | 4 food or water, 6 anything, 4 weapons or tools | 3 Louis Vuitton, Gold Trim, Strap, Embroidered |
 | **Prada Bag** (Luxury) | 14 | 10 gems or ores (gems, ores, raw ore, ingots, nuggets, coal, redstone, scrap), 2 anything, 2 food | 3 Prada, Gold Trim, Strap, Velvet |
 
-| **Freezer Sling** (Utility) | 10 | food or meat (anything eaten, and Meat Slabs / fine cuts) | Silk, Frozen, Frozen, Silk |
+| **Freezer Sling** (Utility) | 14 | food or meat (anything eaten, and Meat Slabs / fine cuts) | Silk, Frozen, Frozen, Silk |
 
 The **Freezer Sling** keeps what's in it **like a Freezer, no fuel**: meat in it rots **6x slower** (`Bag.slower`,
 `farmer/FreshnessEvents`: its time runs down from when it went in, exact even while you're offline; the tooltip shows

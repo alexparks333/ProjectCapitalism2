@@ -19,11 +19,11 @@ the world, and the rules; `PropertyCommands`, `PropertySignBlock`, `SurveyStakeI
 
 ## Making lots (ops)
 - The **Survey Stake** (`survey_stake`, creative menu / `/give`; ops only): **left-click** a block for one corner,
-  **right-click** one for the other (the size shows), then **`/properties create <name>`**. While you hold it, the lots
+  **right-click** one for the other (the size shows), then **`/admin property create <name>`**. While you hold it, the lots
   nearby show as **green particle boxes** and the corners you're marking as **white** ones (`RealEstateEvents`).
 - To put it up for sale, put a **City Chest** on the lot (below) and, to show it, a **For Sale by the City** sign
   (`city_sale_sign`, ops only). Right-clicking that sign only tells people about the lot; nothing is bought there.
-- **`/properties delete <name>`**.
+- **`/admin property delete <name>`**.
 
 ## Buying a lot: the City Chest (agents)
 **The City Chest is the only way to buy city land.** Agents never pay by command or from their pockets: they put the
@@ -57,10 +57,11 @@ a navy strongbox banded with gold. The city's price for a lot in **things and go
 - **`/properties <name> sell <player>`**: the lot becomes the player's (they can build; the agent can't any more). The
   price is settled between them however they like (`/pay`, trade...). A leased lot can't be sold until its lease ends.
   A player who owns a lot but isn't an agent can build on it but can't sell or lease it.
-- **`/properties <name> lease <player>`** (needs a rent): the player can build on it; the agent keeps it.
-- **Rent:** every Minecraft day the tenant pays the rent from their gold, straight to the agent
-  (`Properties.collectRent`, checked every 10 seconds; an offline tenant pays what's due when they log in; rent paid to
-  an offline agent waits and is handed over at login). **A tenant who can't pay loses the lease** (both are told).
+- **`/properties <name> lease <player>`**: the player can build on and use the lot; the agent keeps it.
+- **Rent is a deal between the agent and the tenant, never charged by the mod:** they agree it (a day, a week, a
+  month), the tenant pays by hand (`/pay`), and can fall behind ("give me another week"). The agent decides: **ending
+  the lease is the only enforcement.** The `rent` asking price just shows on the For Lease sign. (Rent the old
+  automatic system paid to an agent while they were away is still handed over at login.)
 - **`/properties <name> evict`** (the owner) ends a lease.
 
 ## Everyone
@@ -75,8 +76,8 @@ Debuffs (No City Land, No Signs). Short lines, no numbers.
 ## Testing
 `realestate/RealEstateTests` (`real_estate`, on a fresh set of lots, not the world's): making lots (size, names, no
 overlaps, whole column), buying off the city (agents only, never from their pockets), who can
-build, leasing (needs a rent, owner only, the tenant builds, can't sell a leased lot), the rent a day to the agent (once
-a day), a tenant who can't pay loses the lease, ending a lease, selling (owner only, the buyer builds, the agent can't),
+build, leasing (owner only, the tenant builds, can't sell a leased lot), no rent ever taken automatically, the agent
+ending the lease, ending a lease, selling (owner only, the buyer builds, the agent can't),
 a non-agent owner can't lease it out, deleting; the City Chest (waits for every wanted thing and the gold, then gives
 back the extras and the change; gold in the wanted row is a gold price paid in nuggets, ingots or a block with
 change), only an agent can unlock a lot.

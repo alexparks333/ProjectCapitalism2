@@ -113,7 +113,7 @@ public final class InvestmentTests {
         bank.checkMorning(server, today + 3);
         c.check(a.returns() == first + second, "gold back in: +" + GoldMoney.format(second) + " the next morning");
         bank.checkMorning(server, today + 1);
-        c.check(a.returns() == first + second, "the clock going back (/calendar set) pays nothing");
+        c.check(a.returns() == first + second, "the clock going back (/admin calendar set) pays nothing");
         bank.resetDay(today);
 
         // ── Ready holds 64 gold at most: then nothing until it's collected ──
@@ -145,8 +145,9 @@ public final class InvestmentTests {
         GoldLeaderboard.recount(server, ledger);
         c.check(a.returns() == 0 && GoldMoney.carried(alice) == GoldMoney.fromGold(6) && a.invested() == GoldMoney.fromGold(50),
             "COLLECT puts the 6 gold in her inventory, the vault keeps its 50");
-        c.check(worth == GoldMoney.fromGold(56) && ledger.netWorth(alice.getUUID()) == worth,
-            "net worth counts the returns once, waiting or collected (56 gold)");
+        c.check(worth == GoldMoney.fromGold(50) && ledger.netWorth(alice.getUUID()) == GoldMoney.fromGold(56),
+            "returns waiting in Ready don't count in net worth (50 gold); once collected they do (56): "
+                + GoldMoney.format(worth) + " -> " + GoldMoney.format(ledger.netWorth(alice.getUUID())));
         c.check(GoldMoney.take(alice, GoldMoney.fromGold(6)) && a.invested() == GoldMoney.fromGold(50), "collected gold can be paid; the vault still can't");
 
         // ── someone offline gets paid too, and it counts for them ──
@@ -158,8 +159,8 @@ public final class InvestmentTests {
         bank.checkMorning(server, today + 1);
         GoldLeaderboard.recount(server, ledger);
         long full = InvestmentBank.dailyReturn(InvestmentBank.MAX, InvestmentBank.rateOn(server, today));
-        c.check(o.returns() == full && full > 0 && ledger.netWorth(away) == InvestmentBank.MAX + full,
-            "an offline player's full vault earns its rate and counts for them: " + GoldMoney.format(ledger.netWorth(away)));
+        c.check(o.returns() == full && full > 0 && ledger.netWorth(away) == InvestmentBank.MAX,
+            "an offline player's full vault earns its rate and counts for them (the returns once collected): " + GoldMoney.format(ledger.netWorth(away)));
         bank.resetDay(today);
 
         // (the Banker: a Name Tag, 1 paper + 1 nugget, can't be sold for a gold any more)

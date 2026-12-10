@@ -47,20 +47,13 @@ public final class RealEstateTests {
         c.check(lot.canBuild(agent) && !lot.canBuild(stranger), "the owner can build on it, nobody else");
 
         // leasing
-        c.check(lots.lease(agent, lot, buyer, 0) != null, "no lease until there's a rent");
-        lots.setRent(lot, GoldMoney.fromGold(5));
         c.check(lots.lease(stranger, lot, buyer, 0) != null, "only its owner can lease it");
         c.check(lots.lease(agent, lot, buyer, 0) == null && lot.canBuild(buyer) && lot.ownedBy(agent), "leased: the tenant can build, the agent still owns it");
         c.check(lots.sell(agent, lot, buyer) != null, "a leased lot can't be sold until the lease ends");
-        Map<UUID, ServerPlayer> online = Map.of(agent.getUUID(), agent, buyer.getUUID(), buyer);
+        // the rent is a deal made by hand: the mod never takes gold from the tenant
         GoldMoney.give(buyer, GoldMoney.fromGold(7));
-        lots.collectRent(online::get, 1);
-        c.check(GoldMoney.carried(buyer) == GoldMoney.fromGold(2) && GoldMoney.carried(agent) == GoldMoney.fromGold(15),
-            "a day later the rent goes from the tenant to the agent");
-        lots.collectRent(online::get, 1);
-        c.check(GoldMoney.carried(buyer) == GoldMoney.fromGold(2), "only once a day");
-        lots.collectRent(online::get, 2);
-        c.check(!lot.leased() && !lot.canBuild(buyer), "a tenant who can't pay loses the lease");
+        c.check(GoldMoney.carried(buyer) == GoldMoney.fromGold(7) && lot.leased(), "no rent is ever taken automatically");
+        c.check(lots.evict(agent, lot) == null && !lot.leased() && !lot.canBuild(buyer), "the agent ends the lease: the tenant can't build any more");
 
         // lease again and end it
         lots.lease(agent, lot, buyer, 2);

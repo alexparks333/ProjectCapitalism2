@@ -34,7 +34,7 @@ import java.util.UUID;
 // How the money stays honest:
 //  - The gold in it is real gold, taken out of the world while it's in there. It counts in its owner's net worth (the
 //    leaderboard, /balance, the death tax: GoldLedger, snapshotted in the same recount as their inventory, so moving gold
-//    in or out never counts it twice). Returns waiting count too.
+//    in or out never counts it twice). Returns waiting in Ready don't count: only once they're collected.
 //  - /pay, Shopfronts and NPCs only ever take gold from the inventory (GoldMoney.take), so they can't touch it. Nor can
 //    /pay death (deathtax/GoldCollector only looks at the inventory, the Ender Chest and owned containers): take it out
 //    first.
@@ -43,7 +43,7 @@ import java.util.UUID;
 //    just before can't double anything.)
 //  - The returns are new gold from the bank (a faucet, on purpose), paid as a number of nuggets the owner collects (the
 //    Collect button: GoldMoney.give, what doesn't fit drops at their feet, locked to them). They never earn more.
-//  - One payout a day, whatever happens: a skipped night or /calendar set forward pays once; going back pays nothing.
+//  - One payout a day, whatever happens: a skipped night or /admin calendar set forward pays once; going back pays nothing.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public class InvestmentBank extends SavedData {
 
@@ -172,10 +172,11 @@ public class InvestmentBank extends SavedData {
         return this.accounts.keySet();
     }
 
-    // what an account is worth to its owner, in nuggets: the gold in it plus the returns waiting
+    // what an account counts for in its owner's net worth, in nuggets: the gold in the vault. The returns waiting in
+    // Ready DON'T count until they're collected into the inventory (then they count as carried gold).
     public long worth(UUID id) {
         Account a = this.accounts.get(id);
-        return a == null ? 0 : a.invested() + a.returns;
+        return a == null ? 0 : a.invested();
     }
 
     // ── the rate: a little stock market ──

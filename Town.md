@@ -8,12 +8,46 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
 | **Whisperer's streets** (`walkX1/Z1`, `walkX2/Z2`) | 557828 to 557917 | -849933 to -849826 | (he walks on the ground) |
 | **Protected town center** (`protectX1/Z1`, `protectX2/Z2`, `protectMinY`) | 557796 to 557966 | -849948 to -849791 | **53 and up** (the town is at about y 63: everything above the surface and 10 blocks down) |
 
+## Starting the world (`core/WorldStart`, `/admin world ...`)
+How the server's game begins. Saved with the world, so a server restart keeps it.
+- **Set up first:** `/admin world park <from> <to>` marks the park (two corners: x and z, the whole column, overworld;
+  `~ ~ ~` works). Stand on each spot players should arrive at and type `/admin world spawn add` (it keeps the way you
+  face); `spawn remove` takes away the nearest one (within 5 blocks), `spawn list` lists them, `spawn clear confirm`
+  removes them all. `/admin world status` shows it all, with a warning if the park or spawn points are missing.
+- **The park** is x 557888 to 557920, z -849859 to -849824 by default (`WorldStart.DEFAULT_PARK`, the town's park on
+  this server); `/admin world park` replaces it.
+- **Pre-game** (a new world, or after `/admin world restart`):
+  - **Held in the park:** a player who steps (or pearls, rides, falls) out of it is put back where they last stood
+    inside ("You can't leave the park yet: wait for the admin to open it."); one who logs in outside it, or in another
+    dimension, goes to a spawn point. Creative and spectator players are free. No park set: nobody is held.
+  - **No jobs:** the job screen is locked (`Jobs.md` > Picking jobs).
+  - **Food and water don't go down** (the diet doesn't fade and the wellbeing meter stands still either).
+  - **No natural Blood Moon or Purge** (`event/EventSchedule` waits).
+  - **No clock or calendar on screen** (`client/ClockHud`, told with the job gate's packet) and no morning card.
+- **`/admin world start`:** the calendar jumps to **Fall 18, 6:00 am** (the next Fall 18: the clock never goes
+  backwards), jobs open and everyone online gets the job screen, everyone's food and water are filled, any Blood Moon /
+  Purge on or coming is called off, the Traveling Merchant books his next visit from the new date, and the natural
+  Blood Moon / Purge countdowns start after **5 quiet days** (`WorldStart.EVENT_BUFFER`). Food and water go down from
+  now. Players are still held in the park until the release. (Typed again: "already started".)
+- **`/admin world release`:** the park opens for everyone. Can come before or after the start.
+- **Late joiners:** once the game is started and released, nothing holds anyone: they just play (pick jobs with
+  `/pick`). A **brand-new** player (never logged in before) always arrives at a park spawn point (taking turns round
+  them), before or after the start.
+- **`/admin world restart`:** back to pre-game: held, no job picks, food and water frozen (and topped up), events
+  called off, everyone online sent to a spawn point (offline players are sent there when they log in). **Jobs, gold and
+  items are not touched** (`/admin jobs reset <player>` clears someone's jobs).
+- Game tests and the photo shoot always run started and released.
+
 ## Protected town center (`town/TownProtection`)
 - Nobody can **break or place** blocks there (creative players included): "This is the town center: you can only build
   on a lot you own or lease." **Ops can** (permission level 2), so admins can still build, and so can a **lot's owner
   and tenant** on that lot (`RealEstate.md`: the town is split into lots the Real Estate Agents buy, sell and lease).
 - **Explosions** (creepers, TNT, fireballs, the Wither) don't ruin it: its blocks stay, and so do item frames, paintings
   and armor stands. Mobs and players in the blast still get hurt.
+- Nor can anyone (but ops, and a lot's owner and tenant on their lot) **hit or use item frames, paintings or armor
+  stands**, or use **flint and steel, fire charges, buckets, axes, hoes or shovels** on town blocks (no fires, no
+  lava or water, no stripping or tilling; doors, chests and buttons still work). And the town **shelters** players,
+  pets and animals in it from the Cod Cannon, Grenades and Firebird fire (no damage, no shove, no fire: `Purge.sheltered`).
 - **Hostile mobs can't grief** there (`EntityMobGriefingEvent`): no Enderman takes a block, no zombie breaks a door, no
   Ravager tramples, no blaze or ghast fireball starts a fire. Villagers still farm and sheep still eat grass.
 - Below y 53 it's ordinary ground (mining under the town is fine).
@@ -35,7 +69,7 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
   works too.
 - **Talking to him** (right-click, `client/WhispererScreen`): **he stops and looks at you until you close his menu**
   (or walk away / log out: `Whisperer.customer`). Two tabs:
-- **Piece of Advice** (the first tab): pay **1 gold** for a riddle (`WhispererAdvice.TIPS`, right now 29 hints about what each Molten Socket gem does,
+- **Piece of Advice** (the first tab): pay **1 gold** for a riddle (`WhispererAdvice.TIPS`, right now 29 hints about what each Molten Socket gem does and one about where Grandpa Phoenix hides (`Cases.md`),
   never plain answers, in his voice, no numbers; never the same one twice in a row; more kinds get added over time). It's shown on a strip of parchment
   and said in chat so you keep it.
 - **Knowledge** (the second tab) **sells Knowledge Pieces**: **5 per hour, shared by the whole server**
@@ -52,8 +86,8 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
   black cape lined with crimson to his heels, long pale hands steepled in front of him with black nails
   (`client/BloodMerchantModel`, skin by `tools/make_blood_merchant.ps1`). A faint red mist curls off him. "The Blood
   Merchant" over his head (blood red).
-- **Where:** an admin puts him in his shop with **`/npc bloodmerchant`**: he stands exactly where you are, facing the
-  way you face (any other Blood Merchant leaves, so there's one). **`/npc bloodmerchant remove`** sends him away
+- **Where:** an admin puts him in his shop with **`/admin npc bloodmerchant`**: he stands exactly where you are, facing the
+  way you face (any other Blood Merchant leaves, so there's one). **`/admin npc bloodmerchant remove`** sends him away
   (`town/BloodMerchantCommands`, ops). He stays on his spot (put back if he's moved), his body facing that way, his head
   following you. Can't be hurt or pushed, never despawns.
 - **Only at night** (dusk 13000 to dawn 23000 on the clock): at dusk he appears in a swirl of smoke, red mist and the
@@ -67,7 +101,7 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
     on velvet cards, drawn big with their price: Crimson Rug 50, Blood Moon Lantern 60, Blood Moon Banner 75, Crimson Candelabra 90, Bat Roost 100, Bat Gargoyle 125,
     Haunted Portrait 150, Vampire Coffin 200, Crimson Chandelier 200, Iron Maiden 225, Crimson Throne 250, Gothic
     Grandfather Clock 250, Secret Bookshelf Door 275, Four-Poster Crimson Bed 275, Blood Pipe Organ 300, Blood Moon Altar
-    300, Blood Crystal Fireplace 325, Blood Fountain 350 (Blood Shards; two pages of cards, turned with the arrows by the
+    300, Blood Crystal Fireplace 325, Blood Fountain 450 (Blood Shards; two pages of cards, turned with the arrows by the
     tabs); the bosses' trophies take **300 Blood Shards and that
     boss's crest piece**: Revenant's Greatsword in Stone (Upper Left Revenant Crest), Sanguine Witch's Crystal Staff
     (Upper Right Sanguine Crest), Gorefang Skull Trophy (Lower Gorefang Crest). Anyone can buy as many as they like.
@@ -76,10 +110,10 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
     `Decorations.md` > Blood Moon decorations.
     Last, the **Essential Wishing Star** for a **Blood Moon Crest**: **once per player, ever** (saved with the world:
     `blood_merchant_stars`); after that its card is crossed out.
-    Ops can change who's had it: **`/admin stock refill <player>`** lets them buy it again, **`/admin stock drain
-    <player>`** stops them (counted as having had it) (`core/AdminCommands`).
+    Ops can change who's had it: **`/admin stock bloodmoonmerchant <player> refill`** lets them buy it again, **`/admin stock bloodmoonmerchant
+    <player> drain`** stops them (counted as having had it) (`core/AdminCommands`).
   - **Spooky** (only in the **Halloween weeks, Fall 18 to 28**, the seasonal decorations' window; also while an op has
-    put the decorations up with `/decorations up`, for trying it out: `BloodMerchantShop.spookyOpen`): his Halloween
+    put the decorations up with `/admin decorations up`, for trying it out: `BloodMerchantShop.spookyOpen`): his Halloween
     stall on pumpkin-and-purple cards, picked and bought like the Curios, as many as you like
     (`BloodMerchantShop.SPOOKY`). Out of season the tab is gone and nothing on it can be bought. None of it is food or
     drink (the NPC rule). Bought things keep working all year.
@@ -105,10 +139,10 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
   a plank bed on four big spoked wheels, a patched canvas bonnet over hoops (open ends showing sacks and crates), the
   tongue down on the ground, a barrel lashed on, crates stacked behind, a lantern at the front (`client/
   TravelingMerchantModel`, texture by `tools/make_traveling_merchant.ps1`, the lanterns and pipe glow). He never moves.
-- **Placing him:** `/npc travelingmerchant` (ops): exactly where you stand, facing your way, the wagon to his left.
-  `/npc travelingmerchant remove`, `arrive` (his visit starts now: fresh wares), `leave` (today's visit ends),
+- **Placing him:** `/admin npc travelingmerchant` (ops): exactly where you stand, facing your way, the wagon to his left.
+  `/admin npc travelingmerchant remove`, `arrive` (his visit starts now: fresh wares), `leave` (today's visit ends),
   `status` (in town, or how many days until he's due).
-- **When:** once every **8-14 days** (random, `MIN/MAX_DAYS_AWAY`), for **one whole day** (until dawn). The rest of the
+- **When:** once every **8-14 days** (random, `MIN/MAX_DAYS_AWAY`), for **one whole day** (until dawn), and **always on Founders' Day** (an extra visit; his next usual one stays booked). The rest of the
   time he and his wagon are gone (invisible, can't be touched). **Nobody is told** when he rolls in or
   leaves (that's what the Traveler's Lantern is for). The schedule and today's wares are saved with the world.
 - **His wares:** a fresh pick every visit from `POOL`, each on its own chance, **5-8 of them**, **one of each (a few things two), shared
@@ -117,23 +151,25 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
 
   | Ware | Price | Chance a visit |
   |---|---|---|
-  | Essential Wishing Star | 1400 gold | 10% |
-  | Fun Wishing Star | 1000 gold | 10% |
-  | **Purifying Waterskin** (only him) | 900 gold | 20% |
+  | Essential Wishing Star | 1050 gold | 10% |
+  | Fun Wishing Star | 750 gold | 10% |
+  | **Purifying Waterskin** (only him) | 675 gold | 20% |
   | Pirate Hat | 400 gold | 25% |
   | **Wizard's Hat** (cosmetic, only him) | 150 gold | 10% |
   | **Welder's Mask** (cosmetic, only him) | 125 gold | 10% |
   | **Chef's Hat** (cosmetic, only him) | 100 gold | 10% |
   | **Farmer's Hat** (cosmetic, only him) | 100 gold | 10% |
   | **Traveler's Pipe** (cosmetic, only him) | 100 gold | 10% |
-  | **Traveler's Bag** (only him) | 500 gold | 20% |
+  | **Traveler's Bag** (only him) | 175 gold | 20% |
   | **Feeding Hat** (only him) | 200 gold | 25% |
   | Trident | 650 gold | 30% |
+  | Return To Fear (2 of them): right-click to go back to where you last died, with 1:00 of Fire Resistance, Slow Falling and Water Breathing (`Cases.md`) | 120 gold | 35% |
   | Heavy Core | 500 gold | 20% |
-  | Changing Star | 450 gold | 10% |
-  | **Smith's Chisel** (only him) | 400 gold | 25% |
-  | Molten Socket | 300 gold | 35% |
+  | Changing Star | 338 gold | 10% |
+  | **Smith's Chisel** (only him) | 175 gold | 25% |
+  | Molten Socket | 225 gold | 35% |
   | Netherite Upgrade Template | 300 gold | 25% |
+  | Skill book: **Knowledge Never Lost** (a trait: dying forgets only it, not your others; Librarians write it too) | 75 gold | 30% |
   | **Phoenix Feather** (only him) | 150 gold | 35% |
   | Netherite Ingot | 150 gold | 40% |
   | **Traveler's Lantern** (only him) | 50 gold | 30% |
@@ -192,8 +228,8 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
   and a puff of smoke drifts up now and then); yellow sleeves, tanned hands, dark boots (`client/FishermanModel`, skin
   by `tools/make_fisherman.ps1`). Nothing like the Boat Master's navy captain's hat. "The Fisherman" over his head (sea
   blue). Now and then he grumbles like an old sailor.
-- **Where:** an admin puts him on the docks with **`/npc fisherman`**: he stands exactly where you are, facing the way
-  you face (any other Fisherman leaves, so there's one). **`/npc fisherman remove`** sends him away (ops, like the Blood
+- **Where:** an admin puts him on the docks with **`/admin npc fisherman`**: he stands exactly where you are, facing the way
+  you face (any other Fisherman leaves, so there's one). **`/admin npc fisherman remove`** sends him away (ops, like the Blood
   Merchant's commands). He stays on his spot (put back if he's moved), his body facing that way, his head following you.
   Can't be hurt or pushed, never despawns.
 - **Out day and night**: unlike the Blood Merchant he never leaves.
@@ -210,7 +246,7 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
     feet if your inventory is full). Short of gold: a red message, and nothing happens. Creative players mount free.
   - **Collection:** your own Fisherman's Collection: every rare catch you've fished up yourself in colour (how many,
     the heaviest), the rest black silhouettes named "???", "Caught 7 / 15"; all 15 caught, **Claim** gives one Essential
-    Wishing Star, once ever (`Fishing.md` > The Collection; `/npc fisherman collection <player> [reset]` for admins).
+    Wishing Star, once ever (`Fishing.md` > The Collection; `/admin npc fisherman collection <player> [reset]` for admins).
   - Anything left in the slots goes back to you when you close it.
 - He pays for catches at the fair price, but mounting is buying from an NPC, so **plaque prices go through
   `NpcPricing`** (his markup, Emerald armour, the Merchant's Ledger, festival sales).
@@ -222,15 +258,15 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
   round gold spectacles, a white quill behind his ear, a thick red ledger held to his chest. Beside him stands a notice
   board under a little roof, pinned with bounty papers (`client/BountyClerkModel`, skin by `tools/make_bounty_clerk.ps1`).
   "The Bounty Clerk" over his head in ledger gold. He murmurs, his quill scratches, a page flutters now and then.
-- **Where:** `/npc bountyclerk` puts him exactly where an admin stands, facing their way (any other Clerk goes);
-  `/npc bountyclerk remove` sends him away (ops). He stays on his spot, out day and night, can't be hurt or pushed, never
+- **Where:** `/admin npc bountyclerk` puts him exactly where an admin stands, facing their way (any other Clerk goes);
+  `/admin npc bountyclerk remove` sends him away (ops). He stays on his spot, out day and night, can't be hurt or pushed, never
   despawns.
 - **What he does:** he keeps one bounty task posted for the whole server; whoever takes it (for **2 gold nuggets**, a
   flat fee: not an NPC shop price) gets it and a new one goes up for everyone else. One task per player at a time
   (taking another exchanges it, no refund), one take per Calendar day; tasks never expire and are turned in to him for
   gold. Three tabs: **Today's Task**, **My Task**, **Ledger** (the first 3 players to turn in 50 each earn a Fun
   Wishing Star). Everything is in `Bounties.md`.
-- Admins: `/npc bountyclerk tasks <player> [reset]`, `/npc bountyclerk winners [reset]`.
+- Admins: `/admin npc bountyclerk tasks <player> [reset]`, `/admin npc bountyclerk winners [reset]`.
 - Test: `bounty/BountyTests` ("bounties").
 
 ## The Town Hall (`town/TownHall`)
@@ -296,5 +332,5 @@ can't (nor keep the menu open); a new Mayor gets it and the old one and a remove
 for no one (even with a stray owner on it); hoppers under and over it move nothing; breaking it in survival fails;
 pistons and explosions can't move it.
 
-## Dev teleport
-- `/tp town` (ops): teleports you to the ground at the middle of the protected town area (`town/TownHall`, `Town.teleportOnTop`). Overworld only.
+## Teleport to town
+- `/admin teleport town [player]` (ops): sends you, or that player, to one of the park's spawn points (`town/TownHall`, `WorldStart.sendToSpawn`), from any dimension.

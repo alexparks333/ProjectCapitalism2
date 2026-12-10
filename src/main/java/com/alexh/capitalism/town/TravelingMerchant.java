@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 // The Traveling Merchant (Town.md > The Traveling Merchant): a weary old traveller, stooped, with a long grey beard, a
 // battered wide-brimmed hat, a patched coat and a bedroll on his back, leaning on a staff with a lantern hanging from it,
 // his big covered wagon (canvas bonnet, spoked wheels, crates and barrels lashed on) beside him (client/
-// TravelingMerchantModel draws both). An admin puts him in town with /npc travelingmerchant (exactly where they stand,
+// TravelingMerchantModel draws both). An admin puts him in town with /admin npc travelingmerchant (exactly where they stand,
 // facing their way, the wagon to his left) and he never moves. He's only THERE on his visit days (TravelingMerchantShop:
 // one day every 8-14): the rest of the time he and his wagon are gone (invisible, can't be touched). Right-click him for
 // his wares (TravelingMerchantMenu). Can't be hurt or pushed, never despawns.
@@ -110,7 +110,7 @@ public class TravelingMerchant extends PathfinderMob {
         }
     }
 
-    // (/npc travelingmerchant) stand exactly here, facing this way
+    // (/admin npc travelingmerchant) stand exactly here, facing this way
     public void placeAt(Vec3 at, float yaw) {
         this.home = at;
         this.homeYaw = yaw;

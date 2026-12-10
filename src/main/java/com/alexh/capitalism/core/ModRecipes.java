@@ -26,4 +26,8 @@ public class ModRecipes {
     // replaces vanilla repair_item: two damaged weapons only combine for a Weaponsmith
     public static final Supplier<RecipeSerializer<JobRepairItemRecipe>> REPAIR_ITEM =
         SERIALIZERS.register("repair_item", () -> JobRepairItemRecipe.SERIALIZER);
+
+    // "type": "capitalism:learned_shaped": a shaped recipe only players who learned it (from Grandpa Phoenix's crates) can make
+    public static final Supplier<RecipeSerializer<com.alexh.capitalism.cases.LearnedShapedRecipe>> LEARNED_SHAPED =
+        SERIALIZERS.register("learned_shaped", () -> com.alexh.capitalism.cases.LearnedShapedRecipe.SERIALIZER);
 }

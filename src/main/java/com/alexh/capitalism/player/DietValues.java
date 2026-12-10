@@ -45,6 +45,9 @@ public final class DietValues {
             Items.COOKED_MUTTON, Items.CHICKEN, Items.COOKED_CHICKEN, Items.RABBIT, Items.COOKED_RABBIT, Items.COD,
             Items.COOKED_COD, Items.SALMON, Items.COOKED_SALMON, Items.TROPICAL_FISH, Items.PUFFERFISH,
             Items.ROTTEN_FLESH, Items.SPIDER_EYE}) t.put(i, PROTEIN);
+        // the Butcher's fine cuts, raw and seared on the Grill (they counted for nothing before)
+        for (var cut : com.alexh.capitalism.core.ModItems.MEAT_CUTS.values()) t.put(cut.get(), PROTEIN);
+        for (var seared : com.alexh.capitalism.core.ModItems.SEARED_CUTS.values()) t.put(seared.get(), PROTEIN);
 
         // Carbs
         for (Item i : new Item[]{Items.BREAD, Items.COOKIE, Items.POTATO, Items.BAKED_POTATO, Items.POISONOUS_POTATO,

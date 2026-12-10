@@ -21,7 +21,8 @@ import static net.minecraft.world.entity.ai.attributes.AttributeModifier.Operati
 // (SkillBookItem) to learn it:
 //  - a lesson: an effect for a while (ModEffects' "book_" effects, hidden from the vanilla effect icons: they show in
 //    Wellness > Buffs & Debuffs). Delicate Books give level II (twice as strong) for twice as long. Gone on death.
-//  - a trait (rare): for good, kept through death (Traits). Learned once.
+//  - a trait (rare): for good, until you die: dying forgets every trait, unless you know Knowledge Never Lost, which
+//    is forgotten in their place (Traits). Learned once.
 //  - an instant book (instant): does its thing once, the moment it's read (A Fresh Start: diet, water and body
 //    heat back to the start). Written like a lesson (in the lesson draw); Rough and Delicate are the same.
 // A skill either changes one attribute (attribute != null: the effect / trait carries the modifier, level II doubles
@@ -76,7 +77,10 @@ public enum Skill {
     FAST_LEARNER("Fast Learner", 0x80FF40, true, true, "25% more XP from XP orbs."),
     CAMEL("Camel", 0xD8B070, true, true, "Thirst drains 25% slower, for good."),
     USED_TO_HELL("Used To Hell", 0x8A1A10, true, true, "Your body never goes above 70°: the heat can't touch you."),
-    WINTER_SURVIVAL("Winter Survival", 0xB8E0F0, true, true, "The cold can't touch you: rain, snow and icy water never chill you.");
+    WINTER_SURVIVAL("Winter Survival", 0xB8E0F0, true, true, "The cold can't touch you: rain, snow and icy water never chill you."),
+    // dying normally forgets every trait; with this one only IT is forgotten and the rest are kept (Traits.onClone).
+    // Also sold by the Traveling Merchant (75 gold).
+    KNOWLEDGE_NEVER_LOST("Knowledge Never Lost", 0xB89AF0, true, true, "When you die, this trait is lost instead of all your others.");
 
     // How long a lesson lasts (1 Minecraft day = 24000 ticks), how likely a book is to be a trait, and the weights
     // that pick which lesson / trait (rare ones less often)
@@ -84,6 +88,8 @@ public enum Skill {
     public static final int DELICATE_TICKS = 48000;
     public static final float ROUGH_TRAIT_CHANCE = 0.01F;
     public static final float DELICATE_TRAIT_CHANCE = 0.125F;
+    // however fine the piece and lucky the Librarian, a book is never more than this likely to be a trait
+    public static final float MAX_TRAIT_CHANCE = 0.15F;
     // Blood Moon Books: a little less rare than traits
     public static final float ROUGH_BLOOD_CHANCE = 0.015F;
     public static final float DELICATE_BLOOD_CHANCE = 0.16F;
@@ -183,7 +189,7 @@ public enum Skill {
     // Knowledge Piece), then, if not, a Blood Moon Book or a lesson (the same odds multiplier), then which one (by
     // weight; Blood Moon Books all alike). Traits are rolled first so their odds stay exactly as they were.
     public static Skill roll(RandomSource random, boolean delicate, float traitOdds) {
-        boolean trait = random.nextFloat() < (delicate ? DELICATE_TRAIT_CHANCE : ROUGH_TRAIT_CHANCE) * traitOdds;
+        boolean trait = random.nextFloat() < Math.min(MAX_TRAIT_CHANCE, (delicate ? DELICATE_TRAIT_CHANCE : ROUGH_TRAIT_CHANCE) * traitOdds);
         if (!trait && random.nextFloat() < (delicate ? DELICATE_BLOOD_CHANCE : ROUGH_BLOOD_CHANCE) * traitOdds) {
             List<Skill> blood = new ArrayList<>();
             for (Skill skill : values()) if (skill.bloodMoon()) blood.add(skill);

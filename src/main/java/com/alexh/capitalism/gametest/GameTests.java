@@ -76,12 +76,18 @@ public final class GameTests {
         com.alexh.capitalism.economy.InvestmentTests.init();
         com.alexh.capitalism.core.AdminPanelTests.init();
         com.alexh.capitalism.core.SettingsTests.init();
+        com.alexh.capitalism.phone.PhoneTests.init();
+        com.alexh.capitalism.town.OlMayorTests.init();
+        com.alexh.capitalism.cases.PhoenixTests.init();
     }
 
     public static void register(String name, Consumer<Checks> body) {
         TEST_FUNCTIONS.register(name, () -> helper -> {
             // every test starts on an ordinary day (Tuesday, Spring 2, noon: no festival), so festivals don't touch prices
             com.alexh.capitalism.calendar.Calendar.setClock(helper.getLevel(), com.alexh.capitalism.calendar.Calendar.DAY_TICKS + 6000L);
+            // "is it dark?" reads a brightness the world only works out once a tick: another test that set the night
+            // earlier this tick would leave it dark at noon (blood_decorations' canopy bed failed now and then)
+            helper.getLevel().updateSkyBrightness();
             Checks checks = new Checks(helper, name);
             try {
                 body.accept(checks);

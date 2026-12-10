@@ -279,6 +279,8 @@ public final class KitchenRecipes {
     // Shown on the tooltip. Uncooked dishes (Cooking Table results that go in the Oven) aren't.
     public static boolean isGourmet(ItemStack stack) {
         if (CookMadeFood.isCookMade(stack)) return true; // vanilla food a Cook made
+        // a seared cut only ever comes off a Cook's Grill (one from the creative menu counts too)
+        for (var seared : com.alexh.capitalism.core.ModItems.SEARED_CUTS.values()) if (stack.is(seared.get())) return true;
         for (Assembly recipe : COOKING) if (stack.is(recipe.result().get()) && !isOvenInput(stack)) return true;
         for (Assembly recipe : SUSHI) if (stack.is(recipe.result().get())) return true;
         for (Baking recipe : OVEN) if (stack.is(recipe.result().get())) return true;

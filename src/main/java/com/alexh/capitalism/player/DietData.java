@@ -130,10 +130,24 @@ public class DietData {
         return Math.max(0f, 1f - deviation / worst);
     }
 
+    // Any food group at dietStarvedGroupPercent (2%) or less of the diet (whole percentages, as the chart shows them)
+    public static boolean starvedGroup(float[] values) {
+        int most = 2;
+        try {
+            most = CapitalismConfig.DIET_STARVED_GROUP_PERCENT.get();
+        } catch (IllegalStateException notLoaded) {
+            // the default
+        }
+        float total = total(values);
+        if (total <= 0) return false;
+        for (float v : values) if (Math.round(v / total * 100) <= most) return true;
+        return false;
+    }
+
     public static Tier tier(float[] values) {
         double minPoints = 12;
         double good = 0.90;
-        double poor = 0.44;
+        double poor = 0.70;
         try {
             minPoints = CapitalismConfig.DIET_MIN_POINTS.get();
             good = CapitalismConfig.DIET_BALANCED_SCORE.get();
@@ -142,12 +156,10 @@ public class DietData {
             // defaults above
         }
         if (total(values) < minPoints) return Tier.NOT_ENOUGH;
-        // a whole food group missing (0% on the chart) is a Poor diet, whatever the balance says (it also drags the
-        // wellbeing meter toward a lost heart: WellnessEvents.neglect)
-        for (float v : values) {
-            if (Math.round(v / total(values) * 100) == 0) return Tier.POOR;
-        }
-        // Compare whole percentages, like the screen shows them (Poor 0-44%, Okay 45-89%, Balanced 90%+).
+        // a food group (almost) missing, dietStarvedGroupPercent (2%) or less on the chart, is a Poor diet, whatever the
+        // balance says (it also drags the wellbeing meter toward a lost heart: WellnessEvents.neglect)
+        if (starvedGroup(values)) return Tier.POOR;
+        // Compare whole percentages, like the screen shows them (Poor 0-70%, Okay 71-89%, Balanced 90%+).
         long pct = Math.round(balance(values) * 100);
         if (pct >= Math.round(good * 100)) return Tier.BALANCED;
         if (pct <= Math.round(poor * 100)) return Tier.POOR;

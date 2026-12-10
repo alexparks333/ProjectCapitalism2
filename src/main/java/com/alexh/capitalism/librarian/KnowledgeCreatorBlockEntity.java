@@ -30,33 +30,41 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 // The Knowledge Creator's insides (Librarian.md): an Enchanted Book goes in, and after MAKE_TICKS (30 seconds) it's
-// a Knowledge Piece whose quality comes from the book's power (KnowledgeQuality: levels added up, treasure +3). It
+// a Knowledge Piece whose quality comes from the book's power (KnowledgeQuality: levels added up, treasure +3). It runs on
+// ENDER PEARLS (the fuel slot): a pearl gives CHARGES_PER_PEARL charges, each piece made uses one. It
 // waits if the output holds a different quality or is full. Hoppers: books in from the top and sides, pieces out of
 // the bottom. What's inside (and how far along) is synced to clients for client/KnowledgeCreatorRenderer.
 public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
 
     public static final int BOOK = 0;
     public static final int OUTPUT = 1;
+    // Ender Pearls: each one gives CHARGES_PER_PEARL charges, each piece made uses one
+    public static final int FUEL = 2;
+    public static final int SIZE = 3;
+    public static final int CHARGES_PER_PEARL = 2;
     public static final int MAKE_TICKS = 600;
-    private static final int[] IN = {BOOK};
+    private static final int[] IN = {BOOK, FUEL};
     private static final int[] OUT = {OUTPUT};
 
-    private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
+    private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private int progress;
+    // pieces it can still make before it needs another Ender Pearl
+    private int charges;
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
-            return KnowledgeCreatorBlockEntity.this.progress;
+            return index == 0 ? KnowledgeCreatorBlockEntity.this.progress : KnowledgeCreatorBlockEntity.this.charges;
         }
 
         @Override
         public void set(int index, int value) {
-            KnowledgeCreatorBlockEntity.this.progress = value;
+            if (index == 0) KnowledgeCreatorBlockEntity.this.progress = value;
+            else KnowledgeCreatorBlockEntity.this.charges = value;
         }
 
         @Override
         public int getCount() {
-            return 1;
+            return 2;
         }
     };
 
@@ -86,7 +94,15 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
     }
 
     public static void serverTick(ServerLevel level, BlockPos pos, BlockState state, KnowledgeCreatorBlockEntity creator) {
-        boolean working = creator.canMake();
+        boolean ready = creator.canMake();
+        // out of charges and ready: an Ender Pearl fills it back up
+        if (ready && creator.charges <= 0 && creator.items.get(FUEL).is(net.minecraft.world.item.Items.ENDER_PEARL)) {
+            creator.items.get(FUEL).shrink(1);
+            creator.charges = CHARGES_PER_PEARL;
+            creator.setChanged();
+            level.playSound(null, pos, SoundEvents.ENDER_EYE_DEATH, SoundSource.BLOCKS, 0.6F, 1.4F);
+        }
+        boolean working = ready && creator.charges > 0;
         if (working) {
             creator.progress++;
             if (creator.progress % 20 == 0) {
@@ -117,6 +133,7 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
         ItemStack book = this.items.get(BOOK);
         KnowledgeQuality quality = KnowledgeQuality.byPower(KnowledgeQuality.power(book));
         book.shrink(1);
+        this.charges = Math.max(0, this.charges - 1);
         ItemStack out = this.items.get(OUTPUT);
         if (out.isEmpty()) this.items.set(OUTPUT, quality.stack(1));
         else out.grow(1);
@@ -158,9 +175,10 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        this.items = NonNullList.withSize(2, ItemStack.EMPTY);
+        this.items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, this.items);
         this.progress = input.getIntOr("progress", 0);
+        this.charges = input.getIntOr("charges", 0);
     }
 
     @Override
@@ -168,6 +186,7 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, this.items);
         output.putInt("progress", this.progress);
+        output.putInt("charges", this.charges);
     }
 
     // ── Container ──
@@ -189,7 +208,7 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == BOOK && isBook(stack);
+        return (slot == BOOK && isBook(stack)) || (slot == FUEL && stack.is(net.minecraft.world.item.Items.ENDER_PEARL));
     }
 
     @Override
@@ -199,12 +218,12 @@ public class KnowledgeCreatorBlockEntity extends BlockEntity implements WorldlyC
 
     @Override
     public int getContainerSize() {
-        return 2;
+        return SIZE;
     }
 
     @Override
     public boolean isEmpty() {
-        return this.items.get(BOOK).isEmpty() && this.items.get(OUTPUT).isEmpty();
+        return this.items.get(BOOK).isEmpty() && this.items.get(OUTPUT).isEmpty() && this.items.get(FUEL).isEmpty();
     }
 
     @Override

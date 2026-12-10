@@ -24,7 +24,9 @@ import org.jspecify.annotations.Nullable;
 
 // The Blood Moon decorations' doings that aren't any one block's (Decorations.md > Blood Moon decorations):
 //  - everyone asleep and someone's in a Vampire Coffin by day: the sleep skips to dusk, not the next morning;
-//  - sleeping right through the night in the Four-Poster Crimson Bed fills your water, golden drops and all;
+//  - lying in a Vampire Coffin that's stood where it is 5 minutes: every 5 seconds a heart, a drumstick and a water drop
+//    back (COFFIN_REST_TICKS, COFFIN_SETTLE_TICKS: no carrying one about for instant healing);
+//  - sleeping right through the night in the Four-Poster Crimson Bed fills your food, water (golden drops and all) and hearts;
 //  - a Bottle of Blood's strength is taken away once the Blood Moon is over: when it ends (BloodMoon.end), and also on
 //    logging in, on waking, and every few seconds if somehow none of those caught it (BottleOfBloodItem.stripBlood).
 @EventBusSubscriber(modid = Capitalism.MODID)
@@ -53,19 +55,56 @@ public final class BloodDecorEvents {
             event.setAdjustment(new ClockAdjustment.Absolute(clock - timeOfDay + 13000));
             return;
         }
-        // a whole night slept through in the canopy bed (it skips to morning): water full, golden drops and all, body heat 70%
+        // a whole night slept through in the canopy bed (it skips to morning): food, water and hearts full, body heat 70%
         for (ServerPlayer p : level.players()) {
             if (p.isSleeping() && sleptIn(p) == BloodDecorKind.CRIMSON_CANOPY_BED) refill(p);
         }
     }
 
-    // the water bar full, every golden drop too, body heat back to just right (70%, dry), and told to the player
+    // a Vampire Coffin rests you while you lie in it: every 5 seconds a heart, a drumstick and a water drop come back
+    public static final int COFFIN_REST_TICKS = 100;
+
+    @SubscribeEvent
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSleeping()) return;
+        if (player.tickCount % COFFIN_REST_TICKS != 0 || sleptIn(player) != BloodDecorKind.VAMPIRE_COFFIN) return;
+        if (!coffinSettled(player)) {
+            player.sendOverlayMessage(Component.literal("This coffin was only just put down: it rests you once it's been in place 5 minutes.")
+                .withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        coffinRest(player);
+    }
+
+    // the coffin has stood where it is for COFFIN_SETTLE_TICKS (so it can't be carried about for instant healing)
+    public static final int COFFIN_SETTLE_TICKS = 5 * 60 * 20;
+
+    static boolean coffinSettled(ServerPlayer player) {
+        BlockPos bed = player.getSleepingPos().orElse(null);
+        if (bed == null) return false;
+        BlockPos head = BloodBedBlock.headOf(player.level().getBlockState(bed), bed);
+        var be = player.level().getBlockEntity(head);
+        if (be == null) return false;
+        return player.level().getGameTime() - be.getData(ModAttachments.PLACED_AT.get()) >= COFFIN_SETTLE_TICKS;
+    }
+
+    public static void coffinRest(ServerPlayer player) {
+        player.heal(2.0F);
+        player.getFoodData().eat(2, 0.0F);
+        ThirstData thirst = player.getData(ModAttachments.THIRST.get());
+        thirst.restore(2.0F);
+        PacketDistributor.sendToPlayer(player, ThirstSyncPacket.of(thirst, player));
+    }
+
+    // food, water (every golden drop too) and hearts full, body heat back to just right (70%, dry), and told to the player
     public static void refill(ServerPlayer player) {
         ThirstData thirst = player.getData(ModAttachments.THIRST.get());
         thirst.fillCompletely();
+        thirst.fillFoodCompletely(player.getFoodData());
+        player.setHealth(player.getMaxHealth());
         com.alexh.capitalism.player.BodyTemperature.reset(player.getData(ModAttachments.WELLBEING.get()));
         PacketDistributor.sendToPlayer(player, ThirstSyncPacket.of(thirst, player));
-        player.sendSystemMessage(Component.literal("You wake refreshed in the crimson bed: water full, golden drops and all, and your body warm and dry.")
+        player.sendSystemMessage(Component.literal("You wake refreshed in the crimson bed: food, water and hearts full (golden drops too), and your body warm and dry.")
             .withStyle(ChatFormatting.GOLD));
     }
 

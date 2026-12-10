@@ -76,7 +76,7 @@ public class FarmersGuideScreen extends JobGuideScreen {
             "Meat keeps longer in it", "while it burns coal or charcoal."));
         list.add(made(BLOCKS, freezer, "Freezer",
             HowToMake.crafting(iron, iron, iron, iron, chest, iron, iron, new ItemStack(Items.PACKED_ICE), iron),
-            "Meat keeps much longer in it", "while it melts any ice or snowballs.", "Packed, Blue and Butcher Shop Ice", "last longest."));
+            "Meat keeps much longer in it", "while it melts ice or snowballs."));
 
         // ── Workshop: Items ──
         list.add(made(ITEMS, fertilizer, "Yield Fertilizer",
@@ -111,7 +111,7 @@ public class FarmersGuideScreen extends JobGuideScreen {
         list.add(info(HARVESTS, new ItemStack(Items.WHEAT), "Full Harvests", List.of(new ItemStack(Items.WHEAT), new ItemStack(Items.CARROT), new ItemStack(Items.POTATO)),
             "Only you get the full harvest", "from ripe crops, and the full", "meat from animals."));
         list.add(info(HARVESTS, new ItemStack(Items.WHEAT_SEEDS), "Everyone Else", List.of(new ItemStack(Items.WHEAT_SEEDS)),
-            "Others get one crop and one seed back.", "Water, pistons and villagers too."));
+            "Others get one crop and one seed back.", "Same for crops broken by water, pistons or villagers."));
         list.add(info(HARVESTS, scythe, "The Scythes", List.of(scythe, diamondScythe),
             "Unripe crops are left standing.", "Anyone can use one."));
 

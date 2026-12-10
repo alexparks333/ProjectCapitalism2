@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
-// Server -> client: discovered items for the guides. `replace` = this is the whole list (login, /discoveries);
+// Server -> client: discovered items for the guides. `replace` = this is the whole list (login, /admin discoveries);
 // otherwise these are new ones to add.
 public record DiscoverySyncPacket(List<Identifier> items, boolean replace) implements CustomPacketPayload {
 

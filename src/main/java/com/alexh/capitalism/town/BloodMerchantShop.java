@@ -63,7 +63,7 @@ public final class BloodMerchantShop {
         new Offer("blood_pipe_organ", 300, null, false),
         new Offer("blood_moon_altar", 300, null, false),
         new Offer("blood_crystal_fireplace", 325, null, false),
-        new Offer("blood_fountain", 350, null, false),
+        new Offer("blood_fountain", 450, null, false),
         new Offer("revenant_greatsword_statue", 300, ModItems.REVENANT_CREST::get, false),
         new Offer("sanguine_staff_pedestal", 300, ModItems.SANGUINE_CREST::get, false),
         new Offer("gorefang_skull_trophy", 300, ModItems.GOREFANG_CREST::get, false),
@@ -80,7 +80,7 @@ public final class BloodMerchantShop {
         new Offer("witchs_broom", 1500, null, false));
 
     // Is the Spooky tab open? In the Halloween weeks (the seasonal decorations' window, decor/DecorKind.Holiday.HALLOWEEN:
-    // Fall 18 to 28), or while an op has put the decorations up by hand (/decorations up: for trying it out)
+    // Fall 18 to 28), or while an op has put the decorations up by hand (/admin decorations up: for trying it out)
     public static boolean spookyOpen(net.minecraft.world.level.Level level) {
         return com.alexh.capitalism.decor.DecorKind.Holiday.HALLOWEEN.on(com.alexh.capitalism.calendar.Calendar.date(level))
             || com.alexh.capitalism.decor.Decorations.shouldBeUp(level, com.alexh.capitalism.decor.DecorKind.SCARECROW);
@@ -144,7 +144,7 @@ public final class BloodMerchantShop {
             if (this.players.add(player.toString())) this.setDirty();
         }
 
-        // /admin stock refill: they can buy their star again
+        // /admin stock bloodmoonmerchant <player> refill: they can buy their star again
         public boolean remove(UUID player) {
             boolean removed = this.players.remove(player.toString());
             if (removed) this.setDirty();

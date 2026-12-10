@@ -39,6 +39,8 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue DIET_MIN_POINTS;
     public static ModConfigSpec.DoubleValue DIET_BALANCED_SCORE;
     public static ModConfigSpec.DoubleValue DIET_POOR_SCORE;
+    public static ModConfigSpec.DoubleValue DIET_EXCELLENT_SCORE;
+    public static ModConfigSpec.IntValue DIET_STARVED_GROUP_PERCENT;
     public static ModConfigSpec.IntValue DIET_BALANCED_FOOD_BONUS;
     public static ModConfigSpec.DoubleValue DIET_START_POINTS;
     public static ModConfigSpec.DoubleValue DIET_WINDOW_POINTS;
@@ -72,6 +74,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue SWORD_EDGE_WOOD, SWORD_EDGE_STONE, SWORD_EDGE_COPPER, SWORD_EDGE_GOLD, SWORD_EDGE_IRON, SWORD_EDGE_DIAMOND, SWORD_EDGE_NETHERITE;
     // what a crafted (or found) pickaxe, shovel or axe rolls: weaponsmith/ToolForging
     public static ModConfigSpec.IntValue TOOL_EFFICIENCY_MIN, TOOL_EFFICIENCY_MAX, SMITH_TOOL_EFFICIENCY_MIN, SMITH_TOOL_EFFICIENCY_MAX, TOOL_GRAIL_EFFICIENCY, TOOL_GRAIL_ODDS;
+    public static ModConfigSpec.IntValue ARMOR_PROTECTION_MIN, ARMOR_PROTECTION_MAX, SMITH_ARMOR_PROTECTION_MIN, SMITH_ARMOR_PROTECTION_MAX, ARMOR_GRAIL_PROTECTION, ARMOR_GRAIL_ODDS;
     // tool and armor wear by material (x the iron figure), and what being worn out does: weaponsmith/Wear
     public static ModConfigSpec.DoubleValue TOOL_WEAR_WOOD, TOOL_WEAR_STONE, TOOL_WEAR_COPPER, TOOL_WEAR_GOLD, TOOL_WEAR_DIAMOND, TOOL_WEAR_NETHERITE;
     public static ModConfigSpec.DoubleValue ARMOR_WEAR_LEATHER, ARMOR_WEAR_CHAINMAIL, ARMOR_WEAR_COPPER, ARMOR_WEAR_GOLD, ARMOR_WEAR_TURTLE, ARMOR_WEAR_DIAMOND, ARMOR_WEAR_NETHERITE;
@@ -93,7 +96,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue DEATH_TAX_PERCENT;
     public static ModConfigSpec.IntValue INSURANCE_BRONZE_PRICE, INSURANCE_BRONZE_RATE, INSURANCE_SILVER_PRICE, INSURANCE_SILVER_RATE;
     public static ModConfigSpec.IntValue INSURANCE_GOLD_PRICE, INSURANCE_GOLD_RATE, INSURANCE_PREMIUM_PRICE, INSURANCE_PREMIUM_RATE;
-    public static ModConfigSpec.IntValue BLOOD_MOON_INSURANCE_PRICE;
+    public static ModConfigSpec.IntValue BLOOD_MOON_INSURANCE_PRICE, DEATH_TAX_CAP;
 
     // Banker prices (Economy.md), in gold NUGGETS (9 = 1 gold): "N" a piece, or "N/M" for N nuggets per M pieces.
     // Priced by the time it takes to get one and how farmable it is, aiming at about 25 to 60 gold an hour for steady
@@ -265,21 +268,37 @@ public class CapitalismConfig {
         "minecraft:cobweb=1", "minecraft:baked_potato=1/2", "minecraft:poisonous_potato=1/8",
         "minecraft:fermented_spider_eye=1", "minecraft:book=3", "minecraft:experience_bottle=4");
 
+    // Version 7: the mod's own rare things (none can be crafted). Well under what the Traveling Merchant asks for them (a
+    // Wishing Star is 1,400 / 1,000 gold from him), so buying from him to sell here never pays.
+    public static final List<String> BANK_PRICES_ADDED_V7 = List.of(
+        "capitalism:essential_wishing_star=5400", "capitalism:fun_wishing_star=3600", "capitalism:changing_star=1620",
+        "capitalism:molten_socket=1080", "capitalism:bottomless_waterskin=2700", "capitalism:smiths_chisel=675",
+        "capitalism:travelers_bag=675", "capitalism:phoenix_feather=540", "capitalism:return_to_fear=405",
+        "capitalism:revenant_crest=270", "capitalism:sanguine_crest=270", "capitalism:gorefang_crest=270");
+
+    // Version 8: the Smith's Chisel and Traveler's Bag down to 75 gold (the Traveling Merchant now sells them for 175, and as
+    // little as ~122 with every discount: the bank must stay under that). Only lines still at version 7's price change.
+    public static final java.util.Map<String, String> BANK_PRICE_CHANGES_V8 = java.util.Map.of(
+        "capitalism:smiths_chisel=1350", "capitalism:smiths_chisel=675",
+        "capitalism:travelers_bag=1350", "capitalism:travelers_bag=675");
+
     // the Banker's default prices (a new server's list): version 5 with version 6's changes and additions
     private static final List<String> DEFAULT_BANK_PRICES = upgradeBankPrices(BANK_PRICES_V5);
 
-    // A price list brought up to version 6: lines still at an old default take the new price; the new items go on the
+    // A price list brought up to version 7: lines still at an old default take the new price; the new items (version 6
+    // and 7) go on the
     // end, unless the list already prices that item (a server's own price always stays). Lines an admin changed are kept.
     public static List<String> upgradeBankPrices(List<? extends String> old) {
         List<String> out = new java.util.ArrayList<>();
         java.util.Set<String> priced = new java.util.HashSet<>();
         for (String line : old) {
             String now = BANK_PRICE_CHANGES_V6.getOrDefault(line.trim(), line);
+            now = BANK_PRICE_CHANGES_V8.getOrDefault(now.trim(), now);
             out.add(now);
             int split = now.lastIndexOf('=');
             if (split > 0) priced.add(now.substring(0, split).trim());
         }
-        for (String line : BANK_PRICES_ADDED_V6) {
+        for (String line : java.util.stream.Stream.concat(BANK_PRICES_ADDED_V6.stream(), BANK_PRICES_ADDED_V7.stream()).toList()) {
             String id = line.substring(0, line.lastIndexOf('='));
             if (priced.add(id)) out.add(line);
         }
@@ -296,7 +315,7 @@ public class CapitalismConfig {
     }
 
     // the version of the Banker's list a server has (economy/BankPriceUpgrade brings it up to this)
-    public static final int BANK_PRICES_LATEST = 6;
+    public static final int BANK_PRICES_LATEST = 8;
     public static ModConfigSpec.IntValue BANK_PRICES_VERSION;
 
     // the whole spec (the admin panel, core/AdminPanel, walks it to show and change every setting)
@@ -345,7 +364,7 @@ public class CapitalismConfig {
         THIRST_PURIFIED_WATER_RESTORE = builder.comment("Thirst restored by purified water").defineInRange("purifiedWaterRestore", 14.0, 0.0, 20.0);
         THIRST_MAX_HYDRATION = builder.comment("Max hidden hydration from drinking past full (like hunger saturation). Drains before the bar does. 8 = 4 drops").defineInRange("maxHydration", 8.0, 0.0, 20.0);
         WATER_SIP_RESTORE = builder.comment("Thirst restored per sip when drinking straight from fresh water with an empty hand (2 = 1 drop)").defineInRange("waterSipRestore", 4.0, 0.0, 20.0);
-        RAW_WATER_SICK_CHANCE = builder.comment("Chance that unpurified water (sips or plain water bottles) gives you Hunger (0-1)").defineInRange("rawWaterSickChance", 0.5, 0.0, 1.0);
+        RAW_WATER_SICK_CHANCE = builder.comment("Chance that unpurified water (sips or plain water bottles) gives you Hunger (0-1)").defineInRange("rawWaterSickChance", 0.35, 0.0, 1.0);
         RAW_WATER_SICK_TICKS = builder.comment("How long that Hunger lasts (20 ticks = 1 second)").defineInRange("rawWaterSickTicks", 200, 1, 72000);
         PURITY_START = builder.comment("Water Purity everyone starts at (0-100). Low 0-24, Medium 25-54, Good 55-89, Excellent 90-100").defineInRange("purityStart", 70.0, 0.0, 100.0);
         PURITY_SHIFT = builder.comment("How hard a full bar (20 points) of one kind of water pulls the purity meter toward that water's target (0-1). Smaller drinks pull less").defineInRange("purityShift", 0.3, 0.0, 1.0);
@@ -396,6 +415,13 @@ public class CapitalismConfig {
         SMITH_TOOL_EFFICIENCY_MAX = builder.comment("Highest efficiency a Toolsmith's tool rolls (not counting a Grail)").defineInRange("smithToolEfficiencyMax", 110, 1, 1000);
         TOOL_GRAIL_EFFICIENCY = builder.comment("Efficiency of a Grail tool (a Toolsmith's rare roll)").defineInRange("toolGrailEfficiency", 125, 1, 1000);
         TOOL_GRAIL_ODDS = builder.comment("A Toolsmith's tool is a Grail 1 time in this many").defineInRange("toolGrailOdds", 150, 1, 1000000);
+        // armor: what a new helmet, chestplate, leggings or boots rolls (Protection: its armor, % of normal)
+        ARMOR_PROTECTION_MIN = builder.comment("Lowest protection (armor, % of normal) a piece rolls when anyone but an Armorsmith makes it (and every looted piece)").defineInRange("armorProtectionMin", 75, 1, 1000);
+        ARMOR_PROTECTION_MAX = builder.comment("Highest protection a piece rolls when anyone but an Armorsmith makes it").defineInRange("armorProtectionMax", 105, 1, 1000);
+        SMITH_ARMOR_PROTECTION_MIN = builder.comment("Lowest protection an Armorsmith's piece rolls").defineInRange("smithArmorProtectionMin", 85, 1, 1000);
+        SMITH_ARMOR_PROTECTION_MAX = builder.comment("Highest protection an Armorsmith's piece rolls (not counting a Grail)").defineInRange("smithArmorProtectionMax", 110, 1, 1000);
+        ARMOR_GRAIL_PROTECTION = builder.comment("Protection of a Grail piece (an Armorsmith's rare roll)").defineInRange("armorGrailProtection", 125, 1, 1000);
+        ARMOR_GRAIL_ODDS = builder.comment("An Armorsmith's piece is a Grail 1 time in this many").defineInRange("armorGrailOdds", 150, 1, 1000000);
         // tools by material: x pickaxeBlocksBeforeDull (iron)
         TOOL_WEAR_WOOD = builder.comment("Wooden pickaxe/shovel/axe: blocks before dull, x the iron figure").defineInRange("toolWearWood", 0.25, 0.01, 100.0);
         TOOL_WEAR_STONE = builder.comment("Stone tools: blocks before dull, x the iron figure").defineInRange("toolWearStone", 0.5, 0.01, 100.0);
@@ -452,7 +478,9 @@ public class CapitalismConfig {
         DIET_KEEP_PER_MINUTE = builder.comment("How much of each food group is kept every minute (1.0 = never fades; the diet window already keeps it recent. 0.97 = fades 3% a minute)").defineInRange("dietKeepPerMinute", 1.0, 0.5, 1.0);
         DIET_MIN_POINTS = builder.comment("Diet points needed before a bonus or penalty kicks in (1 hunger point eaten = 1 diet point)").defineInRange("dietMinPoints", 12.0, 0.0, 1000.0);
         DIET_BALANCED_SCORE = builder.comment("Balance at or above this = Balanced diet bonus (0-1, 1 = exactly the ideal 10% veg / 10% fruit / 65% protein / 15% carbs)").defineInRange("dietBalancedScore", 0.90, 0.0, 1.0);
-        DIET_POOR_SCORE = builder.comment("Balance at or below this = Poor diet penalty (0-1)").defineInRange("dietPoorScore", 0.44, 0.0, 1.0);
+        DIET_POOR_SCORE = builder.comment("Balance at or below this = Poor diet penalty (0-1)").defineInRange("dietPoorScore", 0.70, 0.0, 1.0);
+        DIET_STARVED_GROUP_PERCENT = builder.comment("A food group at this percent of the diet or less makes it Poor (and drags the wellbeing meter toward a lost heart), whatever the balance").defineInRange("dietStarvedGroupPercent", 2, 0, 100);
+        DIET_EXCELLENT_SCORE = builder.comment("Balance at or above this, with Excellent water, gives the +2 wellbeing hearts (Balanced and Good water: +1)").defineInRange("dietExcellentScore", 0.95, 0.0, 1.0);
         DIET_BALANCED_FOOD_BONUS = builder.comment("Extra food bar room with a Balanced diet (2 = 1 drumstick)").defineInRange("dietBalancedFoodBonus", 2, 0, 2);
         DIET_START_POINTS = builder.comment("New players start with this many diet points, split into the ideal mix (a balanced head start, so a couple of apples do not wreck the chart)").defineInRange("dietStartPoints", 200.0, 0.0, 1000.0);
         DIET_WINDOW_POINTS = builder.comment("The diet remembers the last this-many diet points (1 hunger point eaten = 1 diet point). Bigger = each food moves the chart less (a 2-point melon slice is 1% of 200)").defineInRange("dietWindowPoints", 200.0, 10.0, 10000.0);
@@ -489,9 +517,10 @@ public class CapitalismConfig {
         INSURANCE_SILVER_RATE = builder.comment("Silver plan: death tax percent").defineInRange("silverRate", 15, 0, 100);
         INSURANCE_GOLD_PRICE = builder.comment("Gold plan: gold a day").defineInRange("goldPrice", 7, 0, 100000);
         INSURANCE_GOLD_RATE = builder.comment("Gold plan: death tax percent").defineInRange("goldRate", 10, 0, 100);
-        INSURANCE_PREMIUM_PRICE = builder.comment("Premium plan: gold a day").defineInRange("premiumPrice", 20, 0, 100000);
+        INSURANCE_PREMIUM_PRICE = builder.comment("Premium plan: gold a day").defineInRange("premiumPrice", 10, 0, 100000);
         INSURANCE_PREMIUM_RATE = builder.comment("Premium plan: death tax percent").defineInRange("premiumRate", 5, 0, 100);
-        BLOOD_MOON_INSURANCE_PRICE = builder.comment("Blood Moon Insurance: one-time gold, covers every death during the next Blood Moon that starts after buying it").defineInRange("bloodMoonInsurancePrice", 30, 0, 100000);
+        BLOOD_MOON_INSURANCE_PRICE = builder.comment("Blood Moon Insurance: one-time gold, covers every death during the next Blood Moon that starts after buying it").defineInRange("bloodMoonInsurancePrice", 15, 0, 100000);
+        DEATH_TAX_CAP = builder.comment("The most gold one death can ever cost (the death tax is capped here, whatever the plan)").defineInRange("deathTaxCap", 90, 0, 100000);
         builder.pop();
 
         SPEC = builder.build();

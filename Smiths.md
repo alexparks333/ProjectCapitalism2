@@ -8,12 +8,13 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 | Gear (iron / diamond) | Weaponsmith | Toolsmith | Armorsmith | Everyone else |
 |---|---|---|---|---|
 | Swords | plain material | Compacted | Compacted | Compacted (double cost) |
+| Spears (iron, diamond) | plain material | Compacted | Compacted | Compacted (double cost) |
 | Axes | plain | plain | Compacted | Compacted |
 | Pickaxes, Shovels, Hoes | Compacted | plain | Compacted | Compacted |
 | Helmets, Chestplates, Leggings, Boots | Compacted | Compacted | plain | Compacted |
-| Crossbows | yes | no | no | no |
+| Bows, Crossbows | yes | no | no | no |
 | Arrows / Spectral / Tipped | 4 / 4 / 16 | 2 / 2 / 8 | 2 / 2 / 8 | 2 / 2 / 8 |
-| Netherite Sword | yes | no | no | no |
+| Netherite Sword, Netherite Spear | yes | no | no | no |
 | Netherite Axe | yes | yes | no | no |
 | Netherite Pickaxe / Shovel / Hoe | no | yes | no | no |
 | Netherite armor | anyone (vanilla) | | | |
@@ -23,15 +24,17 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 - Recipes are `capitalism:job_shaped` (`"job"` = one job or a list) and `capitalism:job_imbue` (Tipped Arrows) overriding `data/minecraft/recipe/`. They only win because `neoforge.mods.toml` loads this mod AFTER NeoForge.
 - Creative mode skips the crafting rules, but not the stat rolls (those follow your real job).
 
-## Rolled stats (every sword and tool in the world)
-| | Everyone else / loot / trades | Weaponsmith / Toolsmith | Grail (1 in 150, smith only) |
+## Rolled stats (every sword, spear, mace, tool and piece of armor in the world)
+| | Everyone else / loot / trades | Weaponsmith / Toolsmith / Armorsmith | Grail (1 in 150, smith only) |
 |---|---|---|---|
-| **Sword Sharpness** (damage %) | 60-110 | 78-120 | 135 |
-| **Sword Edge** (hits before dull) | 113-169 | 150-225 | 263 |
+| **Sharpness** (swords, spears, the mace: damage %) | 60-110 | 78-120 | 135 |
+| **Edge** (swords, spears, the mace: hits before dull) | 113-169 | 150-225 | 263 |
 | **Tool Efficiency** (pickaxe, shovel, axe mining speed %) | 75-105 | 85-110 | 125 |
+| **Armor Protection** (helmet, chestplate, leggings, boots: armor and toughness %) | 75-105 | 85-110 | 125 |
 
 - Rolled once: as the item leaves the crafting result slot, when loot is generated, or within a second of landing in an inventory. The result slot shows "?/max" (the best **you** can roll, Grails hidden).
-- Sharpness scales the sword's own Attack Damage; Efficiency scales the tool's own speed. Enchantments, Strength and Haste add on top in full.
+- Sharpness scales the weapon's own Attack Damage; Efficiency scales the tool's own speed; Protection scales the piece's own armor and toughness (`weaponsmith/ArmorForging`, settings `armorProtection*`, `smithArmorProtection*`, `armorGrail*`). Enchantments, Strength and Haste add on top in full. A dented piece loses its share on top.
+- **Axes go dull from fighting too:** each landed hit wears them 3 (a block mined wears 1; `Sharpness.AXE_HIT_WEAR`); a dull axe mines slower AND hits for half (a Tool Whetstone fixes both). Swords, spears and the mace are sharpened at a Sword Whetstone.
 - **Reroll Tokens** (Iron / Diamond / Netherite; any smith table: Name Tag + the gem, 100 lava): item + the token of its material at its smith table = brand new stats, rolled with the smith's ranges, 100 lava.
 
 ## Wear: dull swords, dull pickaxes, dented armor
@@ -74,7 +77,7 @@ Weaponsmith Table (walnut), Toolsmith Table (oak), Armorsmith Table (crimson). S
 The **only** way to repair gear (the anvil, grindstone and crafting grid don't repair anything; the anvil is for
 enchanting). Damaged item + 1 of its material, press **Forge**: glowing dents pop up on the item's own pixels; click them
 before they cool. More damaged = more dents (4-14), faster. All dents = a full anvil repair (25%); Compacted Iron /
-Diamond = double the repair for double the XP. **XP:** Netherite 5, Diamond 2, else 1 (x2 Compacted). Lava: 100.
+Diamond = double the repair for double the XP. **XP:** Netherite 5, Diamond 2, else 1 (x2 Compacted). Lava: 100. The Armorsmith also mends **Elytra** (Phantom Membrane); the Toolsmith **shears** (Iron Ingot) and **fishing rods** (String).
 While no smith of that job is online, their **NPC** repairs too: 30% per repair for 2-50 gold by material, and sells
 that smith's Whetstone (3 gold, 8 per restock); the Weaponsmith NPC also sells Bows (3 gold, 8 per restock), the Toolsmith NPC Scythes (6 gold, 4 per restock); Scythes repair at the Toolsmith Table. See `NPCs.md`.
 
@@ -86,29 +89,25 @@ that smith's Whetstone (3 gold, 8 per restock); the Weaponsmith NPC also sells B
 1% drop from really hard mobs (2% with an Emerald sword); the Wither and Ender Dragon always drop one. A smith sets it
 for 30 levels; the same smith sets gems in it at their table (1 level each), and breaks them out (the gem is lost).
 
-| Gem | Sword | Pickaxe | Armor (each piece, they add up) |
-|---|---|---|---|
-| Lapis | +50% kill XP | +50% mining XP | +20% kill XP |
-| Redstone | 75% less swing recharge | +20% mining speed | +5% movement speed |
-| Emerald | 2% Molten Socket drops | 7.5% bonus Compacted Iron / Diamond from ore | 7.5% off NPC shop prices |
-| Quartz | crits 2x | | |
-| Prismarine | | | +8% swim speed |
-| Echo Shard | | | helmet only: hostile mobs within 24 blocks glow through walls |
+**Every gem and what it does, per kind of item: `Sockets.md`** (Lapis, Redstone, Emerald, Quartz, Prismarine, Echo
+Shard, Bone, Ice, Blaze, Amethyst, Glowstone, Ghast Tear, Slime, Rabbit Foot, Diamond, Flint...). Kept in one place so
+it never goes out of date here.
 
 ## Lava Creator (see `LavaCreator.md`)
-Only smiths craft it, anyone uses it: water + Blaze Powder + an empty Bucket -> a Refined Bucket of Lava every minute.
+Only smiths craft it and use it (`occupation/JobEvents`; hoppers still feed one): water + Blaze Powder + an empty Bucket -> a Refined Bucket of Lava every minute.
 
 ## Testing helpers
-- `/dmg <amount>` (ops): damages the item in your hand (never breaks it).
+- `/admin dmg <amount>` (ops): damages the item in your hand (never breaks it).
 - `/pick` (a fresh player) and the creative tab have everything. Restart the server after the mod is rebuilt.
 
 ## Known limits / not done yet
-- **No Toolsmith's or Armorsmith's Guide** in `/guides` (only the Weaponsmith has one; their info is in the General Guide and these docs).
-- **Armor has no rolled stats yet** (planned: Protection + a second stat). Shields, bows and crossbows have no stats or wear.
+- **Shields, bows and crossbows** have no stats or wear. The **mace** can't be rerolled (no Reroll Token matches its
+  Breeze Rod).
 - **Swords aren't tiered by material** (iron and diamond roll the same Edge); pickaxes and armor are.
-- **Netherite armor** can be made by anyone (only swords, axes and tools are job-locked).
+- **Netherite armor** can be made by anyone (only weapons, axes and tools are job-locked).
 - **The dent game runs on the player's computer:** a hacked client could fake a perfect score.
 - **Lava in a smith table and water in a Lava Creator** are lost when the block is broken.
 - A Weaponsmith crafting an axe rolls the everyone-else Efficiency (only Toolsmiths forge better tools).
 - **Placeholder number:** repair lava (100). Everything else has been tuned.
-- **Emerald armor discount** waits for NPC shops (`economy/NpcPricing`); vanilla villagers aren't affected.
+- **Emerald armor discount** works at every NPC shop (`economy/NpcPricing`, all discounts capped at 30%); vanilla
+  villagers aren't affected.

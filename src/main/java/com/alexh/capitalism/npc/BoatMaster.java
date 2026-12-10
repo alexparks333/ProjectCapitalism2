@@ -6,7 +6,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-// The Boat Master (Boats.md): a town Shopkeeper an op puts at the docks with /npc setspot boat_master. He sells ordinary
+// The Boat Master (Boats.md): a town Shopkeeper an op puts at the docks with /admin npc setspot boat_master. He sells ordinary
 // boats for next to nothing and the Premium boats (the Pirate Ship...), luxuries for players with gold to burn
 // (NpcShops.BOAT_MASTER). Looks like a villager in a fisherman's outfit with a navy captain's hat, a little Pirate Ship
 // across his arms (client/JobNpcRenderer, skin textures/entity/npc/boat_master.png by tools/make_npc_skins.ps1).

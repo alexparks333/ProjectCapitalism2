@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "capitalism:job_shaped",
+  "job": "bartender",
   "key": {
     "G": "minecraft:glass",
     "I": "minecraft:iron_ingot",

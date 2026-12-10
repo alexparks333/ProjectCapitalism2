@@ -20,6 +20,12 @@ public final class JobCommands {
         Job job = Job.values()[ordinal];
         JobData data = player.getData(ModAttachments.JOBS.get());
         Job.Category released = data.released();
+        // no picking, letting go or changing before the game starts (JobGate, core/WorldStart)
+        String gate = JobGate.blocked(player);
+        if (gate != null) {
+            player.sendSystemMessage(Component.literal(gate).withStyle(ChatFormatting.RED));
+            return;
+        }
         if (data.has(job)) {
             if (!data.changing()) {
                 player.sendSystemMessage(Component.literal("Your jobs are for good. (Only a Changing Star lets you change one.)").withStyle(ChatFormatting.RED));
@@ -33,13 +39,6 @@ public final class JobCommands {
             data.setReleased(job.category);
             player.sendSystemMessage(Component.literal("You let go of " + job.title + ". Now pick a new " + job.category.title + " job.").withStyle(ChatFormatting.YELLOW));
         } else {
-            // the job draft (JobDraft): only the player whose turn it is picks, and only that round's kind
-            // (a Changing Star's change isn't part of the draft)
-            String draft = data.changing() ? null : JobDraft.blocked(player, job);
-            if (draft != null) {
-                player.sendSystemMessage(Component.literal(draft).withStyle(ChatFormatting.RED));
-                return;
-            }
             if (data.changing() && released == null && !data.hasFreeSlot(job.category)) {
                 player.sendSystemMessage(Component.literal("First click the job you want to let go of.").withStyle(ChatFormatting.RED));
                 return;
@@ -66,12 +65,10 @@ public final class JobCommands {
                 player.sendSystemMessage(Component.literal("Your new job is set.").withStyle(ChatFormatting.GOLD));
             }
         }
-        // reset by an admin: free to pick until every slot is full again, then the drafts apply as usual
+        // reset by an admin: free to pick until every slot is full again
         boolean wasFree = data.freePick();
         if (wasFree && data.full()) data.setFreePick(false);
         player.setData(ModAttachments.JOBS.get(), data);
         JobEvents.sync(player);
-        if (wasFree && !data.freePick()) JobDraft.sync(player);
-        if (data.has(job) && released == null && !data.changing()) JobDraft.picked(player, job);
     }
 }

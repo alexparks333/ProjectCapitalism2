@@ -41,7 +41,7 @@ import java.util.List;
 //    growth check always passes), Luck all day, +50% XP, New Year's Eve fireworks (from exactly midnight to 1 am, over
 //    the town), no monsters spawning after dark, monsters in pumpkin masks, and a gift for everyone once that day.
 //  - /calendar: the date, the time, today's festival and the next one; /calendar festivals: the year's festivals;
-//    /calendar set <season> <day> [year] (operators): moves the clock to that date, keeping the time of day.
+//    /admin calendar set <season> <day> [year] (operators): moves the clock to that date, keeping the time of day.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class CalendarEvents {
 
@@ -106,6 +106,8 @@ public final class CalendarEvents {
 
     // the morning card (a new season, a festival's news, tomorrow's heads-up): only the card, nothing in chat
     static void morning(ServerPlayer player, Calendar.Date date, boolean newSeason) {
+        // (no card before the game starts: core/WorldStart; the calendar is hidden until then)
+        if (!com.alexh.capitalism.core.WorldStart.started(player.level().getServer())) return;
         Festival today = Festival.on(date);
         Festival tomorrow = Festival.on(date.plusDays(1));
         // the little card, bottom right (client/DayNoticeHud): a new season gets its name as the heading
@@ -123,12 +125,21 @@ public final class CalendarEvents {
             .append(Component.literal(": " + f.description).withStyle(ChatFormatting.GRAY));
     }
 
-    // the festival's gift, once each player that day
+    // A player's data that survives death (NeoForge copies its "PlayerPersisted" part to the respawned player; the rest of
+    // getPersistentData doesn't, so a "once" kept there could be claimed again by dying). For festival gifts and the tree.
+    public static net.minecraft.nbt.CompoundTag kept(net.minecraft.world.entity.player.Player player) {
+        net.minecraft.nbt.CompoundTag root = player.getPersistentData();
+        net.minecraft.nbt.CompoundTag kept = root.getCompoundOrEmpty("PlayerPersisted");
+        if (!root.contains("PlayerPersisted")) root.put("PlayerPersisted", kept);
+        return kept;
+    }
+
+    // the festival's gift, once each player that day (dying doesn't reset it)
     static void giveGift(ServerPlayer player, Festival festival, Calendar.Date date) {
         List<ItemStack> gift = festival.gift();
         if (gift.isEmpty()) return;
-        var data = player.getPersistentData();
-        if (data.getLongOr(GIFT_KEY, -1L) == date.index()) return;
+        var data = kept(player);
+        if (data.getLongOr(GIFT_KEY, -1L) == date.index() || player.getPersistentData().getLongOr(GIFT_KEY, -1L) == date.index()) return;
         data.putLong(GIFT_KEY, date.index());
         for (ItemStack stack : gift) {
             if (!player.getInventory().add(stack.copy())) player.drop(stack.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
@@ -175,7 +186,7 @@ public final class CalendarEvents {
 
     @SubscribeEvent
     public static void onXp(PlayerXpEvent.XpChange event) {
-        if (event.getAmount() <= 0) return;
+        if (event.getAmount() <= 0 || com.alexh.capitalism.enchanter.XpTransfer.moving) return;
         Festival f = Festival.today(event.getEntity().level());
         if (f != null && f.xp > 1.0) event.setAmount((int) Math.round(event.getAmount() * f.xp));
     }
@@ -201,29 +212,32 @@ public final class CalendarEvents {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
+        // everyone: the date and the festivals
         event.getDispatcher().register(Commands.literal("calendar")
             .executes(c -> show(c.getSource()))
-            .then(Commands.literal("festivals").executes(c -> festivals(c.getSource())))
-            // testing: jump to a festival's morning, the next morning, or tonight's 8 pm
-            .then(Commands.literal("goto").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(Commands.literal("festivals").executes(c -> festivals(c.getSource()))));
+        // admins: moving time (/admin calendar ...): jump to a festival's morning, the next morning, tonight's 8 pm,
+        // near midnight, or set the date
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("calendar")
+            .then(Commands.literal("goto")
                 .then(Commands.argument("festival", StringArgumentType.word())
                     .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(Festival.values()).map(f -> f.name().toLowerCase()), b))
                     .executes(c -> gotoFestival(c.getSource(), StringArgumentType.getString(c, "festival")))))
-            .then(Commands.literal("next").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(Commands.literal("next")
                 .executes(c -> jump(c.getSource(), Calendar.date(source(c)).index() + 1, 1000)))
-            .then(Commands.literal("night").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(Commands.literal("night")
                 .executes(c -> jump(c.getSource(), Calendar.date(source(c)).index(), 14000)))
             // testing: half a minute before midnight tonight (New Year's Eve fireworks start at 12:00)
-            .then(Commands.literal("midnight").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(Commands.literal("midnight")
                 .executes(c -> jump(c.getSource(), Calendar.date(source(c)).index(), (int) FIREWORKS_FROM - 600)))
-            .then(Commands.literal("set").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(Commands.literal("set")
                 .then(Commands.argument("season", StringArgumentType.word())
                     .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("spring", "summer", "fall", "winter"), b))
                     .then(Commands.argument("day", IntegerArgumentType.integer(1, Calendar.DAYS_PER_SEASON))
                         .executes(c -> set(c.getSource(), StringArgumentType.getString(c, "season"), IntegerArgumentType.getInteger(c, "day"), -1))
                         .then(Commands.argument("year", IntegerArgumentType.integer(1, 9999))
                             .executes(c -> set(c.getSource(), StringArgumentType.getString(c, "season"), IntegerArgumentType.getInteger(c, "day"),
-                                IntegerArgumentType.getInteger(c, "year"))))))));
+                                IntegerArgumentType.getInteger(c, "year")))))))));
     }
 
     private static int show(CommandSourceStack source) {

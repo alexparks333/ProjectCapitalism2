@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 // The Grill (Cook.md > The Grill): three slots for fine cuts to sear at once (MeatItems.Cut) and a fuel slot. Every steak burns
-// one charge of heat: a piece of coal or charcoal gives COAL_SEARS, a blaze rod BLAZE_SEARS (taken when the last
+// one charge of heat: one coal or charcoal per steak (COAL_SEARS; nothing else burns in it) (taken when the last
 // charge is used up). The searing itself is the Grill's game (GrillMenu, client/SearGame).
 public class GrillBlockEntity extends DesignerBlockEntity {
 
@@ -22,8 +22,7 @@ public class GrillBlockEntity extends DesignerBlockEntity {
     public static final int CUTS = 3;
     public static final int FUEL = CUTS;
     public static final int SIZE = CUTS + 1;
-    public static final int COAL_SEARS = 4;
-    public static final int BLAZE_SEARS = 6;
+    public static final int COAL_SEARS = 1;   // one coal (or charcoal) per steak seared
 
     private int charges;
 
@@ -50,7 +49,7 @@ public class GrillBlockEntity extends DesignerBlockEntity {
 
     // How many sears one of this fuel gives (0: not fuel)
     public static int fuel(ItemStack stack) {
-        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL) ? COAL_SEARS : stack.is(Items.BLAZE_ROD) ? BLAZE_SEARS : 0;
+        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL) ? COAL_SEARS : 0;   // coal or charcoal only (no Blaze Rods)
     }
 
     public static boolean searable(ItemStack stack) {

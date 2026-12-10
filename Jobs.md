@@ -13,7 +13,11 @@ Essential jobs have NPCs that stand in while nobody with the job is online (`NPC
 Code: `occupation/` (`Job` = the list and each job's category, `JobData` = a player's jobs and job slots, saved and kept through death, `JobEvents` = what the jobs do, `JobCommands`, `FoodNerf`).
 
 ## Picking jobs (`client/JobPickScreen`, `JobCommands.togglePicked`)
-- **Everyone joins with no jobs.** On joining they're told to type **`/pick`**.
+- **Everyone joins with no jobs, and nobody picks one until the admin starts the game** (`/admin world start`,
+  `Town.md` > Starting the world; `occupation/JobGate`): before that the job screen greys both columns out ("Jobs open
+  when the game starts: wait for the admin.") and the server refuses any pick, let-go or Changing Star change
+  (creative players can, to test). At the start everyone online gets the job screen; anyone who joins later
+  (late, or after a relog) is told "Welcome! Pick your jobs: type /pick." and picks freely.
 - **`/pick`** (anyone): Essential jobs on the left, Fun jobs on the right, each column showing its slots ("0 of 1
   picked"). Click a job and a bar asks **"Become a Cook? This is for good." [Yes] [No]**. A full column is greyed out.
   Hover a job for all its pros and cons.
@@ -21,26 +25,6 @@ Code: `occupation/` (`Job` = the list and each job's category, `JobData` = a pla
 - **Jobs are for good:** clicking a job you hold does nothing (the server says so). Only a Changing Star changes them.
 - **Slots:** 1 Essential and 1 Fun to start. A Wishing Star wished on the Wishing Well adds one of its kind, up to
   **2 each** (`JobData.MAX_SLOTS`), so 2 jobs can become 3 (or 4).
-
-## The job drafts (`occupation/JobDraft`, `/admin draft essential|fun ...`)
-How the server starts: players take turns picking, in an order the admin builds up. There are **two separate drafts**,
-the **Essential** draft and the **Fun** draft, each with its own list. **No cap:** any number of players can take the
-same job (five Cooks is fine; it just leaves a gap in the market). Ops only; `<kind>` = `essential` or `fun`.
-- **`/admin draft <kind> add <player>`** puts a player (online) at the end of that list. Everyone is told ("Bob joins
-  the Essential draft (#3)"). You can keep adding **while the draft runs**: they go to the back of the line.
-- **`/admin draft <kind> start`** starts it: one player at a time, top of the list down.
-- On your turn: everyone is told ("It's Bob's turn to pick an Essential job (2 of 10)"), you hear a bell and the job
-  screen opens. Picking (with the usual "This is for good" Yes/No) hands the turn on. Anyone who already has no free
-  slot of that kind is passed over by itself.
-- **Once anyone is on a list, that kind of job is only picked through the draft** (even before it starts): everyone
-  else's column is greyed out and the screen says who is picking. The other kind isn't held up (the Fun draft doesn't
-  stop Essential picks, and the other way round).
-- When the last player on the list has picked, that draft is **over** and anyone can /pick that kind again. (Adding
-  someone after that starts a new list: `start` it again.)
-- **`/admin draft <kind> skip`** passes over the current picker (offline, AFK); they can /pick freely once it's over.
-  A picker who logs back in on their turn gets the screen again. **`remove <name>`** takes someone off the list;
-  **`status`** shows the list (`[name]` = picking now); **`stop`** ends it early.
-- A Changing Star, `/admin jobs reset` and `/admin jobs clear` aren't part of the drafts. Kept in memory only: a server restart ends both (add whoever is left and start again).
 
 ## The Wishing Well (`occupation/WishingWellBlock`, `client/WishingWellModel`, `WishingWellRenderer`)
 - A round fieldstone well, **3 x 3 blocks and 3 high**: two courses of stones under a capstone rim, moss, clear
@@ -66,7 +50,7 @@ same job (five Cooks is fine; it just leaves a gap in the market). Ops only; `<k
 - The old `/job` commands (`add`, `remove`, `slots`, `change`, `reset`) are **gone**: jobs only come from `/pick`, Wishing Stars and Changing Stars (`occupation/JobCommands` is just the `/pick` logic now).
 - **`/admin jobs reset <player>`** (ops, `core/AdminCommands`): puts someone **back to the very start**, as if they'd just joined: no jobs, **one Essential and one Fun slot** (any extra slots from Wishing Stars are gone, and the stars aren't given back). If they have extra slots it doesn't do it straight away: it says how many they'd lose and asks for **`/admin jobs reset <player> confirm`**. The job screen opens and they pick again.
 - **`/admin jobs clear <player>`**: for fixing someone's jobs later on (a bug, a mistake). Clears their jobs and the job screen opens, but **their job slots from Wishing Stars are kept** (someone with 2 + 2 slots picks 4 jobs again).
-- Both let them pick straight away, **with no job draft in the way** (saved as `JobData.freePick`, so it lasts through a relog; once every slot is full the drafts apply to them as usual).
+- Both let them pick straight away (once the game has started), saved as `JobData.freePick` so it lasts through a relog until every slot is full.
 - **A Changing Star changes ONE job:** click one job you hold to let it go, then pick one new job of the **same kind** (Essential or Fun); that ends it (`JobData.released`). A second job can't be let go, and a job of the other kind can't be picked.
 - Older saves with 3 jobs keep the first job of each category.
 
@@ -89,6 +73,7 @@ The Weaponsmith's Guide uses it too (`WeaponsmithsGuideScreen`). Every job guide
 
 ### Bartender
 - **Pro:** the only job that can use the **Fermenter** and the **Bartending Table** (others get "Only Bartenders can use the Fermenter." and the menu doesn't open; creative ignores it). The Juicer is open to everyone.
+- **Pro:** the only job that can brew **longer (Redstone)** or **level II (Glowstone)** potions; everyone brews level I (`occupation/BartenderBrewing`, `Bartending.md` > Bartenders only).
 - **Pro:** makes Excellent Purified Water (pushes Water Purity to Excellent). *(Not built yet.)*
 - **Con:** *(none yet)*
 
@@ -136,7 +121,7 @@ The Weaponsmith's Guide uses it too (`WeaponsmithsGuideScreen`). Every job guide
 ### Pet Trainer (Fun)
 **Everything about the Pet Trainer is in `PetTrainer.md`.**
 - **Pro:** the only job that can craft **Ownership Tags** (Name Tag + Diamond). Anyone can use one to claim a trained pet.
-- **Pro:** the only job that can make and use the **Training Stick**: 25 levels turns an animal into a pet (a
+- **Pro:** the only job that can make and use the **Training Stick**: 10 to 25 levels (by how good the animal is) turns an animal into a pet (a
   name, hearts, hunger and thirst).
 - **Pro:** the only job that can make **Food Troughs** and **Water Bowls** (pets nearby eat and drink from them).
 - **Pro:** the only job that can make the **Animal Bjorn** (carries an animal, worn in the Back slot; anyone else can use one).

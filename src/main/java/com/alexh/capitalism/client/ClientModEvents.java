@@ -73,8 +73,23 @@ public class ClientModEvents {
 
     // Skill book lessons (librarian/Skill) don't show as effect icons next to the inventory or on the HUD: they're in
     // Wellness > Buffs & Debuffs instead
+    // "capitalism:knife_inspect": how far into a knife's inspect (the butterfly knife's frames follow it)
+    @SubscribeEvent
+    public static void onRegisterRangeProperties(net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent event) {
+        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(Capitalism.MODID, "knife_inspect"), KnifeInspect.Progress.MAP_CODEC);
+    }
+
     @SubscribeEvent
     public static void onRegisterClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        // the Ol' Mayor's Cod Cannon: held up in both hands while aiming (client/CodCannonClient)
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel.@org.jspecify.annotations.Nullable ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand, ItemStack stack) {
+                return entity.isUsingItem() && entity.getUseItem() == stack ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+            }
+        }, ModItems.COD_CANNON.get());
+        // the knives: F inspects them (KnifeInspect: where they are in first person while it plays)
+        event.registerItem(KnifeInspect.HAND, ModItems.KARAMBIT.get(), ModItems.BUTTERFLY_KNIFE.get());
         var hidden = new net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions() {
             @Override
             public boolean isVisibleInInventory(net.minecraft.world.effect.MobEffectInstance instance) {
@@ -142,6 +157,18 @@ public class ClientModEvents {
             VanillaGuiLayers.CROSSHAIR,
             Identifier.fromNamespaceAndPath(Capitalism.MODID, "pet_info"),
             PetHud::render
+        );
+        // The Ol' Mayor's Cod Cannon in hand: loaded, empty or reloading, bottom middle above the hotbar
+        event.registerAbove(
+            VanillaGuiLayers.CROSSHAIR,
+            Identifier.fromNamespaceAndPath(Capitalism.MODID, "cod_cannon"),
+            CodCannonClient::render
+        );
+        // Wearing the Ol' Mayor's Founder's Spectacles: the health of what you look at
+        event.registerAbove(
+            VanillaGuiLayers.CROSSHAIR,
+            Identifier.fromNamespaceAndPath(Capitalism.MODID, "founders_spectacles"),
+            SpectaclesHud::render
         );
         // Looking at a placed Meat Slab: its lean and how long it keeps
         event.registerAbove(
@@ -356,7 +383,7 @@ public class ClientModEvents {
             boolean perfect = searedCut != null && sear.perfect(searedCut);
             tip.add(Component.literal(sear.done().title + (perfect ? "  ★ Perfectly Cooked" : "")).withStyle(perfect ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
             if (sear.aged() > 0) tip.add(Component.literal(sear.aged() == 2 ? "★★ Prime Dry-Aged" : "★ Dry-Aged").withStyle(ChatFormatting.GOLD));
-            if (searedCut != null && sear.strengthens(searedCut)) tip.add(Component.literal("Strength I (2:00)").withStyle(ChatFormatting.BLUE));
+            if (searedCut != null && sear.strengthens(searedCut)) tip.add(Component.literal(sear.strengthTicks(searedCut) >= com.alexh.capitalism.farmer.Sear.PRIME_STRENGTH_TICKS ? "Strength I (2:00)" : "Strength I (1:00)").withStyle(ChatFormatting.BLUE));
             if (searedCut != null && sear.unsafe(searedCut)) tip.add(Component.literal("Undercooked!").withStyle(ChatFormatting.RED));
         }
         if (event.getItemStack().is(ModItems.ROTTEN_MEAT.get())) {
@@ -422,6 +449,22 @@ public class ClientModEvents {
                 event.getToolTip().add(Component.literal("Efficiency: " + efficiency + " (" + efficiency + "% mining speed)").withStyle(tier));
             }
         }
+        // Armor: its forged Protection (weaponsmith/ArmorForging)
+        if (com.alexh.capitalism.weaponsmith.Wear.isArmor(event.getItemStack())) {
+            ItemStack piece = event.getItemStack();
+            if (!com.alexh.capitalism.weaponsmith.ArmorForging.isForged(piece)) {
+                // Not rolled yet: "?" out of the best YOU could roll (no Grail)
+                boolean smith = Minecraft.getInstance().player != null && ClientJobData.has(Job.ARMORSMITH);
+                int top = smith ? com.alexh.capitalism.weaponsmith.ArmorForging.smithMax() : com.alexh.capitalism.weaponsmith.ArmorForging.othersMax();
+                event.getToolTip().add(Component.literal("Protection: ?/" + top).withStyle(ChatFormatting.GRAY));
+            } else if (com.alexh.capitalism.weaponsmith.ArmorForging.isGrail(piece)) {
+                event.getToolTip().add(Component.literal("Protection: " + com.alexh.capitalism.weaponsmith.ArmorForging.protection(piece) + " ★ Grail").withStyle(ChatFormatting.LIGHT_PURPLE));
+            } else {
+                int protection = com.alexh.capitalism.weaponsmith.ArmorForging.protection(piece);
+                ChatFormatting tier = protection >= 100 ? ChatFormatting.GREEN : protection >= 85 ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
+                event.getToolTip().add(Component.literal("Protection: " + protection + " (" + protection + "% armor)").withStyle(tier));
+            }
+        }
         // Pickaxes, shovels, axes: blocks until dull; armor: hits until dented (weaponsmith/Wear)
         ItemStack worn = event.getItemStack();
         if (Wear.wears(worn) || Wear.isArmor(worn)) {
@@ -433,7 +476,7 @@ public class ClientModEvents {
                     event.getToolTip().set(0, Component.literal(pickaxe ? "Dull " : "Dented ").withStyle(ChatFormatting.GRAY)
                         .append(event.getToolTip().get(0)));
                 }
-                event.getToolTip().add(Component.literal(pickaxe ? "Dull: " + com.alexh.capitalism.weaponsmith.Wear.dullSpeed() + " mining speed"
+                event.getToolTip().add(Component.literal(pickaxe ? "Dull: " + com.alexh.capitalism.weaponsmith.Wear.dullSpeed() + " mining speed" + (worn.is(net.minecraft.tags.ItemTags.AXES) ? " and " + com.alexh.capitalism.weaponsmith.Wear.dullDamage() + " damage" : "")
                     : "Dented: " + com.alexh.capitalism.weaponsmith.Wear.dentedProtection() + " protection").withStyle(ChatFormatting.RED));
                 event.getToolTip().add(Component.literal(pickaxe ? "Sharpen it at a Tool Whetstone" : "Fix it at an Armor Whetstone")
                     .withStyle(ChatFormatting.DARK_GRAY));
@@ -464,6 +507,52 @@ public class ClientModEvents {
         if (travelerTip != null) {
             event.getToolTip().add(Component.literal(travelerTip).withStyle(ChatFormatting.GRAY));
             event.getToolTip().add(Component.literal("Only from the Traveling Merchant.").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        }
+        // the Ol' Mayor's Founder's Hat (OlMayor.md)
+        if (event.getItemStack().is(ModItems.FOUNDERS_HAT.get())) {
+            event.getToolTip().add(Component.literal("\"Wore it the day I founded this town.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            event.getToolTip().add(Component.literal("A cosmetic hat: wear it in your head slot.").withStyle(ChatFormatting.GRAY));
+        }
+        // Grandpa Phoenix's crate-only things (Cases.md): Phoenix Wings, the Skin Kit, a skin on a weapon
+        if (event.getItemStack().is(ModItems.PHOENIX_WINGS.get())) {
+            event.getToolTip().add(Component.literal("\"Rise from the ashes, kid.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            event.getToolTip().add(Component.literal("Wear them in your Back slot: they spread when you jump and beat when you run.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("Only from Grandpa Phoenix's crates.").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        }
+        if (event.getItemStack().is(ModItems.SKIN_KIT.get())) {
+            var kitSkin = com.alexh.capitalism.cases.WeaponSkins.skin(event.getItemStack());
+            if (kitSkin != null) event.getToolTip().add(Component.literal("Skin: " + kitSkin.label).withStyle(s -> s.withColor(kitSkin.color)));
+            event.getToolTip().add(Component.literal("At an anvil: a sword, bow, pickaxe, axe or armour piece on the left, this on the right.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("Everything stays (enchantments, wear, sockets, sharpness): only its look changes.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("Only from Grandpa Phoenix's crates.").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        }
+        Component skinLine = com.alexh.capitalism.cases.WeaponSkins.tooltip(event.getItemStack());
+        if (skinLine != null) {
+            // the name: "Bow | Abyssal"; under it, what it really is ("A Bow with the Abyssal skin: everything else the same")
+            var skin = com.alexh.capitalism.cases.WeaponSkins.skin(event.getItemStack());
+            if (!event.getToolTip().isEmpty()) {
+                event.getToolTip().set(0, event.getToolTip().get(0).copy()
+                    .append(Component.literal(" | " + skin.label).withStyle(s -> s.withColor(skin.color).withItalic(false))));
+            }
+            event.getToolTip().add(1, skinLine);
+            if (skin == com.alexh.capitalism.cases.WeaponSkins.Skin.FIREBIRD) {
+                boolean bow = event.getItemStack().is(net.minecraft.world.item.Items.BOW);
+                event.getToolTip().add(2, Component.literal(bow
+                    ? "Phoenix Arrow: a full draw flies on wings of flame and bursts into fire."
+                    : "Flame Wave: a full-strength hit sends a wave of fire forward.").withStyle(ChatFormatting.GOLD));
+                event.getToolTip().add(3, Component.literal("What it kills crumbles to ash and sets the monsters around it ablaze.").withStyle(ChatFormatting.GOLD));
+            }
+        }
+        // Grandpa Phoenix's Headwrap (Cases.md)
+        if (event.getItemStack().is(ModItems.PHOENIX_HEADWRAP.get())) {
+            event.getToolTip().add(Component.literal("\"Kept the sand out of my eyes for forty years.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            event.getToolTip().add(Component.literal("A cosmetic: wear it in your head slot.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("Only from Grandpa Phoenix's crates.").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+        }
+        if (event.getItemStack().is(ModItems.FOUNDERS_SPECTACLES.get())) {
+            event.getToolTip().add(Component.literal("\"My reading glasses. Can't read a thing without 'em.\"").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            event.getToolTip().add(Component.literal("Wear them: see the health of whatever you look at,").withStyle(ChatFormatting.GOLD));
+            event.getToolTip().add(Component.literal("up to 32 blocks away.").withStyle(ChatFormatting.GOLD));
         }
         // the Blood Merchant's Halloween things (Town.md > The Blood Merchant > Spooky)
         String spookyTip = null;
@@ -570,6 +659,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.PLATE.get(), PlateRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.BIG_WHEEL.get(), WheelRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.STITCHING_TABLE.get(), StitchingTableRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SEASONAL_DECOR.get(), DecorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BLOOD_DECOR.get(), BloodDecorRenderer::new);
@@ -590,6 +680,12 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BLOOD_MERCHANT.get(), BloodMerchantRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAVELING_MERCHANT.get(), TravelingMerchantRenderer::new);
         event.registerEntityRenderer(ModEntities.FISHERMAN.get(), FishermanRenderer::new);
+        event.registerEntityRenderer(ModEntities.OL_MAYOR.get(), OlMayorRenderer::new);
+        event.registerEntityRenderer(ModEntities.GRANDPA_PHOENIX.get(), GrandpaPhoenixRenderer::new);
+        event.registerEntityRenderer(ModEntities.OL_MAYOR_TRUNK.get(), OlMayorTrunkRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROCKING_CHAIR.get(), RockingChairRenderer::new);
+        event.registerEntityRenderer(ModEntities.COD_SHOT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.BOUNTY_CLERK.get(), BountyClerkRenderer::new);
         // the Boat Master looks like the job NPCs (his own skin); the Pirate Ship
         event.registerEntityRenderer(ModEntities.BOAT_MASTER.get(), JobNpcRenderer::new);
@@ -616,6 +712,10 @@ public class ClientModEvents {
         event.registerLayerDefinition(BloodMerchantRenderer.LAYER, BloodMerchantModel::createBodyLayer);
         event.registerLayerDefinition(TravelingMerchantRenderer.LAYER, TravelingMerchantModel::createBodyLayer);
         event.registerLayerDefinition(FishermanRenderer.LAYER, FishermanModel::createBodyLayer);
+        event.registerLayerDefinition(OlMayorRenderer.LAYER, OlMayorModel::createBodyLayer);
+        event.registerLayerDefinition(GrandpaPhoenixRenderer.LAYER, GrandpaPhoenixModel::createBodyLayer);
+        event.registerLayerDefinition(OlMayorTrunkRenderer.LAYER, OlMayorTrunkRenderer.Model::createLayer);
+        event.registerLayerDefinition(RockingChairRenderer.LAYER, RockingChairRenderer.Model::createLayer);
         event.registerLayerDefinition(BountyClerkRenderer.LAYER, BountyClerkModel::createBodyLayer);
         event.registerLayerDefinition(PirateShipModel.LAYER, PirateShipModel::createLayer);
         event.registerLayerDefinition(GhostShipModel.LAYER, GhostShipModel::createLayer);
@@ -689,6 +789,13 @@ public class ClientModEvents {
         event.registerLayerDefinition(CastawayTubModel.LAYER, CastawayTubModel::createLayer);
         event.registerLayerDefinition(BjornLayer.LAYER, BjornLayer::createLayer);
         event.registerLayerDefinition(BagLayer.LAYER, BagLayer::createLayer);
+        event.registerLayerDefinition(WingsLayer.LAYER, WingsLayer::createLayer);
+        event.registerLayerDefinition(WheelRenderer.DISC, WheelRenderer::createDisc);
+        event.registerLayerDefinition(WheelRenderer.FRAME, WheelRenderer::createFrame);
+        event.registerLayerDefinition(WheelRenderer.POINTER, WheelRenderer::createPointer);
+        event.registerLayerDefinition(WheelRenderer.BULBS_A, () -> WheelRenderer.createBulbs(false));
+        event.registerLayerDefinition(WheelRenderer.BULBS_B, () -> WheelRenderer.createBulbs(true));
+        for (SkinArmorLayer.Piece piece : SkinArmorLayer.Piece.values()) event.registerLayerDefinition(piece.layer, () -> SkinArmorLayer.createLayer(piece));
         // the Pirate Hat on players' heads, the fish plaques' boards (1, 2 and 3 blocks wide)
         event.registerLayerDefinition(PirateHatLayer.LAYER, PirateHatLayer::createLayer);
         for (CosmeticHatLayer.Kind kind : CosmeticHatLayer.Kind.values()) event.registerLayerDefinition(kind.layer, () -> CosmeticHatLayer.createLayer(kind));
@@ -718,6 +825,10 @@ public class ClientModEvents {
             if (renderer == null) continue;
             renderer.addLayer(new BjornLayer(renderer, event.getEntityModels().bakeLayer(BjornLayer.LAYER)));
             renderer.addLayer(new BagLayer(renderer, event.getEntityModels().bakeLayer(BagLayer.LAYER)));
+            renderer.addLayer(new WingsLayer(renderer, event.getEntityModels().bakeLayer(WingsLayer.LAYER)));
+            java.util.Map<SkinArmorLayer.Piece, net.minecraft.client.model.geom.ModelPart> armorPieces = new java.util.EnumMap<>(SkinArmorLayer.Piece.class);
+            for (SkinArmorLayer.Piece piece : SkinArmorLayer.Piece.values()) armorPieces.put(piece, event.getEntityModels().bakeLayer(piece.layer));
+            renderer.addLayer(new SkinArmorLayer(renderer, armorPieces));
             renderer.addLayer(new PirateHatLayer(renderer, event.getEntityModels().bakeLayer(PirateHatLayer.LAYER)));
             java.util.Map<CosmeticHatLayer.Kind, net.minecraft.client.model.geom.ModelPart> cosmetics = new java.util.EnumMap<>(CosmeticHatLayer.Kind.class);
             for (CosmeticHatLayer.Kind kind : CosmeticHatLayer.Kind.values()) cosmetics.put(kind, event.getEntityModels().bakeLayer(kind.layer));
@@ -754,6 +865,7 @@ public class ClientModEvents {
                 if (avatar instanceof net.minecraft.world.entity.player.Player player) {
                     BjornLayer.extract(player, state, state.partialTick);
                     BagLayer.extract(player, state);
+                    WingsLayer.extract(player, state);
                     MobHealthBars.extract(player, state, state.partialTick);
                 }
             }
@@ -870,6 +982,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.PURIFICATION_TABLE.get(), PurificationTableScreen::new);
+        event.register(ModMenus.BIG_WHEEL.get(), WheelScreen::new);
         event.register(ModMenus.JUICER.get(), JuicerScreen::new);
         event.register(ModMenus.BARTENDING_TABLE.get(), BartendingTableScreen::new);
         event.register(ModMenus.FERMENTER.get(), FermenterScreen::new);

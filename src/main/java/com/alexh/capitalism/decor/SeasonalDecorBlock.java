@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 // A seasonal decoration (Decorations.md: the Grand Christmas Tree, String Light Hooks, the Spooky Scarecrow, the
 // Witch's Cauldron, a Big Pumpkin Pile, a Leaf Pile). Placed once, it stays where it is all year: UP in its holiday's
-// days (DecorKind.Holiday, or /decorations up), PACKED AWAY the rest of the time.
+// days (DecorKind.Holiday, or /admin decorations up), PACKED AWAY the rest of the time.
 //  - Up, it's drawn by client/DecorRenderer (its block model is empty), has its own solid footprint and may light the
 //    area round it.
 //  - Packed away, there's nothing there: nothing drawn, nothing to bump into or click, no light. Holding any
@@ -231,8 +231,9 @@ public class SeasonalDecorBlock extends BaseEntityBlock {
                 + ") for a present!").withStyle(net.minecraft.ChatFormatting.GREEN));
             return false;
         }
-        var data = player.getPersistentData();
-        if (data.getLongOr(TREE_GIFT, -1L) == date.index()) {
+        // (kept through death: dying doesn't reset it)
+        var data = com.alexh.capitalism.calendar.CalendarEvents.kept(player);
+        if (data.getLongOr(TREE_GIFT, -1L) == date.index() || player.getPersistentData().getLongOr(TREE_GIFT, -1L) == date.index()) {
             player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("You've had your present from the tree this Christmas!")
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
             return false;

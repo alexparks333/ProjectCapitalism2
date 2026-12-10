@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import static com.alexh.capitalism.librarian.StitchingTableBlockEntity.COVERS;
+import static com.alexh.capitalism.librarian.StitchingTableBlockEntity.FUEL;
 import static com.alexh.capitalism.librarian.StitchingTableBlockEntity.OUTPUT;
 import static com.alexh.capitalism.librarian.StitchingTableBlockEntity.PAPER;
 import static com.alexh.capitalism.librarian.StitchingTableBlockEntity.SIZE;
@@ -33,6 +34,9 @@ public class StitchingTableMenu extends AbstractContainerMenu {
     public static final int THREAD_Y = 38;
     public static final int OUTPUT_X = 144;
     public static final int OUTPUT_Y = 101;
+    // the coal, left of the finished books
+    public static final int FUEL_X = 120;
+    public static final int FUEL_Y = 101;
     private static final int INV_START = SIZE;
     private static final int INV_END = INV_START + 36;
 
@@ -40,13 +44,13 @@ public class StitchingTableMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public StitchingTableMenu(int containerId, Inventory inventory) {
-        this(containerId, inventory, new SimpleContainer(SIZE), new SimpleContainerData(1));
+        this(containerId, inventory, new SimpleContainer(SIZE), new SimpleContainerData(2));
     }
 
     public StitchingTableMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(ModMenus.STITCHING_TABLE.get(), containerId);
         checkContainerSize(container, SIZE);
-        checkContainerDataCount(data, 1);
+        checkContainerDataCount(data, 2);
         this.container = container;
         this.data = data;
         // 3 along the top, 3 down the right, 3 along the bottom (right to left), 3 up the left: round the ring
@@ -89,6 +93,12 @@ public class StitchingTableMenu extends AbstractContainerMenu {
                 super.onTake(taker, stack);
             }
         });
+        this.addSlot(new Slot(container, FUEL, FUEL_X, FUEL_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return StitchingTableBlockEntity.isFuel(stack);
+            }
+        });
         this.addStandardInventorySlots(inventory, 8, 140);
         this.addDataSlots(data);
     }
@@ -101,6 +111,15 @@ public class StitchingTableMenu extends AbstractContainerMenu {
     // Ticks left on the book being sewn
     public int ticksLeft() {
         return Math.max(0, StitchingTableBlockEntity.SEW_TICKS - this.data.get(0));
+    }
+
+    // 0..1: how much of the coal burning now is left
+    public float burn() {
+        return Mth.clamp(this.data.get(1) / (float) StitchingTableBlockEntity.BURN_TICKS, 0.0F, 1.0F);
+    }
+
+    public boolean hasFire() {
+        return this.data.get(1) > 0 || StitchingTableBlockEntity.isFuel(this.slots.get(FUEL).getItem());
     }
 
     public boolean diamondThread() {
@@ -120,6 +139,7 @@ public class StitchingTableMenu extends AbstractContainerMenu {
         }
         if (empty > 0) return "Fill the ring: " + empty + " empty";
         if (!this.hasThread()) return "Needs thread";
+        if (!this.hasFire()) return "Needs coal";
         ItemStack out = this.slots.get(OUTPUT).getItem();
         if (!out.isEmpty() && (out.getCount() >= out.getMaxStackSize()
             || !out.is(this.diamondThread() ? com.alexh.capitalism.core.ModItems.DELICATE_BOOK.get() : com.alexh.capitalism.core.ModItems.ROUGH_BOOK.get()))) {
@@ -144,6 +164,8 @@ public class StitchingTableMenu extends AbstractContainerMenu {
             if (!this.moveItemStackTo(stack, 0, COVERS, false)) return ItemStack.EMPTY;
         } else if (StitchingTableBlockEntity.isThread(stack)) {
             if (!this.moveItemStackTo(stack, THREAD, THREAD + 1, false)) return ItemStack.EMPTY;
+        } else if (StitchingTableBlockEntity.isFuel(stack)) {
+            if (!this.moveItemStackTo(stack, FUEL, FUEL + 1, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }

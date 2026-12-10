@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/purge_crate" },
+    "facing=east": { "model": "capitalism:block/purge_crate", "y": 90 },
+    "facing=south": { "model": "capitalism:block/purge_crate", "y": 180 },
+    "facing=west": { "model": "capitalism:block/purge_crate", "y": 270 }
+  }
+}

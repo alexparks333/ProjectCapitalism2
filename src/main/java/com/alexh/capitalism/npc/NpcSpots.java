@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-// Where each job's NPC stands (set by admins with /npc setspot <job>), saved with the world, and which NPC entity is
+// Where each job's NPC stands (set by admins with /admin npc setspot <job>), saved with the world, and which NPC entity is
 // the current one there (so stray copies can be cleaned up).
 public class NpcSpots extends SavedData {
 

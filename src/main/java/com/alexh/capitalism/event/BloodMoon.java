@@ -70,11 +70,11 @@ import java.util.UUID;
 
 // The Blood Moon (Events.md): a night where the monsters are far worse, everyone's kills are counted, and a boss (one of
 // three, Boss: CrimsonRevenant, Gorefang, SanguineWitch, all BloodMoonBoss) hides out past the town for the brave to hunt.
-// - Started by an op: /event bloodmoon start (now: if it's day it turns to nightfall), /event bloodmoon delay <time>
-//   (in that long; again to push it back), /event bloodmoon end (now). It ends by itself at dawn.
+// - Started by an op: /admin event bloodmoon start (now: if it's day it turns to nightfall), /admin event bloodmoon delay <time>
+//   (in that long; again to push it back), /admin event bloodmoon end (now). It ends by itself at dawn.
 // - Monsters that spawn in the overworld during it: 20% Level I, 60% Level II, 20% Boss (core/TougherMobs), and every
 //   monster gives double XP. Nobody can sleep through it. Dying is dying.
-// - Points for each kill (Level I 1, Level II 2, Boss 4, the Revenant 35) on the sidebar ("Blood Moon Kills").
+// - Points for each kill (Level I 1, Level II 2, Boss 4, the Blood Moon boss 35 to everyone who hurt it in its last 30 seconds) on the sidebar ("Blood Moon Kills").
 // - At dawn the top hunter gets 25 gold (handed over at their next login if they're off). The Revenant's killer gets
 //   its 15 gold drop. Monsters drop Blood Shards.
 // - Looks: a red moon and a red sky and fog (client/BloodMoonClient, mixin/SkyRendererMixin), a red bar at the top.
@@ -207,11 +207,11 @@ public class BloodMoon {
         bar = null;
     }
 
-    // ── /event ──
+    // ── /admin event ──
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("event").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("event").requires(Commands.hasPermission(OPS))
             .then(Commands.argument("type", StringArgumentType.word())
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"bloodmoon"}, b))
                 .executes(c -> status(c))
@@ -222,7 +222,7 @@ public class BloodMoon {
                 .then(Commands.literal("end").executes(c -> command(c, "end", 0)))
                 .then(Commands.literal("tp").executes(BloodMoon::tpToRevenant))
                 .then(Commands.literal("delay").then(Commands.argument("time", TimeArgument.time(1))
-                    .executes(c -> command(c, "delay", com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "time")))))));
+                    .executes(c -> command(c, "delay", com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "time"))))))));
     }
 
     private static boolean known(CommandContext<CommandSourceStack> c) {
@@ -237,7 +237,7 @@ public class BloodMoon {
         Data data = data(server);
         String text = data.active ? "A Blood Moon is on now." : data.startsAt >= 0
             ? "A Blood Moon starts in " + duration(data.startsAt - server.overworld().getGameTime()) + "."
-            : "No Blood Moon is coming. /event bloodmoon start | end | delay <time>";
+            : "No Blood Moon is coming. /admin event bloodmoon start | end | delay <time>";
         c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
@@ -280,7 +280,7 @@ public class BloodMoon {
             }
             default -> {
                 if (data.active) {
-                    c.getSource().sendFailure(Component.literal("A Blood Moon is on now: /event bloodmoon end first."));
+                    c.getSource().sendFailure(Component.literal("A Blood Moon is on now: /admin event bloodmoon end first."));
                     return 0;
                 }
                 long now = server.overworld().getGameTime();
@@ -294,7 +294,7 @@ public class BloodMoon {
         return 1;
     }
 
-    // (dev) /event bloodmoon tp: to 6 blocks from tonight's Revenant (wherever it is, loaded or not)
+    // (dev) /admin event bloodmoon tp: to 6 blocks from tonight's Revenant (wherever it is, loaded or not)
     private static int tpToRevenant(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         if (!known(c)) return 0;
         ServerPlayer player = c.getSource().getPlayerOrException();
@@ -636,8 +636,19 @@ public class BloodMoon {
                 player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 0.9F, 0.8F);
             }
         }
+        // a Blood Moon boss: everyone who hurt it in its last 30 seconds gets the full points, not just the killing blow
+        // (no arguing over who stole the kill)
+        if (dead instanceof BloodMoonBoss boss) {
+            java.util.Set<java.util.UUID> share = boss.recentHitters();
+            if (killer instanceof ServerPlayer p) share.add(p.getUUID());
+            for (java.util.UUID id : share) {
+                ServerPlayer hitter = server.getPlayerList().getPlayer(id);
+                if (hitter != null) addPoints(server, hitter, POINTS_REVENANT);
+            }
+            return;
+        }
         if (!(killer instanceof ServerPlayer player)) return;
-        int points = dead instanceof BloodMoonBoss ? POINTS_REVENANT : switch (levelOrOne(dead)) {
+        int points = switch (levelOrOne(dead)) {
             case BOSS -> POINTS_BOSS;
             case TWO -> POINTS_TWO;
             case ONE -> POINTS_ONE;

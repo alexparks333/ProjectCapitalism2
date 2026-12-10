@@ -234,7 +234,8 @@ public class WellnessScreen extends Screen {
         lines.add(Component.literal("Hover a food to see its diet points.").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Diet: ").withStyle(ChatFormatting.GREEN)
             .append(Component.literal("Balanced " + pct(CapitalismConfig.DIET_BALANCED_SCORE, 90) + "%+ = +" + drumsticks(CapitalismConfig.DIET_BALANCED_FOOD_BONUS.get())
-                + ", Poor " + pct(CapitalismConfig.DIET_POOR_SCORE, 44) + "% or less = -" + drumsticks(CapitalismConfig.DIET_POOR_FOOD_LOSS.get())).withStyle(ChatFormatting.WHITE)));
+                + ", Poor " + pct(CapitalismConfig.DIET_POOR_SCORE, 70) + "% or less = -" + drumsticks(CapitalismConfig.DIET_POOR_FOOD_LOSS.get())).withStyle(ChatFormatting.WHITE)));
+        lines.add(Component.literal("Any group at 2% or less: Poor too.").withStyle(ChatFormatting.GRAY));
         lines.add(Component.empty());
         lines.add(Component.literal("Water Purity").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
         lines.add(Component.literal("Purified Water keeps you at Good. Lakes and").withStyle(ChatFormatting.GRAY));
@@ -247,7 +248,7 @@ public class WellnessScreen extends Screen {
         lines.add(Component.literal(hearts(CapitalismConfig.WELLBEING_HEALTH, "+") + ": ").withStyle(ChatFormatting.GOLD)
             .append(Component.literal("Balanced diet + Good water").withStyle(ChatFormatting.WHITE)));
         lines.add(Component.literal(hearts(configValue(CapitalismConfig.WELLBEING_HEALTH, 2.0) * 2, "+") + ": ").withStyle(ChatFormatting.GOLD)
-            .append(Component.literal("the same, with Excellent water").withStyle(ChatFormatting.WHITE)));
+            .append(Component.literal("a 95%+ diet + Excellent water").withStyle(ChatFormatting.WHITE)));
         lines.add(Component.literal("Keep it up and the marker fills the gold zone.").withStyle(ChatFormatting.GRAY));
         return lines;
     }
@@ -421,6 +422,13 @@ public class WellnessScreen extends Screen {
 
     private static List<Row> traitRows(Player player) {
         List<Row> rows = new ArrayList<>();
+        // the Ol' Mayor's blessing (town/MayoralBlessing): for good, even through death
+        if (com.alexh.capitalism.town.MayoralBlessing.has(player)) {
+            rows.add(new Row(new ItemStack(ModItems.MAYORAL_BLESSING.get()), null, "Mayoral Blessing", GOLD, "Blessing",
+                List.of(Component.literal("Mayoral Blessing").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                    Component.literal("In the town area, your food, thirst and hearts come back on their own.").withStyle(ChatFormatting.GRAY),
+                    Component.literal("Yours for good, even through death.").withStyle(ChatFormatting.GREEN))));
+        }
         for (Skill skill : Traits.of(player).traits()) {
             rows.add(new Row(book(skill, false), null, skill.title, GOLD, skill.rare ? "Rare trait" : "Trait",
                 List.of(Component.literal(skill.title).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
@@ -686,7 +694,8 @@ public class WellnessScreen extends Screen {
     private void drawDrinks(GuiGraphicsExtractor graphics, Player player, int right, int y, int mouseX, int mouseY) {
         int tenths = com.alexh.capitalism.player.Intoxication.today(player);
         if (tenths <= 0) return;
-        boolean drunk = player.hasEffect(com.alexh.capitalism.core.ModEffects.DRUNK);
+        boolean hammered = player.hasEffect(com.alexh.capitalism.core.ModEffects.HAMMERED);
+        boolean drunk = hammered || player.hasEffect(com.alexh.capitalism.core.ModEffects.DRUNK);
         boolean tipsy = player.hasEffect(com.alexh.capitalism.core.ModEffects.TIPSY);
         String label = "Drinks " + com.alexh.capitalism.player.Intoxication.drinks(tenths);
         int w = this.font.width(label);
@@ -695,8 +704,8 @@ public class WellnessScreen extends Screen {
         if (inside(mouseX, mouseY, right - w, y - 1, w, 10)) {
             this.hoverTooltip = List.of(
                 Component.literal("Drinks today: " + com.alexh.capitalism.player.Intoxication.drinks(tenths)
-                    + (drunk ? " (Drunk)" : tipsy ? " (Tipsy)" : "")).withStyle(ChatFormatting.GOLD),
-                Component.literal("3 = Tipsy, 5 = Drunk. Starts over each morning.").withStyle(ChatFormatting.GRAY));
+                    + (hammered ? " (Hammered)" : drunk ? " (Drunk)" : tipsy ? " (Tipsy)" : "")).withStyle(ChatFormatting.GOLD),
+                Component.literal("3 = Tipsy, 5 = Drunk, 7 = Hammered. Starts over each morning.").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -707,7 +716,7 @@ public class WellnessScreen extends Screen {
         int buffAt = ClientWellnessData.wellbeingBuffAt;
         String heart = hearts(CapitalismConfig.WELLBEING_HEALTH, "+");
 
-        // Bonus hearts need both at once: Balanced diet + Good water (+1), or Excellent water (+2).
+        // Bonus hearts need both at once: Balanced diet + Good water (+1), or a 95%+ diet + Excellent water (+2).
         boolean dietOk = ClientWellnessData.dietTier() == DietData.Tier.BALANCED;
         WaterPurity.Level water = ClientWellnessData.purityLevel();
         boolean waterGood = water == WaterPurity.Level.GOOD || water == WaterPurity.Level.EXCELLENT;
@@ -725,7 +734,11 @@ public class WellnessScreen extends Screen {
         // the lost heart: never says why (players have to watch themselves)
         int debuffAt = ClientWellnessData.wellbeingDebuffAt;
         if (inEffect == WellbeingData.Effect.PENALTY) {
-            text = "-1 heart";
+            // still never why; but once nothing drags the meter down it climbs back a point a second, so say when the
+            // heart returns (out of the red, then the grace period)
+            if (changeIn >= 0 && now != WellbeingData.Effect.PENALTY) text = "-1 heart, back in " + time(changeIn);
+            else if (ClientWellnessData.neglect == 0) text = "-1 heart, back in " + time(debuffAt - score + 1 + grace);
+            else text = "-1 heart";
             color = BAD;
         } else if (changeIn >= 0) {
             // crossed a line, waiting out the (hidden) grace period: say what's coming, not when

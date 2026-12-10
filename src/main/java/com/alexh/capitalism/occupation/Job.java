@@ -70,7 +70,7 @@ public enum Job {
         List.of("Only one who can buy town land from the city (For Sale by the City signs)",
             "Builds on the lots they own (the rest of the town is protected)",
             "Only one who can make For Sale and For Lease signs",
-            "Sells and leases lots to other players (/properties); collects the rent every day"),
+            "Sells and leases lots to other players (/properties); the rent is a deal with the tenant, paid by hand"),
         List.of());
 
     // Every player can hold one Essential job (what the server needs: food, gear, enchanting) and one Fun job (JobData)

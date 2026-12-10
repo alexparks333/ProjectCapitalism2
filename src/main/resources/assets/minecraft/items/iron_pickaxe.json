@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      { "when": "firebird", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_firebird_pickaxe" } },
+      { "when": "desert_camo", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_desert_camo_pickaxe" } },
+      { "when": "gold_leaf", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_gold_leaf_pickaxe" } },
+      { "when": "crimson", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_crimson_pickaxe" } },
+      { "when": "purge_night", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_purge_night_pickaxe" } },
+      { "when": "abyssal", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_abyssal_pickaxe" } },
+      { "when": "demolition", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_demolition_pickaxe" } }
+    ],
+    "fallback": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/iron_pickaxe"
+  }
+  }
+}

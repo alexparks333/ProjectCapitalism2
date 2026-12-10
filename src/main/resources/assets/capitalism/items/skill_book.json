@@ -787,6 +787,13 @@
           "type": "minecraft:model",
           "model": "capitalism:item/skill_books/winter_survival"
         }
+      },
+      {
+        "when": "knowledge_never_lost",
+        "model": {
+          "type": "minecraft:model",
+          "model": "capitalism:item/skill_books/knowledge_never_lost"
+        }
       }
     ],
     "fallback": {

@@ -44,6 +44,24 @@ public class KnowledgeCreatorScreen extends AbstractContainerScreen<KnowledgeCre
         int yo = this.topPos;
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 
+        // the Ender Pearl slot (drawn here: the texture has none), a ghost pearl when it's empty, and its two charges as pips
+        int fx = xo + KnowledgeCreatorMenu.FUEL_X, fy = yo + KnowledgeCreatorMenu.FUEL_Y;
+        graphics.fill(fx - 1, fy - 1, fx + 17, fy + 17, 0xFF120E1E);
+        graphics.fill(fx, fy, fx + 17, fy + 17, 0xFF4A3E66);
+        graphics.fill(fx, fy, fx + 16, fy + 16, 0xFF1C1630);
+        if (this.menu.slots.get(com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.FUEL).getItem().isEmpty()) {
+            DesignerDraw.ghost(graphics, new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL), fx, fy, 0x1C1630);
+        }
+        for (int i = 0; i < com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.CHARGES_PER_PEARL; i++) {
+            boolean lit = this.menu.charges() > i;
+            int py = fy + 2 + i * 7;
+            graphics.fill(fx + 19, py, fx + 22, py + 5, lit ? 0xFF3FD6A0 : 0xFF2A2140);
+            if (lit) graphics.fill(fx + 19, py, fx + 22, py + 1, 0xFFB8FFE4);
+        }
+        if (mouseX >= fx && mouseX < fx + 23 && mouseY >= fy && mouseY < fy + 16 && this.menu.slots.get(com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.FUEL).getItem().isEmpty()) {
+            graphics.setTooltipForNextFrame(this.font, Component.literal("Ender Pearls: each one makes 2 Knowledge Pieces"), mouseX, mouseY);
+        }
+
         ItemStack book = this.menu.book();
         int power = KnowledgeQuality.power(book);
         KnowledgeQuality quality = power > 0 ? KnowledgeQuality.byPower(power) : null;
@@ -67,7 +85,9 @@ public class KnowledgeCreatorScreen extends AbstractContainerScreen<KnowledgeCre
             }
         }
         // the time left, over the channel
-        if (quality != null) {
+        if (quality != null && !this.menu.hasFuel()) {
+            graphics.centeredText(this.font, "Needs an Ender Pearl", xo + (CHANNEL_X0 + CHANNEL_X1) / 2, yo + CHANNEL_Y + 8, 0xFFFFB070);
+        } else if (quality != null) {
             int seconds = (this.menu.ticksLeft() + 19) / 20;
             String time = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
             graphics.centeredText(this.font, time, xo + (CHANNEL_X0 + CHANNEL_X1) / 2, yo + CHANNEL_Y + 8, working ? 0xFFF2D27A : DIM);

@@ -348,14 +348,16 @@ public final class Insurance {
     }
 
     static int guide(ServerPlayer player) {
-        int[] values = new int[Tier.values().length * 2 + 2];
+        int[] values = new int[Tier.values().length * 2 + 4];
         int i = 0;
         for (Tier t : Tier.values()) {
             values[i++] = t.price();
             values[i++] = t.rate();
         }
         values[i++] = baseRate();
-        values[i] = bloodMoonPrice();
+        values[i++] = bloodMoonPrice();
+        values[i++] = (int) (DeathTax.maxTaxNuggets() / com.alexh.capitalism.economy.GoldMoney.INGOT);
+        values[i] = (int) (DeathTax.PITY_NUGGETS / com.alexh.capitalism.economy.GoldMoney.INGOT);
         PacketDistributor.sendToPlayer(player, new OpenInsuranceGuidePacket(java.util.Arrays.stream(values).boxed().toList()));
         return 1;
     }

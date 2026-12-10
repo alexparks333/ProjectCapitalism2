@@ -241,8 +241,8 @@ pet.
 
 ## Admin
 
-`/npc bountyclerk` puts him at your exact spot and facing (any other goes); `/npc bountyclerk remove` sends him away;
-`/npc bountyclerk tasks <player> [reset]` shows (or wipes) a player's bounties; `/npc bountyclerk winners [reset]` lists
+`/admin npc bountyclerk` puts him at your exact spot and facing (any other goes); `/admin npc bountyclerk remove` sends him away;
+`/admin npc bountyclerk tasks <player> [reset]` shows (or wipes) a player's bounties; `/admin npc bountyclerk winners [reset]` lists
 (or clears) the race's places. Never automatic.
 
 ## Testing

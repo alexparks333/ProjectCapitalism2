@@ -30,6 +30,11 @@ public class DecorSeat extends Entity {
     // whether its block is still the furniture (checked each second)
     private Predicate<net.minecraft.world.level.block.state.BlockState> stillThere = s -> !s.isAir();
 
+    // the furniture block it belongs to
+    public BlockPos seatBlock() {
+        return this.block;
+    }
+
     public DecorSeat(EntityType<? extends DecorSeat> type, Level level) {
         super(type, level);
         this.noPhysics = true;

@@ -71,7 +71,10 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
             HowToMake.crafting(iron, new ItemStack(Items.IRON_SWORD), iron, planks, new ItemStack(Items.SMITHING_TABLE), planks, planks, e, planks),
             List.of(), List.of("Weaponsmiths only. Runs on Lava Buckets.")));
         list.add(new Entry(BLOCKS, whetstone, "Sword Whetstone", whetstoneRecipe,
-            List.of(), List.of("Sharpens a sword. Needs a Water Bucket.", "Breaks after one use.")));
+            List.of(), List.of("Sharpens swords, spears and maces.", "Needs a Water Bucket.", "Breaks after one use.")));
+        list.add(new Entry(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",
+            HowToMake.crafting(iron, new ItemStack(Items.BLAZE_ROD), iron, iron, new ItemStack(Items.CAULDRON), iron, iron, iron, iron),
+            List.of(), List.of("Smiths only. Brews Refined Lava", "for your table.")));
 
         // ── Forge: Items ──
         ItemStack hammer = new ItemStack(ModItems.SALVAGE_HAMMER.get());
@@ -98,7 +101,7 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         list.add(new Entry(USING, token, "Rerolling", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_SWORD), token), List.of(), List.of(
             "New Sharpness and Edge.")));
         list.add(new Entry(USING, hammer, "Salvaging", HowToMake.table(atTable, new ItemStack(Items.GOLDEN_SWORD), hammer), List.of(), List.of(
-            "Gear back into 1 of its material.")));
+            "Breaks gear back down into its material.")));
         list.add(new Entry(USING, socket, "Molten Sockets", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_SWORD), socket), List.of(), List.of(
             "Adds a gem socket to a sword, mace or", "trident. Try different gems.")));
         list.add(new Entry(USING, new ItemStack(Items.REDSTONE), "Setting Gems", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.REDSTONE)), List.of(), List.of(
@@ -107,6 +110,12 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         // ── Recipes: Crafting ──
         addSwordAndAxe(list, iron, "Iron", "Iron Ingots", Items.IRON_SWORD, Items.IRON_AXE, stick);
         addSwordAndAxe(list, diamond, "Diamond", "Diamonds", Items.DIAMOND_SWORD, Items.DIAMOND_AXE, stick);
+        list.add(new Entry(CRAFTING, new ItemStack(Items.IRON_SPEAR), "Iron Spear",
+            HowToMake.crafting(e, e, iron, e, stick, e, stick, e, e),
+            List.of(), List.of("Others: Compacted Iron instead.")));
+        list.add(new Entry(CRAFTING, new ItemStack(Items.DIAMOND_SPEAR), "Diamond Spear",
+            HowToMake.crafting(e, e, diamond, e, stick, e, stick, e, e),
+            List.of(), List.of("Others: Compacted Diamond instead.")));
         list.add(new Entry(CRAFTING, new ItemStack(Items.CROSSBOW), "Crossbow",
             HowToMake.crafting(stick, iron, stick, new ItemStack(Items.STRING), new ItemStack(Items.TRIPWIRE_HOOK), new ItemStack(Items.STRING), e, stick, e),
             List.of(), List.of("Weaponsmiths only.")));
@@ -118,25 +127,25 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
             List.of(), List.of("Others need Compacted Iron.")));
         list.add(new Entry(CRAFTING, new ItemStack(Items.ARROW, 4), "Arrows",
             HowToMake.crafting(e, new ItemStack(Items.FLINT), e, e, stick, e, e, new ItemStack(Items.FEATHER), e),
-            List.of(), List.of("You: 4. Others: 2.")));
+            List.of(), List.of("You get twice as many.")));
         list.add(new Entry(CRAFTING, hammer, "Salvage Hammer",
             HowToMake.crafting(iron, iron, iron, e, iron, e, e, iron, e),
             List.of(), List.of("Smiths only. Wears out.")));
 
         // ── Information: Sharpness ──
         list.add(new Entry(SHARPNESS, new ItemStack(Items.IRON_SWORD), "Forged Swords", null, List.of(new ItemStack(Items.IRON_SWORD)), List.of(
-            "Sharpness is how hard a sword hits.", "Edge is how long it stays sharp.")));
+            "Sharpness is how hard a sword, spear or mace hits.", "Edge is how long it stays sharp.")));
         list.add(new Entry(SHARPNESS, dullSword, "Dull Swords", null, List.of(dullSword), List.of(
-            "A sword with no edge left does " + com.alexh.capitalism.weaponsmith.Wear.dullDamage() + " damage.", "Sharpen it at a Sword Whetstone.")));
+            "A sword with no edge left hits much softer.", "Sharpen it at a Sword Whetstone.")));
         list.add(new Entry(SHARPNESS, whetstone, "Sharpening", null, List.of(whetstone, new ItemStack(Items.IRON_SWORD)), List.of(
             "Hold the sword and right-click the Whetstone,", "with a Water Bucket in your inventory.", "Each Whetstone sharpens once, then breaks.")));
 
         // ── Information: Perks ──
         list.add(new Entry(PERKS, new ItemStack(Items.CROSSBOW), "Weaponsmith Only", null,
             List.of(new ItemStack(Items.CROSSBOW), new ItemStack(Items.NETHERITE_SWORD), whetstone), List.of(
-            "Only you can make Bows, Crossbows,", "Netherite Swords and Sword Whetstones.")));
+            "Only you can make Bows, Crossbows, Netherite", "Swords and Spears, and Sword Whetstones.")));
         list.add(new Entry(PERKS, new ItemStack(Items.DIAMOND_SWORD), "Better Swords", null, List.of(new ItemStack(Items.DIAMOND_SWORD)), List.of(
-            "Swords you make hit harder and stay sharp longer.")));
+            "Weapons you make hit harder and stay sharp longer.")));
         list.add(new Entry(PERKS, diamond, "Cheaper Weapons", null, List.of(iron, diamond), List.of(
             "You make weapons with plain ingots and diamonds.", "Others need twice as much.")));
         list.add(new Entry(PERKS, table, "Repairs", null, List.of(table), List.of(
@@ -152,11 +161,11 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         list.add(Entry.info(DEBUFFS, new ItemStack(Items.IRON_SWORD), "No Repairs", List.of(),
             "Others can't repair weapons."));
         list.add(Entry.info(DEBUFFS, new ItemStack(Items.CROSSBOW), "No Crossbows", List.of(),
-            "Others can't make Bows, Crossbows", "or Netherite Swords."));
+            "Others can't make Bows, Crossbows,", "Netherite Swords or Netherite Spears."));
         list.add(Entry.info(DEBUFFS, new ItemStack(Items.ARROW), "Fewer Arrows", List.of(),
             "Others get half the arrows from each craft."));
         list.add(Entry.info(DEBUFFS, table, "Table Locked", List.of(),
-            "Others can't use the Weaponsmith Table", "or make Sword Whetstones."));
+            "Others can't make or use the Weaponsmith Table,", "or make Sword Whetstones."));
         return list;
     }
 

@@ -1,20 +1,20 @@
 # World events
 
-Big nights that admins start. `/event <type> start | end | delay <time>` (ops; `event/BloodMoon`):
+Big nights that admins start. `/admin event <type> start | end | delay <time>` (ops; `event/BloodMoon`):
 - `start`: now. A Blood Moon is a night, so if it's day the sun goes down. `start <boss>` picks the boss.
 - `end`: now (or calls off one that's coming).
 - `delay <time>`: starts in that long (`30s`, `10m` isn't valid: use `600s`; `1d` = one Minecraft day = 20 minutes;
   plain numbers are ticks). Again while one is coming: pushes it back that much more.
-- `/event bloodmoon` alone says what's on or coming.
-- (dev) `/event bloodmoon tp`: teleports you 6 blocks from tonight's boss, facing it (careful: getting that close counts as finding it). `/tp town` takes you back to the middle of town. Both work from the overworld only.
+- `/admin event bloodmoon` alone says what's on or coming.
+- (dev) `/admin event bloodmoon tp`: teleports you 6 blocks from tonight's boss, facing it (careful: getting that close counts as finding it). `/admin teleport town` takes you back to the middle of town. Both work from the overworld only.
 - (dev) `/dev kit` (`core/DevCommands`): a kit to practise on the bosses: a Power II + Infinity bow and an arrow, a Sharpness III diamond sword, Protection I diamond armour (put on if the slot is empty), 32 steak and 16 Purified Water.
 
-Events: `bloodmoon`, `purge` (`/event purge [start | schedule | end]`, below).
+Events: `bloodmoon`, `purge` (`/admin event purge [start | schedule | end]`, below).
 
 ## The Purge (`event/Purge`)
 A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000 on the clock).
 - **When:**
-  - **Once every 10-12 days** (random, `event/EventSchedule`): announced the morning before for the **next** night. A
+  - **Once every 10-12 days** (random, `event/EventSchedule`; nothing before `/admin world start` (`Town.md` > Starting the world), then **5 quiet days** with no natural Purge or Blood Moon, `START_BUFFER`, so the first Purge is 15-17 days after the start): announced the morning before for the **next** night. A
     natural Purge never lands on a natural Blood Moon's night (one moves on a day); the Mayor's switches CAN stack them.
   - The announcement: sirens (raid horns, three wails), the bottom-right card and chat: "The Purge begins at dusk
     tomorrow. No laws until dawn."
@@ -39,9 +39,9 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   - Killed by a monster, by themselves or in the town, it goes to the bank.
   - A kill after dawn is ordinary: if the Purge ends mid-fight, kills from then on are the bank's.
   - Killing an alt only moves the alt's own gold: no gold is created.
-- **It ends at dawn** (or `/event purge end`): PvP is put back, a bell rings, and the night's top 3 killers are shown.
+- **It ends at dawn** (or `/admin event purge end`): PvP is put back, a bell rings, and the night's top 3 killers are shown.
 - **Standings** on the Bounty Clerk's Ledger: **Purge kills** and **Gold taken** (`Bounties.md`).
-- **Admin:** `/event purge` (what's on or coming), `start` (now; if it's day the sun goes down), `schedule` (announce
+- **Admin:** `/admin event purge` (what's on or coming), `start` (now; if it's day the sun goes down), `schedule` (announce
   it for tomorrow night), `end` (now, or call off an announced one).
 - **Tests:** `deathtax/DeathTaxTests` ("purge"):
   - A Blood Moon doesn't stop it (they can share a night).
@@ -56,7 +56,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   - Dawn puts PvP back (off), and a kill after it is the bank's.
 
 ## The Blood Moon (`event/BloodMoon`)
-- **When:** naturally **once every 6-8 nights** (random, `event/EventSchedule`), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
+- **When:** naturally **once every 5-8 nights** (random, `event/EventSchedule`; nothing before `/admin world start`, then **5 quiet days**, so the first is 10-13 nights after the start), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
 - **It begins:** three tolls of a bell, the bottom-right card ("Blood Moon / The moon rises red tonight... / Hunt
   <the boss>"), a chat message. The moon turns full, big and blood red, the night sky and fog red, the stars
   fade (`client/BloodMoonClient`, `mixin/SkyRendererMixin`). A red bar across the top shows how much night is left.
@@ -68,7 +68,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
 - **Blood Shards** (`capitalism:blood_shard`): monsters you kill drop them: Level I 15%, Level II 35%, a Boss 1-2,
   a Blood Moon boss 20. They buy the Blood Merchant's decorations and pay to mend the Blood Moon Crest (`Town.md` >
   The Blood Merchant).
-- **It ends at dawn** (or `/event bloodmoon end`): the results in chat and on the card (top 3), and the **top hunter
+- **It ends at dawn** (or `/admin event bloodmoon end`): the results in chat and on the card (top 3), and the **top hunter
   gets 25 gold** (given at their next login if they're off).
 - **Calling one down:** players can feed **Blood Moon Altars** Blood Shards by day; when the server-wide pool reaches
   the week's price (150, then 300, 450... back to 150 on Monday) a Blood Moon rises at dusk that night
@@ -81,13 +81,13 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
 ## The switches (`event/EventSwitchBlock`)
 - **Purge Switch** and **Blood Moon Switch**: big levers on heavy plates (black with a hazard border and a red knob; crimson with gold and a blood-red crystal knob). **Nobody can craft them** (an admin hands them out).
 - **Only the Mayor** (`town/TownHall`, whoever holds the office now) can throw one. The Purge Switch announces The Purge for **dusk tomorrow** (`Purge.schedule`, the usual warning); the Blood Moon Switch brings a **Blood Moon at dusk tonight** (`BloodMoon.scheduleTonight`).
-- Thrown, it stays down until that event is over, then springs back up, ready again (checks every 5 s): no spamming. If another event is on or coming it says so and stays up.
+- Thrown, it stays down until that event is over, then springs back up (checks every 5 s) and **rests 2 days** (each kind: every Purge Switch, every Blood Moon Switch; `EventSwitchBlock.Cooldowns`, "Not yet: the switch is cooling down (2 more days)"). If another event is on or coming it says so and stays up.
 
 ## The bosses (`event/BloodMoonBoss` and one class each; models in `client/`)
 
 The Librarian's **Blood Moon Books** (`LibrarianBooks.md`) help here for one night: a bane for each boss (+75% damage to
 it), Blood Fury (+15% to monsters during a Blood Moon) and Blood Ward (10% less damage taken during one).
-Each Blood Moon one of three is picked at random (`/event bloodmoon start <revenant|gorefang|witch>` picks it).
+Each Blood Moon one of three is picked at random (`/admin event bloodmoon start <revenant|gorefang|witch>` picks it).
 What they all share (`BloodMoonBoss`):
 - **Hidden:** it appears as the Blood Moon starts, **150 to 400 blocks out from the town's middle** in a random
   direction, on dry ground. Clues: a **red pillar of light** into the sky over it (seen within 100 blocks), and its
@@ -104,8 +104,8 @@ What they all share (`BloodMoonBoss`):
   and waves; dust smears), so you can tell what's coming. Each boss's colours are listed with its moves.
 - **Hiding doesn't work** (`BloodMoonBoss`: anti-cheese):
   - **Arrows and other shots do 25% less** to a boss; melee is the way to fight it.
-  - **Out of reach, it heals:** if for 15 seconds nobody has hit it up close and it hasn't hurt anyone, while it's in
-    a fight, it heals 3 a second (rising to 6): dark blood drawn into it from all round, a heart over it.
+  - **Out of reach, it heals:** if for 25 seconds nobody has hit it up close and it hasn't hurt anyone, while it's in
+    a fight, it slowly heals, 1 a second (rising to 2): dark blood drawn into it from all round, a heart over it.
   - **Walled in, it breaks in:** if it can't find a way to walk to its target (shut in a hut, up a pillar) and hasn't
     reached anyone for 4 seconds, it tears through blocks: the Revenant leaps onto you and comes down through the roof
     (and smashes walls it walks into), Gorefang charges without needing to see you and plows through walls instead of
@@ -117,7 +117,7 @@ What they all share (`BloodMoonBoss`):
   her distance). Each has a **water move** for when it or its target is in water (see each boss). Eruptions that burst
   on water are geysers: a tall white column of spray.
 - **Thralls** at half health and again at a quarter: every one that dies within 24 blocks of it **heals it 12**.
-- **Killed:** 35 points to whoever lands the killing blow, and it drops **15 gold**, **20 Blood Shards** and **its piece of the Blood Moon
+- **Killed:** **35 points to every player who hurt it in its last 30 seconds** (not just the killing blow: `BloodMoonBoss.recentHitters`), and it drops **75 gold**, **20 Blood Shards** and **its piece of the Blood Moon
   Crest** (see Trophies). **Not
   killed by dawn:** it sinks into the earth and escapes. Only tonight's boss stays (a `/summon`ed one sinks away).
 

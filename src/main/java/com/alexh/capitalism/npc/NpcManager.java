@@ -39,9 +39,9 @@ import java.util.UUID;
 //    leaves; it comes back once the last of them logs out. EXCEPT on the days it comes to town anyway: each job's NPC
 //    has its own 35% chance every day (inTownToday) of staying all day, competing with the players.
 // Only spots in loaded chunks are touched (an NPC in an unloaded chunk is dealt with when the chunk loads, and the NPC
-// also checks itself, see JobNpc.tick). Admin commands: /npc setspot <job>, /npc removespot <job>, /npc list.
+// also checks itself, see JobNpc.tick). Admin commands: /admin npc setspot <job>, /admin npc removespot <job>, /admin npc list.
 // The Shopkeepers (Shopkeeper: the Boat Master, Boats.md, and the Butcher, NPCs.md) use the same spots and commands
-// (/npc setspot boat_master, /npc setspot butcher) but are always there.
+// (/admin npc setspot boat_master, /admin npc setspot butcher) but are always there.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class NpcManager {
 
@@ -164,7 +164,7 @@ public final class NpcManager {
         return null;
     }
 
-    // What /npc calls a Shopkeeper ("Boat Master", "Butcher")
+    // What /admin npc calls a Shopkeeper ("Boat Master", "Butcher")
     private static String shopkeeperTitle(String key) {
         return NpcShops.BUTCHER.equals(key) ? Butcher.TITLE : BoatMaster.TITLE;
     }
@@ -216,7 +216,7 @@ public final class NpcManager {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("npc").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("npc")
             .then(Commands.literal("setspot").then(Commands.argument("job", StringArgumentType.word())
                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                     java.util.stream.Stream.concat(Arrays.stream(Job.values()).map(Job::id), NpcShops.SHOPKEEPERS.stream()), builder))
@@ -225,7 +225,7 @@ public final class NpcManager {
                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                     NpcSpots.get(context.getSource().getServer()).list().stream().map(NpcSpots.Spot::job), builder))
                 .executes(NpcManager::removeSpot)))
-            .then(Commands.literal("list").executes(NpcManager::list)));
+            .then(Commands.literal("list").executes(NpcManager::list))));
     }
 
     private static @Nullable Job jobArgument(CommandContext<CommandSourceStack> context) {
@@ -290,7 +290,7 @@ public final class NpcManager {
         MinecraftServer server = context.getSource().getServer();
         var all = NpcSpots.get(server).list();
         if (all.isEmpty()) {
-            context.getSource().sendSuccess(() -> Component.literal("No NPC spots yet. Stand somewhere and use /npc setspot <job>."), false);
+            context.getSource().sendSuccess(() -> Component.literal("No NPC spots yet. Stand somewhere and use /admin npc setspot <job>."), false);
             return 0;
         }
         for (NpcSpots.Spot spot : all) {

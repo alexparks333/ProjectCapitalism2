@@ -42,7 +42,7 @@ import java.util.function.Consumer;
 // out past the town. This class: the synced ACTION (what move it's making, its model poses from it) and how long it's
 // been at it; its health bar (players within 48 blocks); "found" when someone near sees it; only tonight's boss stays
 // (any other sinks away); a burst of blood and a little shove when it's hit; ground eruptions it can call up (warned
-// by red sparks first); minions ("thralls") that heal it when they die near it; its drop (15 gold, 20 Blood
+// by red sparks first); minions ("thralls") that heal it when they die near it; its drop (75 gold, 20 Blood
 // Shards and its piece of the Blood Moon Crest); it never despawns, takes no fall damage, can't drown, can't be leashed or go through portals.
 public abstract class BloodMoonBoss extends Monster {
 
@@ -66,10 +66,15 @@ public abstract class BloodMoonBoss extends Monster {
     private int lastHurt = -1000;
     private int stuckTicks;
     private int hideHealTicks;
+    // who hurt it and when (its tickCount): everyone who did in its last 30 seconds shares the kill's points (BloodMoon.onDeath)
+    private final java.util.Map<java.util.UUID, Integer> hitBy = new java.util.HashMap<>();
+    public static final int ASSIST_TICKS = 30 * 20;
     // arrows and other shots do this much of their damage
     static final float RANGED_DAMAGE = 0.75F;
+    // a blast (a Grenade, TNT) does even less: a stack of Grenades lobbed from afar shouldn't kill a boss
+    static final float BLAST_DAMAGE = 0.4F;
     // out of reach this long (nobody hit up close, nobody hurt by it) and it starts healing
-    static final int HIDE_HEAL_AFTER = 300;
+    static final int HIDE_HEAL_AFTER = 500;   // 25 seconds
     // unable to reach its target this long and it starts tearing through blocks
     static final int BREACH_AFTER = 80;
 
@@ -238,8 +243,8 @@ public abstract class BloodMoonBoss extends Monster {
         }
         this.hideHealTicks++;
         if (this.hideHealTicks % 10 != 0) return;
-        // 3 a second, rising to 6 the longer it goes on
-        this.heal(1.5F + Math.min(1.5F, this.hideHealTicks / 200.0F * 1.5F));
+        // slowly: 1 a second, rising to 2 the longer it goes on
+        this.heal(0.5F + Math.min(0.5F, this.hideHealTicks / 400.0F * 0.5F));
         // its own look: dark blood drawn in out of the night from all round into its heart, and a heart over it
         Vec3 heart = this.position().add(0, this.getBbHeight() * 0.6, 0);
         for (int i = 0; i < 16; i++) {
@@ -422,10 +427,12 @@ public abstract class BloodMoonBoss extends Monster {
         if (source.getEntity() instanceof LivingEntity from && isMonsterSide(from)) return false;
         if (source.getEntity() instanceof LivingEntity attacker && attacker.distanceTo(this) > 12.0) this.hitFromAfar(attacker);
         // arrows and other shots do less (melee is the way to fight it); a player's hit up close counts as reaching it
-        if (isRanged(source)) damage *= RANGED_DAMAGE;
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) damage *= BLAST_DAMAGE;
+        else if (isRanged(source)) damage *= RANGED_DAMAGE;
         else if (isMelee(source)) this.reached();
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt) this.lastHurt = this.tickCount;
+        if (hurt && source.getEntity() instanceof Player hitter) this.hitBy.put(hitter.getUUID(), this.tickCount);
         if (hurt) {
             Vec3 at = source.getEntity() != null ? this.hitPoint(source.getEntity().getEyePosition()) : this.position().add(0, this.getBbHeight() * 0.6, 0);
             level.sendParticles(new DustParticleOptions(0x9A0E0E, 1.5F), at.x, at.y, at.z, 14, 0.25, 0.3, 0.25, 0.0);
@@ -434,9 +441,16 @@ public abstract class BloodMoonBoss extends Monster {
         return hurt;
     }
 
-    // an arrow, a trident, a snowball... (anything shot or thrown)
+    // the players who hurt it in its last 30 seconds (ASSIST_TICKS)
+    public java.util.Set<java.util.UUID> recentHitters() {
+        java.util.Set<java.util.UUID> out = new java.util.HashSet<>();
+        this.hitBy.forEach((id, tick) -> { if (this.tickCount - tick <= ASSIST_TICKS) out.add(id); });
+        return out;
+    }
+
+    // an arrow, a trident, a snowball... (anything shot or thrown), and any blast (Grenades, TNT): lobbed from afar too
     protected static boolean isRanged(DamageSource source) {
-        return source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE);
+        return source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE) || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
     }
 
     // a player hitting it with their own hand or weapon
@@ -479,7 +493,7 @@ public abstract class BloodMoonBoss extends Monster {
         this.discard();
     }
 
-    // ── what it drops: 15 gold, 20 Blood Shards and its piece of the Blood Moon Crest ──
+    // ── what it drops: 75 gold, 20 Blood Shards and its piece of the Blood Moon Crest ──
 
     // its third of the Blood Moon Crest (ModItems: Revenant upper left, Sanguine upper right, Gorefang the bottom)
     protected abstract net.minecraft.world.level.ItemLike crestPiece();
@@ -487,7 +501,7 @@ public abstract class BloodMoonBoss extends Monster {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
-        for (ItemStack gold : GoldMoney.toStacks(15L * GoldMoney.INGOT)) this.spawnAtLocation(level, gold);
+        for (ItemStack gold : GoldMoney.toStacks(75L * GoldMoney.INGOT)) this.spawnAtLocation(level, gold);
         this.spawnAtLocation(level, new ItemStack(ModItems.BLOOD_SHARD.get(), 20));
         // and its third of the Blood Moon Crest
         this.spawnAtLocation(level, new ItemStack(this.crestPiece()));

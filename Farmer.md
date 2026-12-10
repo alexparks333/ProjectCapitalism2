@@ -42,8 +42,8 @@ A **ripe** crop broken (or a bush picked) by:
 - **a Farmer:** the full vanilla harvest (Fortune still works).
 - **anyone else, or nothing at all** (water, pistons, villagers, explosions): **one crop and one seed** back, so
   replanting leaves one crop of profit. A crop that is its own seed gives **two** of it (carrots, potatoes, nether
-  wart, cocoa beans, breaking a ripe sweet berry bush). A melon gives **one slice**; a pumpkin is still one pumpkin;
-  picking a sweet berry bush gives **one berry**.
+  wart, cocoa beans, breaking or picking a ripe sweet berry bush). A melon gives **two slices**; a pumpkin is still one pumpkin.
+  (Sweet berries: **two**, picked or broken.)
 - Covered: wheat, beetroot, carrots, potatoes, rice, nether wart, cocoa, sweet berries, melons, pumpkins.
 - **Unripe** crops are untouched (they give their seed back as usual).
 
@@ -124,11 +124,13 @@ and the knife is spent: it breaks on that slab. Only Toolsmiths make them (and t
 
 **The Butcher's Table** (only Farmers): put a slab in, and a Butcher Knife with sharpness left, and press **Cut
 Slab**. The slab and one cut of the knife are used up right away and the **butchery game** starts. Done cleanly it gives **yield x the fine cut** (Raw Beef Rib...: eaten like the plain
-raw meat, Cooks won't eat them raw, they count for Training Feed; Cooks' recipes for them are coming). Botched (or
+raw meat, Cooks won't eat them raw, they count for Training Feed; Cooks sear them on the Grill and use them in their recipes, e.g. the Prime Rib Dinner: `Cook.md`). Botched (or
 given up with Esc, or the menu closed) it gives **yield x plain raw meat** (beef, porkchop...). The yield is less for
 a fatty slab (see Freshness: lean).
 
 ## Freshness (`Freshness`, `FreshnessEvents`, `ColdStorageBlockEntity`, `MeatSlabBlockEntity`)
+- **Seared cuts spoil too, slower: 30 minutes** (`Freshness.SEARED_LIFE`) from when they come off the Grill (a seared
+  cut is a new item, so cooking starts its timer over), with the same freshness bar; Fridges and Freezers slow it.
 Meat Slabs and the fine cuts **rot**. Plain (botched) meat doesn't.
 - **A timer on every piece:** the game tick it rots at (`ModComponents.ROTS_AT`; game time, so it stops while the
   server is off). The tooltip shows "Fresh for 12:34" (yellow under 5 minutes, red under 2).
@@ -210,7 +212,7 @@ Rotten Meat), Player Debuffs.
 
 ## Testing (`farmer/FarmerTests`)
 Harvests (anyone else: wheat 1+1, carrots 2, unripe just the seed, nobody 2 potatoes, a Farmer much more, picking a
-bush 1 berry); Fertilizer (only Farmers, 2 harvests, not twice, others don't use it up, Super 3, no Yield on Super, nothing goes
+bush 2 berries, a melon 2 slices); Fertilizer (only Farmers, 2 harvests, not twice, others don't use it up, Super 3, no Yield on Super, nothing goes
 with Fast, anyone's harvest uses up Fast, an extra stage about 75% of the time, 50-90% more
 wheat); Fertilized Farmland (shows each kind, stays wet, back to farmland when used up, trampled to dirt and
 hoed again it has nothing on it);

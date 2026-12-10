@@ -37,6 +37,28 @@ public final class MeatItems {
         }
     }
 
+    // The seared cuts (off the Grill): they spoil too, slower (Freshness.SEARED_LIFE), so they show the same bar
+    public static class Seared extends Item {
+        public Seared(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public boolean isBarVisible(ItemStack stack) {
+            return barVisible(stack);
+        }
+
+        @Override
+        public int getBarWidth(ItemStack stack) {
+            return barWidth(stack);
+        }
+
+        @Override
+        public int getBarColor(ItemStack stack) {
+            return barColor(stack);
+        }
+    }
+
     // The Meat Slabs (they place as MeatSlabBlock)
     public static class Slab extends BlockItem {
         public Slab(Block block, Properties properties) {

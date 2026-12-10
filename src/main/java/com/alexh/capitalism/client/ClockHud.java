@@ -70,7 +70,7 @@ public final class ClockHud {
 
     public static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null || !ClientRules.gameStarted) return;
         Font font = mc.font;
         long clock = Calendar.clock(mc.level);
         Calendar.Date date = Calendar.date(clock);

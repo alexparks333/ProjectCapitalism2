@@ -28,14 +28,18 @@ import java.util.function.Supplier;
 // tenths of a "drink": a spirit shot is 1). It starts over every morning (the same day as Cravings).
 //  - 3 drinks in a day: Tipsy for 2 minutes (the view sways a little).
 //  - 5 drinks in a day: Drunk for 4 minutes (sways more, and you don't walk quite straight).
+//  - 7 drinks in a day: Hammered for 6 minutes (a big lurching sway, the view swimming in and out, staggering; a wave
+//    of Nausea with each drink past it).
 // Each drink past the line starts the timer again. The swaying is client/IntoxicationClient.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Intoxication {
 
     public static final int TIPSY_AT = 30;     // tenths
     public static final int DRUNK_AT = 50;
+    public static final int HAMMERED_AT = 70;
     public static final int TIPSY_TICKS = 2 * 60 * 20;
     public static final int DRUNK_TICKS = 4 * 60 * 20;
+    public static final int HAMMERED_TICKS = 6 * 60 * 20;
 
     // How strong each drink is, in tenths
     private static final Map<Supplier<? extends Item>, Integer> STRENGTH = new HashMap<>();
@@ -94,7 +98,14 @@ public final class Intoxication {
         int before = data.day == today ? data.tenths : 0;
         int after = before + strength;
         player.setData(ModAttachments.INTOXICATION.get(), new Data(today, after));
-        if (after >= DRUNK_AT) {
+        if (after >= HAMMERED_AT) {
+            // Hammered: the worst of it (client/IntoxicationClient), and a wave of nausea with every drink past the line
+            player.removeEffect(ModEffects.TIPSY);
+            player.removeEffect(ModEffects.DRUNK);
+            player.addEffect(new MobEffectInstance(ModEffects.HAMMERED, HAMMERED_TICKS, 0, false, false, true));
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, 15 * 20, 0, false, false, false));
+            if (before < HAMMERED_AT) player.sendOverlayMessage(Component.literal("You're HAMMERED! Which way is up?"));
+        } else if (after >= DRUNK_AT) {
             player.removeEffect(ModEffects.TIPSY);
             player.addEffect(new MobEffectInstance(ModEffects.DRUNK, DRUNK_TICKS, 0, false, false, true));
             if (before < DRUNK_AT) player.sendOverlayMessage(Component.literal("You're drunk! The world won't hold still..."));

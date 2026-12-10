@@ -274,6 +274,7 @@ public final class Bounties {
         level.sendParticles(ParticleTypes.WAX_ON, at.getX(), at.getY() + 1.2, at.getZ(), 10, 0.3, 0.3, 0.3, 0.1);
         player.sendSystemMessage(Component.literal("📜 Bounty paid: " + open.title() + " — " + GoldMoney.format(pay)
             + " (" + data.completed + " turned in)").withStyle(ChatFormatting.GOLD));
+        com.alexh.capitalism.cases.CaseDrops.bountyPaid(player);   // now and then a Supply Crate (Cases.md)
         syncBoard(level.getServer());   // the standings moved
         // reaching 50: a place among the first 3 is reserved now, whenever they claim it
         if (data.completed >= MILESTONE) {

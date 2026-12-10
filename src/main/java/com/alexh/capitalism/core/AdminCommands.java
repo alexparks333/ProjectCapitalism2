@@ -24,9 +24,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 //    Wishing Stars are gone; if they have any it asks for "/admin jobs reset <player> confirm" first). The job screen
 //    opens and they pick again.
 //  - /admin jobs clear <player>: their jobs are cleared so they pick again in /pick, but their job slots are kept.
-//  Both let them pick straight away, whatever job draft is running.
-//  - /admin stock refill <player>: they can buy the Blood Merchant's Essential Wishing Star again (one per player);
-//    /admin stock drain <player>: they can't (counted as having had it).
+//  Both let them pick straight away (once the game has started: core/WorldStart).
+//  - /admin world start | release | restart | status | park | spawn ...: how the game begins (core/WorldStart).
+//  - /admin stock bloodmoonmerchant <player> refill: they can buy the Blood Merchant's Essential Wishing Star again (one per player);
+//    /admin stock bloodmoonmerchant <player> drain: they can't (counted as having had it).
 //  - /admin deathtax <player>: what they owe Death; /admin deathtax <player> forgive wipes it (deathtax/DeathTax).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class AdminCommands {
@@ -53,59 +54,91 @@ public final class AdminCommands {
                     .then(Commands.argument("player", EntityArgument.player())
                         .executes(AdminCommands::clearJobs))))
             // the Blood Merchant's Essential Wishing Star, one per player (town/BloodMerchantShop.StarBuyers):
-            // refill = they can buy it again; drain = they can't (as if they'd had it)
+            // /admin stock bloodmoonmerchant <player> refill = they can buy it again; drain = they can't (as if they'd had it)
             .then(Commands.literal("stock")
-                .then(Commands.literal("refill").then(Commands.argument("player", EntityArgument.player())
-                    .executes(context -> starStock(context, true))))
-                .then(Commands.literal("drain").then(Commands.argument("player", EntityArgument.player())
-                    .executes(context -> starStock(context, false)))))
+                .then(Commands.literal("bloodmoonmerchant").then(Commands.argument("player", EntityArgument.player())
+                    .then(Commands.literal("refill").executes(context -> starStock(context, true)))
+                    .then(Commands.literal("drain").executes(context -> starStock(context, false))))))
             // someone's death tax (deathtax/DeathTax, Insurance.md): what they owe, or wipe it
             .then(Commands.literal("deathtax")
                 .then(Commands.argument("player", EntityArgument.player())
                     .executes(context -> com.alexh.capitalism.deathtax.DeathTax.show(context.getSource(), EntityArgument.getPlayer(context, "player")))
                     .then(Commands.literal("forgive").executes(com.alexh.capitalism.deathtax.DeathTax::forgive))))
-            // the job drafts (occupation/JobDraft, Jobs.md > The job draft): /admin draft essential|fun ...
-            .then(draftCommands("essential", com.alexh.capitalism.occupation.Job.Category.ESSENTIAL))
-            .then(draftCommands("fun", com.alexh.capitalism.occupation.Job.Category.FUN)));
+            // how the game begins (core/WorldStart, Town.md > Starting the world): /admin world start | release | restart |
+            // status | park <from> <to> | spawn add | remove | list | clear confirm
+            .then(worldCommands()));
     }
 
-    // add <player> / remove <name> / start / skip / stop / status, for one kind of job
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> draftCommands(String word,
-            com.alexh.capitalism.occupation.Job.Category category) {
-        return Commands.literal("draft").then(Commands.literal(word)
-            .then(Commands.literal("add")
-                .then(Commands.argument("player", EntityArgument.player())
-                    .executes(context -> result(context, com.alexh.capitalism.occupation.JobDraft.add(
-                        context.getSource().getServer(), category, EntityArgument.getPlayer(context, "player"))))))
-            .then(Commands.literal("remove")
-                .then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
-                    .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                        com.alexh.capitalism.occupation.JobDraft.orderNames(category), builder))
-                    .executes(context -> result(context, com.alexh.capitalism.occupation.JobDraft.remove(
-                        context.getSource().getServer(), category, com.mojang.brigadier.arguments.StringArgumentType.getString(context, "name"))))))
-            .then(Commands.literal("start")
-                .executes(context -> result(context, com.alexh.capitalism.occupation.JobDraft.start(context.getSource().getServer(), category))))
-            .then(Commands.literal("skip")
-                .executes(context -> result(context, com.alexh.capitalism.occupation.JobDraft.skip(context.getSource().getServer(), category))))
-            .then(Commands.literal("stop").executes(context -> {
-                if (!com.alexh.capitalism.occupation.JobDraft.active(category)) {
-                    return result(context, "No " + category.title + " job draft is running.");
-                }
-                com.alexh.capitalism.occupation.JobDraft.stop(context.getSource().getServer(), category);
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> worldCommands() {
+        return Commands.literal("world")
+            .then(Commands.literal("start").executes(context -> {
+                String done = WorldStart.start(context.getSource().getServer());
+                if (done == null) return result(context, "The game has already started. (/admin world restart goes back to the start.)");
+                context.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GREEN), true);
+                return 1;
+            }))
+            .then(Commands.literal("release").executes(context -> {
+                String done = WorldStart.release(context.getSource().getServer());
+                if (done == null) return result(context, "The park is already open.");
+                context.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GREEN), true);
+                return 1;
+            }))
+            .then(Commands.literal("restart").executes(context -> {
+                String done = WorldStart.restart(context.getSource().getServer());
+                context.getSource().sendSuccess(() -> Component.literal(done).withStyle(ChatFormatting.GOLD), true);
                 return 1;
             }))
             .then(Commands.literal("status").executes(context -> {
-                java.util.List<String> names = com.alexh.capitalism.occupation.JobDraft.orderNames(category);
-                if (names.isEmpty()) return result(context, "Nobody is on the " + category.title + " draft.");
-                boolean started = com.alexh.capitalism.occupation.JobDraft.started(category);
-                StringBuilder line = new StringBuilder(category.title + " draft (" + (started ? "running" : "not started") + "): ");
-                for (int i = 0; i < names.size(); i++) {
-                    if (i > 0) line.append(", ");
-                    line.append(started && i == com.alexh.capitalism.occupation.JobDraft.position(category) ? "[" + names.get(i) + "]" : names.get(i));
-                }
-                context.getSource().sendSuccess(() -> Component.literal(line.toString()).withStyle(ChatFormatting.AQUA), false);
+                String line = WorldStart.status(context.getSource().getServer());
+                context.getSource().sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.AQUA), false);
                 return 1;
-            })));
+            }))
+            .then(Commands.literal("park")
+                .then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                    .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                        .executes(context -> {
+                            String line = WorldStart.setPark(context.getSource().getServer(),
+                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(context, "from"),
+                                net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(context, "to"));
+                            context.getSource().sendSuccess(() -> Component.literal(line).withStyle(ChatFormatting.GREEN), true);
+                            return 1;
+                        }))))
+            .then(Commands.literal("spawn")
+                .then(Commands.literal("add").executes(context -> {
+                    ServerPlayer at = context.getSource().getPlayerOrException();
+                    String error = WorldStart.addSpawn(at);
+                    if (error != null) return result(context, error);
+                    WorldStart data = WorldStart.get(context.getSource().getServer());
+                    boolean outside = data.park() != null && !data.park().contains(at.blockPosition());
+                    context.getSource().sendSuccess(() -> Component.literal("Spawn point " + data.spawns().size() + " added here, facing the way you face."
+                        + (outside ? " Warning: it's outside the park." : "")).withStyle(ChatFormatting.GREEN), true);
+                    return 1;
+                }))
+                .then(Commands.literal("remove").executes(context -> {
+                    String error = WorldStart.removeSpawn(context.getSource().getPlayerOrException());
+                    if (error != null) return result(context, error);
+                    context.getSource().sendSuccess(() -> Component.literal("Removed the spawn point nearest you.").withStyle(ChatFormatting.YELLOW), true);
+                    return 1;
+                }))
+                .then(Commands.literal("list").executes(context -> {
+                    java.util.List<WorldStart.Spawn> spawns = WorldStart.get(context.getSource().getServer()).spawns();
+                    if (spawns.isEmpty()) return result(context, "No spawn points yet: stand on one and type /admin world spawn add.");
+                    StringBuilder line = new StringBuilder("Spawn points:");
+                    for (int i = 0; i < spawns.size(); i++) {
+                        net.minecraft.core.BlockPos p = spawns.get(i).pos();
+                        line.append(" ").append(i + 1).append(") ").append(p.getX()).append(" ").append(p.getY()).append(" ").append(p.getZ());
+                    }
+                    context.getSource().sendSuccess(() -> Component.literal(line.toString()).withStyle(ChatFormatting.AQUA), false);
+                    return spawns.size();
+                }))
+                // every spawn point gone: asks for "confirm" first
+                .then(Commands.literal("clear")
+                    .executes(context -> result(context, "This removes every spawn point. Type /admin world spawn clear confirm to do it."))
+                    .then(Commands.literal("confirm").executes(context -> {
+                        WorldStart.clearSpawns(context.getSource().getServer());
+                        context.getSource().sendSuccess(() -> Component.literal("Every spawn point removed.").withStyle(ChatFormatting.YELLOW), true);
+                        return 1;
+                    }))));
     }
 
     // null = it worked; else the error
@@ -177,11 +210,11 @@ public final class AdminCommands {
                 fresh.setSlots(category, old.slots(category));
             }
         }
-        // they pick both again straight away, whatever job draft is going on (until every slot is full)
+        // they pick both again straight away (until every slot is full)
         fresh.setFreePick(true);
         target.setData(ModAttachments.JOBS.get(), fresh);
         JobEvents.sync(target);
-        com.alexh.capitalism.occupation.JobDraft.sync(target);
+        com.alexh.capitalism.occupation.JobGate.sync(target);
         target.sendSystemMessage(Component.literal(keepSlots ? "An admin cleared your jobs: pick your jobs again."
             : "An admin reset your jobs to the start: pick one Essential and one Fun job again.").withStyle(ChatFormatting.GOLD));
         PacketDistributor.sendToPlayer(target, new com.alexh.capitalism.network.OpenJobPickPacket());

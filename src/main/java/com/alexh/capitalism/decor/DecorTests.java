@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 // The seasonal decorations (Decorations.md): each holiday's go up on its days and are packed away the rest of the year
-// (and stay where they are), they change one by one, /decorations up/down/auto, packed away there's nothing to bump into
+// (and stay where they are), they change one by one, /admin decorations up/down/auto, packed away there's nothing to bump into
 // and no light, string lights between hooks.
 public final class DecorTests {
 
@@ -113,7 +113,7 @@ public final class DecorTests {
         step(level, treePos);
         c.check(level.getBlockState(treePos).is(ModBlocks.CHRISTMAS_TREE.get()) && !level.getBlockState(treePos).getValue(SeasonalDecorBlock.UP),
             "in spring the tree packs itself away, staying where it is");
-        // by hand: /decorations up and down
+        // by hand: /admin decorations up and down
         Decorations.get(level.getServer()).setMode(Decorations.Mode.UP);
         step(level, crowPos);
         boolean upByHand = level.getBlockState(crowPos).getValue(SeasonalDecorBlock.UP);
@@ -121,7 +121,7 @@ public final class DecorTests {
         step(level, crowPos);
         boolean downByHand = !level.getBlockState(crowPos).getValue(SeasonalDecorBlock.UP);
         Decorations.get(level.getServer()).setMode(Decorations.Mode.AUTO);
-        c.check(upByHand && downByHand, "/decorations up puts everything up, /decorations down packs it away");
+        c.check(upByHand && downByHand, "/admin decorations up puts everything up, /admin decorations down packs it away");
         // one by one: different spots change at different moments, within a few seconds
         java.util.Set<Integer> delays = new java.util.HashSet<>();
         boolean inRange = true;

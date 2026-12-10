@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "capitalism:job_shaped",
+  "job": "toolsmith",
   "category": "misc",
   "key": {
     "I": "minecraft:iron_ingot",

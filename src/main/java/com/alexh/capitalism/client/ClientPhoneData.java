@@ -1,0 +1,70 @@
+package com.alexh.capitalism.client;
+
+import com.alexh.capitalism.network.PhoneSyncPacket;
+import com.alexh.capitalism.network.PhoneThreadPacket;
+import com.alexh.capitalism.phone.Phone;
+
+import java.util.List;
+import java.util.UUID;
+
+// What the server last told this player's phone (network/PhoneSyncPacket, PhoneThreadPacket). Phone.md.
+public final class ClientPhoneData {
+
+    public static List<PhoneSyncPacket.Entry> contacts = List.of();
+    public static boolean voice;
+    public static UUID callWith = Phone.NOBODY;
+    public static String callName = "";
+    public static int callState = Phone.NONE;
+    // when the call was answered, by this computer's clock (for the call timer)
+    public static long callStartLocal;
+
+    // the conversation last sent (only one at a time: the one open on the phone)
+    public static UUID threadWith = Phone.NOBODY;
+    public static List<PhoneThreadPacket.Line> thread = List.of();
+
+    // goes up on every update, so the open phone screen knows to look again
+    public static int version;
+
+    private ClientPhoneData() {
+    }
+
+    public static void receive(PhoneSyncPacket packet) {
+        boolean newlyActive = packet.callState() == Phone.ACTIVE && (callState != Phone.ACTIVE || !packet.callWith().equals(callWith));
+        if (newlyActive) callStartLocal = System.currentTimeMillis();
+        contacts = List.copyOf(packet.contacts());
+        voice = packet.voice();
+        callWith = packet.callWith();
+        callName = packet.callName();
+        callState = packet.callState();
+        version++;
+    }
+
+    public static void receive(PhoneThreadPacket packet) {
+        threadWith = packet.other();
+        thread = List.copyOf(packet.lines());
+        version++;
+    }
+
+    public static int unreadTotal() {
+        int n = 0;
+        for (PhoneSyncPacket.Entry e : contacts) n += e.unread();
+        return n;
+    }
+
+    public static PhoneSyncPacket.Entry contact(UUID id) {
+        for (PhoneSyncPacket.Entry e : contacts) if (e.id().equals(id)) return e;
+        return null;
+    }
+
+    // a fresh world / server: forget the last one's phone
+    public static void clear() {
+        contacts = List.of();
+        voice = false;
+        callWith = Phone.NOBODY;
+        callName = "";
+        callState = Phone.NONE;
+        threadWith = Phone.NOBODY;
+        thread = List.of();
+        version++;
+    }
+}

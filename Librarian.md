@@ -28,6 +28,8 @@ Like Project Zomboid's skill books: Librarians make books anyone can read to lea
 **Stitching Table -> blank book -> Librarian Table + Knowledge Piece (Knowledge Creator / the Whisperer) -> skill book -> read it.**
 
 ### Stitching Table (`librarian/StitchingTableBlock`, `StitchingTableBlockEntity`, `StitchingTableMenu`)
+- **Fuel: coal or charcoal** (its own slot, bottom right, left of the books; hoppers from the sides). It sews only while
+  one burns: **16 a book** (`COAL_PER_BOOK`; one lasts about 56 s of the 15 minutes). "Needs coal" when it's out.
 - **Recipe (Librarians only, `job_shaped`):** `SHS / LCL / PPP`: String, Shears, Leather, Crafting Table, any Planks.
   *(Placeholder, change it if you like.)*
 - **Use:** Librarians only ("Only a Librarian can use the Stitching Table."). Breaking it drops everything.
@@ -80,6 +82,8 @@ Name and color by quality ("Bright Knowledge Piece"). Pieces of the same quality
 Never hidden in the guide (`ClientDiscoveries.foundNotMade`).
 
 ### Knowledge Creator (`librarian/KnowledgeCreatorBlock`, `KnowledgeCreatorBlockEntity`, `KnowledgeCreatorMenu`)
+- **Fuel: Ender Pearls** (its own slot, left of the book; hoppers from the top and sides). A pearl gives **2 charges**
+  (`CHARGES_PER_PEARL`, two pips by the slot); each Knowledge Piece made uses one. "Needs an Ender Pearl" when it's out.
 - **Recipe (Librarians only, `job_shaped`):** `BFB / WWW / III`: Book, Feather, Book / any Planks / Iron Ingots.
 - **Use:** Librarians only. One **Enchanted Book** in; after **30 seconds** (`MAKE_TICKS` = 600) it's one Knowledge
   Piece of the book's quality, and the book is used up. It waits if the output holds another quality or is full.
@@ -120,7 +124,9 @@ Never hidden in the guide (`ClientDiscoveries.foundNotMade`).
   from the vanilla effect icons** (no particles, not next to the inventory or on the HUD:
   `ClientModEvents.onRegisterClientExtensions`): they show in **Wellness > Buffs/Debuffs** (`client/WellnessScreen`).
 - **Traits:** learned for good, **until you die: dying forgets every trait** (`Traits`, `TraitData` attachment, not
-  copied on death; synced to its player so the client knows them too), just as dying loses the lessons. Attribute
+  copied on death; synced to its player so the client knows them too), just as dying loses the lessons. **Unless you
+  know Knowledge Never Lost:** then only that trait is forgotten and every other one is kept (`Traits.onClone`, "Knowledge
+  Never Lost gave itself up: you kept every other trait."). The Traveling Merchant sells its book too (75 gold). Attribute
   traits are re-applied as permanent modifiers at login / respawn (and ones for traits no longer known taken off). A trait you already know:
   "You already know X." and the book stays.
 - **Instant books (`Skill.instant`):** A Fresh Start (diet, water and body heat back to the start, `WellnessEvents.freshStart`). An

@@ -19,9 +19,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-// Admin commands for the Blood Merchant (Town.md), under /npc (ops):
-//  - /npc bloodmerchant: he stands exactly where you are, facing the way you face (any other Blood Merchant goes)
-//  - /npc bloodmerchant remove: every Blood Merchant goes
+// Admin commands for the Blood Merchant (Town.md), under /admin npc (ops):
+//  - /admin npc bloodmerchant: he stands exactly where you are, facing the way you face (any other Blood Merchant goes)
+//  - /admin npc bloodmerchant remove: every Blood Merchant goes
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class BloodMerchantCommands {
 
@@ -32,9 +32,9 @@ public final class BloodMerchantCommands {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("npc").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("npc")
             .then(Commands.literal("bloodmerchant").executes(BloodMerchantCommands::place)
-                .then(Commands.literal("remove").executes(BloodMerchantCommands::remove))));
+                .then(Commands.literal("remove").executes(BloodMerchantCommands::remove)))));
     }
 
     // every Blood Merchant in a loaded part of any world

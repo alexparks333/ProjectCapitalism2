@@ -141,6 +141,10 @@ public class ModBlockEntities {
         BLOCK_ENTITIES.register("mailbox", () ->
             new BlockEntityType<>(com.alexh.capitalism.mail.MailboxBlockEntity::new, ModBlocks.MAILBOX.get(), ModBlocks.TOWN_MAILBOX.get()));
 
+    // The Big Wheel (casino/WheelBlockEntity): its rounds, bets and winnings
+    public static final Supplier<BlockEntityType<com.alexh.capitalism.casino.WheelBlockEntity>> BIG_WHEEL =
+        BLOCK_ENTITIES.register("big_wheel", () ->
+            new BlockEntityType<>(com.alexh.capitalism.casino.WheelBlockEntity::new, ModBlocks.BIG_WHEEL.get()));
     // The Investment Chest (economy/InvestmentChestBlockEntity): only its lid; the gold is in InvestmentBank
     public static final Supplier<BlockEntityType<com.alexh.capitalism.economy.InvestmentChestBlockEntity>> INVESTMENT_CHEST =
         BLOCK_ENTITIES.register("investment_chest", () ->

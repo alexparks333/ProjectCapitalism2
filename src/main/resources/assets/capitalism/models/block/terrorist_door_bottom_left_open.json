@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left_open",
+  "textures": {
+    "bottom": "capitalism:block/terrorist_door_bottom",
+    "top": "capitalism:block/terrorist_door_top"
+  }
+}

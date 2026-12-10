@@ -12,7 +12,7 @@ import net.minecraft.world.item.Items;
 // Weaponsmith-only things that aren't recipes:
 //  - Smithing Table (called from mixin/SmithingMenuMixin): Netherite gear is job-only. Netherite Sword: Weaponsmith.
 //    Netherite Pickaxe / Shovel / Hoe: Toolsmith. Netherite Axe: either. (Netherite armor: anyone, for now.)
-// The crafting ones (Crossbow, iron/diamond swords and axes from plain materials, 4 arrows) are "capitalism:job_shaped" recipes
+// The crafting ones (Crossbow, iron/diamond swords, spears and axes from plain materials, 4 arrows) are "capitalism:job_shaped" recipes
 // that replace the vanilla ones in data/minecraft/recipe/.
 public final class WeaponsmithRules {
 
@@ -23,7 +23,10 @@ public final class WeaponsmithRules {
         ItemStack made = result.getItem(0);
         String message;
         boolean allowed;
-        if (made.is(Items.NETHERITE_SWORD)) {
+        if (made.is(Items.NETHERITE_SPEAR)) {
+            allowed = has(player, Job.WEAPONSMITH);
+            message = "Only Weaponsmiths can make Netherite Spears.";
+        } else if (made.is(Items.NETHERITE_SWORD)) {
             allowed = has(player, Job.WEAPONSMITH);
             message = "Only Weaponsmiths can make Netherite Swords.";
         } else if (made.is(Items.NETHERITE_AXE)) {

@@ -24,6 +24,11 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
     private void capitalism$echoSight(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        // the Ol' Mayor's Ear Trumpet: what it heard shows through walls for a while (client/EarTrumpetClient)
+        if (com.alexh.capitalism.client.EarTrumpetClient.heard(entity)) {
+            cir.setReturnValue(true);
+            return;
+        }
         LocalPlayer self = this.player;
         if (self == null || !(entity instanceof Enemy) || !(entity instanceof LivingEntity living) || !living.isAlive()) return;
         if (Socketing.gem(self.getItemBySlot(EquipmentSlot.HEAD)) != Socketing.Gem.ECHO) return;

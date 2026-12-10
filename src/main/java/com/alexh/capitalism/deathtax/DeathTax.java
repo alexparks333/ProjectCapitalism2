@@ -102,8 +102,10 @@ public final class DeathTax {
     // with this much gold or less (10 gold) to your name, no death tax at all
     public static final long PITY_NUGGETS = 10L * com.alexh.capitalism.economy.GoldMoney.INGOT;
 
-    // the most one death can cost: 75 gold
-    public static final long MAX_TAX_NUGGETS = 75L * com.alexh.capitalism.economy.GoldMoney.INGOT;
+    // the most one death can cost (deathTaxCap in the admin panel: 90 gold)
+    public static long maxTaxNuggets() {
+        return com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_CAP.get() * (long) com.alexh.capitalism.economy.GoldMoney.INGOT;
+    }
 
     public static long tax(long gold, int percent) {
         if (gold <= 0 || percent <= 0) return 0;
@@ -124,9 +126,10 @@ public final class DeathTax {
         Insurance.Rate rate = Insurance.rateFor(player);
         long gold = taxableGold(player);
         long tax = tax(gold, rate.percent());
-        // never more than 75 gold in one death
-        boolean capped = tax > MAX_TAX_NUGGETS;
-        if (capped) tax = MAX_TAX_NUGGETS;
+        // never more than deathTaxCap (90 gold) in one death
+        long cap = maxTaxNuggets();
+        boolean capped = tax > cap;
+        if (capped) tax = cap;
         ServerPlayer killer = Purge.killerFor(player, source);
         if (killer != null) countKill(server, killer);
         // killed by another player outside The Purge: plain PvP never brings the death tax or Purgatory
@@ -141,7 +144,7 @@ public final class DeathTax {
             tax = 0;
             player.getOffhandItem().shrink(1);
             player.level().sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, player.getX(), player.getY() + 1, player.getZ(), 30, 0.4, 0.6, 0.4, 0.05);
-            player.sendSystemMessage(skull().append(Component.literal("Your Phoenix Feather bursts into flame: Death takes no tax this time.").withStyle(ChatFormatting.GOLD)));
+            player.sendSystemMessage(skull().append(Component.literal("Phoenix Feather: no death tax.").withStyle(ChatFormatting.GOLD)));
         }
         DeathTaxData d = data(player);
         d.lastGold = gold;
@@ -150,39 +153,38 @@ public final class DeathTax {
         d.lastWhy = rate.why();
         if (tax > 0) {
             d.add(killer == null ? null : killer.getUUID(), killer == null ? "Death" : killer.getGameProfile().name(), tax);
-            MutableComponent text = skull().append(Component.literal("Death takes its tax: " + rate.percent() + "% of all your gold (" + GoldMoney.format(gold)
-                + ": on you, in your Ender Chest and your containers; " + rate.why() + ") = " + GoldMoney.format(tax)
-                + (capped ? " (the most Death ever takes)" : "")).withStyle(ChatFormatting.WHITE));
-            if (killer != null) text.append(Component.literal(", owed to " + killer.getGameProfile().name() + " (The Purge)").withStyle(ChatFormatting.RED));
-            text.append(Component.literal(". You owe " + GoldMoney.format(d.owed()) + " in all: /pay death").withStyle(ChatFormatting.GRAY));
+            // one short, quiet line (the details: /pay death)
+            MutableComponent text = skull().append(Component.literal("Death tax: " + GoldMoney.format(tax) + " (" + rate.percent() + "%"
+                + (capped ? ", the most" : "") + (killer != null ? ", to " + killer.getGameProfile().name() : "") + "). /pay death").withStyle(ChatFormatting.GRAY));
             player.sendSystemMessage(text);
             if (killer != null) {
-                killer.sendSystemMessage(skull().append(Component.literal(player.getGameProfile().name() + " owes you " + GoldMoney.format(tax)
-                    + " in death tax. It's yours when they pay.").withStyle(ChatFormatting.WHITE)));
+                killer.sendSystemMessage(skull().append(Component.literal(player.getGameProfile().name() + " owes you " + GoldMoney.format(tax) + " (death tax)."
+                    ).withStyle(ChatFormatting.GRAY)));
             }
         } else if (pvp) {
-            player.sendSystemMessage(skull().append(Component.literal("Killed by a player outside The Purge: no death tax.").withStyle(ChatFormatting.GRAY)));
+            player.sendSystemMessage(skull().append(Component.literal("No death tax (killed by a player).").withStyle(ChatFormatting.GRAY)));
         } else if (phoenix) {
             // (said above)
         } else if (pity) {
-            player.sendSystemMessage(skull().append(Component.literal("Death takes pity on you: with 10 gold or less to your name, no death tax.").withStyle(ChatFormatting.GRAY)));
+            player.sendSystemMessage(skull().append(Component.literal("No death tax (10 gold or less).").withStyle(ChatFormatting.GRAY)));
         } else if (gold > 0) {
-            player.sendSystemMessage(skull().append(Component.literal("No death tax this time (" + rate.why() + ").").withStyle(ChatFormatting.GRAY)));
+            player.sendSystemMessage(skull().append(Component.literal("No death tax (" + rate.why() + ").").withStyle(ChatFormatting.GRAY)));
         } else {
             // always say something, so a death never looks like the tax didn't run
-            player.sendSystemMessage(skull().append(Component.literal("Death checks everything you own (your pockets, Ender Chest and containers): no gold, so no death tax.").withStyle(ChatFormatting.GRAY)));
+            player.sendSystemMessage(skull().append(Component.literal("No death tax (no gold).").withStyle(ChatFormatting.GRAY)));
         }
         com.mojang.logging.LogUtils.getLogger().info("[DeathTax] {} died: gold {}, rate {}% ({}), tax {}, owed {}{}", player.getGameProfile().name(), gold,
             rate.percent(), rate.why(), tax, d.owed(), killer != null ? ", owed to " + killer.getGameProfile().name() : "");
         save(player, d);
     }
 
-    // another player (their arrow, their pet, or the last player to hurt them) was behind this death
+    // another player landed the killing blow (them, their arrow, their pet). NOT "the last player to hurt them": a friend's
+    // punch just before a fall or a dip in lava made any death tax-free
     static boolean byOtherPlayer(ServerPlayer victim, DamageSource source) {
         net.minecraft.world.entity.Entity e = source.getEntity();
         net.minecraft.world.entity.player.Player behind = e instanceof net.minecraft.world.entity.player.Player p ? p
             : e instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() instanceof net.minecraft.world.entity.player.Player owner ? owner
-            : victim.getKillCredit() instanceof net.minecraft.world.entity.player.Player p ? p : null;
+            : null;
         return behind != null && !behind.getUUID().equals(victim.getUUID());
     }
 
@@ -427,6 +429,6 @@ public final class DeathTax {
     }
 
     static MutableComponent skull() {
-        return Component.literal("☠ ").withStyle(s -> s.withColor(TextColor.fromRgb(RED)).withBold(true));
+        return Component.literal("☠ ").withStyle(ChatFormatting.DARK_GRAY);
     }
 }

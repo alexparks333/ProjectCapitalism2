@@ -108,9 +108,11 @@ public final class BodyTemperature {
         return Math.max(3, Math.round(3f + 12f * Math.max(0f, heat) / FREEZING_BELOW));
     }
 
-    // Thirst drain while Hot: x3 the moment you cross 80, up to x5 at 100 (normal: x1). Sweat shows on the water bar
-    // (client/ThirstHud).
-    public static final float HOT_THIRST_MIN = 3f, HOT_THIRST_MAX = 5f;
+    // Thirst drain while Hot: x1.19 just over 80, rising in a straight line to x5.16 at 100 (normal: x1). Picked so a full
+    // 20-point bar (drainPerTick 0.0008 = 0.016 a second, standing or walking) lasts 7:30 in the desert sun (body heat
+    // settles at DESERT_SUN_TARGET 88: x2.78) and 5:00 in the Nether (NETHER_TARGET 95: x4.17). Sweat shows on the water
+    // bar (client/ThirstHud).
+    public static final float HOT_THIRST_MIN = 1.19f, HOT_THIRST_MAX = 5.16f;
     public static float thirstMultiplier(float heat) {
         return heat <= HOT_ABOVE ? 1f : HOT_THIRST_MIN + (HOT_THIRST_MAX - HOT_THIRST_MIN) * (Math.min(100f, heat) - HOT_ABOVE) / 20f;
     }

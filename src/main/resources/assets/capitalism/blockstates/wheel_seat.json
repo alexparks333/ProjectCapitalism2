@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/wheel_seat" },
+    "facing=east": { "model": "capitalism:block/wheel_seat", "y": 90 },
+    "facing=south": { "model": "capitalism:block/wheel_seat", "y": 180 },
+    "facing=west": { "model": "capitalism:block/wheel_seat", "y": 270 }
+  }
+}

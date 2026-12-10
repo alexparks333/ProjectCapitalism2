@@ -59,7 +59,21 @@ public class RareCatchModifier extends LootModifier {
         // Luck of the Sea on the rod opens the rare catches up (Fishing.md > Luck of the Sea); the rest of the cast's
         // Luck (vanilla adds the enchantment's level to the player's Luck) counts on top
         var tool = context.getOptional(LootContextParams.TOOL);
-        int sea = luckOfTheSea(level, tool instanceof ItemStack rod ? rod : player.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem ? player.getMainHandItem() : player.getOffhandItem());
+        ItemStack rodUsed = tool instanceof ItemStack rod ? rod : player.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem ? player.getMainHandItem() : player.getOffhandItem();
+        // Old Faithful (the Ol' Mayor's rod, town/OlMayorItems): only ever a Cod or a Salmon, never a rare catch
+        if (com.alexh.capitalism.town.OlMayorItems.OldFaithful.is(rodUsed)) {
+            ObjectArrayList<ItemStack> fish = new ObjectArrayList<>();
+            fish.add(com.alexh.capitalism.town.OlMayorItems.OldFaithful.haul(level.getRandom()));
+            return fish;
+        }
+        // only in OPEN water (Minecraft's own rule for treasure: open water all round the bobber): a real lake, river or sea
+        // always is; a cramped AFK pool never lands a rare catch, only ordinary fish
+        int sea = luckOfTheSea(level, rodUsed);
+        if (!fishing.isOpenWaterFishing()) {
+            // a Luck of the Sea angler is told why (only the bobber's spot matters, never them standing still)
+            if (sea > 0) player.sendOverlayMessage(Component.literal("No rare fish here: cast into open water (away from the bank, a roof or the shallows).").withStyle(ChatFormatting.GRAY));
+            return loot;
+        }
         RareCatch rare = rollFor(player, RareCatch.Where.at(level, pos), sea, Math.max(0.0F, context.getLuck() - sea), level.getRandom());
         if (rare == null) return loot;
         ObjectArrayList<ItemStack> out = new ObjectArrayList<>();

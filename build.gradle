@@ -60,10 +60,26 @@ runs {
     }
 }
 
-repositories {}
+repositories {
+    // Simple Voice Chat's add-on API (Phone.md: calls and proximity voice). We only build against it; the voice mod
+    // itself (All Rights Reserved) is never bundled: servers and players install it themselves.
+    maven {
+        url = 'https://maven.maxhenkel.de/repository/public'
+        content { includeGroup 'de.maxhenkel.voicechat' }
+    }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
 
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+    // dev runs only: the real voice mod, so calls can be tried in game (-PnoVoice leaves it out)
+    if (!project.hasProperty('noVoice')) {
+        runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-${voicechat_version}"
+    }
 }
 
 tasks.withType(ProcessResources).configureEach {

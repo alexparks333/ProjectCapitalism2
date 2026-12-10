@@ -9,7 +9,7 @@ attachment's value, `BackSlot` = the slot), `mixin/InventoryMenuMixin` (adds it 
   `mixin/InventoryScreenMixin`); empty, it shows a backpack outline (`textures/gui/sprites/container/slot/back.png`) and
   hovering it says "Back: Wear a bag or an Animal Bjorn here". In the creative inventory it's left of the offhand slot.
 - **What fits:** one item from the item tag **`capitalism:back_items`** (`data/capitalism/tags/item/back_items.json`). Now:
-  the **Animal Bjorn** (`PetTrainer.md`) and the **Designer's bags** (Backpack, Food Satchel, Seed Satchel: `Designer.md`;
+  the **Animal Bjorn** (`PetTrainer.md`), **Phoenix Wings** (`Cases.md`, only for looks) and the **Designer's bags** (Backpack, Food Satchel, Seed Satchel: `Designer.md`;
   a new bag goes in the tag too).
 - **A worn bag adds slots** (a leather pouch beside the inventory, `designer/BagSlot`, `client/BagPanel`). Its things
   only stay in it while it's worn: taking it off **spills them on the ground** (`Back.set` and `BackSlot.remove` call

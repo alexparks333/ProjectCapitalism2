@@ -47,6 +47,8 @@ public class ModServerEvents {
 
         // Creative / spectator: thirst doesn't drain and never hurts (no darkness, slowness...)
         boolean exempt = player.isCreative() || player.isSpectator();
+        // before the game starts (core/WorldStart) water doesn't go down either
+        if (!WorldStart.started(player.level().getServer())) exempt = true;
 
         // ── Drain ─────────────────────────────────────────────────────────
         float drain = (float) CapitalismConfig.THIRST_DRAIN_PER_TICK.get().doubleValue();
@@ -92,7 +94,8 @@ public class ModServerEvents {
             }
             data.incrementDamageTimer();
             if (data.getDamageTimer() > 80) {
-                player.hurt(player.level().damageSources().starve(), 1.0f);
+                // like vanilla starving on Normal: it never takes you below half a heart (no dying of thirst while AFK)
+                if (player.getHealth() > 1.0f) player.hurt(player.level().damageSources().starve(), 1.0f);
                 data.resetDamageTimer();
             }
         } else {

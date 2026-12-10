@@ -51,7 +51,7 @@ public final class Town {
             && protectedArea().contains(pos);
     }
 
-    // (dev: /tp town, /event bloodmoon tp) drops an overworld player on the ground at x, z (loads the chunk)
+    // (dev: /admin teleport town, /admin event bloodmoon tp) drops an overworld player on the ground at x, z (loads the chunk)
     public static boolean teleportOnTop(net.minecraft.server.level.ServerPlayer player, int x, int z) {
         if (player.level().dimension() != Level.OVERWORLD) return false;
         var level = player.level();

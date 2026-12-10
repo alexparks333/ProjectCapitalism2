@@ -85,6 +85,9 @@ public class ModMenus {
     // the Investment Chest (economy/InvestmentMenu): your vault, what it pays, COLLECT
     public static final Supplier<MenuType<com.alexh.capitalism.economy.InvestmentMenu>> INVESTMENT =
         MENUS.register("investment", () -> new MenuType<>(com.alexh.capitalism.economy.InvestmentMenu::new, FeatureFlags.VANILLA_SET));
+    // the Big Wheel's betting screen (casino/WheelMenu): your bet slots and winnings
+    public static final Supplier<MenuType<com.alexh.capitalism.casino.WheelMenu>> BIG_WHEEL =
+        MENUS.register("big_wheel", () -> new MenuType<>(com.alexh.capitalism.casino.WheelMenu::new, FeatureFlags.VANILLA_SET));
     // the Mayoral Chest (town/MayoralChestMenu): its six rows, in the town's colours
     public static final Supplier<MenuType<com.alexh.capitalism.town.MayoralChestMenu>> MAYORAL_CHEST =
         MENUS.register("mayoral_chest", () -> new MenuType<>(com.alexh.capitalism.town.MayoralChestMenu::new, FeatureFlags.VANILLA_SET));

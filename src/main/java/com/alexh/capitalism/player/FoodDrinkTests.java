@@ -63,6 +63,43 @@ public final class FoodDrinkTests {
         GameTests.register("food_drink_specials", FoodDrinkTests::drinkSpecials);
         GameTests.register("food_drink_combat", FoodDrinkTests::drinkCombat);
         GameTests.register("food_npc_rule", FoodDrinkTests::npcRule);
+        GameTests.register("food_bar_top", FoodDrinkTests::foodBarTop);
+    }
+
+    // Ordinary food stops at YOUR food bar's top (mixin/PlayerMixin): a Poor diet's smaller bar is full at 16, not 20
+    // (eating there was wasted: the bar is cut straight back). A Balanced diet's 22 still has room at 20. Gourmet and
+    // Cook-made food can always be eaten (it fills the gold drumsticks).
+    private static void foodBarTop(GameTests.Checks c) {
+        ServerPlayer p = c.player();
+        ThirstData data = p.getData(ModAttachments.THIRST.get());
+
+        data.foodCap = 16;
+        p.getFoodData().setFoodLevel(16);
+        c.check(!startsEating(c, p, new ItemStack(Items.COOKED_BEEF)), "Poor diet, bar full at 16: ordinary food can't be eaten");
+        p.getFoodData().setFoodLevel(15);
+        c.check(startsEating(c, p, new ItemStack(Items.COOKED_BEEF)), "...one point below its top, it can");
+
+        p.getFoodData().setFoodLevel(16);
+        ItemStack cookMade = new ItemStack(Items.COOKED_BEEF);
+        com.alexh.capitalism.occupation.CookMadeFood.makeCookMade(cookMade);
+        c.check(startsEating(c, p, cookMade), "Cook-made food can be eaten with the bar full (for gold)");
+        c.check(startsEating(c, p, new ItemStack(ModItems.MINERS_CASSEROLE.get())), "a Gourmet dish can be eaten with the bar full");
+
+        data.foodCap = 22;
+        p.getFoodData().setFoodLevel(20);
+        c.check(startsEating(c, p, new ItemStack(Items.COOKED_BEEF)), "Balanced diet: at 20 of 22 there's still room");
+        data.foodCap = 20;
+        c.check(!startsEating(c, p, new ItemStack(Items.COOKED_BEEF)), "a normal full bar (20): ordinary food can't be eaten");
+    }
+
+    // right-click with it, like a player: does eating start? (the "can you eat now" check is in here, not in finishing)
+    private static boolean startsEating(GameTests.Checks c, ServerPlayer p, ItemStack stack) {
+        p.stopUsingItem();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        stack.use(c.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        boolean started = p.isUsingItem();
+        p.stopUsingItem();
+        return started;
     }
 
     private FoodDrinkTests() {

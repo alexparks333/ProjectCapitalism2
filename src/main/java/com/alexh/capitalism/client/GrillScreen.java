@@ -183,9 +183,9 @@ public class GrillScreen extends AbstractContainerScreen<GrillMenu> {
         }
         graphics.pose().popMatrix();
         // heat left, and how aged the cut is
+        // (one coal per steak: the count in the fuel slot says how many it can sear; only say something when it's out)
         int heat = GrillBlockEntity.heat(this.menu.charges(), this.menu.fuel());
-        String heatText = heat > 0 ? heat + " steak" + (heat == 1 ? "" : "s") + " of heat" : "Add coal";
-        graphics.text(this.font, heatText, 96, 73, heat > 0 ? 0xFFFFB070 : 0xFFFF6A50, false);
+        if (heat <= 0) graphics.text(this.font, "Add coal", 96, 73, 0xFFFF6A50, false);
         for (int i = 0; i < GrillBlockEntity.CUTS; i++) {
             int aged = Freshness.agedLevel(this.menu.cut(i));
             if (aged > 0) graphics.text(this.font, aged == 2 ? "★★" : "★", GrillMenu.CUT_X + i * GrillMenu.CUT_STEP + 9, GrillMenu.CUT_Y - 9, 0xFFFFD86A, true);

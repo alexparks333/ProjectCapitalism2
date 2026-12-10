@@ -48,7 +48,19 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Pets {
 
+    // What training costs the trainer, by how good the animal's buff is (PetTraits.Tier): an everyday farm animal 10
+    // levels, a good one 17, a great one 25
     public static final int TRAINING_LEVELS = 25;
+    public static final int TRAINING_LEVELS_GOOD = 17;
+    public static final int TRAINING_LEVELS_SMALL = 10;
+
+    public static int trainingLevels(net.minecraft.world.entity.EntityType<?> type) {
+        return switch (PetTraits.of(type).tier()) {
+            case SMALL -> TRAINING_LEVELS_SMALL;
+            case GOOD -> TRAINING_LEVELS_GOOD;
+            case GREAT -> TRAINING_LEVELS;
+        };
+    }
     // A pet loses one hunger point every 300 seconds (full to empty in 100 minutes), one thirst point every 200 seconds
     // (about 67 minutes)
     public static final float HUNGER_PER_SECOND = 1f / 300f;
@@ -136,8 +148,9 @@ public final class Pets {
     public static @Nullable String train(Animal animal, Player trainer) {
         if (!trainable(animal)) return "Riding animals can't be trained into pets.";
         if (isPet(animal)) return "It's already a pet.";
-        if (!trainer.isCreative() && trainer.experienceLevel < TRAINING_LEVELS) return "Training takes " + TRAINING_LEVELS + " levels.";
-        if (!trainer.isCreative()) trainer.giveExperienceLevels(-TRAINING_LEVELS);
+        int cost = trainingLevels(animal.getType());
+        if (!trainer.isCreative() && trainer.experienceLevel < cost) return "Training this " + animal.getType().getDescription().getString() + " takes " + cost + " levels.";
+        if (!trainer.isCreative()) trainer.giveExperienceLevels(-cost);
         PetData data = data(animal);
         data.setSize(barSize(animal));
         data.train();

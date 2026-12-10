@@ -53,7 +53,7 @@ public enum Bag implements Design {
         List.of(ModItems.PRADA_PATCH, ModItems.PRADA_PATCH, ModItems.PRADA_PATCH, ModItems.GOLD_TRIM_PATCH, ModItems.STRAP_PATCH, ModItems.VELVET_PATCH)),
     // ── Utility ── (bags that do something)
     // keeps food like a Freezer: meat in it rots 6x slower, no fuel needed (farmer/FreshnessEvents)
-    FREEZER_SLING("Freezer Sling", Line.UTILITY, ModItems.FREEZER_SLING, List.of(group(10, Holds.FOOD_OR_MEAT)),
+    FREEZER_SLING("Freezer Sling", Line.UTILITY, ModItems.FREEZER_SLING, List.of(group(14, Holds.FOOD_OR_MEAT)),
         List.of(ModItems.SILK_PATCH, ModItems.FROZEN_PATCH, ModItems.FROZEN_PATCH, ModItems.SILK_PATCH)),
     // the Traveler's Bag: NOT a Designer's design (only the Traveling Merchant sells it, so it's left out of Design.all):
     // 6 slots of anything, opening out to 12 far from town (designer/TravelersBag)

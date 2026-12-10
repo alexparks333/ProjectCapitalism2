@@ -62,7 +62,7 @@ public final class Rerolling {
         boolean hasStats = switch (kind) {
             case WEAPONSMITH -> Sharpness.isSword(item);
             case TOOLSMITH -> ToolForging.isTool(item);
-            case ARMORSMITH -> false;
+            case ARMORSMITH -> Wear.isArmor(item);
         };
         Tier tier = tokenTier(token);
         return hasStats && tier != null && tier == itemTier(item);
@@ -74,6 +74,7 @@ public final class Rerolling {
         copy.remove(ModComponents.SWORD_SHARPNESS.get());
         copy.remove(ModComponents.SWORD_EDGE.get());
         copy.remove(ModComponents.TOOL_EFFICIENCY.get());
+        copy.remove(ModComponents.ARMOR_PROTECTION.get());
         return copy;
     }
 
@@ -82,5 +83,6 @@ public final class Rerolling {
         if (taker.level().isClientSide()) return;
         SwordForging.roll(stack, taker, taker.getRandom());
         ToolForging.roll(stack, taker, taker.getRandom());
+        ArmorForging.roll(stack, taker, taker.getRandom());
     }
 }

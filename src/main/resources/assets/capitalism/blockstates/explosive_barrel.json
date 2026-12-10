@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/explosive_barrel" },
+    "facing=east": { "model": "capitalism:block/explosive_barrel", "y": 90 },
+    "facing=south": { "model": "capitalism:block/explosive_barrel", "y": 180 },
+    "facing=west": { "model": "capitalism:block/explosive_barrel", "y": 270 }
+  }
+}

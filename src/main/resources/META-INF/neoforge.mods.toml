@@ -26,5 +26,13 @@ ${mod_description}
     ordering="NONE"
     side="BOTH"
 
+# Simple Voice Chat: optional. With it, phone calls carry voice and nearby players hear each other (Phone.md).
+[[dependencies.${mod_id}]]
+    modId="voicechat"
+    type="optional"
+    versionRange="[2.6.27,)"
+    ordering="NONE"
+    side="BOTH"
+
 [[mixins]]
 config="capitalism.mixins.json"

@@ -65,7 +65,8 @@ public class WellnessEvents {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
-        if (player.tickCount % 1200 == 0) {
+        // (before the game starts, core/WorldStart, the diet doesn't fade and the wellbeing meter stands still)
+        if (player.tickCount % 1200 == 0 && com.alexh.capitalism.core.WorldStart.started(player.level().getServer())) {
             DietData diet = player.getData(ModAttachments.DIET.get());
             diet.decay((float) CapitalismConfig.DIET_KEEP_PER_MINUTE.get().doubleValue());
             sync(player, diet);
@@ -83,7 +84,7 @@ public class WellnessEvents {
                 player.setData(ModAttachments.DIET.get(), diet);
             }
             sync(player, diet);
-            applyHealthMod(player, player.getData(ModAttachments.WELLBEING.get()).healthMod());
+            snapWellbeing(player, true);
         }
     }
 
@@ -96,13 +97,16 @@ public class WellnessEvents {
     // ── Wellbeing (once a second) ──────────────────────────────────────────
 
     // How well the player is doing for the bonus hearts (all in effect, after the grace period):
-    //  2 = Balanced diet + Excellent water (+2 hearts)
-    //  1 = Balanced diet + Good water (+1 heart)
+    //  2 = an excellent diet (balance at dietExcellentScore, 95%, or more) + Excellent water (+2 hearts)
+    //  1 = a Balanced diet (90%+) + Good or Excellent water (+1 heart)
     //  0 = anything less
-    public static int thrivingLevel(WellbeingData wellbeing) {
+    // `balance`: the diet's balance right now (0-1, DietData.balance)
+    public static int thrivingLevel(WellbeingData wellbeing, float balance) {
         if (wellbeing.effective(WellbeingData.DIET) != DietData.Tier.BALANCED.ordinal()) return 0;
         int water = wellbeing.effective(WellbeingData.PURITY);
-        if (water == WaterPurity.Level.EXCELLENT.ordinal()) return 2;
+        if (water == WaterPurity.Level.EXCELLENT.ordinal()) {
+            return Math.round(balance * 100) >= Math.round(CapitalismConfig.DIET_EXCELLENT_SCORE.get() * 100) ? 2 : 1;
+        }
         return water == WaterPurity.Level.GOOD.ordinal() ? 1 : 0;
     }
 
@@ -133,6 +137,7 @@ public class WellnessEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             WellbeingData wellbeing = player.getData(ModAttachments.WELLBEING.get());
             BodyTemperature.reset(wellbeing);
+            snapWellbeing(player, false);
         }
     }
 
@@ -144,14 +149,12 @@ public class WellnessEvents {
 
     public static int neglect(ServerPlayer player, WellbeingData wellbeing) {
         int n = 0;
-        // a food group at 0% (only once the diet counts: enough meals and points)
+        // a food group at dietStarvedGroupPercent (2%) or less (only once the diet counts: enough meals and points)
         DietData diet = player.getData(ModAttachments.DIET.get());
         float[] values = diet.values();
         float total = DietData.total(values);
         if (diet.meals() >= CapitalismConfig.DIET_MEALS_BEFORE_EFFECTS.get() && total >= CapitalismConfig.DIET_MIN_POINTS.get()) {
-            for (float v : values) {
-                if (Math.round(v / total * 100) == 0) n |= N_FOOD_GROUP;
-            }
+            if (DietData.starvedGroup(values)) n |= N_FOOD_GROUP;
         }
         // water below Medium
         float purity = player.getData(ModAttachments.THIRST.get()).getPurity();
@@ -161,36 +164,13 @@ public class WellnessEvents {
         return n;
     }
 
-    private static void tickWellbeing(ServerPlayer player) {
-        int buffAt = CapitalismConfig.WELLBEING_BUFF_MINUTES.get() * 60;
-        int max = buffAt + CapitalismConfig.WELLBEING_GRACE_MINUTES.get() * 60;
-        int grace = CapitalismConfig.WELLNESS_GRACE_SECONDS.get();
-        WellbeingData wellbeing = player.getData(ModAttachments.WELLBEING.get());
-
-        // Body heat (BodyTemperature): slides toward what the world is doing to you; Freezing costs health
-        BodyTemperature.tick(player, wellbeing);
-
-        // Wellbeing score: neglect drags it down (toward the lost heart), thriving pushes it up, otherwise it drifts
-        // back to the middle
-        int debuffAt = -CapitalismConfig.WELLBEING_DEBUFF_MINUTES.get() * 60;
-        int min = debuffAt - CapitalismConfig.WELLBEING_GRACE_MINUTES.get() * 60;
-        int level = thrivingLevel(wellbeing);
-        int neglect = neglect(player, wellbeing);
-        int drag = ((neglect & (N_FOOD_GROUP | N_LOW_WATER)) != 0 ? 1 : 0) + ((neglect & (N_FREEZING | N_BURNING)) != 0 ? 1 : 0);
-        wellbeing.tickScore(level > 0, drag, min, max);
-        // Comforted (a Comfort Soup): thriving fills the meter twice as fast
-        if (level > 0 && drag == 0 && player.hasEffect(com.alexh.capitalism.core.ModEffects.COMFORTED)) wellbeing.tickScore(true, 0, min, max);
-
-        // Diet, purity and hearts only switch after holding for the grace period
-        float purity = player.getData(ModAttachments.THIRST.get()).getPurity();
-        wellbeing.step(WellbeingData.DIET, activeTier(player).ordinal(), grace);
-        wellbeing.step(WellbeingData.PURITY, (purity < 0f ? WaterPurity.Level.GOOD : WaterPurity.level(purity)).ordinal(), grace);
-        wellbeing.step(WellbeingData.HEART, WellbeingData.effect(wellbeing.score(), buffAt, debuffAt, level).ordinal(), grace);
-
-        // What's in effect -> targets; removed bonuses fade away
-        DietData.Tier diet = DietData.Tier.values()[wellbeing.effective(WellbeingData.DIET)];
-        WaterPurity.Level water = WaterPurity.Level.values()[wellbeing.effective(WellbeingData.PURITY)];
-        WellbeingData.Effect heart = WellbeingData.Effect.values()[wellbeing.effective(WellbeingData.HEART)];
+    // What's in effect -> {health bonus, food bar, water bar, the most the water bar may be right now} (the sizes the
+    // bars and hearts slide toward; snapped to at login and respawn)
+    static float[] targets(WellbeingData wellbeing) {
+        int d = wellbeing.effective(WellbeingData.DIET), p = wellbeing.effective(WellbeingData.PURITY), h = wellbeing.effective(WellbeingData.HEART);
+        DietData.Tier diet = d < 0 ? DietData.Tier.NOT_ENOUGH : DietData.Tier.values()[d];
+        WaterPurity.Level water = p < 0 ? WaterPurity.Level.GOOD : WaterPurity.Level.values()[p];
+        WellbeingData.Effect heart = h < 0 ? WellbeingData.Effect.NONE : WellbeingData.Effect.values()[h];
         float hearts = (float) CapitalismConfig.WELLBEING_HEALTH.get().doubleValue();
         float healthTarget = switch (heart) {
             case BIG_BONUS -> hearts * 2;
@@ -206,10 +186,63 @@ public class WellnessEvents {
             : water == WaterPurity.Level.LOW ? -CapitalismConfig.PURITY_LOW_WATER_LOSS.get() : 0;
         // never under 1 drop, or a tiny bar with Low purity water could leave no room to drink at all
         float thirstTarget = Math.max(2f, maxThirst + waterBonus);
+        return new float[]{healthTarget, foodTarget, thirstTarget, Math.max(2f, maxThirst + Math.max(0f, waterBonus))};
+    }
+
+    // Login and respawn: the bars and hearts the player has earned are there straight away (not after the first
+    // once-a-second tick: the every-tick code would have trimmed a Balanced player's 11th drumstick, an Excellent one's
+    // bonus drop, gold included, down to a plain bar in between); health trimmed on loading comes back too.
+    private static void snapWellbeing(ServerPlayer player, boolean restoreHealth) {
+        WellbeingData wellbeing = player.getData(ModAttachments.WELLBEING.get());
+        float[] target = targets(wellbeing);
+        wellbeing.snap(target[0], target[1], target[2]);
+        applyHealthMod(player, wellbeing.healthMod());
+        if (restoreHealth && wellbeing.savedHealth > player.getHealth()) player.setHealth(Math.min(wellbeing.savedHealth, player.getMaxHealth()));
+        wellbeing.savedHealth = -1F;
+        player.setData(ModAttachments.WELLBEING.get(), wellbeing);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        WellbeingData wellbeing = player.getData(ModAttachments.WELLBEING.get());
+        wellbeing.savedHealth = player.getHealth();
+        player.setData(ModAttachments.WELLBEING.get(), wellbeing);
+    }
+
+    private static void tickWellbeing(ServerPlayer player) {
+        int buffAt = CapitalismConfig.WELLBEING_BUFF_MINUTES.get() * 60;
+        int max = buffAt + CapitalismConfig.WELLBEING_GRACE_MINUTES.get() * 60;
+        int grace = CapitalismConfig.WELLNESS_GRACE_SECONDS.get();
+        WellbeingData wellbeing = player.getData(ModAttachments.WELLBEING.get());
+
+        // Body heat (BodyTemperature): slides toward what the world is doing to you; Freezing costs health
+        BodyTemperature.tick(player, wellbeing);
+
+        // Wellbeing score: neglect drags it down (toward the lost heart), thriving pushes it up, otherwise it drifts
+        // back to the middle
+        int debuffAt = -CapitalismConfig.WELLBEING_DEBUFF_MINUTES.get() * 60;
+        int min = debuffAt - CapitalismConfig.WELLBEING_GRACE_MINUTES.get() * 60;
+        int level = thrivingLevel(wellbeing, DietData.balance(player.getData(ModAttachments.DIET.get()).values()));
+        int neglect = neglect(player, wellbeing);
+        int drag = ((neglect & (N_FOOD_GROUP | N_LOW_WATER)) != 0 ? 1 : 0) + ((neglect & (N_FREEZING | N_BURNING)) != 0 ? 1 : 0);
+        boolean live = com.alexh.capitalism.core.WorldStart.started(player.level().getServer());
+        if (live) wellbeing.tickScore(level > 0, drag, min, max);
+        // Comforted (a Comfort Soup): thriving fills the meter twice as fast
+        if (live && level > 0 && drag == 0 && player.hasEffect(com.alexh.capitalism.core.ModEffects.COMFORTED)) wellbeing.tickScore(true, 0, min, max);
+
+        // Diet, purity and hearts only switch after holding for the grace period
+        float purity = player.getData(ModAttachments.THIRST.get()).getPurity();
+        wellbeing.step(WellbeingData.DIET, activeTier(player).ordinal(), grace);
+        wellbeing.step(WellbeingData.PURITY, (purity < 0f ? WaterPurity.Level.GOOD : WaterPurity.level(purity)).ordinal(), grace);
+        wellbeing.step(WellbeingData.HEART, WellbeingData.effect(wellbeing.score(), buffAt, debuffAt, level).ordinal(), grace);
+
+        // What's in effect -> targets; removed bonuses fade away
+        float[] target = targets(wellbeing);
         float perSecond = 2f / CapitalismConfig.WELLNESS_FADE_SECONDS.get();
-        wellbeing.fade(healthTarget, foodTarget, thirstTarget, perSecond, perSecond);
+        wellbeing.fade(target[0], target[1], target[2], perSecond, perSecond);
         // an admin lowering maxThirst takes effect at once (only the purity bonus or loss fades)
-        wellbeing.capThirst(Math.max(2f, maxThirst + Math.max(0f, waterBonus)));
+        wellbeing.capThirst(target[3]);
         player.setData(ModAttachments.WELLBEING.get(), wellbeing);
 
         applyHealthMod(player, wellbeing.healthMod());

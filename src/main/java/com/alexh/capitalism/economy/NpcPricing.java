@@ -16,12 +16,17 @@ public final class NpcPricing {
     private NpcPricing() {
     }
 
-    // Share of the price taken off for this player (0.075 per Emerald-socketed armor piece worn, so up to 0.30)
+    // All discounts together never take more than this off (so an NPC never sells below fair x1.05: always dearer than a
+    // real player, and no NPC-bought thing can be resold at a profit)
+    public static final double MAX_TOTAL_DISCOUNT = 0.30;
+
+    // Share of the price taken off for this player (0.075 per Emerald-socketed armor piece worn, the Merchant's Ledger, a
+    // festival sale, Silver Tongue), capped at MAX_TOTAL_DISCOUNT
     public static double discount(Player buyer) {
-        return Socketing.armorWith(buyer, Socketing.Gem.EMERALD) * Socketing.EMERALD_DISCOUNT_PER_PIECE
+        return Math.min(MAX_TOTAL_DISCOUNT, Socketing.armorWith(buyer, Socketing.Gem.EMERALD) * Socketing.EMERALD_DISCOUNT_PER_PIECE
             + com.alexh.capitalism.librarian.Skills.level(buyer, com.alexh.capitalism.librarian.Skill.MERCHANTS_LEDGER) * 0.075
             + com.alexh.capitalism.calendar.Festival.npcDiscount(buyer.level())
-            + (buyer.hasEffect(com.alexh.capitalism.core.ModEffects.SILVER_TONGUE) ? SILVER_TONGUE_DISCOUNT : 0);
+            + (buyer.hasEffect(com.alexh.capitalism.core.ModEffects.SILVER_TONGUE) ? SILVER_TONGUE_DISCOUNT : 0));
     }
 
     // Silver Tongue (a Haggler's Highball): 10% off
@@ -39,7 +44,7 @@ public final class NpcPricing {
     public static double maxDiscount() {
         double festival = 0;
         for (com.alexh.capitalism.calendar.Festival f : com.alexh.capitalism.calendar.Festival.values()) festival = Math.max(festival, f.npcDiscount);
-        return 4 * Socketing.EMERALD_DISCOUNT_PER_PIECE + 2 * 0.075 + festival + SILVER_TONGUE_DISCOUNT;
+        return Math.min(MAX_TOTAL_DISCOUNT, 4 * Socketing.EMERALD_DISCOUNT_PER_PIECE + 2 * 0.075 + festival + SILVER_TONGUE_DISCOUNT);
     }
 
     // The least anyone could ever pay an NPC for this (with every discount at once). The Banker never pays more than this

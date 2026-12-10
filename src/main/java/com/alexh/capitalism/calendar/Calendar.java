@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 // and the End show the overworld's date.
 //  - Day 0 of a world (clock 0 to 23999) is Monday, Spring 1, Year 1.
 //  - The clock's day starts at 6:00 am (clock 0), noon is 6000, 6:00 pm 12000, midnight 18000.
-//  - /calendar set moves the clock to a date (keeping the time of day): Calendar.setDate.
+//  - /admin calendar set moves the clock to a date (keeping the time of day): Calendar.setDate.
 public final class Calendar {
 
     public static final int DAY_TICKS = 24000;
@@ -120,7 +120,7 @@ public final class Calendar {
         return index * DAY_TICKS;
     }
 
-    // Moves the overworld's clock to that date, keeping the time of day (/calendar set)
+    // Moves the overworld's clock to that date, keeping the time of day (/admin calendar set)
     public static void setDate(ServerLevel level, int year, Season season, int day) {
         long timeOfDay = Math.floorMod(clock(level), DAY_TICKS);
         setClock(level, startOf(year, season, day) + timeOfDay);

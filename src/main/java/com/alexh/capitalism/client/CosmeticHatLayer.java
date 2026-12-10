@@ -32,6 +32,12 @@ import static com.alexh.capitalism.client.BoatKit.*;
 //  - Welder's Mask: a grey steel face plate with a dark green visor slot, strapped round the head
 //  - Wizard's Hat: a tall navy cone bending back, a wide brim, a gold band and gold stars
 //  - Farmer's Hat: a wide straw sun hat with a red band and an ear of wheat tucked in
+//  - Founder's Hat (the Ol' Mayor's, from his Old Trunk): a flat-topped straw boater, a navy band with a red
+//    stripe, a gold town pin on the front
+//  - Founder's Spectacles (his, from his Old Trunk): little round gold rims over the eyes, a bridge, arms back to the
+//    ears. Worn, they also show the health of what you look at (client/SpectaclesHud)
+//  - Phoenix's Headwrap (Grandpa Phoenix's, a Covert prize from his Bomb Site Crate): dusty khaki cloth wound round
+//    the head like a turban, a slanting fold, a brass key-pin, the loose end hanging down the back
 //  - Traveler's Pipe: just a clay-and-wood pipe hanging from the corner of your mouth, an ember glowing in its bowl
 //  - Ghost Sheet (the Blood Merchant's, Halloween): a white bedsheet over you down to the knees, two black eye holes,
 //    a ragged hem
@@ -40,6 +46,10 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
     public enum Kind {
         CHEFS_HAT(ModItems.CHEFS_HAT), WELDERS_MASK(ModItems.WELDERS_MASK), WIZARDS_HAT(ModItems.WIZARDS_HAT),
         FARMERS_HAT(ModItems.FARMERS_HAT), TRAVELERS_PIPE(ModItems.TRAVELERS_PIPE),
+        // the Ol' Mayor's Founder's Hat (from his Old Trunk, OlMayor.md)
+        FOUNDERS_HAT(ModItems.FOUNDERS_HAT), FOUNDERS_SPECTACLES(ModItems.FOUNDERS_SPECTACLES),
+        // Grandpa Phoenix's Headwrap (a Covert prize from his Bomb Site Crate, Cases.md)
+        PHOENIX_HEADWRAP(ModItems.PHOENIX_HEADWRAP),
         // the Blood Merchant's Halloween Ghost Sheet (player/SpookyGear): the sheet hangs from the shoulders and turns with
         // the body; its hood (GHOST_HOOD, drawn along with it) sits on the head and turns and nods with it
         GHOST_SHEET(ModItems.GHOST_SHEET), GHOST_HOOD(ModItems.GHOST_SHEET);
@@ -103,6 +113,37 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
                 k.box(RED, -4.05, -9.0, -4.05, 8.1, 0.6, 8.1);             // the red band
                 k.line(GOLD, 3.9, -9.2, -1.5, 5.6, -13.4, 0.5, 0.35);      // an ear of wheat tucked in the band
                 k.box(GOLD, 5.2, -14.6, 0.1, 0.8, 1.6, 0.8);
+            }
+            case FOUNDERS_HAT -> {
+                k.box(CANVAS, -6.2, -8.6, -6.2, 12.4, 0.5, 12.4);          // the flat, stiff straw brim
+                k.box(CANVAS, 0, 16, -4.3, -11.6, -4.3, 8.6, 3.0, 8.6);    // the crown, flat on top
+                k.box(NAVY, -4.4, -10.0, -4.4, 8.8, 1.4, 8.8);             // the navy band
+                k.box(RED, -4.45, -9.55, -4.45, 8.9, 0.4, 8.9);            // its red stripe
+                k.box(GOLD, -2.6, -10.2, -4.65, 1.4, 1.4, 0.3);            // the gold town pin on the front
+            }
+            case FOUNDERS_SPECTACLES -> {
+                for (int side = -1; side <= 1; side += 2) {
+                    double cx = side * 2.0;
+                    k.box(GOLD, cx - 1.5, -4.9, -4.45, 3.0, 0.4, 0.25);           // each rim: top, bottom, sides
+                    k.box(GOLD, cx - 1.5, -2.5, -4.45, 3.0, 0.4, 0.25);
+                    k.box(GOLD, cx - 1.5, -4.9, -4.45, 0.4, 2.8, 0.25);
+                    k.box(GOLD, cx + 1.1, -4.9, -4.45, 0.4, 2.8, 0.25);
+                    k.box(GOLD, side < 0 ? -4.35 : 4.05, -4.6, -4.4, 0.3, 0.3, 5.0);   // an arm back to the ear
+                }
+                k.box(GOLD, -0.5, -4.3, -4.45, 1.0, 0.3, 0.25);                  // the bridge
+            }
+            case PHOENIX_HEADWRAP -> {
+                // dusty khaki cloth wound round and round the head, a fold slanting across the front, a brass key-pin
+                // holding it, and the loose end hanging down the back
+                k.box(MOSS, -4.6, -9.2, -4.6, 9.2, 2.6, 9.2);                // the first turns, over the brow
+                k.box(MOSS, 0, 12, -4.4, -10.6, -4.5, 8.8, 1.6, 9.0);       // the next, a little higher
+                k.box(MOSS, 36, 12, -3.4, -11.9, -3.6, 6.8, 1.4, 7.0);      // the top, wound tight
+                k.line(OLDWOOD, -4.4, -7.0, -4.75, 3.6, -11.0, -4.65, 1.1);   // a fold slanting across the front
+                k.line(OLDWOOD, 4.75, -7.2, -3.8, 4.75, -10.6, 3.6, 0.9);     // and round the side
+                k.box(OLDWOOD, 0, 20, -4.65, -7.2, -4.65, 9.3, 0.5, 9.3);    // the bottom edge
+                k.box(BRASS, -0.9, -10.0, -4.95, 1.8, 1.8, 0.4);             // the brass key-pin
+                k.box(MOSS, 0, 24, 0.6, -8.8, 4.5, 2.6, 7.4, 0.6);          // the loose end down the back
+                k.box(OLDWOOD, 8, 24, 0.6, -1.6, 4.5, 2.6, 0.6, 0.6);
             }
             case TRAVELERS_PIPE -> {
                 // from the corner of the mouth, the stem dipping forward, the bowl rising at the end

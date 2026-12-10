@@ -19,7 +19,7 @@ in the middle. Sizes: Small is enough for one pet for a while, Medium for two or
 | **Ownership Tag** (`ownership_tag.json`) | Name Tag + Diamond, side by side | Anyone: right-click a **trained pet** that isn't anyone's and it's yours. Used up. On an untrained animal: "Only a trained pet can be claimed." (not used up). |
 | **Small / Medium / Large Food Trough** (`<size>_food_trough.json`) | Upside-down pants with a Hay Bale in the middle: M gap M / M Hay M / M M M. M = Copper Ingot (Small), Iron Ingot (Medium), Compacted Iron (Large) | A low metal trough with **1 / 2 / 5 slots** of food (right-click: its window, laid out like a hopper; hoppers fill it too). Shows a heap of food when there's anything in it. |
 | **Small / Medium / Large Water Bowl** (`<size>_water_bowl.json`) | The trough without the top corners, an empty Bucket in the middle: M Bucket M / M M M (the bucket is used up; a new bowl is empty). Same metals | A round metal bowl (with a lip round the top) holding **1,000 / 3,000 / 10,000 mL** of plain water (`FeederSize`). A Water Bucket pours in 1,000 mL (you keep the bucket), a Water Bottle 250. Right-click with anything else: its window shows the mL in a tank. |
-| **Training Stick** (`training_stick.json`) | Lead, Fishing Rod, Diamond on top; two Sticks down the middle | Pet Trainers only: right-click an animal nobody owns to train it into a pet. **Costs 25 levels.** Lasts **5** trainings. |
+| **Training Stick** (`training_stick.json`) | Lead, Fishing Rod, Diamond on top; two Sticks down the middle | Pet Trainers only: right-click an animal nobody owns to train it into a pet. **Costs levels by the animal: 10 for a Small-buff animal, 17 for a Good one, 25 for a Great one** (`Pets.trainingLevels`, by `PetAnimals.md` tier). Lasts **5** trainings. |
 
 ## Training Feed (`pets/TrainingFeed`, made by Cooks)
 **Cooks** craft it, **only Pet Trainers can use it** ("Only Pet Trainers can use Training Feed."; creative can) (`capitalism:job_shaped` "cook", `training_feed.json`): any seed (`#capitalism:seeds`) with any raw
@@ -32,7 +32,7 @@ not someone else's pet or tamed animal.
 
 ## Animal Bjorn (`pets/AnimalBjornItem`, `CarriedAnimal`, `client/BjornLayer`)
 A baby carrier for animals, so people can take them on adventures. **Pet Trainers craft it** (String, gap, String /
-Rabbit Hide, **Backpack**, Rabbit Hide / Rabbit Hide x3; `animal_bjorn.json`. The Backpack will come from the Designer,
+Rabbit Hide, **Backpack**, Rabbit Hide / Rabbit Hide x3; `animal_bjorn.json`. The Backpack is the Designer's bag (`Designer.md`,
 see `Back.md`); **anyone but a Pet Trainer can use it**.
 - **Carry:** right-click an animal with an empty Animal Bjorn: it climbs in (taken out of the world; everything about it is
   kept in the bjorn's `CARRIED_ANIMAL` component, its pet data, name and owner too). The bjorn is called "Animal Bjorn
@@ -65,7 +65,7 @@ see `Back.md`); **anyone but a Pet Trainer can use it**.
 
 ## Pets (`Pets.train`, step 1)
 - Any `Animal` nobody owns (pigs, cows, pandas, wolves...) **except riding animals**: horses, donkeys and mules
-  (skeleton / zombie horses too; `Pets.trainable`: "Riding animals can't be trained into pets."). Llamas and camels can; costs the trainer 25 levels (creative: free); one use
+  (skeleton / zombie horses too; `Pets.trainable`: "Riding animals can't be trained into pets."). Llamas and camels can; costs the trainer 10, 17 or 25 levels by the animal's tier (creative: free; too few: "Training this Pig takes 10 levels."); one use
   of the stick. A pet can't be trained twice. It **never despawns** from then on (`setPersistenceRequired`).
 - It's named **"Pet <Animal>"** ("Pet Pig", "Pet Panda") unless it already had a name; the name shows over its head, drawn by `client/PetNames`: fully there within 10 blocks, fading out to nothing at 16 (`FADE_FROM`, `FADE_TO`), and never through walls (no see-through copy).
 - **Docile:** a pet never picks a target (`LivingChangeTargetEvent`: polar bears, hoglins, wolves, bees, goats...) and
@@ -147,7 +147,7 @@ make troughs or bowls, can't make bjorns). No numbers in the guide.
 ## Testing
 `pets/PetTests` (also `pet_training_feed`: one feed used, the animal follows; not a horse, not someone else's pet; the NPC sells 5 for 1 gold; axolotl / nautilus eat plain fish) (with `gradlew runGameTestServer`): claiming (a tag does nothing on an untrained animal, a trained pet is
 nobody's yet, the tag claims it and is used up, nobody else can claim it, hurt it or lead it; the owner can; only the
-owner can pet it or open its window), training (Pet Trainers only, needs 25 levels, costs 25 levels, horses / donkeys / mules can't be trained, llamas and camels can, "Pet Pig", nobody's
+owner can pet it or open its window), training (Pet Trainers only, a pig costs 10 levels (and needs them), a wolf 17, a panda 25, horses / donkeys / mules can't be trained, llamas and camels can, "Pet Pig", nobody's
 yet, never despawns, starts full, can't train twice, the stick breaks after 5), care (hunger
 and thirst drop at the right rates, an owner who's offline: nothing changes, anyone can feed it its own food and water it, a starving pet is hurt but never dies,
 a well-fed one heals), troughs and bowls (a bucket pours in 1000 mL and shows a third full, a pig won't eat wheat, it eats carrots only while

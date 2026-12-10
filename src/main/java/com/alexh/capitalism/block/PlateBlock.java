@@ -85,6 +85,17 @@ public class PlateBlock extends BaseEntityBlock {
             : super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
     }
 
+    // Only Cooks can set a plate down (Silver or Golden; Creative too)
+    @Override
+    public net.minecraft.world.level.block.state.@org.jspecify.annotations.Nullable BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        Player player = context.getPlayer();
+        if (player != null && !player.isCreative() && !JobEvents.has(player, Job.COOK)) {
+            if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal("Only Cooks can set out plates."));
+            return null;
+        }
+        return super.getStateForPlacement(context);
+    }
+
     // Only Cooks can break plates.
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {

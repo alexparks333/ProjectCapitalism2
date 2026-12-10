@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractFurnaceBlockEntityMixin",
+    "BrewingStandBlockEntityMixin",
     "AbstractFurnaceMenuMixin",
     "AbstractSkeletonMixin",
     "BlazeAttackMixin",
@@ -32,7 +33,9 @@
     "InventoryScreenMixin",
     "BiomeWinterMixin",
     "EnchantmentScreenMixin",
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "EntityRendererMixin",
+    "FirstPersonHandsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -144,7 +144,7 @@ public class JobNpc extends PathfinderMob {
     }
 
     // ── Can't be killed, hurt or moved, by anything (Creative players and /kill included). The only ways it goes:
-    // /npc removespot, or NpcManager taking it away when a player with its job is online. ──
+    // /admin npc removespot, or NpcManager taking it away when a player with its job is online. ──
 
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {

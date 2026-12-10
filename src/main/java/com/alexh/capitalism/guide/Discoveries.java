@@ -27,7 +27,7 @@ import java.util.List;
 
 // Unlocking guide entries: taking something out of a machine's result slot (Juicer, Fermenter, Bartending Table,
 // Sushi Table, Cooking Table, Oven), crafting it, smelting it, or (wild rice) picking it up "discovers" it.
-// Ops: /discoveries all|reset [player].
+// Ops: /admin discoveries all|reset [player].
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Discoveries {
 
@@ -76,13 +76,13 @@ public final class Discoveries {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("discoveries")
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("discoveries")
             .requires(Commands.hasPermission(OPS))
             .then(Commands.argument("action", StringArgumentType.word())
                 .suggests((context, builder) -> builder.suggest("all").suggest("reset").buildFuture())
                 .executes(context -> run(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "action")))
                 .then(Commands.argument("player", EntityArgument.player())
-                    .executes(context -> run(EntityArgument.getPlayer(context, "player"), StringArgumentType.getString(context, "action"))))));
+                    .executes(context -> run(EntityArgument.getPlayer(context, "player"), StringArgumentType.getString(context, "action")))))));
     }
 
     // all = every item from this mod (unlocks the whole guide), reset = lock everything again

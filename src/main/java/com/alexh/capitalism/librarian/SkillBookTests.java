@@ -414,8 +414,9 @@ public final class SkillBookTests {
         // deeper is worse: hearts go faster the colder you are, thirst faster the hotter
         c.check(BodyTemperature.frostInterval(31f) == 15 && BodyTemperature.frostInterval(0f) == 3 && BodyTemperature.frostInterval(16f) < 15,
             "Freezing: half a heart every 15s at the edge, every 3s at 0%");
-        c.check(BodyTemperature.thirstMultiplier(70f) == 1f && BodyTemperature.thirstMultiplier(100f) == 5f && BodyTemperature.thirstMultiplier(80.01f) > 2.99f
-            && BodyTemperature.thirstMultiplier(90f) == 4f, "Hot: thirst x3 past 80, x4 at 90, x5 at 100");
+        c.check(BodyTemperature.thirstMultiplier(70f) == 1f && Math.abs(BodyTemperature.thirstMultiplier(88f) - 2.78f) < 0.02f
+            && Math.abs(BodyTemperature.thirstMultiplier(95f) - 4.17f) < 0.02f,
+            "Hot: a full bar lasts 7:30 in the desert sun (x2.78 at 88) and 5:00 in the Nether (x4.17 at 95)");
         c.check(BodyTemperature.zone(31.9f) == BodyTemperature.ZONE_FREEZING && BodyTemperature.zone(32f) == BodyTemperature.ZONE_COLD
             && BodyTemperature.zone(50f) == BodyTemperature.ZONE_NORMAL && BodyTemperature.zone(80f) == BodyTemperature.ZONE_NORMAL
             && BodyTemperature.zone(80.1f) == BodyTemperature.ZONE_HOT, "zones: Freezing <32, Cold <50, Normal 50-80, Hot >80");
@@ -751,7 +752,7 @@ public final class SkillBookTests {
                 for (int i = 0; i < n; i++) counts.merge(Skill.roll(random, delicate, odds), 1, Integer::sum);
                 double traits = 0;
                 for (var entry : counts.entrySet()) if (entry.getKey().trait) traits += entry.getValue();
-                double expected = (delicate ? Skill.DELICATE_TRAIT_CHANCE : Skill.ROUGH_TRAIT_CHANCE) * odds;
+                double expected = Math.min(Skill.MAX_TRAIT_CHANCE, (delicate ? Skill.DELICATE_TRAIT_CHANCE : Skill.ROUGH_TRAIT_CHANCE) * odds);
                 String what = (delicate ? "Delicate" : "Rough") + (odds > 1 ? " + Lucky Librarian" : "");
                 c.near(traits / n, expected, expected * 0.08, what + ": share of traits");
                 // each lesson (and instant book): common = 10 / (all their weights) of the draw, rare = 4 / (all their weights)
@@ -773,7 +774,7 @@ public final class SkillBookTests {
                 c.near(common / commons / lessons, (double) Skill.COMMON_WEIGHT / lessonWeight, 0.003, what + ": each common lesson's share of lessons");
             }
         }
-        // within traits: rare 4/104, common 10/104
+        // within traits: rare 4/108, common 10/108
         Map<Skill, Integer> counts = new EnumMap<>(Skill.class);
         int traitsSeen = 0;
         for (int i = 0; i < 3000000 && traitsSeen < 40000; i++) {
@@ -790,8 +791,8 @@ public final class SkillBookTests {
             if (skill.rare) { rare += count; rares++; } else { common += count; commons++; }
         }
         c.check(commons == 8 && rares == 6, "8 common traits, 6 rare (got " + commons + ", " + rares + ")");
-        c.near(rare / rares / traitsSeen, 4.0 / 104, 0.006, "each rare trait's share of traits");
-        c.near(common / commons / traitsSeen, 10.0 / 104, 0.008, "each common trait's share of traits");
+        c.near(rare / rares / traitsSeen, 4.0 / 108, 0.006, "each rare trait's share of traits");
+        c.near(common / commons / traitsSeen, 10.0 / 108, 0.008, "each common trait's share of traits");
     }
 
     // Lucky Librarian at the Librarian Table: doubles trait books, but only for Librarians
@@ -815,7 +816,7 @@ public final class SkillBookTests {
                 Skill skill = SkillBookItem.skill(result);
                 if (skill != null && skill.trait) traits++;
             }
-            double expected = Skill.DELICATE_TRAIT_CHANCE * (setup == 2 ? 2 : 1);
+            double expected = Math.min(Skill.MAX_TRAIT_CHANCE, Skill.DELICATE_TRAIT_CHANCE * (setup == 2 ? 2 : 1));
             String what = setup == 0 ? "no book" : setup == 1 ? "Lucky Librarian, not a Librarian" : "Lucky Librarian, a Librarian";
             c.near(traits / (double) writes, expected, 0.02, what + ": share of trait books written");
             c.check(menu.getSlot(LibrarianTableMenu.BIG).getItem().isEmpty(), what + ": taking the book uses the blank book");
@@ -833,6 +834,7 @@ public final class SkillBookTests {
             StitchingTableBlockEntity table = (StitchingTableBlockEntity) c.level().getBlockEntity(pos);
             table.setItem(StitchingTableBlockEntity.PAPER, new ItemStack(Items.PAPER, 3));
             table.setItem(StitchingTableBlockEntity.THREAD, new ItemStack(diamond ? Items.DIAMOND : Items.IRON_INGOT, 3));
+            table.setItem(StitchingTableBlockEntity.FUEL, new ItemStack(Items.COAL, 64));   // it sews only while coal burns
             for (int i = 0; i < StitchingTableBlockEntity.COVERS - 1; i++) {
                 table.setItem(i, new ItemStack(i % 2 == 0 ? Items.LEATHER : Items.RABBIT_HIDE, 2));
             }

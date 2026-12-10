@@ -26,7 +26,7 @@ Every **pickaxe, shovel and axe** in the world gets an Efficiency stat, rolled o
 - Axes are both: a Weaponsmith or a Toolsmith can make them from plain materials, but only a **Toolsmith** crafts them with the Toolsmith Efficiency range.
 
 ## Toolsmith Table
-- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Pickaxe, M = Smithing Table, P = any planks): the Weaponsmith Table's recipe with a pickaxe instead of a sword. Anyone can craft it; **only Toolsmiths can use it**. Axe.
+- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Pickaxe, M = Smithing Table, P = any planks): the Weaponsmith Table's recipe with a pickaxe instead of a sword. **Only Toolsmiths can craft it (`job_shaped`) and use it**. Axe.
 - **Look:** the Weaponsmith Table's build in **light oak**, with a pickaxe and shovel on the front rack and a pickaxe lying on the iron work top next to the little anvil.
 - **Menu:** exactly like the Weaponsmith Table: a big slot + a small slot, result slot, fuel slot, lava gauge, Forge button.
 - **Forging repairs:** a damaged **pickaxe, shovel, hoe or axe** + 1 of its repair material, then **Forge**: the same dent game as the Weaponsmith Table (see `Weaponsmith.md`: more damaged = more, faster dents; only on the tool's pixels; XP by material: Netherite 5, Diamond 2, else 1; 100 lava). Axes can be repaired at either table. The anvil doesn't repair anything (see `Weaponsmith.md` > Repairs). **Runs on lava** (4-bucket tank, every recipe burns some).

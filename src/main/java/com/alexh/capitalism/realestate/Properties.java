@@ -148,12 +148,12 @@ public class Properties extends SavedData {
         return null;
     }
 
-    // ... or leases it to one: they can build on it and pay the rent every Minecraft day, from tomorrow
+    // ... or leases it to one: they can build on it (and use it) until the agent ends the lease. The rent is a deal between
+    // them, paid by hand: the mod never takes it
     public @Nullable String lease(ServerPlayer agent, Property p, ServerPlayer tenant, long today) {
         if (!p.ownedBy(agent) || !isAgent(agent)) return "Only the Real Estate Agent who owns " + p.name + " can lease it.";
         if (tenant == agent) return "You can't lease your own lot to yourself.";
         if (p.leased()) return p.name + " is already leased to " + p.tenantName + ".";
-        if (p.rent < 0) return "Set the rent first: /properties " + p.name + " rent <gold a day>.";
         p.tenant = tenant.getUUID();
         p.tenantName = tenant.getName().getString();
         p.paidThrough = today;
@@ -175,45 +175,9 @@ public class Properties extends SavedData {
         this.setDirty();
     }
 
-    // ── rent: every Minecraft day, from tenants who are online (an offline one pays what's due when they're back);
-    // a tenant who can't pay loses the lease ──
-
-    public void collectRent(MinecraftServer server, long today) {
-        this.collectRent(id -> server.getPlayerList().getPlayer(id), today);
-    }
-
-    // (who's online: a lookup, so the tests can stand in their own players)
-    public void collectRent(java.util.function.Function<UUID, @Nullable ServerPlayer> online, long today) {
-        for (Property p : this.all) {
-            if (!p.leased() || p.paidThrough >= today || p.rent < 0) continue;
-            ServerPlayer tenant = online.apply(p.tenant);
-            if (tenant == null) continue;
-            while (p.paidThrough < today) {
-                if (!GoldMoney.take(tenant, p.rent)) {
-                    tenant.sendSystemMessage(Component.literal("[Real Estate] You couldn't pay the rent on " + p.name
-                        + " (" + GoldMoney.format(p.rent) + "): the lease has ended."));
-                    ServerPlayer owner = p.owner == null ? null : online.apply(p.owner);
-                    if (owner != null) owner.sendSystemMessage(Component.literal("[Real Estate] " + p.tenantName
-                        + " couldn't pay the rent on " + p.name + ": the lease has ended."));
-                    this.endLease(p);
-                    break;
-                }
-                p.paidThrough++;
-                this.pay(online, p.owner, p.rent);
-                tenant.sendSystemMessage(Component.literal("[Real Estate] Paid " + GoldMoney.format(p.rent) + " rent on " + p.name + "."));
-            }
-            this.setDirty();
-        }
-    }
-
-    // Gold to someone: now if they're online, else when they're next on
-    private void pay(java.util.function.Function<UUID, @Nullable ServerPlayer> online, @Nullable UUID to, long nuggets) {
-        if (to == null) return;
-        ServerPlayer player = online.apply(to);
-        if (player != null) GoldMoney.give(player, nuggets);
-        else this.owed.merge(to, nuggets, Long::sum);
-        this.setDirty();
-    }
+    // Rent isn't charged by the mod: it's agreed between the agent and the tenant (a day, a week, a month: paid by hand,
+    // /pay), and the agent ends the lease (/properties <name> evict) whenever a tenant stops paying. (owed: rent the old
+    // automatic rent paid to an agent while they were away, still handed over at login.)
 
     // Logging in: any rent paid to them while they were away
     public void payOwed(ServerPlayer player) {
@@ -228,8 +192,8 @@ public class Properties extends SavedData {
     public static String status(Property p) {
         if (p.cityOwned()) return "city land (bought at its City Chest)";
         String s = "owned by " + p.ownerName;
-        if (p.leased()) s += ", leased to " + p.tenantName + " (" + GoldMoney.format(p.rent) + " a day)";
-        else if (p.rent >= 0) s += ", for lease: " + GoldMoney.format(p.rent) + " a day";
+        if (p.leased()) s += ", leased to " + p.tenantName;
+        else if (p.rent >= 0) s += ", for lease: asking " + GoldMoney.format(p.rent) + " a day";
         if (p.salePrice >= 0) s += ", for sale: " + GoldMoney.format(p.salePrice);
         return s;
     }

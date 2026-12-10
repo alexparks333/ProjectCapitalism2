@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "particle": "capitalism:block/ammo_box_side", "top": "capitalism:block/ammo_box_top", "side": "capitalism:block/ammo_box_side", "front": "capitalism:block/ammo_box_front" },
+  "elements": [
+    {
+      "from": [3, 0, 5], "to": [13, 7, 11],
+      "faces": {
+        "north": { "uv": [3, 3, 13, 10], "texture": "#front" },
+        "south": { "uv": [3, 3, 13, 10], "texture": "#side" },
+        "east": { "uv": [5, 3, 11, 10], "texture": "#side" },
+        "west": { "uv": [5, 3, 11, 10], "texture": "#side" },
+        "up": { "uv": [3, 5, 13, 11], "texture": "#top" },
+        "down": { "uv": [3, 5, 13, 11], "texture": "#side", "cullface": "down" }
+      }
+    }
+  ]
+}

@@ -165,6 +165,12 @@ public class BloodBedBlock extends AbstractBedBlock implements EntityBlock, Bloo
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.@Nullable LivingEntity by, net.minecraft.world.item.ItemStack stack) {
         super.setPlacedBy(level, pos, state, by, stack);
+        // the coffin remembers when it was put down (it rests you only after 5 minutes: BloodDecorEvents)
+        if (!level.isClientSide() && this.kind == BloodDecorKind.VAMPIRE_COFFIN
+                && level.getBlockEntity(headOf(level.getBlockState(pos), pos)) instanceof BlockEntity be) {
+            be.setData(com.alexh.capitalism.core.ModAttachments.PLACED_AT.get(), level.getGameTime());
+            be.setChanged();
+        }
         if (!level.isClientSide() && this.kind.tall > 1) BloodDecorBlock.placeParts(level, pos, state.getValue(FACING).getOpposite(), this.kind, pos);
     }
 

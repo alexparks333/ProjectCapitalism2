@@ -141,7 +141,7 @@ public class CatchCollection {
         return true;
     }
 
-    // (admin) forget it all, the prize included (only by /npc fisherman collection <player> reset)
+    // (admin) forget it all, the prize included (only by /admin npc fisherman collection <player> reset)
     public static void reset(ServerPlayer player) {
         player.setData(ModAttachments.CATCH_COLLECTION.get(), new CatchCollection());
     }

@@ -1,6 +1,7 @@
 # Draws the cosmetic hats (client/CosmeticHatLayer, only from the Traveling Merchant): the palette they're built from
 # (textures/entity/cosmetic_hats.png, 256x256, BoatKit's zones painted the colours these hats use) and their item icons
-# (textures/item/<hat>.png, 16x16): Chef's Hat, Welder's Mask, Wizard's Hat, Farmer's Hat, Traveler's Pipe.
+# (textures/item/<hat>.png, 16x16): Chef's Hat, Welder's Mask, Wizard's Hat, Farmer's Hat, Traveler's Pipe, and the
+# Ol' Mayor's Founder's Hat and Founder's Spectacles, and Grandpa Phoenix's Headwrap.
 # Run: powershell -File tools\make_cosmetic_hats.ps1
 Add-Type -AssemblyName System.Drawing
 $tex = Join-Path $PSScriptRoot '..\src\main\resources\assets\capitalism\textures'
@@ -124,4 +125,63 @@ Icon 'travelers_pipe' @(
  '...ww...........',
  '................',
  '................') @{ 'b' = @(84, 54, 30); 'w' = @(150, 104, 60); 'o' = @(255, 120, 40) }
+Icon 'founders_hat' @(
+ '................',
+ '................',
+ '................',
+ '................',
+ '....ssssssss....',
+ '....s3s3s3s3....',
+ '....3s3s3s3s....',
+ '....nnynnnnn....',
+ '....rrrrrrrr....',
+ '.s3s3s3s3s3s3s..',
+ 'ssssssssssssss3.',
+ '.33333333333333.',
+ '................',
+ '................',
+ '................',
+ '................') @{ 's' = @(214, 184, 100); '3' = @(176, 146, 70); 'n' = @(34, 44, 120); 'r' = @(176, 36, 32); 'y' = @(240, 196, 70) }
+Icon 'founders_spectacles' @(
+ '................',
+ '................',
+ '................',
+ '................',
+ '................',
+ '.gggg....gggg...',
+ 'g....g..g....g..',
+ 'g.ll.gggg.ll.g..',
+ 'g.l..g..g.l..g..',
+ 'g....g..g....g..',
+ '.gggg....gggg...',
+ '................',
+ '................',
+ '................',
+ '................',
+ '................') @{ 'g' = @(232, 190, 80); 'l' = @(220, 236, 244) }
+# Grandpa Phoenix's Headwrap (Cases.md, a Covert prize from the Bomb Site Crate): its own pass, after everything else,
+# so the hats above keep their pixels. Dusty khaki cloth (MOSS 0,148 64x32) and its darker folds (OLDWOOD 128,148 64x32).
+$rng = New-Object System.Random 762
+$p = [System.Drawing.Bitmap]::FromFile((Join-Path $tex 'entity\cosmetic_hats.png'))
+$q = New-Object System.Drawing.Bitmap $p; $p.Dispose(); $p = $q
+Zone $p 0 148 64 32 @(196, 176, 134) 7 'weave'
+Zone $p 128 148 64 32 @(146, 122, 86) 6 'weave'
+$p.Save((Join-Path $tex 'entity\cosmetic_hats.png'), [System.Drawing.Imaging.ImageFormat]::Png); $p.Dispose()
+Icon 'phoenix_headwrap' @(
+ '................',
+ '................',
+ '................',
+ '.....kkkkkk.....',
+ '...kkkkkkkkkk...',
+ '..kkdkkkkkkdkk..',
+ '..kkkddkkkddkk..',
+ '..dkkkkdbbdkkkd.',
+ '..kddkkkbbkkddk.',
+ '..kkkddkkkddkkk.',
+ '...kkkkddkkkkk..',
+ '...........kk...',
+ '...........dk...',
+ '............k...',
+ '................',
+ '................') @{ 'k' = @(196, 176, 134); 'd' = @(146, 122, 86); 'b' = @(214, 168, 70) }
 'saved'

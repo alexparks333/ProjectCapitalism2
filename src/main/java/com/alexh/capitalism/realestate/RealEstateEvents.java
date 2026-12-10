@@ -12,23 +12,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-// Real estate's running parts (RealEstate.md): the rent every Minecraft day (Properties.collectRent; checked every 10
-// seconds, so a tenant who logs in pays what's due), rent paid to someone while they were away handed over when they
-// log in, and the Survey Stake: left-click marks its first corner, and while it's held the lots show as boxes of
-// particles (the corners being marked too).
+// Real estate's running parts (RealEstate.md): rent an agent was paid automatically while away (before rent became a
+// deal made by hand: the mod never charges it now) handed over when they log in, and the Survey Stake: left-click marks
+// its first corner, and while it's held the lots show as boxes of particles (the corners being marked too).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class RealEstateEvents {
 
     private RealEstateEvents() {
-    }
-
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        var server = event.getServer();
-        if (server.getTickCount() % 200 != 0) return;
-        Properties.get(server).collectRent(server, Properties.today(server));
     }
 
     @SubscribeEvent

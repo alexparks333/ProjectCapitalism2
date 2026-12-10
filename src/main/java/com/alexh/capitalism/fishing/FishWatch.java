@@ -43,7 +43,7 @@ import java.util.Map;
 import java.util.UUID;
 
 // FishWatch (Fishing.md > AFK fishing): spots AFK fishing for admins. Nothing here acts on its own: it only scores and
-// tells ops; only an op can quietly restrict someone (/fishlog restrict), and only an op can lift it.
+// tells ops; only an op can quietly restrict someone (/admin fishlog restrict), and only an op can lift it.
 //  - Per player, in memory: casts and catches; the reaction from bite to reel-in (its average and spread); how long
 //    since they last moved or turned their head while still casting; how regular their casting is; how much the
 //    bobber's spot varies; catches with a hopper by them (the catch going somewhere else); how long since chat or a menu.
@@ -217,7 +217,7 @@ public final class FishWatch {
         score(s, now);
         if (!flagged(s) || now - s.lastAlert < ALERT_EVERY) return;
         s.lastAlert = now;
-        String line = "[FishWatch] " + s.name + " looks like AFK fishing (" + String.join(", ", s.reasons) + "). /fishlog " + s.name;
+        String line = "[FishWatch] " + s.name + " looks like AFK fishing (" + String.join(", ", s.reasons) + "). /admin fishlog " + s.name;
         MinecraftServer server = player.level().getServer();
         Log.get(server).add(String.format(Locale.ROOT, "%s: %s, score %d: %s", CatchInfo.dateText(com.alexh.capitalism.calendar.Calendar.date(player.level())), s.name, s.score, String.join(", ", s.reasons)));
         Capitalism.LOGGER.info(line);
@@ -337,16 +337,16 @@ public final class FishWatch {
         }
     }
 
-    // ── /fishlog (ops) ──
+    // ── /admin fishlog (ops) ──
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("fishlog").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("fishlog").requires(Commands.hasPermission(OPS))
             .executes(FishWatch::list)
             .then(Commands.literal("restrict").then(Commands.argument("player", EntityArgument.player()).executes(c -> setRestricted(c, true))))
             .then(Commands.literal("unrestrict").then(Commands.argument("player", EntityArgument.player()).executes(c -> setRestricted(c, false))))
             .then(Commands.literal("clear").then(Commands.argument("player", EntityArgument.player()).executes(FishWatch::clearCmd)))
-            .then(Commands.argument("player", EntityArgument.player()).executes(FishWatch::details)));
+            .then(Commands.argument("player", EntityArgument.player()).executes(FishWatch::details))));
     }
 
     private static String summary(Stats s, long now) {

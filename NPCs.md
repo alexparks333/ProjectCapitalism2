@@ -6,11 +6,11 @@ its own **35% chance each day** of coming to town anyway (all day, even with pla
 competition for them (`NpcManager.inTownToday`, `DAILY_CHANCE`).
 
 ## Rules (decided)
-- **Admins designate each job NPC's spot** with a command (e.g. `/npc setspot cook` where you stand).
+- **Admins designate each job NPC's spot** with a command (e.g. `/admin npc setspot cook` where you stand).
 - **No player with that job online:** the job's NPC appears at its spot and its shop is open.
 - **A player with that job logs in:** the NPC stays for about **10 minutes**, then disappears. It comes back when the last
   player with that job logs out. Not on its town days: then it stays all day. Each job rolls separately, so some NPCs are
-  in town and some aren't (the same all day; `/npc list` says "in town today").
+  in town and some aren't (the same all day; `/admin npc list` says "in town today").
 - **Paid in gold** (nuggets / ingots / blocks, change given back, like `/pay`), through a **custom themed shop screen**
   (item list, prices, your discount, buy buttons).
 - **NPCs charge extra** (around +50%) so buying from a real player with the job is always the better deal.
@@ -19,7 +19,7 @@ competition for them (`NpcManager.inTownToday`, `DAILY_CHANCE`).
   discount (7.5% per piece). See `CLAUDE.md`.
 
 ## Steps
-1. **The NPC (done):** a shopkeeper entity, `/npc setspot <job>` / `/npc removespot <job>` / `/npc list`, and appearing /
+1. **The NPC (done):** a shopkeeper entity, `/admin npc setspot <job>` / `/admin npc removespot <job>` / `/admin npc list`, and appearing /
    disappearing based on who's online (with the 10-minute grace period). Right-clicking it just says the shop opens soon.
 2. **The shop screen (done):** right-click a job NPC whose job has stock. A market stall (striped awning, oak planks;
    `tools/make_npc_shop_gui.ps1`): a tab per section, up to 7 offers each (icon with its tooltip, name, NPC price in gold,
@@ -43,12 +43,12 @@ competition for them (`NpcManager.inTownToday`, `DAILY_CHANCE`).
 - **Can't be killed by anything:** no damage of any kind (Creative players, `/kill`, the void, lava, fire, explosions,
   potions, mobs; mobs don't even target it). Can't be hit, pushed, leashed or put in a boat or minecart. No gravity, so it
   can't fall into lava or the void if the floor is dug out. Never despawns, drops nothing. The only ways it goes:
-  `/npc removespot <job>`, or leaving on its own when a player with its job has been online 10 minutes.
+  `/admin npc removespot <job>`, or leaving on its own when a player with its job has been online 10 minutes.
 - **Checks every 30 seconds** (`NpcManager.CHECK_TICKS`): spawns the NPC where it should be, removes it (a silent puff
-  of smoke) when it should go. `/npc setspot` places it straight away. Only spots in loaded chunks are touched; the NPC
+  of smoke) when it should go. `/admin npc setspot` places it straight away. Only spots in loaded chunks are touched; the NPC
   also checks itself every 30 seconds. The 10-minute timer restarts if the server restarts.
-- **Commands (ops):** `/npc setspot <job>` (where you stand, facing your way; moves it if it already had a spot),
-  `/npc removespot <job>`, `/npc list` (each spot, and whether it's open, leaving soon or away).
+- **Commands (ops):** `/admin npc setspot <job>` (where you stand, facing your way; moves it if it already had a spot),
+  `/admin npc removespot <job>`, `/admin npc list` (each spot, and whether it's open, leaving soon or away).
 - Code: `npc/JobNpc`, `npc/NpcManager`, `npc/NpcSpots` (saved spots), `core/ModEntities`.
 
 ## Prices
@@ -140,12 +140,12 @@ Code: `npc/NpcRepairs` (what, how much, price), `NpcShopMenu.repair`, `client/Np
 
 
 ## The Boat Master
-Not a job NPC: a town NPC who is always there once placed with `/npc setspot boat_master`, selling boats and the Premium
+Not a job NPC: a town NPC who is always there once placed with `/admin npc setspot boat_master`, selling boats and the Premium
 boats (the Pirate Ship). See `Boats.md`.
 
 ## The Butcher
 Not a job NPC: a town shopkeeper (`npc/Butcher`; he and the Boat Master are `npc/Shopkeeper`s) placed with
-`/npc setspot butcher` (`/npc removespot butcher`; `/npc list` says whether he's in town today). Why: ten Cook meals need
+`/admin npc setspot butcher` (`/admin npc removespot butcher`; `/admin npc list` says whether he's in town today). Why: ten Cook meals need
 a Farmer's fine cut (four of them specialties: Prime Rib Dinner, Comfort Soup, Night Watch Hotpot, Ironworker's Stew),
 a Cook can never be a Farmer, and Farmer is a Fun job nobody may take. He makes those meals *sometimes* possible; a real
 Farmer is still the steady, cheaper supply. Looks like a villager in the butcher's apron with a deep red cap, a Beef Rib

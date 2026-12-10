@@ -9,15 +9,16 @@ The Weaponsmith makes and looks after weapons. They forge better swords than any
 | **Crossbow** | crafts it normally | **can't** craft it (no result) |
 | **Bow** | crafts it normally | **can't** craft it (no result) |
 | **Shield** | 6 planks + 1 Iron Ingot (vanilla; an Armorsmith can too) | 6 planks + 1 **Compacted Iron** |
-| **Netherite Sword** | Smithing Table as normal (with the template) | **can't** (the Smithing Table gives nothing: "Only Weaponsmiths can make Netherite Swords.") |
+| **Netherite Sword / Spear** | Smithing Table as normal (with the template) | **can't** (the Smithing Table gives nothing: "Only Weaponsmiths can make Netherite Swords.") |
 | **Netherite Axe** | Smithing Table as normal (a Toolsmith can too) | **can't** |
 | **Iron / Diamond Sword** | 2 Iron Ingots / Diamonds + Stick (vanilla) | 2 **Compacted Iron / Diamonds** + Stick (double the material) |
+| **Iron / Diamond Spear** | 1 Iron Ingot / Diamond + 2 Sticks (vanilla) | 1 **Compacted Iron / Diamond** + 2 Sticks (double the material) |
 | **Iron / Diamond Axe** | 3 of the material + 2 Sticks (vanilla); a Toolsmith can too | 3 **Compacted** of it + 2 Sticks (double the material) |
 | **Arrows** (Flint, Stick, Feather) | **4** per craft | **2** per craft |
 | **Spectral Arrows** (4 Glowstone Dust around an Arrow) | **4** per craft | **2** per craft |
 | **Tipped Arrows** (8 Arrows around a Lingering Potion) | **16** per craft | **8** per craft (`capitalism:job_imbue`) |
 | **Whetstone** | the only one who can make it (Weaponsmith Table: Grindstone + Compacted Iron) | can buy one, place it and sharpen on it |
-| **Weaponsmith Table** | uses it | can craft it, can't use it ("Only Weaponsmiths can use the Weaponsmith Table.") |
+| **Weaponsmith Table** | crafts and uses it | can't craft it, can't use it ("Only Weaponsmiths can use the Weaponsmith Table.") |
 | **Repairing weapons and shields** (Weaponsmith Table only; the anvil, grindstone and crafting grid don't repair for anyone; bows, crossbows and tridents mend with another of the same, giving what was left of it + 12%) | yes | **no**: bring it to a Weaponsmith (or, while none is online, pay their NPC: 30% per repair, see `NPCs.md`) |
 
 Creative mode ignores all of these, except sword stats: those follow your real job (a non-Weaponsmith in Creative still rolls the everyone-else ranges). A **Crafter** block counts as "everyone else" (2 arrows, no Crossbows, no plain-material swords/axes, the lower sword stats).
@@ -65,7 +66,7 @@ The only way to repair gear is the **Forge** dent game at a smith table: weapons
 ## Blocks
 
 ### Weaponsmith Table
-- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Sword, M = Smithing Table, P = any planks). Anyone can craft it; **only Weaponsmiths can use it**. Axe.
+- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Sword, M = Smithing Table, P = any planks). **Only Weaponsmiths can craft it (`job_shaped`) and use it**. Axe.
 - **Look:** a dark walnut cabinet with iron corner bands and a weapon rack (sword and axe) on the front, an iron work top with a little anvil and a sword lying on it.
 - **Menu look (all three smith tables):** a **dark molten forge**: charred stone with glowing lava cracks, a blackened-iron riveted frame with an ember-lit inner edge, the title on an iron plaque, recessed slots whose lower edges glow orange (glowing corners on the big and result slots), a real lava channel for the gauge with **embers drifting up off it** (animated, `SmithTableScreen`), and a molten seam above your inventory. Drawn by `tools/make_smith_gui.ps1` (run it in PowerShell to redraw `textures/gui/container/weaponsmith_table.png`).
 - **Menu:** **a big slot (the weapon, or a Grindstone) and a small slot (the material) joined by "+"**, an arrow that **glows ember orange** when the items make something, the result slot, a **fuel slot** (with a little flame) and the **lava gauge** (the glowing strip, drains from the right; hover it for "Lava: 2.5 / 4 buckets").
@@ -75,6 +76,7 @@ The only way to repair gear is the **Forge** dent game at a smith table: weapons
   | Big slot + small slot | Makes | Lava |
   |---|---|---|
   | Grindstone + Compacted Iron | Sword Whetstone | 1/4 bucket |
+  | Name Tag + Iron Ingot / Diamond / Netherite Ingot | Iron / Diamond / Netherite Reroll Token | 1/10 bucket |
 - **Forging repairs (the dent game):** a **damaged weapon** in the big slot + **1 of its repair material** (what an anvil takes: Iron Ingot, Diamond, planks, Breeze Rod...) in the small slot lights up **Forge**. Press it and the screen turns into the game: the weapon drawn as big as the screen allows (up to 11x), and **glowing dents** pop up on it one after another, **only on the weapon's own pixels** (read from its item texture), never on or right next to an earlier dent (2 icon pixels apart, 4 from the last 3); each glows white-hot, then yellow, orange and red as it cools. **Click a dent before it cools** to hammer it (anvil clang). **The more damaged the weapon, the harder:** barely scratched = 4 dents, one every 0.6 s, 1.25 s each; half broken = 8 dents, 0.5 s, 1.05 s; nearly broken = 14 dents, 0.35 s, 0.72 s (smooth in between; `DentForging`). Hitting them all gives back a full anvil repair (25% of max durability); each dent is its share of that. When the last dent is gone the hits go to the server, which checks the slots again and repairs the weapon **in place** (it stays in the big slot), with "Forged! 6/8 dents: +47 durability". **Esc** stops the game and nothing is used.
   - **Cost:** the material, **100 lava** (1/10 bucket, still a placeholder) and **XP by material: Netherite Ingot 5 levels, Diamond 2, Iron Ingot 1, anything else 1** (`DentForging.xpCost`), even if you miss every dent. **Compacted Iron / Compacted Diamond** work too, as 2 Iron Ingots / Diamonds: **double the repair** (all dents = 50%) for **double the XP** (Compacted Iron 2 levels, Compacted Diamond 4). Same at the Toolsmith and Armorsmith Tables. **Forge sits right under the result box**, with the XP cost to its left in anvil green (red if you don't have the levels). It's greyed out with "Needs more lava" / "Needs 2 XP levels". Creative needs no XP.
   - Weapon + same weapon (anvil-style combining) isn't in yet.
@@ -85,7 +87,7 @@ The only way to repair gear is the **Forge** dent game at a smith table: weapons
 
 ### Sword Whetstone
 - There are three Whetstones, one per smith: **Sword** (Weaponsmith Table), **Pickaxe** (Toolsmith Table, see `Toolsmith.md`) and **Armor** (Armorsmith Table, see `Armorsmith.md`). Only that smith can make it; **anyone** can place and use it, so the others buy them. All three: Grindstone + Compacted Iron at their table.
-- Called **Sword Whetstone** in game (its id is still `capitalism:whetstone`). It only sharpens swords: right-click with anything else does nothing ("Right-click with a sword to sharpen it. One use."). No tools.
+- Called **Sword Whetstone** in game (its id is still `capitalism:whetstone`). It sharpens **swords, spears and the mace** (`Sharpness.isSword`): right-click with anything else does nothing ("Right-click with a sword to sharpen it. One use."). No tools (axes go to the Tool Whetstone).
 - **Made at the Weaponsmith Table:** Grindstone (big slot) + Compacted Iron. So only Weaponsmiths can make one, but **anyone can place it and use it**: Weaponsmiths can sell them.
 - **Use:** right-click it **holding a sword**, with a **Water Bucket** in your off hand or anywhere in your inventory (off hand is used first). The water is poured on the stone: the Water Bucket becomes an **empty Bucket**, splash + grindstone sound, sparks, "Sharpened! 213 hits until it's dull again. The Whetstone is worn out." (the sword's own edge).
   - No Water Bucket: "You need a Water Bucket to wet the stone." (nothing happens). Creative doesn't need one.
@@ -108,10 +110,10 @@ The only way to repair gear is the **Forge** dent game at a smith table: weapons
 - **Who's crafting:** vanilla doesn't tell recipes who's crafting, so `mixin/CraftingMenuMixin` sets NeoForge's crafting player while the crafting grid works out its result (crafting table and inventory grid). Mixins are listed in `src/main/resources/capitalism.mixins.json` (and `[[mixins]]` in `neoforge.mods.toml`).
 - **Forged sword stats:** `weaponsmith/SwordForging.java` (ranges and the roll), rolled from `mixin/ItemMixin` (`Item.onCraftedBy` for players, `Item.onCraftedPostProcess` for the Crafter block), `weaponsmith/SwordLootModifier` (loot; registered in `core/ModLootModifiers`, turned on by `data/capitalism/loot_modifiers/forge_swords.json`) and a once-a-second inventory check in `SwordForging`. Components `sword_sharpness` and `sword_edge` in `core/ModComponents.java`.
 - **Smithing Table:** `mixin/SmithingMenuMixin` (+ `ItemCombinerMenuAccessor`) -> `weaponsmith/WeaponsmithRules.checkSmithing`.
-- **Sharpness / dull:** `weaponsmith/Sharpness.java` (sharpness and dull scale the sword's `base_attack_damage` modifier in `ItemAttributeModifierEvent`, so enchantments stay on top; hit counting in `LivingIncomingDamageEvent`), the `sword_hits` component, tooltip and icon bar in `client/ClientModEvents` (`onItemTooltip`, `onRegisterItemDecorations`).
-- **Blocks:** `weaponsmith/WeaponsmithTableBlock`, `WeaponsmithTableBlockEntity` (the lava tank), `WeaponsmithTableMenu`, `WeaponsmithTableRecipes`, `client/WeaponsmithTableScreen`; `weaponsmith/WhetstoneBlock`.
+- **Sharpness / dull:** `weaponsmith/Sharpness.java` (sharpness and dull scale the sword's `base_attack_damage` modifier in `ItemAttributeModifierEvent`, so enchantments stay on top; hit counting in `LivingDamageEvent.Post`: only hits that land), the `sword_hits` component, tooltip and icon bar in `client/ClientModEvents` (`onItemTooltip`, `onRegisterItemDecorations`).
+- **Blocks:** the three smith tables share `weaponsmith/SmithTable` (which table: job, recipes, what it repairs), `SmithTableBlock`, `SmithTableBlockEntity` (the lava tank), `SmithTableMenu` and `client/SmithTableScreen`; the Weaponsmith's own recipes are `WeaponsmithTableRecipes`; `weaponsmith/WhetstoneBlock`.
 - **Recipes:** `data/capitalism/recipe/compacted_diamond|iron.json`, `<metal>_sword_from_compacted.json`, `<metal>_axe_from_compacted.json`, `weaponsmith_table.json`.
-- **Config:** `[weaponsmith]` in `capitalism-server.toml`: `swordHitsBeforeDull` (200, only used for a sword that somehow has no stats yet), `dullDamageMultiplier` (0.5).
+- **Config:** `[weaponsmith]` in `capitalism-server.toml`: `swordHitsBeforeDull` (150, only used for a sword that somehow has no stats yet), `dullDamageMultiplier` (0.5).
 
 ## Numbers (change any of them)
 - Sword stats: see the table above (server settings `swordEdgeMin` ... `swordGrailOdds`, read by `SwordForging`; `Smiths.md` > Wear lists them all). Grail odds: **1 in 150** per stat by default.

@@ -7,7 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-// The Butcher (NPCs.md > The Butcher): a town Shopkeeper an op puts with /npc setspot butcher. He comes to town on
+// The Butcher (NPCs.md > The Butcher): a town Shopkeeper an op puts with /admin npc setspot butcher. He comes to town on
 // NpcManager.DAILY_CHANCE of days (35%, like a job's NPC; NpcManager.shopkeeperInTown) and sells 4 random raw fine cuts
 // that day (todaysCuts; farmer/MeatCut, NpcShops.BUTCHER), so a Cook can sometimes make the meals that need one when no
 // Farmer is around (a Cook can't be a Farmer). Dearer than a Farmer, little stock. Raw cuts give no effects, so the NPC

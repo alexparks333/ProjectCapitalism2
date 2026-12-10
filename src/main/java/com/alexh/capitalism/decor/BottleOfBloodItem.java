@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 // A Bottle of Blood (Decorations.md > Blood Moon decorations): only the Blood Fountain gives it, and only under a Blood
-// Moon (BloodDecorBlock.fillBottle). Drunk while the Blood Moon is up: Strength I and Speed I for the rest of that night
+// Moon (BloodDecorBlock.fillBottle). Drunk while the Blood Moon is up: Strength I and Speed II for the rest of that night
 // (taken away the moment it ends: BloodDecorEvents). Drunk any other time: it turns your stomach (Nausea, Hunger and
 // Weakness for two minutes). Hands back the glass bottle.
 public class BottleOfBloodItem extends Item {
@@ -28,16 +28,16 @@ public class BottleOfBloodItem extends Item {
     // when the blood's effects run out (game time): only effects matching it are the blood's to take away
     public static final String UNTIL = "capitalism_blood_until";
 
-    // the blood's strength: Strength I and Speed I for `ticks`, tagged as the blood's
+    // the blood's strength: Strength I and Speed II for `ticks`, tagged as the blood's
     public static void grant(ServerPlayer player, int ticks) {
         player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ticks, 0));
-        player.addEffect(new MobEffectInstance(MobEffects.SPEED, ticks, 0));
+        player.addEffect(new MobEffectInstance(MobEffects.SPEED, ticks, 1));
         player.getPersistentData().putBoolean(DRUNK, true);
         player.getPersistentData().putLong(UNTIL, player.level().getGameTime() + ticks);
     }
 
     // Takes away the blood's Strength and Speed (the Blood Moon is over: BloodMoon.end, on login, on waking). Only the
-    // blood's: an effect that isn't level I or doesn't run out when the blood's did (a potion's) is left alone.
+    // blood's: an effect at another level (Strength I, Speed II) or not running out when the blood's did (a potion's) is left alone.
     public static void stripBlood(ServerPlayer player) {
         var data = player.getPersistentData();
         if (!data.getBooleanOr(DRUNK, false)) return;
@@ -45,7 +45,8 @@ public class BottleOfBloodItem extends Item {
         long now = player.level().getGameTime();
         for (var effect : java.util.List.of(MobEffects.STRENGTH, MobEffects.SPEED)) {
             MobEffectInstance e = player.getEffect(effect);
-            if (e != null && e.getAmplifier() == 0 && Math.abs(now + e.getDuration() - until) <= 40) player.removeEffect(effect);
+            int amp = effect == MobEffects.SPEED ? 1 : 0;
+            if (e != null && e.getAmplifier() == amp && Math.abs(now + e.getDuration() - until) <= 40) player.removeEffect(effect);
         }
         data.remove(DRUNK);
         data.remove(UNTIL);

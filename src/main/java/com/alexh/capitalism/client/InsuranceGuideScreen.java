@@ -69,11 +69,12 @@ public class InsuranceGuideScreen extends Screen {
         StringBuilder plans = new StringBuilder();
         for (int i = 0; i < 4; i++) plans.append(i == 0 ? "" : "; ").append(PLANS[i]).append(": ").append(value(i * 2)).append(" gold a day, death tax ").append(value(i * 2 + 1)).append("%");
         clause(1, "The Death Tax", "When you die you owe Death " + base + "% of ALL your gold, counted just like the Gold Leaderboard: what you carry "
-            + "(your bag too), your Ender Chest, every container you own and your Shopfront earnings (a chest somewhere unloaded at its last count). "
+            + "(your bag too), your Ender Chest, every container you own (chest boats and minecarts too) and your Shopfront earnings (a chest somewhere unloaded at its last count). "
             + "Measured the moment you die, before anything drops, rounded down to whole nuggets. Raw Gold counts too (1 gold each, what it smelts into). Nothing is taken from you "
             + "then: it's a debt. Your things drop as they always do (or stay, with keepInventory), but any gold you drop stays yours: "
             + "only you can pick it up, and like anything dropped it despawns after 5 minutes. Die again while you owe and the new tax is "
-            + "added to the old.", wrap);
+            + "added to the old. With " + value(11) + " gold or less to your name, Death takes pity: no tax. "
+            + "One death never costs more than " + value(10) + " gold.", wrap);
         clause(2, "Purgatory", "While you owe anything you are In Purgatory. You can't break or mine blocks and you can't hurt anything: "
             + "not with your fists, arrows, tridents, potions, TNT or pets. You can walk, eat, drink, open chests, use doors and beds, trade, use shops "
             + "and sell to the Banker, so go and raise that gold. Monsters can still hurt you. Everyone sees a skull by your name.", wrap);

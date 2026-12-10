@@ -109,7 +109,7 @@ public class PropertySignBlock extends Block {
                 ? "For sale: " + GoldMoney.format(p.salePrice()) + ". Talk to " + p.ownerName() + "."
                 : "For sale: ask " + p.ownerName() + ".";
             case LEASE -> p.leased() ? "Leased to " + p.tenantName() + "."
-                : p.rent() >= 0 ? "For lease: " + GoldMoney.format(p.rent()) + " a day. Talk to " + p.ownerName() + "."
+                : p.rent() >= 0 ? "For lease: asking " + GoldMoney.format(p.rent()) + " a day. Talk to " + p.ownerName() + "."
                 : "For lease: ask " + p.ownerName() + ".";
         };
     }

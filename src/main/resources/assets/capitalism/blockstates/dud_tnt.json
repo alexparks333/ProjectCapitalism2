@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/dud_tnt" },
+    "facing=east": { "model": "capitalism:block/dud_tnt", "y": 90 },
+    "facing=south": { "model": "capitalism:block/dud_tnt", "y": 180 },
+    "facing=west": { "model": "capitalism:block/dud_tnt", "y": 270 }
+  }
+}

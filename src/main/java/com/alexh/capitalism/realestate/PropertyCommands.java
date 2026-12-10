@@ -47,14 +47,16 @@ public final class PropertyCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         register(event.getDispatcher(), "properties");
         register(event.getDispatcher(), "property");
+        // making and removing properties: /admin property create <name> | delete <name> (ops)
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("property")
+            .then(Commands.literal("create")
+                .then(Commands.argument("name", StringArgumentType.word()).executes(PropertyCommands::create)))
+            .then(Commands.literal("delete")
+                .then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES).executes(PropertyCommands::delete)))));
     }
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher, String root) {
         LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(root)
-            .then(Commands.literal("create").requires(Commands.hasPermission(OPS))
-                .then(Commands.argument("name", StringArgumentType.word()).executes(PropertyCommands::create)))
-            .then(Commands.literal("delete").requires(Commands.hasPermission(OPS))
-                .then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES).executes(PropertyCommands::delete)))
             .then(Commands.literal("list").executes(PropertyCommands::list))
             .then(Commands.argument("name", StringArgumentType.word()).suggests(NAMES)
                 .executes(PropertyCommands::info)
@@ -136,7 +138,7 @@ public final class PropertyCommands {
             return ok(c.getSource(), p.name + " is for sale for " + GoldMoney.format(nuggets) + " (on its For Sale sign).");
         }
         data(c).setRent(p, nuggets);
-        return ok(c.getSource(), p.name + " is for lease for " + GoldMoney.format(nuggets) + " a day (on its For Lease sign).");
+        return ok(c.getSource(), p.name + " is for lease, asking " + GoldMoney.format(nuggets) + " a day (on its For Lease sign). The rent is your deal with the tenant: collect it yourself.");
     }
 
     private static int sell(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -157,9 +159,10 @@ public final class PropertyCommands {
         if (p == null) return no(c.getSource(), "There's no lot called " + StringArgumentType.getString(c, "name") + ".");
         String wrong = data(c).lease(agent, p, tenant, Properties.today(c.getSource().getServer()));
         if (wrong != null) return no(c.getSource(), wrong);
+        // the rent is their own deal (a day, a week, a month), paid by hand: the mod never takes it
         tenant.sendSystemMessage(tag().append(Component.literal("You're leasing " + p.name + " from " + agent.getName().getString()
-            + ": you can build on it. Rent: " + GoldMoney.format(p.rent()) + " every Minecraft day, from your gold. Miss it and the lease ends.").withStyle(ChatFormatting.WHITE)));
-        return ok(c.getSource(), "Leased " + p.name + " to " + tenant.getName().getString() + " for " + GoldMoney.format(p.rent()) + " a day.");
+            + ": you can build on it. Pay them the rent you agreed (/pay). They can end the lease any time.").withStyle(ChatFormatting.WHITE)));
+        return ok(c.getSource(), "Leased " + p.name + " to " + tenant.getName().getString() + ". Collect the rent you agreed; end the lease with /properties " + p.name + " evict.");
     }
 
     private static int evict(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

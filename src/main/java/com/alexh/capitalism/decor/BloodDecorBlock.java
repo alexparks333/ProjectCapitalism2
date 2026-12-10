@@ -427,12 +427,15 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
         return true;
     }
 
-    // gold nuggets tossed into the basin (`count` of them): each one gone with a splash and a plink, and one in five
+    // one nugget in three brings a shard back: about 3 nuggets a shard
+    public static final float SHARD_CHANCE = 1.0F / 3.0F;
+
+    // gold nuggets tossed into the basin (`count` of them): each one gone with a splash and a plink, and one in three
     // brings a Blood Shard bobbing back up. How many shards came up.
     public static int tossCoin(ServerLevel level, BlockPos pos, int count) {
         Vec3 c = BloodDecorBlockEntity.centreOf(level, pos);
         int shards = 0;
-        for (int i = 0; i < count; i++) if (level.getRandom().nextFloat() < 0.2F) shards++;
+        for (int i = 0; i < count; i++) if (level.getRandom().nextFloat() < SHARD_CHANCE) shards++;
         level.playSound(null, pos, SoundEvents.PLAYER_SPLASH, SoundSource.BLOCKS, 0.4F, 1.6F);
         level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5F, 1.8F);
         level.sendParticles(new DustParticleOptions(0xC01020, 0.7F), c.x, pos.getY() + 0.45, c.z, 8 + 4 * count, 0.3, 0.05, 0.3, 0.05);

@@ -4,6 +4,7 @@ import com.alexh.capitalism.Capitalism;
 import com.alexh.capitalism.boats.FairyBoat;
 import com.alexh.capitalism.boats.Submersible;
 import com.alexh.capitalism.core.ModEntities;
+import com.alexh.capitalism.core.ModBlocks;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -319,7 +320,7 @@ public final class PhotoShoot {
         // the Blood Moon (-Pphoto=bloodmoon): the red night sky and moon, then the Crimson Revenant (held still) in its
         // poses: standing, raising its sword to slam, calling its thralls
         SHOTS.add(new Shot("bm_sky", c -> {
-            command(c, "event bloodmoon start");
+            command(c, "admin event bloodmoon start");
             night(c);
             command(c, "effect give @a night_vision 99999 0 true");
             stand(c, 52.5, DY + 1.6, 0.5, 52.5, DY + 60.0, 0.6);
@@ -820,7 +821,7 @@ public final class PhotoShoot {
         }, 40));
         SHOTS.add(new Shot("blood_moon_night", c -> {
             c.server.execute(() -> c.player.stopSleeping());
-            command(c, "event bloodmoon start");
+            command(c, "admin event bloodmoon start");
             stand(c, 104.0, DY + 2.5, -3.0, 118.0, DY + 1.5, 2.0);
         }, 80));
         // the banner up close in a dark stone room, from low and to the side (-Pphoto=bloodbanner): where it used to
@@ -1182,6 +1183,600 @@ public final class PhotoShoot {
         }
     }
 
+    // Grandpa Phoenix (Cases.md, -Pphoto=phoenix): on his ammo crate in the bunker under the docks (front, side, his
+    // face, the back), Boot Camp and his key shop, then a crate: its prizes, the reel spinning, the prize; the items
+    private static final int PX = 340;
+
+    static {
+        SHOTS.add(new Shot("phoenix_front", c -> {
+            command(c, "gamemode creative @a");
+            day(c);
+            c.server.execute(() -> {
+                var floor = Blocks.POLISHED_ANDESITE.defaultBlockState();
+                var wall = Blocks.MUD_BRICKS.defaultBlockState();
+                for (int x = PX - 4; x <= PX + 4; x++) for (int z = 56; z <= 64; z++) {
+                    c.level.setBlock(new BlockPos(x, DY - 1, z), floor, 3);
+                    if (z == 64 || x == PX - 4 || x == PX + 4) for (int y = 0; y < 4; y++) c.level.setBlock(new BlockPos(x, DY + y, z), wall, 3);
+                }
+                c.level.setBlock(new BlockPos(PX + 2, DY, 63), Blocks.LANTERN.defaultBlockState(), 3);
+                var south = net.minecraft.core.Direction.SOUTH;
+                c.level.setBlock(new BlockPos(PX - 3, DY, 63), ModBlocks.DUD_TNT.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX - 3, DY + 1, 63), ModBlocks.DUD_TNT.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX - 2, DY, 63), ModBlocks.EXPLOSIVE_BARREL.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX + 3, DY, 62), Blocks.SMITHING_TABLE.defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX + 3, DY + 1, 62), ModBlocks.AMMO_BOX.get().defaultBlockState()
+                    .setValue(com.alexh.capitalism.cases.BunkerDecorBlock.FACING, net.minecraft.core.Direction.WEST), 3);
+                c.level.setBlock(new BlockPos(PX - 1, DY, 63), ModBlocks.SANDBAGS.get().defaultBlockState(), 3);
+                // his Terrorist Room behind him (phoenix_room): his crates, its door, the decorations
+                for (int x = PX - 4; x <= PX + 4; x++) for (int z = 65; z <= 75; z++) {
+                    c.level.setBlock(new BlockPos(x, DY - 1, z), floor, 3);
+                    for (int y = 0; y < 4; y++) c.level.setBlock(new BlockPos(x, DY + y, z), z == 75 ? wall : Blocks.AIR.defaultBlockState(), 3);
+                }
+                var crates = com.alexh.capitalism.cases.Crates.Kind.values();
+                int[] crateX = {PX - 4, PX - 3, PX - 2, PX - 1, PX + 2, PX + 3, PX + 4};
+                for (int i = 0; i < crates.length; i++) {
+                    var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                        com.alexh.capitalism.Capitalism.MODID, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(crates[i].crate.get()).getPath()));
+                    c.level.setBlock(new BlockPos(crateX[i], DY, 72), block.defaultBlockState().setValue(com.alexh.capitalism.cases.CrateBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+                }
+                for (var d : new net.minecraft.world.level.block.Block[]{ModBlocks.TERRORIST_DOOR.get()}) {
+                    int dx = PX;
+                    var s = d.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, south);
+                    c.level.setBlock(new BlockPos(dx, DY, 75), s.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+                    c.level.setBlock(new BlockPos(dx, DY + 1, 75), s.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                }
+                c.level.setBlock(new BlockPos(PX - 3, DY, 69), ModBlocks.SANDBAGS.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX - 2, DY, 69), ModBlocks.SANDBAGS.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX, DY, 70), ModBlocks.PLANTED_BOMB.get().defaultBlockState().setValue(com.alexh.capitalism.cases.BunkerDecorBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+                c.level.setBlock(new BlockPos(PX + 1, DY, 69), ModBlocks.AMMO_BOX.get().defaultBlockState().setValue(com.alexh.capitalism.cases.BunkerDecorBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+                c.level.setBlock(new BlockPos(PX + 4, DY, 70), ModBlocks.EXPLOSIVE_BARREL.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX + 4, DY, 72), ModBlocks.DUD_TNT.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX + 4, DY + 1, 72), ModBlocks.DUD_TNT.get().defaultBlockState(), 3);
+                c.level.setBlock(new BlockPos(PX, DY + 2, 74), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, false), 3);
+                var p = new com.alexh.capitalism.cases.GrandpaPhoenix(ModEntities.GRANDPA_PHOENIX.get(), c.level);
+                p.placeAt(new net.minecraft.world.phys.Vec3(PX + 0.5, DY, 61.5), 180.0F);
+                c.level.addFreshEntity(p);
+            });
+            look(c, 0.0F, 0.0F, CameraType.FIRST_PERSON);
+            stand(c, PX + 0.5, DY, 58.4, PX + 0.5, DY + 1.0, 61.5);
+        }, 60));
+        SHOTS.add(new Shot("phoenix_side", c -> stand(c, PX + 3.0, DY + 0.3, 61.0, PX + 0.5, DY + 0.8, 61.5), 30));
+        SHOTS.add(new Shot("phoenix_face", c -> stand(c, PX + 0.5, DY + 0.3, 59.8, PX + 0.5, DY + 1.4, 61.5), 25));
+        SHOTS.add(new Shot("phoenix_back", c -> stand(c, PX - 1.5, DY + 0.6, 63.4, PX + 0.5, DY + 0.9, 61.5), 25));
+        SHOTS.add(new Shot("phoenix_bootcamp", c -> {
+            c.hud = true;
+            stand(c, PX + 0.5, DY, 58.4, PX + 0.5, DY + 1.0, 61.5);
+            c.server.execute(() -> {
+                c.player.getInventory().clearContent();
+                com.alexh.capitalism.cases.PhoenixQuest.setChapter(c.player, -1);
+                com.alexh.capitalism.cases.PhoenixQuest.open(c.player);
+            });
+        }, 20));
+        // the Key Shop: Boot Camp done, Man Overboard done (Waterlogged Keys on sale), the rest locked behind their missions
+        SHOTS.add(new Shot("phoenix_shop", c -> c.server.execute(() -> {
+            com.alexh.capitalism.cases.PhoenixQuest.setChapter(c.player, com.alexh.capitalism.cases.PhoenixQuest.CHAPTERS.size());
+            com.alexh.capitalism.cases.PhoenixQuest.advance(c.player);
+            com.alexh.capitalism.economy.GoldMoney.give(c.player, com.alexh.capitalism.economy.GoldMoney.fromGold(60));
+            com.alexh.capitalism.cases.PhoenixQuest.open(c.player);
+        }), 15));
+        // the cart: 2 Supply Keys and 3 Waterlogged Keys picked, the total and Purchase lit
+        SHOTS.add(new Shot("phoenix_shop_cart", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoenixScreen s) {
+                s.cart[com.alexh.capitalism.cases.Crates.Kind.SUPPLY.ordinal()] = 2;
+                s.cart[com.alexh.capitalism.cases.Crates.Kind.WATERLOGGED.ordinal()] = 3;
+            }
+        }), 10));
+        // his Terrorist Room: the crates, the door, the decorations
+        SHOTS.add(new Shot("phoenix_room", c -> {
+            c.hud = false;
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            stand(c, PX + 0.5, DY + 0.6, 65.6, PX + 0.3, DY + 0.6, 72.5);
+        }, 25));
+        SHOTS.add(new Shot("phoenix_room_close", c -> stand(c, PX - 0.5, DY + 0.8, 69.4, PX - 1.5, DY + 0.3, 72.5), 20));
+        SHOTS.add(new Shot("phoenix_room_right", c -> stand(c, PX + 1.5, DY + 0.8, 69.2, PX + 2.5, DY + 0.4, 72.5), 20));
+        SHOTS.add(new Shot("phoenix_crate", c -> {
+            c.hud = true;
+            c.server.execute(() -> {
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.TERRORIST_ROOM_KEY.get()));
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.SUPPLY_KEY.get(), 3));
+                com.alexh.capitalism.cases.Crates.preview(c.player, com.alexh.capitalism.cases.Crates.Kind.SUPPLY, new BlockPos(PX - 4, DY, 72));
+            });
+        }, 15));
+        SHOTS.add(new Shot("phoenix_spin", c -> c.server.execute(() ->
+            com.alexh.capitalism.cases.Crates.open(c.player, com.alexh.capitalism.cases.Crates.Kind.SUPPLY)), 30));
+        SHOTS.add(new Shot("phoenix_spin_slow", c -> {
+        }, 50));
+        SHOTS.add(new Shot("phoenix_prize", c -> {
+        }, 80));
+        SHOTS.add(new Shot("phoenix_items", c -> {
+            c.hud = true;
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            c.server.execute(() -> {
+                c.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                c.player.getInventory().clearContent();
+                var items = List.of(com.alexh.capitalism.core.ModItems.SUPPLY_KEY, com.alexh.capitalism.core.ModItems.BLOOD_KEY,
+                    com.alexh.capitalism.core.ModItems.PURGE_KEY, com.alexh.capitalism.core.ModItems.WATERLOGGED_KEY,
+                    com.alexh.capitalism.core.ModItems.BOMB_SITE_KEY, com.alexh.capitalism.core.ModItems.STASH_KEY,
+                    com.alexh.capitalism.core.ModItems.TERRORIST_ROOM_KEY,
+                    com.alexh.capitalism.core.ModItems.TERRORIST_DOOR);
+                for (int i = 0; i < items.size(); i++) c.player.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(items.get(i).get()));
+            });
+        }, 20));
+        SHOTS.add(new Shot("phoenix_items2", c -> c.server.execute(() -> {
+            var items = List.of(com.alexh.capitalism.core.ModItems.SUPPLY_CRATE,
+                com.alexh.capitalism.core.ModItems.BOMB_SITE_CRATE, com.alexh.capitalism.core.ModItems.STASH_CRATE,
+                com.alexh.capitalism.core.ModItems.DUD_TNT, com.alexh.capitalism.core.ModItems.PLANTED_BOMB,
+                com.alexh.capitalism.core.ModItems.SANDBAGS, com.alexh.capitalism.core.ModItems.EXPLOSIVE_BARREL,
+                com.alexh.capitalism.core.ModItems.AMMO_BOX, com.alexh.capitalism.core.ModItems.PHOENIX_HEADWRAP);
+            for (int i = 0; i < items.size(); i++) c.player.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(items.get(i).get()));
+        }), 20));
+        // Phoenix's Headwrap, worn (front, then from the side to see the loose end down the back)
+        SHOTS.add(new Shot("phoenix_headwrap", c -> {
+            c.hud = false;
+            c.server.execute(() -> c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.PHOENIX_HEADWRAP.get())));
+            look(c, 90.0F, 15.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 25));
+        SHOTS.add(new Shot("phoenix_headwrap_side", c -> look(c, 150.0F, 10.0F, CameraType.THIRD_PERSON_FRONT), 15));
+        // the crate-only Rare Specials: the skins in the hotbar (Firebird Sword and Bow, each skin's sword, the kits)
+        SHOTS.add(new Shot("phoenix_skins", c -> {
+            c.hud = true;
+            look(c, 90.0F, 15.0F, CameraType.FIRST_PERSON);
+            c.server.execute(() -> {
+                var inv = c.player.getInventory();
+                inv.clearContent();
+                inv.setItem(0, com.alexh.capitalism.cases.WeaponSkins.firebirdSword());
+                inv.setItem(1, com.alexh.capitalism.cases.WeaponSkins.firebirdBow());
+                inv.setItem(2, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), com.alexh.capitalism.cases.WeaponSkins.Skin.CRIMSON));
+                inv.setItem(3, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), com.alexh.capitalism.cases.WeaponSkins.Skin.PURGE_NIGHT));
+                inv.setItem(4, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), com.alexh.capitalism.cases.WeaponSkins.Skin.ABYSSAL));
+                inv.setItem(5, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), com.alexh.capitalism.cases.WeaponSkins.Skin.GOLD_LEAF));
+                inv.setItem(6, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD), com.alexh.capitalism.cases.WeaponSkins.Skin.DESERT_CAMO));
+                inv.setItem(7, com.alexh.capitalism.cases.WeaponSkins.kit(com.alexh.capitalism.cases.WeaponSkins.Skin.CRIMSON));
+                inv.setItem(8, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.GRENADE_RECIPE.get()));
+                inv.setSelectedSlot(0);
+            });
+        }, 20));
+        SHOTS.add(new Shot("phoenix_skins_bow", c -> c.server.execute(() -> c.player.getInventory().setSelectedSlot(1)), 10));
+        // held, from the side, to see the 3D models (the Firebird Sword, then the Crimson Fang)
+        SHOTS.add(new Shot("phoenix_skins_3d", c -> {
+            c.server.execute(() -> c.player.getInventory().setSelectedSlot(0));
+            look(c, 60.0F, 10.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 12));
+        SHOTS.add(new Shot("phoenix_skins_3d_crimson", c -> c.server.execute(() -> c.player.getInventory().setSelectedSlot(2)), 10));
+        // the Bomb Site Crate's prizes (its many prizes all fit on the screen)
+        SHOTS.add(new Shot("phoenix_crate_bomb", c -> c.server.execute(() -> {
+            c.player.getInventory().add(new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.TERRORIST_ROOM_KEY.get()));
+            com.alexh.capitalism.cases.Crates.preview(c.player, com.alexh.capitalism.cases.Crates.Kind.BOMB_SITE, new BlockPos(PX + 2, DY, 72));
+        }), 15));
+        // the knives in first person, in your hand: held, then frozen at points through each inspect (regular and rare)
+        SHOTS.add(new Shot("phoenix_knife_karambit", c -> {
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            c.hud = true;
+            command(c, "gamemode survival @a");
+            c.server.execute(() -> {
+                c.player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.KARAMBIT.get()));
+                c.player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.BUTTERFLY_KNIFE.get()));
+                c.player.getInventory().setSelectedSlot(0);
+            });
+            c.mc.execute(() -> { if (c.mc.player != null) c.mc.player.getInventory().setSelectedSlot(0); });
+            stand(c, PX + 0.5, DY, 66.5, PX + 0.5, DY + 1.2, 72.5);
+            look(c, 0.0F, 10.0F, CameraType.FIRST_PERSON);
+        }, 20));
+        String[][] knifeShots = {
+            {"karambit", "0", "0.1", "0.25", "0.4", "0.7"},
+            {"karambit", "1", "0.3", "0.5", "0.7"},
+            {"butterfly", "0", "0.07", "0.17", "0.38", "0.85"},
+            {"butterfly", "1", "0.2", "0.6", "0.9"}};
+        for (String[] row : knifeShots) {
+            boolean bf = row[0].equals("butterfly");
+            boolean rareShot = row[1].equals("1");
+            if (bf && !rareShot) {
+                SHOTS.add(new Shot("phoenix_knife_butterfly", c -> {
+                    c.mc.execute(() -> KnifeInspect.debugProgress = null);
+                    c.server.execute(() -> c.player.getInventory().setSelectedSlot(1));
+                    c.mc.execute(() -> { if (c.mc.player != null) c.mc.player.getInventory().setSelectedSlot(1); });
+                }, 10));
+            }
+            for (int i = 2; i < row.length; i++) {
+                float p = Float.parseFloat(row[i]);
+                SHOTS.add(new Shot("phoenix_knife_" + row[0] + (rareShot ? "_rare_" : "_") + (int) (p * 100), c -> c.mc.execute(() -> {
+                    KnifeInspect.debugItem = bf ? com.alexh.capitalism.core.ModItems.BUTTERFLY_KNIFE.get() : com.alexh.capitalism.core.ModItems.KARAMBIT.get();
+                    KnifeInspect.debugRare = rareShot;
+                    KnifeInspect.debugProgress = p;
+                }), 6));
+            }
+        }
+        SHOTS.add(new Shot("phoenix_knife_3p", c -> {
+            c.mc.execute(() -> KnifeInspect.debugProgress = null);
+            look(c, 30.0F, 10.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 10));
+        // skinned armour, worn: the 3D pieces and the patterned armour (Firebird, then Purge Night), and the icons
+        for (String sk : new String[]{"firebird", "purge_night"}) {
+            SHOTS.add(new Shot("phoenix_armor_" + sk, c -> {
+                c.hud = true;
+                c.mc.execute(() -> c.mc.gui.setScreen(null));
+                c.server.execute(() -> {
+                    var skin = com.alexh.capitalism.cases.WeaponSkins.Skin.byId(sk);
+                    com.alexh.capitalism.back.Back.set(c.player, net.minecraft.world.item.ItemStack.EMPTY);
+                    var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                        net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+                    var items = new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.DIAMOND_HELMET, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE,
+                        net.minecraft.world.item.Items.DIAMOND_LEGGINGS, net.minecraft.world.item.Items.DIAMOND_BOOTS};
+                    for (int i = 0; i < 4; i++) {
+                        var st = com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(items[i]), skin);
+                        c.player.setItemSlot(slots[i], st);
+                        c.player.getInventory().setItem(i, st.copy());
+                    }
+                    c.player.getInventory().setItem(4, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE), skin));
+                    c.player.getInventory().setItem(5, com.alexh.capitalism.cases.WeaponSkins.withSkin(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_AXE), skin));
+                });
+                stand(c, PX + 0.5, DY, 69.5, PX + 0.5, DY + 1.0, 72.5);
+                look(c, 160.0F, 12.0F, CameraType.THIRD_PERSON_FRONT);
+            }, 25));
+        }
+        // the casino (Casino.md): the Big Wheel and three betting seats in front of it; then mid-spin; then sat in a seat
+        // with the betting screen open
+        SHOTS.add(new Shot("phoenix_wheel", c -> {
+            c.hud = false;
+            c.mc.execute(() -> { c.mc.gui.setScreen(null); KnifeInspect.debugProgress = null; });
+            c.server.execute(() -> {
+                c.player.stopRiding();
+                for (int x = PX - 16; x <= PX - 4; x++) for (int z = 54; z <= 66; z++) {
+                    c.level.setBlock(new BlockPos(x, DY - 1, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+                    for (int y = 0; y < 6; y++) c.level.setBlock(new BlockPos(x, DY + y, z), Blocks.AIR.defaultBlockState(), 3);
+                }
+                c.level.setBlock(new BlockPos(PX - 14, DY, 60), ModBlocks.BIG_WHEEL.get().defaultBlockState()
+                    .setValue(com.alexh.capitalism.casino.WheelBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+                for (int z = 58; z <= 62; z += 2) c.level.setBlock(new BlockPos(PX - 9, DY, z), ModBlocks.WHEEL_SEAT.get().defaultBlockState()
+                    .setValue(com.alexh.capitalism.casino.WheelSeatBlock.FACING, net.minecraft.core.Direction.WEST), 3);
+            });
+            stand(c, PX - 5.5, DY + 0.5, 60.5, PX - 13.5, DY + 2.0, 60.5);
+        }, 30));
+        SHOTS.add(new Shot("phoenix_wheel_spin", c -> c.server.execute(() -> {
+            if (c.level.getBlockEntity(new BlockPos(PX - 14, DY, 60)) instanceof com.alexh.capitalism.casino.WheelBlockEntity w) w.spin(c.level);
+        }), 60));
+        SHOTS.add(new Shot("phoenix_wheel_landed", c -> {
+        }, 110));
+        SHOTS.add(new Shot("phoenix_wheel_seat", c -> {
+            c.hud = true;
+            c.server.execute(() -> {
+                com.alexh.capitalism.economy.GoldMoney.give(c.player, com.alexh.capitalism.economy.GoldMoney.fromGold(250));
+                BlockPos seat = new BlockPos(PX - 9, DY, 60);
+                var state = c.level.getBlockState(seat);
+                state.useWithoutItem(c.level, c.player, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(seat), net.minecraft.core.Direction.UP, seat, false));
+                if (c.level.getBlockEntity(new BlockPos(PX - 14, DY, 60)) instanceof com.alexh.capitalism.casino.WheelBlockEntity w) {
+                    w.nextRound(c.level);
+                    w.spot(c.player.getUUID()).setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 20));
+                    w.spot(c.player.getUUID()).setItem(4, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 5));
+                }
+            });
+        }, 40));
+        // Phoenix Wings on the back: folded, then spread (flying)
+        SHOTS.add(new Shot("phoenix_wings", c -> {
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            c.hud = false;
+            c.server.execute(() -> {
+                c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+                com.alexh.capitalism.back.Back.set(c.player, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.PHOENIX_WINGS.get()));
+            });
+            stand(c, PX + 0.5, DY, 69.5, PX + 0.5, DY + 1.0, 72.5);
+            look(c, 150.0F, 15.0F, CameraType.THIRD_PERSON_BACK);
+        }, 25));
+        SHOTS.add(new Shot("phoenix_wings_side", c -> look(c, 60.0F, 10.0F, CameraType.THIRD_PERSON_BACK), 15));
+        SHOTS.add(new Shot("phoenix_wings_fly", c -> {
+            c.server.execute(() -> {
+                c.player.teleportTo(c.player.getX(), c.player.getY() + 6.0, c.player.getZ());   // a drop: they drift down with Slow Falling, wings spread
+            });
+            look(c, 150.0F, 15.0F, CameraType.THIRD_PERSON_BACK);
+        }, 25));
+    }
+
+    // the Ol' Mayor (OlMayor.md, -Pphoto=olmayor): rocking in his secret cellar (front, side, his face, the back), then
+    // his story screen (the first chapter, Noises Above, the last, done), his Old Trunk (shut, open, its shop), a Rocking Chair (sat in, rocked), his things
+    private static final int MX = 260;
+
+    static {
+        SHOTS.add(new Shot("olmayor_front", c -> {
+            command(c, "gamemode creative @a");
+            day(c);
+            c.server.execute(() -> {
+                var floor = Blocks.STONE_BRICKS.defaultBlockState();
+                var wall = Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+                for (int x = MX - 4; x <= MX + 4; x++) for (int z = 56; z <= 64; z++) {
+                    c.level.setBlock(new BlockPos(x, DY - 1, z), floor, 3);
+                    if (z == 64 || x == MX - 4 || x == MX + 4) for (int y = 0; y < 4; y++) c.level.setBlock(new BlockPos(x, DY + y, z), wall, 3);
+                }
+                c.level.setBlock(new BlockPos(MX + 2, DY, 63), Blocks.LANTERN.defaultBlockState(), 3);
+                // his Old Trunk on the left, a Rocking Chair (his twin) on the right
+                var trunk = new com.alexh.capitalism.town.OlMayorTrunk(ModEntities.OL_MAYOR_TRUNK.get(), c.level);
+                trunk.placeAt(new net.minecraft.world.phys.Vec3(MX - 2.0, DY, 62.3), 180.0F);
+                c.level.addFreshEntity(trunk);
+                var chair = new com.alexh.capitalism.town.RockingChair(ModEntities.ROCKING_CHAIR.get(), c.level);
+                chair.snapTo(MX + 2.5, DY, 59.0, 90.0F, 0.0F);
+                c.level.addFreshEntity(chair);
+                var m = new com.alexh.capitalism.town.OlMayor(ModEntities.OL_MAYOR.get(), c.level);
+                m.placeAt(new net.minecraft.world.phys.Vec3(MX + 0.5, DY, 61.5), 180.0F);
+                c.level.addFreshEntity(m);
+            });
+            look(c, 0.0F, 0.0F, CameraType.FIRST_PERSON);
+            stand(c, MX + 0.5, DY, 58.2, MX + 0.5, DY + 1.1, 61.5);
+        }, 60));
+        SHOTS.add(new Shot("olmayor_side", c -> stand(c, MX + 3.2, DY + 0.3, 61.0, MX + 0.5, DY + 0.9, 61.5), 30));
+        SHOTS.add(new Shot("olmayor_rock", c -> stand(c, MX + 3.2, DY + 0.3, 61.0, MX + 0.5, DY + 0.9, 61.5), 35));
+        SHOTS.add(new Shot("olmayor_face", c -> stand(c, MX + 0.5, DY + 0.4, 59.6, MX + 0.5, DY + 1.55, 61.5), 25));
+        SHOTS.add(new Shot("olmayor_back", c -> stand(c, MX - 1.2, DY + 0.6, 63.4, MX + 0.5, DY + 1.0, 61.5), 25));
+        SHOTS.add(new Shot("olmayor_story", c -> {
+            c.hud = true;
+            stand(c, MX + 0.5, DY, 58.2, MX + 0.5, DY + 1.1, 61.5);
+            c.server.execute(() -> {
+                c.player.getInventory().clearContent();
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 2));
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SALMON, 1));
+                com.alexh.capitalism.town.OlMayorQuest.setChapter(c.player, -1);
+                com.alexh.capitalism.town.OlMayorQuest.open(c.player);
+            });
+        }, 20));
+        SHOTS.add(new Shot("olmayor_noises", c -> c.server.execute(() -> {
+            com.alexh.capitalism.town.OlMayorQuest.setChapter(c.player, 3);
+            com.alexh.capitalism.town.OlMayorQuest.open(c.player);
+        }), 15));
+        SHOTS.add(new Shot("olmayor_seal", c -> c.server.execute(() -> {
+            com.alexh.capitalism.town.OlMayorQuest.setChapter(c.player, com.alexh.capitalism.town.OlMayorQuest.CHAPTERS.size() - 1);
+            c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            com.alexh.capitalism.town.OlMayorQuest.open(c.player);
+        }), 15));
+        SHOTS.add(new Shot("olmayor_done", c -> c.server.execute(() -> {
+            com.alexh.capitalism.town.OlMayorQuest.turnIn(c.player);
+            com.alexh.capitalism.town.OlMayorQuest.open(c.player);
+        }), 15));
+        // his Old Trunk: shut, then opened with his key (the lid up), then its shop
+        SHOTS.add(new Shot("olmayor_trunk", c -> {
+            c.hud = false;
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            stand(c, MX - 0.5, DY + 0.4, 59.0, MX - 2.0, DY + 0.5, 62.3);
+        }, 20));
+        SHOTS.add(new Shot("olmayor_trunk_open", c -> {
+            c.server.execute(() -> {
+                var trunk = c.level.getEntitiesOfClass(com.alexh.capitalism.town.OlMayorTrunk.class, c.player.getBoundingBox().inflate(8.0)).getFirst();
+                trunk.interact(c.player, net.minecraft.world.InteractionHand.MAIN_HAND, trunk.position());
+            });
+        }, 25));
+        SHOTS.add(new Shot("olmayor_trunk_lid", c -> c.mc.execute(() -> c.mc.gui.setScreen(null)), 10));
+        SHOTS.add(new Shot("olmayor_trunk_shop", c -> {
+            c.hud = true;
+            c.server.execute(() -> {
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 40));
+                com.alexh.capitalism.town.OlMayorQuest.openTrunk(c.player);
+            });
+        }, 15));
+        // a Rocking Chair: empty, then sat in and rocked back (seen from the side)
+        SHOTS.add(new Shot("olmayor_chair", c -> {
+            c.hud = false;
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            stand(c, MX + 4.0, DY + 0.4, 57.0, MX + 2.5, DY + 0.6, 59.0);
+        }, 20));
+        SHOTS.add(new Shot("olmayor_chair_sit", c -> {
+            c.server.execute(() -> {
+                var chair = c.level.getEntitiesOfClass(com.alexh.capitalism.town.RockingChair.class, c.player.getBoundingBox().inflate(8.0)).getFirst();
+                c.player.startRiding(chair);
+            });
+            look(c, 90.0F, 10.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 30));
+        SHOTS.add(new Shot("olmayor_chair_back", c -> {
+            look(c, 0.0F, 10.0F, CameraType.THIRD_PERSON_FRONT);
+            c.server.execute(() -> {
+                var chair = c.level.getEntitiesOfClass(com.alexh.capitalism.town.RockingChair.class, c.player.getBoundingBox().inflate(8.0)).getFirst();
+                for (int i = 0; i < 4; i++) chair.step(com.alexh.capitalism.town.RockingChair.PUSH * 6.0F);
+            });
+        }, 6));
+        // sat in it, first person, rocked all the way forward: the backrest mustn't swing through your view
+        SHOTS.add(new Shot("olmayor_chair_fp", c -> {
+            look(c, 90.0F, 10.0F, CameraType.FIRST_PERSON);
+            c.server.execute(() -> {
+                var chair = c.level.getEntitiesOfClass(com.alexh.capitalism.town.RockingChair.class, c.player.getBoundingBox().inflate(8.0)).getFirst();
+                for (int i = 0; i < 8; i++) chair.step(-com.alexh.capitalism.town.RockingChair.PUSH * 8.0F);
+            });
+        }, 4));
+        SHOTS.add(new Shot("olmayor_chair_fp_up", c -> look(c, 90.0F, -40.0F, CameraType.FIRST_PERSON), 3));
+        // the Founder's Hat, worn
+        SHOTS.add(new Shot("olmayor_hat", c -> {
+            c.server.execute(() -> {
+                c.player.stopRiding();
+                c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.FOUNDERS_HAT.get()));
+            });
+            look(c, 90.0F, 15.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 25));
+        SHOTS.add(new Shot("olmayor_items", c -> {
+            c.hud = true;
+            c.server.execute(() -> {
+                c.player.stopRiding();
+                c.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                c.player.getInventory().clearContent();
+                c.player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.OL_MAYOR_KEY.get()));
+                c.player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.MAYORAL_BLESSING.get()));
+                c.player.getInventory().setItem(2, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.ROCKING_CHAIR.get()));
+                c.player.getInventory().setItem(3, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.OLD_FAITHFUL.get()));
+                c.player.getInventory().setItem(4, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.FOUNDERS_HAT.get()));
+            });
+            look(c, 0.0F, 0.0F, CameraType.FIRST_PERSON);
+            c.mc.execute(() -> c.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(c.mc.player)));
+        }, 20));
+        // his trunk's second page
+        SHOTS.add(new Shot("olmayor_trunk_page2", c -> {
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            c.server.execute(() -> {
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.OL_MAYOR_KEY.get()));
+                c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 60));
+                com.alexh.capitalism.town.OlMayorQuest.openTrunk(c.player);
+            });
+        }, 10));
+        SHOTS.add(new Shot("olmayor_trunk_page2b", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof OlMayorTrunkScreen trunk) trunk.nextPage();
+        }), 5));
+        // the Founder's Spectacles: worn, and what they show looking at him
+        SHOTS.add(new Shot("olmayor_specs_hud", c -> {
+            c.mc.execute(() -> c.mc.gui.setScreen(null));
+            c.server.execute(() -> c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.FOUNDERS_SPECTACLES.get())));
+            stand(c, MX + 0.5, DY, 57.0, MX + 0.5, DY + 1.0, 61.5);
+        }, 20));
+        SHOTS.add(new Shot("olmayor_specs_worn", c -> {
+            c.hud = false;
+            look(c, 180.0F, 10.0F, CameraType.THIRD_PERSON_FRONT);
+        }, 20));
+        // the Cod Cannon: a cod in flight toward the back wall
+        SHOTS.add(new Shot("olmayor_cannon", c -> {
+            c.hud = true;
+            look(c, 0.0F, 0.0F, CameraType.FIRST_PERSON);
+            c.server.execute(() -> {
+                c.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.COD_CANNON.get()));
+                var shot = new com.alexh.capitalism.town.CodShot(c.level, c.player);
+                shot.setPos(MX + 0.9, DY + 1.4, 58.6);
+                shot.setNoGravity(true);
+                shot.setDeltaMovement(0.0, 0.0, 0.05);
+                c.level.addFreshEntity(shot);
+            });
+        }, 6));
+        // the Cod Cannon loaded and aimed: the zoomed view with "Loaded" by the crosshair, then the pose from the front
+        SHOTS.add(new Shot("olmayor_cannon_aim", c -> c.server.execute(() -> {
+            c.level.getEntitiesOfClass(com.alexh.capitalism.town.CodShot.class, c.player.getBoundingBox().inflate(20)).forEach(e -> e.discard());
+            c.player.getMainHandItem().set(com.alexh.capitalism.core.ModComponents.COD_CANNON_LOADED.get(), true);
+            c.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+            // (and on the client, as if right-click were held down)
+            c.mc.execute(() -> {
+                c.mc.options.keyUse.setDown(true);
+                c.mc.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+            });
+        }), 15));
+        SHOTS.add(new Shot("olmayor_cannon_pose", c -> look(c, 180.0F, 5.0F, CameraType.THIRD_PERSON_FRONT), 15));
+        SHOTS.add(new Shot("olmayor_cannon_empty", c -> {
+            c.mc.execute(() -> c.mc.options.keyUse.setDown(false));
+            look(c, 0.0F, 0.0F, CameraType.FIRST_PERSON);
+            c.server.execute(() -> {
+                c.player.stopUsingItem();
+                c.player.getMainHandItem().remove(com.alexh.capitalism.core.ModComponents.COD_CANNON_LOADED.get());
+            });
+        }, 10));
+        SHOTS.add(new Shot("olmayor_cannon_reload", c -> c.server.execute(() -> {
+            c.player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 5));
+            com.alexh.capitalism.town.OlMayorItems.CodCannon.startReload(c.player);
+        }), 25));
+        // the Ear Trumpet: mobs behind his cellar's back wall, heard through it
+        SHOTS.add(new Shot("olmayor_trumpet", c -> {
+            command(c, "difficulty easy");
+            c.server.execute(() -> {
+                c.level.getEntitiesOfClass(com.alexh.capitalism.town.CodShot.class, c.player.getBoundingBox().inflate(20)).forEach(e -> e.discard());
+                c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+                c.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.EAR_TRUMPET.get()));
+                net.minecraft.world.entity.Mob[] mobs = {
+                    new net.minecraft.world.entity.monster.zombie.Zombie(net.minecraft.world.entity.EntityTypes.ZOMBIE, c.level),
+                    new net.minecraft.world.entity.animal.pig.Pig(net.minecraft.world.entity.EntityTypes.PIG, c.level),
+                    new net.minecraft.world.entity.monster.Creeper(net.minecraft.world.entity.EntityTypes.CREEPER, c.level)};
+                double[][] at = {{MX - 1.5, 67.5}, {MX + 2.5, 69.5}, {MX + 6.5, 62.5}};
+                for (int i = 0; i < mobs.length; i++) {
+                    mobs[i].setNoAi(true);
+                    mobs[i].setNoGravity(true);
+                    mobs[i].setPersistenceRequired();
+                    mobs[i].snapTo(at[i][0], DY, at[i][1], 180.0F, 0.0F);
+                    c.level.addFreshEntity(mobs[i]);
+                }
+            });
+            stand(c, MX - 0.5, DY, 57.5, MX + 1.0, DY + 1.0, 66.0);
+        }, 20));
+        SHOTS.add(new Shot("olmayor_trumpet_heard", c -> c.server.execute(() -> {
+            var trumpet = c.player.getMainHandItem();
+            com.alexh.capitalism.town.OlMayorItems.EarTrumpet.listen(c.player, trumpet);
+        }), 25));
+        // the Daylight Lantern: a roof on the cellar (no sky), a winding way in from the open front, lit back out
+        SHOTS.add(new Shot("olmayor_lantern", c -> {
+            c.server.execute(() -> {
+                for (int x = MX - 4; x <= MX + 4; x++) for (int z = 50; z <= 64; z++) {
+                    c.level.setBlock(new BlockPos(x, DY + 4, z), Blocks.MOSSY_STONE_BRICKS.defaultBlockState(), 3);
+                    if (z < 56) c.level.setBlock(new BlockPos(x, DY - 1, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+                }
+                c.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, c.player.getBoundingBox().inflate(20),
+                    m -> !(m instanceof com.alexh.capitalism.town.OlMayor)).forEach(e -> e.discard());
+                c.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.DAYLIGHT_LANTERN.get()));
+                java.util.List<BlockPos> crumbs = new java.util.ArrayList<>();
+                crumbs.add(new BlockPos(MX, DY, 47));
+                int[][] way = {{MX, 49}, {MX, 51}, {MX + 1, 53}, {MX + 2, 55}, {MX + 3, 57}, {MX + 3, 59}, {MX + 2, 61}, {MX, 62}, {MX - 2, 61}, {MX - 3, 59}};
+                for (int[] w : way) crumbs.add(new BlockPos(w[0], DY, w[1]));
+                c.player.setData(com.alexh.capitalism.core.ModAttachments.SKY_TRAIL.get(),
+                    new com.alexh.capitalism.town.DaylightTrail.Trail(c.level.dimension().identifier().toString(), java.util.List.copyOf(crumbs)));
+            });
+            stand(c, MX - 3.0, DY, 59.5, MX + 1.5, DY, 54.0);
+        }, 30));
+        SHOTS.add(new Shot("olmayor_peaceful_again", c -> command(c, "difficulty peaceful"), 2));
+    }
+
+    // the phone (Phone.md, -Pphoto=phone): the tab with its unread badge, home, Messages, the job directory, a chat, a
+    // call ringing in, and the on-a-call card. The people are made up (offline phone book entries, a real conversation).
+    // the first made-up person (phone/PhoneDemo): SamTheCook
+    private static final java.util.UUID PHONE_SAM = new java.util.UUID(0xDE30DE3000000001L, 1L);
+
+    private static void phonePeople(Ctx c) {
+        // the same made-up people as PhoneDemo
+        c.server.execute(() -> com.alexh.capitalism.phone.PhoneDemo.fill(c.player));
+    }
+
+    static {
+        SHOTS.add(new Shot("phone_tab", c -> {
+            day(c);
+            phonePeople(c);
+            // the survival inventory (creative has its own, without the tabs)
+            c.server.execute(() -> c.player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+            c.mc.execute(() -> c.mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(c.mc.player)));
+        }, 30));
+        SHOTS.add(new Shot("phone_home", c -> c.mc.execute(() -> PhoneScreen.open(false)), 20));
+        SHOTS.add(new Shot("phone_messages", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("messages", null);
+        }), 15));
+        SHOTS.add(new Shot("phone_jobs", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("jobs", null);
+        }), 15));
+        SHOTS.add(new Shot("phone_settings", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("settings", null);
+        }), 15));
+        // tapping Microphone opens Simple Voice Chat's own microphone list (client/VoiceSettings)
+        SHOTS.add(new Shot("phone_mic", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoneScreen s) VoiceSettings.open(VoiceSettings.MICROPHONE, s);
+        }), 15));
+        SHOTS.add(new Shot("phone_back", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() != null) c.mc.gui.screen().onClose();
+        }), 10));
+        // the voice chat's V key: its own panel is asked for and blocked (PhoneClient): nothing opens
+        SHOTS.add(new Shot("phone_vkey", c -> c.mc.execute(() -> {
+            c.mc.gui.setScreen(null);
+            try {
+                c.mc.gui.setScreen((net.minecraft.client.gui.screens.Screen) Class.forName("de.maxhenkel.voicechat.gui.VoiceChatScreen").getConstructor().newInstance());
+            } catch (ReflectiveOperationException e) {
+                LOG.error("[photo] no voice chat panel", e);
+            }
+        }), 15));
+        // the mic switch flipped off on the phone
+        SHOTS.add(new Shot("phone_muted", c -> c.mc.execute(() -> {
+            c.mc.gui.setScreen(PhoneScreen.settings());
+            VoiceSettings.setMuted(true);
+        }), 10));
+        SHOTS.add(new Shot("phone_chat", c -> c.mc.execute(() -> {
+            if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("chat", PHONE_SAM);
+        }), 20));
+        SHOTS.add(new Shot("phone_ringing", c -> c.mc.execute(() -> {
+            ClientPhoneData.callWith = PHONE_SAM;
+            ClientPhoneData.callName = "SamTheCook";
+            ClientPhoneData.callState = com.alexh.capitalism.phone.Phone.RINGING;
+        }), 15));
+        SHOTS.add(new Shot("phone_oncall", c -> {
+            c.hud = true;
+            c.mc.execute(() -> {
+            ClientPhoneData.callState = com.alexh.capitalism.phone.Phone.ACTIVE;
+            ClientPhoneData.callStartLocal = System.currentTimeMillis() - 83_000;
+            c.mc.gui.setScreen(null);
+            });
+        }, 15));
+    }
+
     // the death tax (Insurance.md, -Pphoto=insurance): the respawn popup, the Purgatory tag, the insurance terms (top, end)
     static {
         SHOTS.add(new Shot("ins_popup", c -> {
@@ -1196,7 +1791,7 @@ public final class PhotoShoot {
             });
         }, 40));
         SHOTS.add(new Shot("ins_hud", c -> c.mc.execute(() -> c.mc.gui.setScreen(null)), 160));
-        SHOTS.add(new Shot("ins_guide", c -> c.mc.execute(() -> InsuranceGuideScreen.open(java.util.List.of(1, 20, 3, 15, 7, 10, 20, 5, 25, 30))), 20));
+        SHOTS.add(new Shot("ins_guide", c -> c.mc.execute(() -> InsuranceGuideScreen.open(java.util.List.of(1, 20, 3, 15, 7, 10, 10, 5, 25, 15, 90, 10))), 20));
         SHOTS.add(new Shot("ins_guide_end", c -> {
             if (Minecraft.getInstance().gui.screen() instanceof InsuranceGuideScreen screen) screen.scrollToEnd();
         }, 15));
@@ -1370,7 +1965,10 @@ public final class PhotoShoot {
         else if (MODE != null && MODE.contains("bounty")) SHOTS.removeIf(s -> !s.name().startsWith("bounty_"));
         else if (MODE != null && MODE.contains("insurance")) SHOTS.removeIf(s -> !s.name().startsWith("ins_"));
         else if (MODE != null && MODE.contains("guide")) SHOTS.removeIf(s -> !s.name().startsWith("guide_"));
-        else SHOTS.removeIf(s -> s.name().startsWith("fish_") || s.name().startsWith("bounty_") || s.name().startsWith("ins_") || s.name().startsWith("guide_") || s.name().startsWith("mob_") || s.name().startsWith("perf_") || s.name().startsWith("well_") || s.name().startsWith("mail_") || s.name().startsWith("signs_") || s.name().startsWith("bm_") || s.name().startsWith("merch_") || s.name().startsWith("trav_") || s.name().startsWith("blood_") || s.name().startsWith("bannertest_"));
+        else if (MODE != null && MODE.contains("phone")) SHOTS.removeIf(s -> !s.name().startsWith("phone_"));
+        else if (MODE != null && MODE.contains("olmayor")) SHOTS.removeIf(s -> !s.name().startsWith("olmayor_"));
+        else if (MODE != null && MODE.contains("phoenix")) SHOTS.removeIf(s -> !s.name().startsWith("phoenix_"));
+        else SHOTS.removeIf(s -> s.name().startsWith("olmayor_") || s.name().startsWith("phoenix_") || s.name().startsWith("phone_") || s.name().startsWith("fish_") || s.name().startsWith("bounty_") || s.name().startsWith("ins_") || s.name().startsWith("guide_") || s.name().startsWith("mob_") || s.name().startsWith("perf_") || s.name().startsWith("well_") || s.name().startsWith("mail_") || s.name().startsWith("signs_") || s.name().startsWith("bm_") || s.name().startsWith("merch_") || s.name().startsWith("trav_") || s.name().startsWith("blood_") || s.name().startsWith("bannertest_"));
     }
 
     @SubscribeEvent

@@ -28,7 +28,7 @@ public final class AdminPanelTests {
 
     private static void panel(GameTests.Checks c) {
         // ── the Banker's list ──
-        c.check(CapitalismConfig.BANK_PRICES_VERSION.get() == CapitalismConfig.BANK_PRICES_LATEST, "the server's Banker list is up to date (version 6)");
+        c.check(CapitalismConfig.BANK_PRICES_VERSION.get() == CapitalismConfig.BANK_PRICES_LATEST, "the server's Banker list is up to date (version 8)");
         int bad = 0;
         StringBuilder which = new StringBuilder();
         for (String line : CapitalismConfig.BANK_PRICES.get()) {
@@ -62,7 +62,7 @@ public final class AdminPanelTests {
             "prices the server changed stay as they are");
         c.check(now.contains("minecraft:nether_star=500") && now.stream().filter(l -> l.startsWith("minecraft:nether_star=")).count() == 1,
             "an item the server already prices isn't added again");
-        c.check(now.contains("minecraft:heart_of_the_sea=45") && now.size() == old.size() + CapitalismConfig.BANK_PRICES_ADDED_V6.size() - 1,
+        c.check(now.contains("minecraft:heart_of_the_sea=45") && now.size() == old.size() + CapitalismConfig.BANK_PRICES_ADDED_V6.size() + CapitalismConfig.BANK_PRICES_ADDED_V7.size() - 1,
             "the new items are added on the end");
         c.check(CapitalismConfig.upgradeBankPrices(now).equals(now), "running it again changes nothing");
 

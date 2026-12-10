@@ -14,7 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 // The Training Stick (a Lead, a Fishing Rod, a Diamond and two Sticks; Pet Trainers only): right-click an animal to
-// train it into a pet (Pets.train), ready to be claimed with an Ownership Tag. Costs the Pet Trainer 25 levels; the stick lasts 5 trainings.
+// train it into a pet (Pets.train), ready to be claimed with an Ownership Tag. Costs the Pet Trainer 10, 17 or 25 levels by the animal (Pets.trainingLevels); the stick lasts 5 trainings.
 public class TrainingStickItem extends Item {
 
     public static final int USES = 5;

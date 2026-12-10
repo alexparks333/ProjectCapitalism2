@@ -29,6 +29,7 @@ public class SwordLootModifier extends LootModifier {
         for (ItemStack stack : generatedLoot) {
             SwordForging.roll(stack, null, context.getRandom());
             ToolForging.roll(stack, null, context.getRandom());
+            ArmorForging.roll(stack, null, context.getRandom());
         }
         return generatedLoot;
     }

@@ -25,6 +25,7 @@ public abstract class ItemMixin {
         if (player.level().isClientSide()) return;
         SwordForging.roll(stack, player, player.getRandom());
         ToolForging.roll(stack, player, player.getRandom());
+        com.alexh.capitalism.weaponsmith.ArmorForging.roll(stack, player, player.getRandom());
         // vanilla food a Cook makes (crafted, or taken out of a furnace) is full-strength Gourmet
         CookMadeFood.madeBy(stack, player);
     }
@@ -35,5 +36,6 @@ public abstract class ItemMixin {
         if (level.isClientSide()) return;
         SwordForging.roll(stack, null, level.getRandom());
         ToolForging.roll(stack, null, level.getRandom());
+        com.alexh.capitalism.weaponsmith.ArmorForging.roll(stack, null, level.getRandom());
     }
 }

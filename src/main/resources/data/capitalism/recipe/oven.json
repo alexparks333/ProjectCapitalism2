@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "capitalism:job_shaped",
+  "job": "cook",
   "key": {
     "B": "minecraft:bricks",
     "F": "minecraft:furnace",

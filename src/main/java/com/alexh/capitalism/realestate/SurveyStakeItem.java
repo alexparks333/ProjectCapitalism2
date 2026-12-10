@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 // The Survey Stake (RealEstate.md), for ops marking out lots: left-click a block for one corner (RealEstateEvents),
-// right-click a block for the other, then /properties create <name>. While it's held the corners show as a box of
+// right-click a block for the other, then /admin property create <name>. While it's held the corners show as a box of
 // particles, and the lots already made show too (RealEstateEvents).
 public class SurveyStakeItem extends Item {
 

@@ -17,6 +17,18 @@ import java.util.List;
 @Mixin(HopperBlockEntity.class)
 public abstract class HopperItemsMixin {
 
+    // A LOCKED container (economy/ContainerLocks) only lets its own owner's hoppers pull from it: a hopper minecart (no
+    // owner) rolled under someone's chest, or a hopper someone else owns, gets nothing out. (The owner's own hopper
+    // minecart can't either: unlock the chest, shift + right-click, to use one.)
+    @Inject(method = "suckInItems", at = @At("HEAD"), cancellable = true)
+    private static void capitalism$lockedAbove(Level level, Hopper hopper, CallbackInfoReturnable<Boolean> cir) {
+        net.minecraft.core.BlockPos above = net.minecraft.core.BlockPos.containing(hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
+        com.alexh.capitalism.economy.ContainerOwner source = com.alexh.capitalism.economy.ContainerLocks.ownerAt(level, above);
+        if (source == null || !source.locked()) return;
+        com.alexh.capitalism.economy.ContainerOwner mine = hopper instanceof HopperBlockEntity block ? com.alexh.capitalism.economy.ContainerLocks.ownerOf(block) : null;
+        if (mine == null || !mine.owner().equals(source.owner())) cir.setReturnValue(false);
+    }
+
     @Inject(method = "getItemsAtAndAbove", at = @At("RETURN"), cancellable = true)
     private static void capitalism$notOwnedGold(Level level, Hopper hopper, CallbackInfoReturnable<List<ItemEntity>> cir) {
         List<ItemEntity> items = cir.getReturnValue();

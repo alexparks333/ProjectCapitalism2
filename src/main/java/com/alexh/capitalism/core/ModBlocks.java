@@ -558,4 +558,43 @@ public class ModBlocks {
             .pushReaction(PushReaction.IMMOVEABLE)
             .lightLevel(state -> kind.lights && !state.getValue(com.alexh.capitalism.decor.BloodDecorBlock.LIT) ? 0 : kind.light));
     }
+
+    // ── Grandpa Phoenix's bunker (Cases.md): his crates, the room doors, the decorations. Only an op in Creative places
+    // or breaks them (cases/Bunker). ──
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> SUPPLY_CRATE = crate("supply_crate", com.alexh.capitalism.cases.Crates.Kind.SUPPLY, MapColor.COLOR_GREEN);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> BLOOD_CRATE = crate("blood_crate", com.alexh.capitalism.cases.Crates.Kind.BLOOD, MapColor.COLOR_RED);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> PURGE_CRATE = crate("purge_crate", com.alexh.capitalism.cases.Crates.Kind.PURGE, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> WATERLOGGED_CRATE = crate("waterlogged_crate", com.alexh.capitalism.cases.Crates.Kind.WATERLOGGED, MapColor.WARPED_STEM);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> BOMB_SITE_CRATE = crate("bomb_site_crate", com.alexh.capitalism.cases.Crates.Kind.BOMB_SITE, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> STASH_CRATE = crate("stash_crate", com.alexh.capitalism.cases.Crates.Kind.STASH, MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<com.alexh.capitalism.cases.CrateBlock> GAMBLE_CRATE = crate("gamble_crate", com.alexh.capitalism.cases.Crates.Kind.GAMBLE, MapColor.COLOR_BLACK);
+
+    // the casino (Casino.md): the Big Wheel and its betting seats (only an op in Creative places or breaks them)
+    public static final DeferredBlock<com.alexh.capitalism.casino.WheelBlock> BIG_WHEEL = BLOCKS.registerBlock("big_wheel", com.alexh.capitalism.casino.WheelBlock::new,
+        props -> props.mapColor(MapColor.COLOR_RED).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<com.alexh.capitalism.casino.WheelSeatBlock> WHEEL_SEAT = BLOCKS.registerBlock("wheel_seat", com.alexh.capitalism.casino.WheelSeatBlock::new,
+        props -> props.mapColor(MapColor.COLOR_RED).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+
+    public static final DeferredBlock<com.alexh.capitalism.cases.RoomDoorBlock> TERRORIST_DOOR = roomDoor("terrorist_door", MapColor.COLOR_GREEN);
+
+    public static final DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> DUD_TNT = bunkerDecor("dud_tnt", com.alexh.capitalism.cases.BunkerDecorBlock.Deco.DUD_TNT, SoundType.GRASS, MapColor.FIRE);
+    public static final DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> PLANTED_BOMB = bunkerDecor("planted_bomb", com.alexh.capitalism.cases.BunkerDecorBlock.Deco.PLANTED_BOMB, SoundType.METAL, MapColor.SAND);
+    public static final DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> SANDBAGS = bunkerDecor("sandbags", com.alexh.capitalism.cases.BunkerDecorBlock.Deco.SANDBAGS, SoundType.SAND, MapColor.SAND);
+    public static final DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> EXPLOSIVE_BARREL = bunkerDecor("explosive_barrel", com.alexh.capitalism.cases.BunkerDecorBlock.Deco.EXPLOSIVE_BARREL, SoundType.METAL, MapColor.COLOR_RED);
+    public static final DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> AMMO_BOX = bunkerDecor("ammo_box", com.alexh.capitalism.cases.BunkerDecorBlock.Deco.AMMO_BOX, SoundType.METAL, MapColor.COLOR_GREEN);
+
+    private static DeferredBlock<com.alexh.capitalism.cases.CrateBlock> crate(String id, com.alexh.capitalism.cases.Crates.Kind kind, MapColor color) {
+        return BLOCKS.registerBlock(id, props -> new com.alexh.capitalism.cases.CrateBlock(kind, props), props -> props
+            .mapColor(color).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+    }
+
+    private static DeferredBlock<com.alexh.capitalism.cases.RoomDoorBlock> roomDoor(String id, MapColor color) {
+        return BLOCKS.registerBlock(id, props -> new com.alexh.capitalism.cases.RoomDoorBlock(props), props -> props
+            .mapColor(color).strength(-1.0F, 3600000.0F).sound(SoundType.METAL).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+    }
+
+    private static DeferredBlock<com.alexh.capitalism.cases.BunkerDecorBlock> bunkerDecor(String id, com.alexh.capitalism.cases.BunkerDecorBlock.Deco deco, SoundType sound, MapColor color) {
+        return BLOCKS.registerBlock(id, props -> new com.alexh.capitalism.cases.BunkerDecorBlock(deco, props), props -> props
+            .mapColor(color).strength(-1.0F, 3600000.0F).sound(sound).noOcclusion().noLootTable().pushReaction(PushReaction.IMMOVEABLE));
+    }
 }

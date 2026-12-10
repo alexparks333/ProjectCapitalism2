@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "particle": "minecraft:block/dark_oak_planks", "wood": "minecraft:block/dark_oak_planks", "gold": "minecraft:block/gold_block" },
+  "elements": [
+    { "from": [0, 0, 0], "to": [16, 5, 16],
+      "faces": { "down": { "texture": "#wood" }, "up": { "texture": "#wood" }, "north": { "texture": "#wood" }, "south": { "texture": "#wood" }, "west": { "texture": "#wood" }, "east": { "texture": "#wood" } } },
+    { "from": [-0.01, 5, -0.01], "to": [16.01, 6, 16.01],
+      "faces": { "up": { "texture": "#gold" }, "north": { "texture": "#gold" }, "south": { "texture": "#gold" }, "west": { "texture": "#gold" }, "east": { "texture": "#gold" } } }
+  ]
+}

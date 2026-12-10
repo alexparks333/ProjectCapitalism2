@@ -10,6 +10,8 @@ public final class WhispererAdvice {
     public static final long PRICE_NUGGETS = 9;   // 1 gold
 
     public static final List<String> TIPS = List.of(
+        // (not a gem: where Grandpa Phoenix hides, Cases.md)
+        "Under the boards where the boats sleep, an old man counts keys instead of sheep.",
         "The strongest beasts sometimes drop a little molten heart. A smith who knows your gear can set it.",
         "Sink the sea-blue stone into a blade, and every foe you fell teaches you a little more.",
         "A miner who carries the sea-blue stone learns something from every rock he breaks.",

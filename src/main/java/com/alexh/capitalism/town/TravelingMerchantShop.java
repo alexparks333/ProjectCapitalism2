@@ -60,24 +60,28 @@ public final class TravelingMerchantShop {
     private static final Set<String> RARE_TRIMS = Set.of("silence", "eye", "spire", "vex", "ward", "rib", "snout");
 
     public static final List<Offer> POOL = List.of(
-        new Offer("essential_wishing_star", of(ModItems.ESSENTIAL_WISHING_STAR::get, 1), sells(1400), 0.10F),
-        new Offer("fun_wishing_star", of(ModItems.FUN_WISHING_STAR::get, 1), sells(1000), 0.10F),
+        new Offer("essential_wishing_star", of(ModItems.ESSENTIAL_WISHING_STAR::get, 1), sells(1050), 0.10F),
+        new Offer("fun_wishing_star", of(ModItems.FUN_WISHING_STAR::get, 1), sells(750), 0.10F),
         // ── only he sells these ──
-        new Offer("bottomless_waterskin", of(ModItems.BOTTOMLESS_WATERSKIN::get, 1), sells(900), 0.20F),
+        new Offer("bottomless_waterskin", of(ModItems.BOTTOMLESS_WATERSKIN::get, 1), sells(675), 0.20F),
         new Offer("trident", of(() -> Items.TRIDENT, 1), sells(650), 0.30F),
+        new Offer("return_to_fear", of(ModItems.RETURN_TO_FEAR::get, 1), sells(120), 0.35F, 2),
         new Offer("pirate_hat", of(ModItems.PIRATE_HAT::get, 1), sells(400), 0.25F),
         new Offer("wizards_hat", of(ModItems.WIZARDS_HAT::get, 1), sells(150), 0.10F),
         new Offer("welders_mask", of(ModItems.WELDERS_MASK::get, 1), sells(125), 0.10F),
         new Offer("chefs_hat", of(ModItems.CHEFS_HAT::get, 1), sells(100), 0.10F),
         new Offer("farmers_hat", of(ModItems.FARMERS_HAT::get, 1), sells(100), 0.10F),
         new Offer("travelers_pipe", of(ModItems.TRAVELERS_PIPE::get, 1), sells(100), 0.10F),
-        new Offer("travelers_bag", of(ModItems.TRAVELERS_BAG::get, 1), sells(500), 0.20F),
+        new Offer("travelers_bag", of(ModItems.TRAVELERS_BAG::get, 1), sells(175), 0.20F),
         new Offer("feeding_hat", of(ModItems.FEEDING_HAT::get, 1), sells(200), 0.25F),
         new Offer("heavy_core", of(() -> Items.HEAVY_CORE, 1), sells(500), 0.20F),
-        new Offer("changing_star", of(ModItems.CHANGING_STAR::get, 1), sells(450), 0.10F),
-        new Offer("smiths_chisel", of(ModItems.SMITHS_CHISEL::get, 1), sells(400), 0.25F),
-        new Offer("molten_socket", of(ModItems.MOLTEN_SOCKET::get, 1), sells(300), 0.35F),
+        new Offer("changing_star", of(ModItems.CHANGING_STAR::get, 1), sells(338), 0.10F),
+        new Offer("smiths_chisel", of(ModItems.SMITHS_CHISEL::get, 1), sells(175), 0.25F),
+        new Offer("molten_socket", of(ModItems.MOLTEN_SOCKET::get, 1), sells(225), 0.35F),
         new Offer("netherite_upgrade", of(() -> Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 1), sells(300), 0.25F),
+        // a skill book: the Knowledge Never Lost trait (Librarian.md; Librarians can write it too)
+        new Offer("knowledge_never_lost", () -> com.alexh.capitalism.librarian.SkillBookItem.write(new ItemStack(ModItems.SKILL_BOOK.get()),
+            com.alexh.capitalism.librarian.Skill.KNOWLEDGE_NEVER_LOST, false), sells(75), 0.30F),
         new Offer("phoenix_feather", of(ModItems.PHOENIX_FEATHER::get, 1), sells(150), 0.35F),
         new Offer("netherite_ingot", of(() -> Items.NETHERITE_INGOT, 1), sells(150), 0.40F),
         new Offer("travelers_lantern", of(ModItems.TRAVELERS_LANTERN::get, 1), sells(50), 0.30F),
@@ -172,14 +176,28 @@ public final class TravelingMerchantShop {
 
     // a new visit starting today: fresh stock, the next one booked, and everyone told
     public static void arrive(MinecraftServer server) {
+        arrive(server, false);
+    }
+
+    // (bonus: a Founders' Day visit, which keeps the next visit he already had booked)
+    private static void arrive(MinecraftServer server, boolean bonus) {
         Visits visits = Visits.get(server);
         RandomSource random = server.overworld().getRandom();
         long day = today(server);
         visits.visitDay = day;
-        visits.nextDay = day + daysAway(random);
+        if (!bonus || visits.nextDay <= day) visits.nextDay = day + daysAway(random);
         visits.stock = new ArrayList<>(rollStock(random));
         visits.sold = new ArrayList<>();
         visits.toldLeaving = false;
+        visits.setDirty();
+    }
+
+    // /admin world start (core/WorldStart): the calendar jumped, so his next visit is booked again from the new date
+    public static void resetSchedule(MinecraftServer server) {
+        Visits visits = Visits.get(server);
+        visits.visitDay = -1;
+        visits.nextDay = -1;
+        visits.toldLeaving = true;
         visits.setDirty();
     }
 
@@ -206,6 +224,8 @@ public final class TravelingMerchantShop {
             visits.setDirty();
         }
         if (day >= visits.nextDay && visits.visitDay != day) arrive(server);
+        // Founders' Day: he always comes (Calendar.md), on top of his usual visits
+        else if (visits.visitDay != day && com.alexh.capitalism.calendar.Festival.today(server.overworld()) == com.alexh.capitalism.calendar.Festival.FOUNDERS_DAY) arrive(server, true);
     }
 
     // ── buying ──

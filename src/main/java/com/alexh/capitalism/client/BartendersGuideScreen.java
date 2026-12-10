@@ -302,11 +302,11 @@ public class BartendersGuideScreen extends Screen {
             List.of("A filter, then a Purified Water bucket:", "Spring Water. Bartenders only.")));
         list.add(new BlockEntry(new ItemStack(ModItems.OSMOSIS_FILTER.get()),
             filterGrid(List.of(charcoal, new ItemStack(Items.PRISMARINE_SHARD)), paper),
-            List.of("Lasts 2 buckets.")));
+            List.of("Wears out after a few buckets.")));
         ItemStack crystals = new ItemStack(Items.PRISMARINE_CRYSTALS);
         list.add(new BlockEntry(new ItemStack(ModItems.ADVANCED_OSMOSIS_FILTER.get()),
             HowToMake.crafting(crystals, crystals, crystals, paper, paper, paper, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
-            List.of("Lasts 4 buckets.")));
+            List.of("Lasts longer than the plain filter.")));
         return list;
     }
 
@@ -326,7 +326,9 @@ public class BartendersGuideScreen extends Screen {
         list.add(new Topic(Tab.TOPICS, "Golden Drops", List.of("Your drinks can fill the water bar", "past full, as golden drops.")));
         list.add(new Topic(Tab.TOPICS, "Hoppers", List.of("Hoppers can put things into your machines", "and take them out.")));
         list.add(new Topic(Tab.TOPICS, "One Too Many", List.of("Too many drinks in one day and", "your customers will feel it.")));
-        list.add(new Topic(Tab.DEBUFFS, "Locked Machines", List.of("Others can't use the Fermenter", "or the Bartending Table.")));
+        list.add(new Topic(Tab.DEBUFFS, "Locked Machines", List.of("Others can't make or use the Fermenter,", "or use the Bartending Table.")));
+        list.add(new Topic(Tab.DEBUFFS, "No Spring Water", List.of("Others can't make or use the", "Advanced Osmosis Machine.")));
+        list.add(new Topic(Tab.DEBUFFS, "Strong Potions", List.of("Only you can brew potions that last", "longer or go to level II.")));
         return list;
     }
 

@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.Locale;
@@ -25,6 +26,8 @@ public class StitchingTableScreen extends AbstractContainerScreen<StitchingTable
     private static final int WARN = 0xFFFFB070;
     private static final int BRASS = 0xFFF2D27A;
     private static final int DIM = 0xFF8A7458;
+    // the slots' dark wood, laid over a ghost item so it shows faintly
+    private static final int GHOST_SHADE = 0x3A2416;
     // the stitch path: a square round the Paper slot
     private static final int PATH_X0 = 48;
     private static final int PATH_Y0 = 56;
@@ -55,6 +58,29 @@ public class StitchingTableScreen extends AbstractContainerScreen<StitchingTable
         int xo = this.leftPos;
         int yo = this.topPos;
         graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+
+        // the coal slot (drawn here: the texture has none), with a little ember bar under it for the coal burning now
+        int fx = xo + StitchingTableMenu.FUEL_X, fy = yo + StitchingTableMenu.FUEL_Y;
+        graphics.fill(fx - 1, fy - 1, fx + 17, fy + 17, 0xFF1E120A);
+        graphics.fill(fx, fy, fx + 17, fy + 17, 0xFF7A5634);
+        graphics.fill(fx, fy, fx + 16, fy + 16, 0xFF3A2416);
+        graphics.fill(fx, fy + 19, fx + 16, fy + 21, 0xFF1E120A);
+        int ember = Math.round(16 * this.menu.burn());
+        if (ember > 0) graphics.fill(fx, fy + 19, fx + ember, fy + 21, 0xFFFF8A2A);
+
+        // empty slots show, faintly, what goes in them: leather round the ring, Paper in the middle, a thread (an Iron
+        // Ingot or a Diamond, taking turns) in the thread slot
+        for (net.minecraft.world.inventory.Slot slot : this.menu.slots) {
+            if (slot.hasItem() || slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
+            int index = slot.getContainerSlot();
+            ItemStack ghost = index < com.alexh.capitalism.librarian.StitchingTableBlockEntity.COVERS ? new ItemStack(net.minecraft.world.item.Items.LEATHER)
+                : index == com.alexh.capitalism.librarian.StitchingTableBlockEntity.PAPER ? new ItemStack(net.minecraft.world.item.Items.PAPER)
+                : index == com.alexh.capitalism.librarian.StitchingTableBlockEntity.FUEL ? new ItemStack(net.minecraft.world.item.Items.COAL)
+                : index == com.alexh.capitalism.librarian.StitchingTableBlockEntity.THREAD
+                    ? new ItemStack((Util.getMillis() / 1000) % 2 == 0 ? net.minecraft.world.item.Items.IRON_INGOT : net.minecraft.world.item.Items.DIAMOND)
+                : ItemStack.EMPTY;
+            if (!ghost.isEmpty()) DesignerDraw.ghost(graphics, ghost, xo + slot.x, yo + slot.y, GHOST_SHADE);
+        }
 
         boolean sewing = this.menu.missing() == null;
         float progress = this.menu.progress();

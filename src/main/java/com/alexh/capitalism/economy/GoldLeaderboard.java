@@ -89,7 +89,7 @@ public class GoldLeaderboard {
         InvestmentBank bank = InvestmentBank.get(server);
         for (java.util.UUID id : bank.investors()) ledger.setInvestment(id, bank.worth(id));
 
-        for (GlobalPos pos : ledger.containerPositions()) {
+        for (GlobalPos pos : java.util.List.copyOf(ledger.containerPositions())) {
             ServerLevel level = server.getLevel(pos.dimension());
             if (level == null) {
                 ledger.removeContainer(pos);
@@ -111,5 +111,7 @@ public class GoldLeaderboard {
             }
             ledger.setContainer(pos, owner.owner(), gold);
         }
+        // chest boats and chest minecarts (economy/VehicleLocks)
+        VehicleLocks.recount(server, ledger);
     }
 }

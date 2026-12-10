@@ -23,8 +23,8 @@ public final class Freshness {
     public static final int LEAN_MAX = 100;
     // Dry-aging: a fine cut kept in a running Fridge (not a Freezer) ages: Dry-Aged after DRY_AGED of it, Prime
     // Dry-Aged after PRIME_AGED (ModComponents.AGING, ticks aged; it keeps rotting the whole time, just slower)
-    public static final int DRY_AGED = 8 * MINUTE;
-    public static final int PRIME_AGED = 16 * MINUTE;
+    public static final int DRY_AGED = 20 * MINUTE;
+    public static final int PRIME_AGED = 40 * MINUTE;
 
     // The game time on the client, for drawing the freshness bars (MeatItems); set by the client (ClientModEvents),
     // -1 when there's no world
@@ -37,6 +37,7 @@ public final class Freshness {
     public static long fullLife(ItemStack stack) {
         MeatCut cut = cutOf(stack);
         if (cut == null) return 1;
+        if (isSeared(stack)) return SEARED_LIFE;
         return MeatCut.ofSlab(stack) != null ? shelfLife(cut) : Math.round(shelfLife(cut) * (double) CUT_BONUS);
     }
 
@@ -51,7 +52,16 @@ public final class Freshness {
     }
 
     public static boolean rots(ItemStack stack) {
-        return MeatCut.ofSlab(stack) != null || MeatCut.isCut(stack);
+        return MeatCut.ofSlab(stack) != null || MeatCut.isCut(stack) || isSeared(stack);
+    }
+
+    // A cooked (seared) cut spoils too, but slower: SEARED_LIFE from when it's cooked (a cut fresh off the Grill is a new
+    // item with no timer yet, so searing starts it over)
+    public static final int SEARED_LIFE = 30 * MINUTE;
+
+    public static boolean isSeared(ItemStack stack) {
+        for (var seared : com.alexh.capitalism.core.ModItems.SEARED_CUTS.values()) if (stack.is(seared.get())) return true;
+        return false;
     }
 
     private static @Nullable MeatCut cutOf(ItemStack stack) {
@@ -59,6 +69,7 @@ public final class Freshness {
         if (slab != null) return slab;
         for (MeatCut cut : MeatCut.values()) {
             if (stack.is(cut.cut())) return cut;
+            if (com.alexh.capitalism.core.ModItems.SEARED_CUTS.containsKey(cut) && stack.is(com.alexh.capitalism.core.ModItems.SEARED_CUTS.get(cut).get())) return cut;
         }
         return null;
     }
@@ -99,7 +110,8 @@ public final class Freshness {
         MeatCut cut = cutOf(stack);
         if (cut == null) return false;
         boolean slab = MeatCut.ofSlab(stack) != null;
-        stack.set(ModComponents.ROTS_AT.get(), now + (slab ? shelfLife(cut) : Math.round(shelfLife(cut) * CUT_BONUS)));
+        long life = isSeared(stack) ? SEARED_LIFE : slab ? shelfLife(cut) : Math.round(shelfLife(cut) * CUT_BONUS);
+        stack.set(ModComponents.ROTS_AT.get(), now + life);
         if (slab && !stack.has(ModComponents.LEAN.get())) stack.set(ModComponents.LEAN.get(), rollLean(random));
         return true;
     }
@@ -147,6 +159,12 @@ public final class Freshness {
     public static int agedLevel(ItemStack stack) {
         int aging = aging(stack);
         return aging >= PRIME_AGED ? 2 : aging >= DRY_AGED ? 1 : 0;
+    }
+
+    // Can this cut get to Prime at all? Only if it lasts longer than PRIME_AGED in a running Fridge when it goes in
+    // fresh: the rare cuts (62.5 min) and the uncommon ones (50) can; common cuts (37.5) and chicken (25) spoil first.
+    public static boolean canReachPrime(MeatCut cut) {
+        return shelfLife(cut) * (double) CUT_BONUS * ColdStorageBlockEntity.Kind.FRIDGE.slower > PRIME_AGED;
     }
 
     public static boolean canAge(ItemStack stack) {

@@ -17,7 +17,7 @@ Creative mode ignores this. A **Crafter** block counts as "everyone else". An Ar
 Compacted Iron / Diamond: 2 of the material side by side in any crafting grid (see `Weaponsmith.md` > Compacted metals).
 
 ## Armorsmith Table
-- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Chestplate, M = Smithing Table, P = any planks). Anyone can craft it; **only Armorsmiths can use it**. Axe.
+- **Crafting:** `ISI / PMP / P P` (I = Iron Ingot, S = Iron Chestplate, M = Smithing Table, P = any planks). **Only Armorsmiths can craft it (`job_shaped`) and use it**. Axe.
 - **Look:** the smith table build in **crimson wood**, with an iron chestplate and helmet on the front rack and a helmet on the iron work top next to the little anvil.
 - **Menu:** the same as the other smith tables: big slot + small slot, result, fuel slot, lava gauge (runs on lava, 4-bucket tank), Forge button. Recipes: Armor Whetstone (Grindstone + Compacted Iron, 250 lava) and Reroll Tokens (Name Tag + Iron Ingot / Diamond / Netherite Ingot, 100 lava each: armor can't be rerolled, but Weaponsmiths and Toolsmiths use them, so they sell).
 - **Forging repairs:** a damaged **helmet, chestplate, leggings or boots** + 1 of its repair material (Iron Ingot, Diamond, Netherite Ingot, Leather...), then **Forge**: the same dent game as the Weaponsmith Table (more damaged = more, faster dents; dents only on the armor piece's pixels; XP by material: Netherite 5, Diamond 2, else 1; 100 lava). The anvil doesn't repair anything (see `Weaponsmith.md` > Repairs).

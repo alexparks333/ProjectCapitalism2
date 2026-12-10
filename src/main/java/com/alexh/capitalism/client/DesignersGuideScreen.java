@@ -92,9 +92,6 @@ public class DesignersGuideScreen extends JobGuideScreen {
                 "For a pet: " + hat.does.toLowerCase(java.util.Locale.ROOT) + ".", "Put it on in the pet's window (Actions)."));
         }
 
-        // the Utility bag that does something
-        list.add(info(WEARING, new ItemStack(ModItems.FREEZER_SLING.get()), "The Freezer Sling", List.of(new ItemStack(ModItems.FREEZER_SLING.get())),
-            "Holds food and meat, and keeps it", "like a Freezer: meat rots much", "slower in it. No fuel needed."));
         // ── Information: Sewing ──
         list.add(info(SEWING, machine, "1. Pick a Pattern", List.of(new ItemStack(ModItems.LEATHER_PATCH.get())),
             "Click a pattern at the Sewing Machine.", "Its materials show faintly in the slots below."));
@@ -105,13 +102,15 @@ public class DesignersGuideScreen extends JobGuideScreen {
         list.add(info(SEWING, new ItemStack(Items.STRING), "Slips", List.of(),
             "Touching a chalk line breaks a needle.", "Run out of needles and", "that material is lost."));
         list.add(info(SEWING, new ItemStack(ModItems.GUCCI_PATCH.get()), "Tiers", List.of(new ItemStack(ModItems.LEATHER_PATCH.get()), new ItemStack(ModItems.VELVET_PATCH.get()), new ItemStack(ModItems.GUCCI_PATCH.get())),
-            "Generic patches are easy, Fancy ones", "harder, Luxury ones hardest.", "Generic takes Iron needles,", "Fancy and Luxury take Diamond."));
+            "Generic patches are easy, Fancy ones", "harder, Luxury ones hardest.", "Generic takes Iron needles; Fancy,", "Luxury and Utility take Diamond."));
         list.add(info(SEWING, new ItemStack(Items.STRING), "Every Material Sews Its Own Way", List.of(new ItemStack(Items.STRING), leather, iron, new ItemStack(Items.DIAMOND)),
             "String sways side to side, leather wanders,", "iron jumps in sharp turns,", "diamond twitches every which way."));
         list.add(info(SEWING, table, "3. Stitch the Bag", List.of(table),
             "Lay the Patches in the row in order,", "add Leather and needles, press Stitch.", "Standard bags use Iron needles,", "the rest use Diamond ones."));
 
-        // ── Information: Wearing Bags ──
+        // ── Information: Wearing Bags ── (first: what every customer must hear)
+        list.add(info(WEARING, new ItemStack(Items.WRITABLE_BOOK), "Tell Your Customers!", List.of(new ItemStack(ModItems.BACKPACK.get()), new ItemStack(Items.SKELETON_SKULL)),
+            "Taking a bag off, any way at all,", "spills everything in it on the ground.", "Die wearing one: its things drop and", "the bag is destroyed."));
         list.add(info(WEARING, new ItemStack(ModItems.BACKPACK.get()), "Your Back", List.of(new ItemStack(ModItems.BACKPACK.get())),
             "Wear a bag in the Back slot.", "Its slots hang beside your inventory."));
         list.add(info(WEARING, new ItemStack(ModItems.FOOD_SATCHEL.get()), "Picky Bags", List.of(new ItemStack(Items.APPLE), new ItemStack(Items.WHEAT_SEEDS)),
@@ -120,6 +119,9 @@ public class DesignersGuideScreen extends JobGuideScreen {
             "A bag only holds things while it's worn.", "Take it off and everything spills out."));
         list.add(info(WEARING, new ItemStack(Items.SKELETON_SKULL), "Dying", List.of(),
             "What was in the bag drops,", "but the bag itself is destroyed."));
+        // the Utility bag that does something
+        list.add(info(WEARING, new ItemStack(ModItems.FREEZER_SLING.get()), "The Freezer Sling", List.of(new ItemStack(ModItems.FREEZER_SLING.get())),
+            "Holds food and meat, and keeps it", "like a Freezer: meat rots much", "slower in it. No fuel needed."));
 
         // ── Information: Player Debuffs (what everyone without the job can't do) ──
         list.add(info(DEBUFFS, machine, "No Sewing", List.of(),

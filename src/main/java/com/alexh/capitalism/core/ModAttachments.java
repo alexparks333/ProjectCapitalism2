@@ -35,6 +35,14 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
+    // The recipes a player learned from Grandpa Phoenix's crates (cases/CrateRecipes, by id). Kept for good.
+    public static final Supplier<AttachmentType<java.util.List<String>>> LEARNED_RECIPES =
+        ATTACHMENT_TYPES.register("learned_recipes", () ->
+            AttachmentType.<java.util.List<String>>builder(() -> java.util.List.of())
+                .serialize(Codec.STRING.listOf().fieldOf("recipes"))
+                .copyOnDeath()
+                .build());
+
     // The jobs a player holds (up to 3). Kept through death.
     public static final Supplier<AttachmentType<JobData>> JOBS =
         ATTACHMENT_TYPES.register("jobs", () ->
@@ -57,6 +65,14 @@ public class ModAttachments {
         ATTACHMENT_TYPES.register("treasure_chest", () ->
             AttachmentType.builder(() -> false)
                 .serialize(Codec.BOOL.fieldOf("treasure"))
+                .build());
+
+    // On a Brewing Stand (block entity): whether the last player to open it was a Bartender (occupation/BartenderBrewing:
+    // only then does it brew with Redstone or Glowstone). Saved with the stand.
+    public static final Supplier<AttachmentType<Boolean>> BARTENDER_BREWER =
+        ATTACHMENT_TYPES.register("bartender_brewer", () ->
+            AttachmentType.builder(() -> false)
+                .serialize(Codec.BOOL.fieldOf("bartender"))
                 .build());
 
     // Items made at least once (unlocks their guide entries). Kept through death.
@@ -126,6 +142,22 @@ public class ModAttachments {
                 .serialize(com.alexh.capitalism.deathtax.GoldCollector.Drop.CODEC.fieldOf("drop"), drop -> drop.count() > 0)
                 .build());
 
+    // On a Vampire Coffin (its head half's block entity): the game time it was placed. It only rests you once it's been in place
+    // 5 minutes (decor/BloodDecorEvents), so it can't be carried about and dropped for instant healing. 0 = long ago.
+    public static final Supplier<AttachmentType<Long>> PLACED_AT =
+        ATTACHMENT_TYPES.register("placed_at", () ->
+            AttachmentType.builder(() -> 0L)
+                .serialize(Codec.LONG.fieldOf("placed_at"))
+                .build());
+
+    // The player has logged in to this world before (core/WorldStart: a brand-new player arrives at a park spawn point).
+    public static final Supplier<AttachmentType<Boolean>> ARRIVED =
+        ATTACHMENT_TYPES.register("arrived", () ->
+            AttachmentType.builder(() -> false)
+                .serialize(Codec.BOOL.fieldOf("arrived"))
+                .copyOnDeath()
+                .build());
+
     // In Purgatory (owes death tax: deathtax/DeathTax.refresh keeps it in step with DEATH_TAX). Synced to everyone who
     // can see them, so their name shows a skull.
     public static final Supplier<AttachmentType<Boolean>> IN_PURGATORY =
@@ -136,7 +168,7 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
-    // FishWatch's quiet countermeasure (fishing/FishWatch, /fishlog restrict): no rare catches for this player. Only
+    // FishWatch's quiet countermeasure (fishing/FishWatch, /admin fishlog restrict): no rare catches for this player. Only
     // ever set or lifted by an op; saved, kept through death.
     public static final Supplier<AttachmentType<Boolean>> FISH_RESTRICTED =
         ATTACHMENT_TYPES.register("fish_restricted", () ->
@@ -169,6 +201,29 @@ public class ModAttachments {
             AttachmentType.builder(() -> new com.alexh.capitalism.back.Back.Worn())
                 .serialize(com.alexh.capitalism.back.Back.Worn.CODEC.fieldOf("stack"), worn -> !worn.stack().isEmpty())
                 .sync(com.alexh.capitalism.back.Back.Worn.STREAM_CODEC)
+                .copyOnDeath()
+                .build());
+
+    // The Mayoral Blessing (town/MayoralBlessing, from the Ol' Mayor's Old Trunk): for good, so kept through death.
+    // Synced to that player (Wellness > Buffs & Debuffs shows it).
+    // the way back to where this player last saw the sky (town/DaylightTrail, for the Ol' Mayor's Daylight Lantern)
+    public static final Supplier<AttachmentType<com.alexh.capitalism.town.DaylightTrail.Trail>> SKY_TRAIL =
+        ATTACHMENT_TYPES.register("sky_trail", () ->
+            AttachmentType.builder(() -> com.alexh.capitalism.town.DaylightTrail.Trail.NONE)
+                .serialize(com.alexh.capitalism.town.DaylightTrail.Trail.CODEC, trail -> trail.known())
+                .build());
+    // what this player bought from the Ol' Mayor's trunk that's one each (item ids: town/OlMayorQuest, the Molten Socket)
+    public static final Supplier<AttachmentType<java.util.List<String>>> OL_MAYOR_BOUGHT =
+        ATTACHMENT_TYPES.register("ol_mayor_bought", () ->
+            AttachmentType.<java.util.List<String>>builder(() -> java.util.List.of())
+                .serialize(Codec.STRING.listOf().fieldOf("bought"), bought -> !bought.isEmpty())
+                .copyOnDeath()
+                .build());
+    public static final Supplier<AttachmentType<Boolean>> MAYORAL_BLESSING =
+        ATTACHMENT_TYPES.register("mayoral_blessing", () ->
+            AttachmentType.builder(() -> false)
+                .serialize(Codec.BOOL.fieldOf("blessed"), blessed -> blessed)
+                .sync((holder, player) -> holder == player, net.minecraft.network.codec.ByteBufCodecs.BOOL)
                 .copyOnDeath()
                 .build());
 

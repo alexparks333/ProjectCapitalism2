@@ -1,16 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "B": "minecraft:glass_bottle",
+    "G": "minecraft:glass",
     "W": "capitalism:purified_water_bucket"
   },
   "pattern": [
-    "BBB",
-    "BWB",
-    "BBB"
+    "GWG",
+    " G "
   ],
   "result": {
     "id": "capitalism:purified_water",
-    "count": 8
+    "count": 3
   }
 }

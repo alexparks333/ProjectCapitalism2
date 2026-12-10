@@ -40,6 +40,24 @@ public class ModEntities {
     // The Bounty Clerk (town/BountyClerk): a town official an admin puts by a notice board; hands out bounty tasks
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.town.BountyClerk>> BOUNTY_CLERK = ENTITIES.registerEntityType("bounty_clerk",
         com.alexh.capitalism.town.BountyClerk::new, MobCategory.MISC, builder -> builder.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
+    // The Ol' Mayor (town/OlMayor): the town's founder in his rocking chair, hidden under the Town Hall; his story and trunk
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.town.OlMayor>> OL_MAYOR = ENTITIES.registerEntityType("ol_mayor",
+        com.alexh.capitalism.town.OlMayor::new, MobCategory.MISC, builder -> builder.sized(0.9F, 1.95F).eyeHeight(1.6F).clientTrackingRange(10));
+    // Grandpa Phoenix (cases/GrandpaPhoenix): an old soldier on an ammo crate, hidden under the docks; Boot Camp and Case Keys
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.cases.GrandpaPhoenix>> GRANDPA_PHOENIX = ENTITIES.registerEntityType("grandpa_phoenix",
+        com.alexh.capitalism.cases.GrandpaPhoenix::new, MobCategory.MISC, builder -> builder.sized(0.9F, 1.8F).eyeHeight(1.55F).clientTrackingRange(10));
+    // His Old Trunk (town/OlMayorTrunk): a big chest, opened with his key
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.town.OlMayorTrunk>> OL_MAYOR_TRUNK = ENTITIES.registerEntityType("ol_mayor_trunk",
+        com.alexh.capitalism.town.OlMayorTrunk::new, MobCategory.MISC, builder -> builder.sized(1.4F, 1.15F).noSummon().clientTrackingRange(10));
+    // A Rocking Chair (town/RockingChair, from his trunk): sit in it and rock
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.town.RockingChair>> ROCKING_CHAIR = ENTITIES.registerEntityType("rocking_chair",
+        com.alexh.capitalism.town.RockingChair::new, MobCategory.MISC, builder -> builder.sized(0.8F, 1.2F).noSummon().clientTrackingRange(10));
+    // A Raw Cod fired from his Cod Cannon (town/CodShot)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.town.CodShot>> COD_SHOT = ENTITIES.registerEntityType("cod_shot",
+        com.alexh.capitalism.town.CodShot::new, MobCategory.MISC, builder -> builder.noLootTable().sized(0.3F, 0.3F).noSummon().clientTrackingRange(4).updateInterval(10));
+    // A thrown Grenade (cases/Grenade, Grandpa Phoenix's crates: a learned recipe)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.cases.Grenade>> GRENADE = ENTITIES.registerEntityType("grenade",
+        com.alexh.capitalism.cases.Grenade::new, MobCategory.MISC, builder -> builder.noLootTable().sized(0.25F, 0.25F).noSummon().clientTrackingRange(6).updateInterval(5));
     // An invisible seat on furniture (decor/DecorSeat: the Crimson Throne)
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.decor.DecorSeat>> DECOR_SEAT = ENTITIES.registerEntityType("decor_seat",
         com.alexh.capitalism.decor.DecorSeat::new, MobCategory.MISC, builder -> builder.sized(0.2F, 1.4F).noSummon().clientTrackingRange(10));
@@ -114,6 +132,8 @@ public class ModEntities {
         event.put(TRAVELING_MERCHANT.get(), com.alexh.capitalism.town.TravelingMerchant.createAttributes().build());
         event.put(FISHERMAN.get(), com.alexh.capitalism.town.Fisherman.createAttributes().build());
         event.put(BOUNTY_CLERK.get(), com.alexh.capitalism.town.BountyClerk.createAttributes().build());
+        event.put(OL_MAYOR.get(), com.alexh.capitalism.town.OlMayor.createAttributes().build());
+        event.put(GRANDPA_PHOENIX.get(), com.alexh.capitalism.cases.GrandpaPhoenix.createAttributes().build());
         event.put(CRIMSON_REVENANT.get(), com.alexh.capitalism.event.CrimsonRevenant.createAttributes().build());
         event.put(GOREFANG.get(), com.alexh.capitalism.event.Gorefang.createAttributes().build());
         event.put(SANGUINE_WITCH.get(), com.alexh.capitalism.event.SanguineWitch.createAttributes().build());

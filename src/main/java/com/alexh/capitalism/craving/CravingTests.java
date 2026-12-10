@@ -45,7 +45,7 @@ public final class CravingTests {
         c.check(real && jobFoods > 30 && jobDrinks > 15 && Cravings.foods().stream().anyMatch(Cravings.Craving::plain)
             && Cravings.drinks().stream().anyMatch(d -> d.item().equals(BuiltInRegistries.ITEM.getKey(Items.MILK_BUCKET))),
             "every craving is a real item: " + jobFoods + " job foods and " + jobDrinks + " job drinks, plus plain ones (milk...)");
-        c.check(Cravings.foods().stream().noneMatch(f -> f.doneness() == Sear.Doneness.RAW.ordinal()), "never a raw steak (nor underdone chicken)");
+        c.check(Cravings.foods().stream().noneMatch(f -> Cravings.doneOf(f.doneness()) == Sear.Doneness.RAW.ordinal()), "never a raw steak (nor underdone chicken)");
 
         // ── a pair per player per day ──
         // (test players start with no cravings, GameTests.player: roll theirs)
@@ -100,6 +100,23 @@ public final class CravingTests {
         c.check(!Cravings.matchesFood(Cravings.of(sam), mediumRare) && Cravings.matchesFood(Cravings.of(sam), mediumWell),
             "a Medium Well Seared Beef Rib craving takes exactly Medium Well (not Medium Rare)");
         c.check(Cravings.name(rib, Sear.Doneness.MEDIUM_WELL.ordinal()).getString().startsWith("Medium Well "), "its name says the doneness");
+        // dry-aged cravings: in the pool, named, and a Prime steak does for a Dry-Aged one (not the other way round)
+        int prime = Cravings.code(Sear.Doneness.MEDIUM_RARE.ordinal(), 2), dry = Cravings.code(Sear.Doneness.MEDIUM_RARE.ordinal(), 1);
+        c.check(Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(rib) && f.doneness() == prime)
+            && Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(rib) && f.doneness() == dry), "Dry-Aged and Prime Beef Rib can be craved");
+        String chuck = BuiltInRegistries.ITEM.getKey(ModItems.SEARED_CUTS.get(MeatCut.BEEF_CHUCK).get()).toString();
+        c.check(Cravings.foods().stream().noneMatch(f -> f.item().toString().equals(chuck) && f.doneness() == prime)
+            && Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(chuck) && f.doneness() == dry), "no Prime chuck craving (it spoils before it gets there), Dry-Aged yes");
+        c.check(Cravings.name(rib, prime).getString().startsWith("Prime Dry-Aged Medium Rare "), "a Prime craving says so (" + Cravings.name(rib, prime).getString() + ")");
+        ItemStack primeSteak = mediumRare.copy();
+        primeSteak.set(ModComponents.SEAR.get(), new Sear(Sear.Doneness.MEDIUM_RARE.ordinal(), 2));
+        ItemStack drySteak = mediumRare.copy();
+        drySteak.set(ModComponents.SEAR.get(), new Sear(Sear.Doneness.MEDIUM_RARE.ordinal(), 1));
+        Cravings.set(sam, rib, dry, "minecraft:milk_bucket");
+        c.check(Cravings.matchesFood(Cravings.of(sam), primeSteak) && Cravings.matchesFood(Cravings.of(sam), drySteak) && !Cravings.matchesFood(Cravings.of(sam), mediumRare),
+            "a Dry-Aged craving takes Dry-Aged or Prime, not a plain steak");
+        Cravings.set(sam, rib, prime, "minecraft:milk_bucket");
+        c.check(Cravings.matchesFood(Cravings.of(sam), primeSteak) && !Cravings.matchesFood(Cravings.of(sam), drySteak), "a Prime craving takes only Prime");
 
         // ── the standings ──
         var ranked = Standings.get(level.getServer()).ranking(Standings.Category.CRAVINGS);

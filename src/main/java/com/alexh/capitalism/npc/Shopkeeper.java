@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 // A town shopkeeper who isn't standing in for a job: the Boat Master (BoatMaster) and the Butcher (Butcher). An op puts
-// one with /npc setspot <shop>, and unlike a job's NPC he's always there while his spot is set (NpcManager). His shop is
+// one with /admin npc setspot <shop>, and unlike a job's NPC he's always there while his spot is set (NpcManager). His shop is
 // NpcShops.sections(shopKey()) and his skin textures/entity/npc/<shopKey>.png (tools/make_npc_skins.ps1). Everything
 // else (can't be hurt, moved or killed, silent, never despawns) is JobNpc's.
 public abstract class Shopkeeper extends JobNpc {

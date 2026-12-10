@@ -20,10 +20,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-// Admin commands for the Fisherman (Town.md), under /npc (ops):
-//  - /npc fisherman: he stands exactly where you are, facing the way you face (any other Fisherman goes)
-//  - /npc fisherman remove: every Fisherman goes
-//  - /npc fisherman collection <player> [reset]: what they've caught for the Fisherman's Collection; reset wipes it (and lets
+// Admin commands for the Fisherman (Town.md), under /admin npc (ops):
+//  - /admin npc fisherman: he stands exactly where you are, facing the way you face (any other Fisherman goes)
+//  - /admin npc fisherman remove: every Fisherman goes
+//  - /admin npc fisherman collection <player> [reset]: what they've caught for the Fisherman's Collection; reset wipes it (and lets
 //    them claim its prize again). Only ever by hand.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class FishermanCommands {
@@ -35,12 +35,12 @@ public final class FishermanCommands {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("npc").requires(Commands.hasPermission(OPS))
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("npc")
             .then(Commands.literal("fisherman").executes(FishermanCommands::place)
                 .then(Commands.literal("remove").executes(FishermanCommands::remove))
                 .then(Commands.literal("collection")
                     .then(Commands.argument("player", EntityArgument.player()).executes(FishermanCommands::showCollection)
-                        .then(Commands.literal("reset").executes(FishermanCommands::resetCollection))))));
+                        .then(Commands.literal("reset").executes(FishermanCommands::resetCollection)))))));
     }
 
     // every Fisherman in a loaded part of any world

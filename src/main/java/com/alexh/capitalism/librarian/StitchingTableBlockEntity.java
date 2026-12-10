@@ -29,8 +29,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 // The Stitching Table's insides (Librarian.md): 12 cover slots round the middle (3 on each side) (Leather or Rabbit Hide), Paper in the
-// middle, the thread in the fuel slot (an Iron Ingot or a Diamond: one per book) and the finished book. While there's
-// Paper, a cover in EVERY ring slot and thread, it sews: after SEW_TICKS a book is done, using 1 Paper, 1 from each of
+// middle, the thread (an Iron Ingot or a Diamond: one per book), COAL or charcoal in the fuel slot (it sews only while one
+// burns: COAL_PER_BOOK a book) and the finished book. While there's Paper, a cover in EVERY ring slot, thread and fire, it sews: after SEW_TICKS a book is done, using 1 Paper, 1 from each of
 // the 12 cover slots (the whole ring) and 1 thread. A Diamond makes a Delicate Book, an Iron Ingot a Rough Book (whatever thread is in when
 // it finishes). Without something it waits, keeping its progress. Hoppers: Paper and covers from the top, thread from
 // the sides, books out of the bottom. Breaking it drops everything.
@@ -40,31 +40,39 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
     public static final int PAPER = COVERS;
     public static final int THREAD = COVERS + 1;
     public static final int OUTPUT = COVERS + 2;
-    public static final int SIZE = COVERS + 3;
+    // coal or charcoal: it sews only while something burns
+    public static final int FUEL = COVERS + 3;
+    public static final int SIZE = COVERS + 4;
     // saved with the items: 2 = the 12-slot ring (tables from before had 16 cover slots: Paper 16, thread 17, books 18)
     private static final int LAYOUT = 2;
     public static final int SEW_TICKS = 18000;   // 15 minutes
+    // a book burns COAL_PER_BOOK coal (one lasts SEW_TICKS / COAL_PER_BOOK of sewing)
+    public static final int COAL_PER_BOOK = 16;
+    public static final int BURN_TICKS = SEW_TICKS / COAL_PER_BOOK;
 
     private static final int[] TOP = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, PAPER};
-    private static final int[] SIDES = {THREAD};
+    private static final int[] SIDES = {THREAD, FUEL};
     private static final int[] BOTTOM = {OUTPUT};
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private int progress;
+    // ticks left on the coal burning now
+    private int burn;
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
-            return StitchingTableBlockEntity.this.progress;
+            return index == 0 ? StitchingTableBlockEntity.this.progress : StitchingTableBlockEntity.this.burn;
         }
 
         @Override
         public void set(int index, int value) {
-            StitchingTableBlockEntity.this.progress = value;
+            if (index == 0) StitchingTableBlockEntity.this.progress = value;
+            else StitchingTableBlockEntity.this.burn = value;
         }
 
         @Override
         public int getCount() {
-            return 1;
+            return 2;
         }
     };
 
@@ -87,6 +95,10 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
 
     public static boolean isCover(ItemStack stack) {
         return stack.is(Items.LEATHER) || stack.is(Items.RABBIT_HIDE);
+    }
+
+    public static boolean isFuel(ItemStack stack) {
+        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
     }
 
     public static boolean isThread(ItemStack stack) {
@@ -117,8 +129,16 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
     }
 
     public static void serverTick(ServerLevel level, BlockPos pos, BlockState state, StitchingTableBlockEntity table) {
-        boolean sewing = table.canSew();
+        boolean ready = table.canSew();
+        // out of fire and ready to sew: burn the next coal
+        if (ready && table.burn <= 0 && isFuel(table.items.get(FUEL))) {
+            table.items.get(FUEL).shrink(1);
+            table.burn = BURN_TICKS;
+            table.setChanged();
+        }
+        boolean sewing = ready && table.burn > 0;
         if (sewing) {
+            table.burn--;
             table.progress++;
             if (table.progress % 100 == 0) table.setChanged();
             // the needle going through: a soft pull every second and a half, now and then the thread snapping tight
@@ -217,6 +237,7 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
             }
         }
         this.progress = input.getIntOr("progress", 0);
+        this.burn = input.getIntOr("burn", 0);
     }
 
     @Override
@@ -225,6 +246,7 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
         ContainerHelper.saveAllItems(output, this.items);
         output.putInt("layout", LAYOUT);
         output.putInt("progress", this.progress);
+        output.putInt("burn", this.burn);
     }
 
     // ── Container ──
@@ -249,6 +271,7 @@ public class StitchingTableBlockEntity extends BlockEntity implements WorldlyCon
         if (slot < COVERS) return isCover(stack);
         if (slot == PAPER) return stack.is(Items.PAPER);
         if (slot == THREAD) return isThread(stack);
+        if (slot == FUEL) return isFuel(stack);
         return false;
     }
 

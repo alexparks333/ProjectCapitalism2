@@ -7,17 +7,17 @@ public class ClientJobData {
     public static int essentialSlots = 1;
     public static int funSlots = 1;
     public static boolean changing;
-    // the job drafts (JobDraft), per Job.Category ordinal: the job screen's line ("" = no draft) and whether that
-    // column is out of reach for us right now (not our turn)
+    // the job gate (JobGate: before the game starts), per Job.Category ordinal: the job screen's line ("" = none) and
+    // whether that column is out of reach for us right now
     public static String[] draftLine = {"", ""};
     public static boolean[] draftLocked = {false, false};
 
-    // the draft keeps this kind of job out of reach right now (a Changing Star's change isn't part of it)
+    // the gate keeps this kind of job out of reach right now
     public static boolean draftLocks(Job.Category category) {
         return !changing && draftLocked[category.ordinal()];
     }
 
-    // the line for the bottom of the job screen: our turn first, else any draft running ("" = none)
+    // the line for the bottom of the job screen ("" = none)
     public static String draftText() {
         if (changing) return "";
         for (Job.Category category : Job.Category.values()) {

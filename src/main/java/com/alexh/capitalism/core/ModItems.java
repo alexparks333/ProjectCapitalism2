@@ -316,6 +316,83 @@ public class ModItems {
     public static final DeferredItem<Item> WITCHS_BROOM = ITEMS.registerItem("witchs_broom", com.alexh.capitalism.player.WitchsBroomItem::new,
         props -> props.stacksTo(1).rarity(Rarity.RARE));
 
+    // the Ol' Mayor's things (OlMayor.md): his Key (the end of his story), and from his Old Trunk (for Raw Cod) the
+    // Mayoral Blessing and a Rocking Chair
+    public static final DeferredItem<Item> OL_MAYOR_KEY = ITEMS.registerItem("ol_mayor_key", com.alexh.capitalism.town.OlMayorItems.Key::new,
+        props -> props.stacksTo(1).rarity(Rarity.EPIC));
+    public static final DeferredItem<Item> MAYORAL_BLESSING = ITEMS.registerItem("mayoral_blessing", com.alexh.capitalism.town.OlMayorItems.Blessing::new,
+        props -> props.stacksTo(1).rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+    public static final DeferredItem<Item> ROCKING_CHAIR = ITEMS.registerItem("rocking_chair", com.alexh.capitalism.town.OlMayorItems.Chair::new,
+        props -> props.stacksTo(1).rarity(Rarity.RARE));
+    // "Old Faithful", his fishing rod: faster bites, only Cod and Salmon, never breaks, can't be enchanted (no enchantable)
+    public static final DeferredItem<Item> OLD_FAITHFUL = ITEMS.registerItem("old_faithful", com.alexh.capitalism.town.OlMayorItems.OldFaithful::new,
+        props -> props.stacksTo(1).rarity(Rarity.RARE).component(DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE));
+    // the Founder's Hat: a cosmetic straw boater, the kind he wore when he founded the town (client/CosmeticHatLayer)
+    public static final DeferredItem<Item> FOUNDERS_HAT = cosmeticHat("founders_hat");
+    // Grandpa Phoenix's Headwrap: a cosmetic, only from his crates (a Covert prize in the Bomb Site Crate, Cases.md)
+    public static final DeferredItem<Item> PHOENIX_HEADWRAP = cosmeticHat("phoenix_headwrap");
+    // his crate-only Rare Specials (Cases.md): Phoenix Wings (worn in the Back slot, client/WingsLayer) and the Skin Kit
+    // (puts a weapon skin on a sword or bow at an anvil, cases/WeaponSkins)
+    public static final DeferredItem<Item> PHOENIX_WINGS = ITEMS.registerSimpleItem("phoenix_wings", props -> props.stacksTo(1).rarity(Rarity.EPIC));
+    public static final DeferredItem<Item> SKIN_KIT = ITEMS.registerSimpleItem("skin_kit", props -> props.stacksTo(16).rarity(Rarity.EPIC));
+    // recipes from his crates (cases/CrateRecipes: right-click to learn, then only you can craft it) and what they make
+    // Return To Fear: back to your last death spot (cases/ReturnToFear; the Traveling Merchant, the Blood Moon Crate)
+    public static final DeferredItem<Item> RETURN_TO_FEAR = ITEMS.registerItem("return_to_fear", com.alexh.capitalism.cases.ReturnToFear::new, props -> props.stacksTo(16).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> GRENADE = ITEMS.registerItem("grenade", com.alexh.capitalism.cases.CrateRecipes.GrenadeItem::new, props -> props.stacksTo(16));
+    // his knives (cases/Knives): swords by tag, a fast slash, a heavy stab, short reach, F inspects (client/KnifeInspect)
+    public static final DeferredItem<Item> KARAMBIT = ITEMS.registerItem("karambit", com.alexh.capitalism.cases.Knives.Knife::new, com.alexh.capitalism.cases.Knives::properties);
+    public static final DeferredItem<Item> BUTTERFLY_KNIFE = ITEMS.registerItem("butterfly_knife", com.alexh.capitalism.cases.Knives.Knife::new, com.alexh.capitalism.cases.Knives::properties);
+    public static final DeferredItem<Item> GRENADE_RECIPE = ITEMS.registerItem("grenade_recipe",
+        props -> new com.alexh.capitalism.cases.CrateRecipes.RecipeItem(com.alexh.capitalism.cases.CrateRecipes.Learnable.GRENADE, props), props -> props.stacksTo(1).rarity(Rarity.RARE));
+    // more from his trunk: the Ear Trumpet (hear what's near, through walls), the Daylight Lantern (the way back up),
+    // the Cod Cannon (fires Raw Cod), and his Founder's Spectacles (a cosmetic that shows the health of what you look at)
+    public static final DeferredItem<Item> EAR_TRUMPET = ITEMS.registerItem("ear_trumpet", com.alexh.capitalism.town.OlMayorItems.EarTrumpet::new,
+        props -> props.stacksTo(1).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> DAYLIGHT_LANTERN = ITEMS.registerItem("daylight_lantern", com.alexh.capitalism.town.OlMayorItems.DaylightLantern::new,
+        props -> props.stacksTo(1).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> COD_CANNON = ITEMS.registerItem("cod_cannon", com.alexh.capitalism.town.OlMayorItems.CodCannon::new,
+        props -> props.stacksTo(1).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> FOUNDERS_SPECTACLES = cosmeticHat("founders_spectacles");
+
+    // Grandpa Phoenix's crates (Cases.md, cases/Crates): crate blocks in his two rooms, each with its own key
+    // (the Supply Key keeps the old Case Key's id, "case_key", so keys already in worlds stay)
+    public static final DeferredItem<Item> SUPPLY_KEY = crateKey("case_key", com.alexh.capitalism.cases.Crates.Kind.SUPPLY, Rarity.UNCOMMON);
+    public static final DeferredItem<Item> BLOOD_KEY = crateKey("blood_key", com.alexh.capitalism.cases.Crates.Kind.BLOOD, Rarity.RARE);
+    public static final DeferredItem<Item> PURGE_KEY = crateKey("purge_key", com.alexh.capitalism.cases.Crates.Kind.PURGE, Rarity.RARE);
+    public static final DeferredItem<Item> WATERLOGGED_KEY = crateKey("waterlogged_key", com.alexh.capitalism.cases.Crates.Kind.WATERLOGGED, Rarity.UNCOMMON);
+    public static final DeferredItem<Item> BOMB_SITE_KEY = crateKey("bomb_site_key", com.alexh.capitalism.cases.Crates.Kind.BOMB_SITE, Rarity.EPIC);
+    public static final DeferredItem<Item> STASH_KEY = crateKey("stash_key", com.alexh.capitalism.cases.Crates.Kind.STASH, Rarity.EPIC);
+    public static final DeferredItem<Item> GAMBLE_KEY = crateKey("gamble_key", com.alexh.capitalism.cases.Crates.Kind.GAMBLE, Rarity.RARE);
+    public static final DeferredItem<Item> TERRORIST_ROOM_KEY = ITEMS.registerItem("terrorist_room_key",
+        props -> new com.alexh.capitalism.cases.CaseItems.RoomKey(props), props -> props.stacksTo(1).rarity(Rarity.RARE));
+    // the crate blocks (same ids as the old crate items)
+    public static final DeferredItem<BlockItem> SUPPLY_CRATE = bunkerItem(ModBlocks.SUPPLY_CRATE, Rarity.UNCOMMON);
+    public static final DeferredItem<BlockItem> BLOOD_CRATE = bunkerItem(ModBlocks.BLOOD_CRATE, Rarity.RARE);
+    public static final DeferredItem<BlockItem> PURGE_CRATE = bunkerItem(ModBlocks.PURGE_CRATE, Rarity.RARE);
+    public static final DeferredItem<BlockItem> WATERLOGGED_CRATE = bunkerItem(ModBlocks.WATERLOGGED_CRATE, Rarity.UNCOMMON);
+    public static final DeferredItem<BlockItem> BOMB_SITE_CRATE = bunkerItem(ModBlocks.BOMB_SITE_CRATE, Rarity.EPIC);
+    public static final DeferredItem<BlockItem> STASH_CRATE = bunkerItem(ModBlocks.STASH_CRATE, Rarity.EPIC);
+    public static final DeferredItem<BlockItem> GAMBLE_CRATE = bunkerItem(ModBlocks.GAMBLE_CRATE, Rarity.RARE);
+    // the casino (Casino.md): the Big Wheel and its betting seats
+    public static final DeferredItem<BlockItem> BIG_WHEEL = bunkerItem(ModBlocks.BIG_WHEEL, Rarity.EPIC);
+    public static final DeferredItem<BlockItem> WHEEL_SEAT = bunkerItem(ModBlocks.WHEEL_SEAT, Rarity.RARE);
+    // the Terrorist Room Door and the bunker decorations
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> TERRORIST_DOOR = ITEMS.registerItem("terrorist_door",
+        props -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.TERRORIST_DOOR.get(), props), props -> props.rarity(Rarity.RARE));
+    public static final DeferredItem<BlockItem> DUD_TNT = bunkerItem(ModBlocks.DUD_TNT, Rarity.COMMON);
+    public static final DeferredItem<BlockItem> PLANTED_BOMB = bunkerItem(ModBlocks.PLANTED_BOMB, Rarity.COMMON);
+    public static final DeferredItem<BlockItem> SANDBAGS = bunkerItem(ModBlocks.SANDBAGS, Rarity.COMMON);
+    public static final DeferredItem<BlockItem> EXPLOSIVE_BARREL = bunkerItem(ModBlocks.EXPLOSIVE_BARREL, Rarity.COMMON);
+    public static final DeferredItem<BlockItem> AMMO_BOX = bunkerItem(ModBlocks.AMMO_BOX, Rarity.COMMON);
+
+    private static DeferredItem<Item> crateKey(String id, com.alexh.capitalism.cases.Crates.Kind kind, Rarity rarity) {
+        return ITEMS.registerItem(id, props -> new com.alexh.capitalism.cases.CaseItems.Key(() -> kind, props), props -> props.stacksTo(64).rarity(rarity));
+    }
+
+    private static DeferredItem<BlockItem> bunkerItem(net.neoforged.neoforge.registries.DeferredBlock<?> block, Rarity rarity) {
+        return ITEMS.registerSimpleBlockItem(block, props -> props.rarity(rarity));
+    }
+
     private static DeferredItem<Item> cosmeticHat(String id) {
         return ITEMS.registerSimpleItem(id, props -> props.stacksTo(1).rarity(Rarity.RARE)
             .component(DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD)
@@ -607,7 +684,7 @@ public class ModItems {
                 case CHICKEN -> props.food(net.minecraft.world.food.Foods.CHICKEN, Consumables.CHICKEN);
                 case RABBIT -> props.food(net.minecraft.world.food.Foods.RABBIT);
             }));
-            SEARED_CUTS.put(cut, ITEMS.registerSimpleItem("seared_" + cut.id, props -> props.stacksTo(16)
+            SEARED_CUTS.put(cut, ITEMS.registerItem("seared_" + cut.id, com.alexh.capitalism.farmer.MeatItems.Seared::new, props -> props.stacksTo(16)
                 .food(new net.minecraft.world.food.FoodProperties(8, 12.8F, true))));
         }
     }
@@ -935,6 +1012,24 @@ public class ModItems {
                 CRIMSON_CANOPY_BED, BLOOD_CRYSTAL_FIREPLACE, GRINNING_JACK_O_LANTERN, HAUNTED_TOMBSTONE, POSSESSED_SCARECROW)) event.accept(bloodDecor);
             event.accept(GHOST_SHEET);
             event.accept(WITCHS_BROOM);
+            event.accept(OL_MAYOR_KEY);
+            event.accept(MAYORAL_BLESSING);
+            event.accept(ROCKING_CHAIR);
+            event.accept(OLD_FAITHFUL);
+            event.accept(FOUNDERS_HAT);
+            event.accept(EAR_TRUMPET);
+            event.accept(DAYLIGHT_LANTERN);
+            event.accept(COD_CANNON);
+            event.accept(FOUNDERS_SPECTACLES);
+            // Grandpa Phoenix's crates and keys (Cases.md)
+            for (var item : List.of(SUPPLY_KEY, BLOOD_KEY, PURGE_KEY, WATERLOGGED_KEY, BOMB_SITE_KEY, STASH_KEY, GAMBLE_KEY, TERRORIST_ROOM_KEY, PHOENIX_HEADWRAP, PHOENIX_WINGS, GRENADE_RECIPE, GRENADE, KARAMBIT, BUTTERFLY_KNIFE, RETURN_TO_FEAR)) event.accept(item);
+            for (var skin : com.alexh.capitalism.cases.WeaponSkins.Skin.values()) {
+                if (skin != com.alexh.capitalism.cases.WeaponSkins.Skin.FIREBIRD) event.accept(com.alexh.capitalism.cases.WeaponSkins.kit(skin));
+            }
+            event.accept(com.alexh.capitalism.cases.WeaponSkins.firebirdSword());
+            event.accept(com.alexh.capitalism.cases.WeaponSkins.firebirdBow());
+            for (var item : List.of(SUPPLY_CRATE, BLOOD_CRATE, PURGE_CRATE, WATERLOGGED_CRATE, BOMB_SITE_CRATE, STASH_CRATE, GAMBLE_CRATE, BIG_WHEEL, WHEEL_SEAT,
+                TERRORIST_DOOR, DUD_TNT, PLANTED_BOMB, SANDBAGS, EXPLOSIVE_BARREL, AMMO_BOX)) event.accept(item);
             event.accept(BOTTLE_OF_BLOOD);
             // the rare fishing catches (Fishing.md), and what comes of them
             for (var rare : RARE_CATCHES.values()) event.accept(rare.get());

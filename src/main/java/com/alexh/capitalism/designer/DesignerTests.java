@@ -53,7 +53,7 @@ public final class DesignerTests {
         return count;
     }
 
-    // The Utility tier: the Frozen Patch (Diamond needle, its ice seam) and the Freezer Sling (10 slots of food or meat,
+    // The Utility tier: the Frozen Patch (Diamond needle, its ice seam) and the Freezer Sling (14 slots of food or meat,
     // which keeps meat like a Freezer, no fuel)
     private static void freezerSling(GameTests.Checks c) {
         c.check(Pattern.FROZEN_PATCH.tier == Pattern.Tier.UTILITY && Pattern.FROZEN_PATCH.needle() == ModItems.DIAMOND_SEWING_NEEDLE.get(),
@@ -61,9 +61,9 @@ public final class DesignerTests {
         c.check(Pattern.Tier.UTILITY.difficulty > Pattern.Tier.FANCY.difficulty && Pattern.Tier.UTILITY.difficulty < Pattern.Tier.LUXURY.difficulty,
             "Utility patches are medium-hard");
         c.check(Pattern.Style.of(Items.ICE) == Pattern.Style.ICY && Pattern.Style.of(Items.SNOWBALL) == Pattern.Style.ICY, "ice and snowballs sew an icy seam");
-        c.check(Bag.FREEZER_SLING.line == Design.Line.UTILITY && Bag.FREEZER_SLING.slots == 10
+        c.check(Bag.FREEZER_SLING.line == Design.Line.UTILITY && Bag.FREEZER_SLING.slots == 14
             && Bag.FREEZER_SLING.patches().equals(java.util.List.of(ModItems.SILK_PATCH.get(), ModItems.FROZEN_PATCH.get(), ModItems.FROZEN_PATCH.get(), ModItems.SILK_PATCH.get())),
-            "the Freezer Sling: Utility Bags, 10 slots, Silk / Frozen / Frozen / Silk");
+            "the Freezer Sling: Utility Bags, 14 slots, Silk / Frozen / Frozen / Silk");
         boolean allWearable = true;
         for (Bag bag : Bag.values()) allWearable &= new ItemStack(bag.item()).is(Back.BACK_ITEMS);
         c.check(allWearable, "every bag (the Freezer Sling too) can be worn in the Back slot");

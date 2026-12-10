@@ -1,0 +1,17 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      { "when": "firebird", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_firebird" } },
+      { "when": "desert_camo", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_desert_camo" } },
+      { "when": "gold_leaf", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_gold_leaf" } },
+      { "when": "crimson", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_crimson" } },
+      { "when": "purge_night", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_purge_night" } },
+      { "when": "abyssal", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_abyssal" } },
+      { "when": "demolition", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_demolition" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "capitalism:item/skin_kit_demolition" }
+  }
+}

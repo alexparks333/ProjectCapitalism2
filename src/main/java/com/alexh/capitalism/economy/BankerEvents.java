@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import java.util.HashMap;
 import java.util.Map;
 
-// The Banker, like Project Capitalism 1: any mob named "Banker" (/banker spawns one, or use a name tag) buys items.
+// The Banker, like Project Capitalism 1: any mob named "Banker" (/admin npc banker spawns one, or use a name tag) buys items.
 //  - Right-click holding an item: sell one (one lot of an "N/M" item).
 //  - Shift + right-click: sell the stack.
 //  - /price (EconomyCommands): what the held item sells for, per unit.
@@ -39,8 +39,10 @@ public class BankerEvents {
         }
     }
 
+    // A Banker is a villager put there by /banker: named "Banker" AND standing still (no AI), which players can't do with a
+    // name tag (a name tag alone used to make any mob an unkillable "Banker")
     public static boolean isBanker(Entity entity) {
-        return entity.hasCustomName() && entity.getCustomName() != null && entity.getCustomName().getString().contains("Banker");
+        return entity instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager && villager.isNoAi() && entity.hasCustomName() && entity.getCustomName() != null && entity.getCustomName().getString().contains("Banker");
     }
 
     // A Banker can never be killed: no damage of any kind gets through (not even /kill), and lightning doesn't turn it

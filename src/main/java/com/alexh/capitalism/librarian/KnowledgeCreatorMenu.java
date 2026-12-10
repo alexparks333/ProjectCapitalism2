@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 
 import static com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.BOOK;
 import static com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.OUTPUT;
+import static com.alexh.capitalism.librarian.KnowledgeCreatorBlockEntity.FUEL;
 
 // The Knowledge Creator's menu (client/KnowledgeCreatorScreen): the Enchanted Book on the left, the Knowledge Piece on
 // the right, and between them how far along it is (data 0, out of MAKE_TICKS). The screen shows what the book in it will
@@ -24,20 +25,23 @@ public class KnowledgeCreatorMenu extends AbstractContainerMenu {
     public static final int BOOK_Y = 35;
     public static final int OUTPUT_X = 125;
     public static final int OUTPUT_Y = 35;
-    private static final int INV_START = 2;
+    // the Ender Pearl, left of the book
+    public static final int FUEL_X = 10;
+    public static final int FUEL_Y = 35;
+    private static final int INV_START = KnowledgeCreatorBlockEntity.SIZE;
     private static final int INV_END = INV_START + 36;
 
     private final Container container;
     private final ContainerData data;
 
     public KnowledgeCreatorMenu(int containerId, Inventory inventory) {
-        this(containerId, inventory, new SimpleContainer(2), new SimpleContainerData(1));
+        this(containerId, inventory, new SimpleContainer(KnowledgeCreatorBlockEntity.SIZE), new SimpleContainerData(2));
     }
 
     public KnowledgeCreatorMenu(int containerId, Inventory inventory, Container container, ContainerData data) {
         super(ModMenus.KNOWLEDGE_CREATOR.get(), containerId);
-        checkContainerSize(container, 2);
-        checkContainerDataCount(data, 1);
+        checkContainerSize(container, KnowledgeCreatorBlockEntity.SIZE);
+        checkContainerDataCount(data, 2);
         this.container = container;
         this.data = data;
         this.addSlot(new Slot(container, BOOK, BOOK_X, BOOK_Y) {
@@ -58,6 +62,12 @@ public class KnowledgeCreatorMenu extends AbstractContainerMenu {
                 super.onTake(taker, stack);
             }
         });
+        this.addSlot(new Slot(container, FUEL, FUEL_X, FUEL_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(net.minecraft.world.item.Items.ENDER_PEARL);
+            }
+        });
         this.addStandardInventorySlots(inventory, 8, 84);
         this.addDataSlots(data);
     }
@@ -70,6 +80,15 @@ public class KnowledgeCreatorMenu extends AbstractContainerMenu {
         return Mth.clamp(this.data.get(0) / (float) KnowledgeCreatorBlockEntity.MAKE_TICKS, 0.0F, 1.0F);
     }
 
+    // pieces it can make before it needs another Ender Pearl
+    public int charges() {
+        return this.data.get(1);
+    }
+
+    public boolean hasFuel() {
+        return this.charges() > 0 || this.slots.get(FUEL).getItem().is(net.minecraft.world.item.Items.ENDER_PEARL);
+    }
+
     public int ticksLeft() {
         return Math.max(0, KnowledgeCreatorBlockEntity.MAKE_TICKS - this.data.get(0));
     }
@@ -77,7 +96,7 @@ public class KnowledgeCreatorMenu extends AbstractContainerMenu {
     // Can it make the book in it right now? (the output is empty or holds the same quality, with room)
     public boolean working() {
         ItemStack book = this.book();
-        if (!KnowledgeCreatorBlockEntity.isBook(book)) return false;
+        if (!KnowledgeCreatorBlockEntity.isBook(book) || !this.hasFuel()) return false;
         ItemStack out = this.slots.get(OUTPUT).getItem();
         if (out.isEmpty()) return true;
         ItemStack made = KnowledgeQuality.byPower(KnowledgeQuality.power(book)).stack(1);
@@ -92,6 +111,8 @@ public class KnowledgeCreatorMenu extends AbstractContainerMenu {
         ItemStack clicked = stack.copy();
         if (slotIndex < INV_START) {
             if (!this.moveItemStackTo(stack, INV_START, INV_END, true)) return ItemStack.EMPTY;
+        } else if (stack.is(net.minecraft.world.item.Items.ENDER_PEARL)) {
+            if (!this.moveItemStackTo(stack, FUEL, FUEL + 1, false)) return ItemStack.EMPTY;
         } else if (!KnowledgeCreatorBlockEntity.isBook(stack) || !this.moveItemStackTo(stack, BOOK, BOOK + 1, false)) {
             return ItemStack.EMPTY;
         }

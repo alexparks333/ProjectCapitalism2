@@ -33,7 +33,8 @@ public class WellbeingData {
         Codec.INT.listOf().optionalFieldOf("effective", List.of()).forGetter(d -> toList(d.effective)),
         Codec.INT.listOf().optionalFieldOf("pending", List.of()).forGetter(d -> toList(d.pending)),
         Codec.FLOAT.optionalFieldOf("heat", BodyTemperature.NORMAL).forGetter(d -> d.bodyHeat),
-        Codec.BOOL.optionalFieldOf("wet", false).forGetter(d -> d.wet)
+        Codec.BOOL.optionalFieldOf("wet", false).forGetter(d -> d.wet),
+        Codec.FLOAT.optionalFieldOf("health", -1F).forGetter(d -> d.savedHealth)
     ).apply(inst, WellbeingData::new));
 
     // PENALTY = -1 heart (neglect, see tickScore).
@@ -62,12 +63,16 @@ public class WellbeingData {
     // drying by a fire so far: not saved.
     public boolean wet;
     public int drySeconds;
+    // health at logout (saved): Minecraft trims health to the plain max on loading, before the bonus hearts are back, so
+    // it's put back after them (WellnessEvents.onLogin). -1: nothing saved
+    public float savedHealth = -1F;
 
     public WellbeingData() {
     }
 
-    private WellbeingData(int score, List<Integer> effective, List<Integer> pending, float heat, boolean wet) {
+    private WellbeingData(int score, List<Integer> effective, List<Integer> pending, float heat, boolean wet, float health) {
         this.wet = wet;
+        this.savedHealth = health;
         this.score = score;
         this.bodyHeat = heat;
         for (int i = 0; i < STATES; i++) {
@@ -135,6 +140,14 @@ public class WellbeingData {
     }
 
     // the thirst bar never above this (maxThirst lowered: at once, no fading)
+    // (login, respawn) straight to the targets, no fading: the bars and hearts the player has earned are there at once,
+    // before anything trims the food or water down to a plain-size bar
+    public void snap(float healthTarget, float foodTarget, float thirstTarget) {
+        this.healthMod = healthTarget;
+        this.foodCap = foodTarget;
+        this.thirstCap = thirstTarget;
+    }
+
     public void capThirst(float most) {
         this.thirstCap = Math.min(this.thirstCap, most);
     }

@@ -45,7 +45,7 @@ public class RealEstateGuideScreen extends JobGuideScreen {
             "Put it up on a lot you own.", "It shows your asking price."));
         list.add(made(ITEMS, forLease, "For Lease Sign",
             HowToMake.crafting(e, new ItemStack(Items.DYE.blue()), e, e, sign, e, e, e, e),
-            "Put it up on a lot you own.", "It shows the rent a day."));
+            "Put it up on a lot you own.", "It shows the rent you ask."));
 
         // ── Information: Lots ──
         list.add(info(LOTS, city, "City Land", List.of(city),
@@ -60,13 +60,13 @@ public class RealEstateGuideScreen extends JobGuideScreen {
 
         // ── Information: Selling & Leasing ──
         list.add(info(DEALS, forSale, "Pricing", List.of(forSale, forLease),
-            "/properties <lot> price sets your", "asking price, /properties <lot> rent", "the rent a day. Signs show them."));
+            "/properties <lot> price <gold>,", "/properties <lot> rent <gold> (a day).", "Signs show them."));
         list.add(info(DEALS, forSale, "Selling", List.of(forSale),
             "Settle the price with the buyer,", "then /properties <lot> sell <player>.", "The lot is theirs to build on."));
         list.add(info(DEALS, forLease, "Leasing", List.of(forLease),
             "/properties <lot> lease <player> lets", "them build. The lot stays yours."));
         list.add(info(DEALS, gold, "Rent", List.of(gold),
-            "Your tenant pays the rent every day,", "straight to you. If they can't pay,", "the lease ends."));
+            "Agree it with your tenant: daily,", "weekly, monthly. They pay you by", "hand (/pay). Not paying? End the lease."));
         list.add(info(DEALS, new ItemStack(Items.BARRIER), "Ending a Lease", List.of(),
             "/properties <lot> evict ends it.", "Sell a leased lot only after."));
 

@@ -39,9 +39,9 @@ public class EconomyCommands {
             return 1;
         }));
 
-        // /banker (operators): a Banker villager right here, facing you. It stays put, can't be hurt (even by an operator), never despawns,
-        // and buys like any mob named "Banker" (BankerEvents). Nothing can kill a Banker; /banker remove takes the nearest away.
-        event.getDispatcher().register(Commands.literal("banker")
+        // /admin npc banker (operators): a Banker villager right here, facing you. It stays put, can't be hurt (even by an operator), never despawns,
+        // and buys like any mob named "Banker" (BankerEvents). Nothing can kill a Banker; /admin npc banker remove takes the nearest away.
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("npc").then(Commands.literal("banker")
             .requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
                 net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
             .executes(context -> {
@@ -75,7 +75,7 @@ public class EconomyCommands {
                 nearest.discard();
                 player.sendSystemMessage(tag("Bank").append(text("The Banker has closed up shop.")));
                 return 1;
-            })));
+            })))));
 
         event.getDispatcher().register(Commands.literal("pay")
             .then(Commands.argument("player", EntityArgument.player())

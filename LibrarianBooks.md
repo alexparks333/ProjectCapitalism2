@@ -5,7 +5,8 @@ book has its own cover. **Keep this matching `Skill` when a book changes.**
 
 ## How a book is picked (two steps, plus the Blood Moon Books: see below)
 1. **Lesson or trait?** A Rough Book is a trait **1%** of the time, a Delicate Book **12.5%** (it costs a
-   Diamond). A Librarian with **Lucky Librarian** on doubles that: **2% / 25%**.
+   Diamond). A Librarian with **Lucky Librarian** on doubles that, and a fine Knowledge Piece raises it more, but a book
+   is **never more than 15% likely to be a trait** (`Skill.MAX_TRAIT_CHANCE`): so **2% / 15%** with Lucky Librarian.
 2. **Which one?** Within lessons, or within traits, by weight:
    **common 10, rare 4**.
 
@@ -49,26 +50,27 @@ numbers in brackets) for 2 days (40 minutes).** Gone on death, but milk and Tote
 **A Fresh Start**: your body starts over. Diet back to the balanced head start, water full at the starting purity,
 body heat 70% and dry (`WellnessEvents.freshStart`). Happens once, right away, when read; Rough and Delicate are the same.
 
-## Traits (permanent) — 14 books (8 common, 6 rare)
-Read it and it's yours until you die (dying forgets every trait). Each can be learned once (a book of a trait you already have
+## Traits (permanent) — 15 books (8 common, 7 rare)
+Read it and it's yours until you die (dying forgets every trait, unless you know **Knowledge Never Lost**: then only it is forgotten). Each can be learned once (a book of a trait you already have
 isn't used up). Trait books shimmer and have a gold name.
 
 | Trait        | Tier   | Effect                                                     | Rough              | Delicate         | Rough + Lucky Librarian | Delicate + Lucky Librarian |
 |--------------|--------|------------------------------------------------------------|--------------------|------------------|-------------------------|----------------------------|
-| Iron Stomach | common | Raw food and Rotten Flesh never give you Hunger            | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Nimble       | common | Falls of up to 5 blocks don't hurt (normally 3)            | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Night Owl    | common | Phantoms leave you alone                                   | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Bookworm     | common | Lessons you read last 50% longer                           | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Steady Aim   | common | Bows and crossbows shoot dead straight (no spread)         | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Sure Footed  | common | Walk on Powder Snow without sinking, and 20% faster on ice | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Light Footed | common | Walk 5% faster                                             | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Deep Lungs   | common | Air lasts about 3 times as long underwater                 | 0.10% (1 in 1,040) | 1.20% (1 in 83)  | 0.19% (1 in 520)        | 2.40% (1 in 42)            |
-| Born Miner   | RARE   | Mine everything 10% faster                                 | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
-| Lucky Star   | RARE   | +1 Luck: better fishing and loot                           | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
-| Fast Learner | RARE   | 25% more XP from XP orbs                                   | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
-| Camel        | RARE   | Thirst drains 25% slower, for good                         | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
-| Used To Hell | RARE   | Your body never goes above 70°: the heat can't touch you   | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
-| Winter Survival | RARE | The cold can't touch you: rain, snow and icy water never chill you | 0.04% (1 in 2,600) | 0.48% (1 in 208) | 0.08% (1 in 1,300)      | 0.96% (1 in 104)           |
+| Iron Stomach | common | Raw food and Rotten Flesh never give you Hunger            | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Nimble       | common | Falls of up to 5 blocks don't hurt (normally 3)            | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Night Owl    | common | Phantoms leave you alone                                   | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Bookworm     | common | Lessons you read last 50% longer                           | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Steady Aim   | common | Bows and crossbows shoot dead straight (no spread)         | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Sure Footed  | common | Walk on Powder Snow without sinking, and 20% faster on ice | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Light Footed | common | Walk 5% faster                                             | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Deep Lungs   | common | Air lasts about 3 times as long underwater                 | 0.09% (1 in 1,080) | 1.16% (1 in 86)  | 0.19% (1 in 540)        | 1.39% (1 in 72)            |
+| Born Miner   | RARE   | Mine everything 10% faster                                 | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Lucky Star   | RARE   | +1 Luck: better fishing and loot                           | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Fast Learner | RARE   | 25% more XP from XP orbs                                   | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Camel        | RARE   | Thirst drains 25% slower, for good                         | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Used To Hell | RARE   | Your body never goes above 70°: the heat can't touch you   | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Winter Survival | RARE | The cold can't touch you: rain, snow and icy water never chill you | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
+| Knowledge Never Lost | RARE | When you die, only this trait is lost: you keep all your others. Also sold by the Traveling Merchant (75 gold) | 0.04% (1 in 2,700) | 0.46% (1 in 216) | 0.07% (1 in 1,350)      | 0.56% (1 in 180)           |
 
 ## Blood Moon Books — 5 books (added 2026-11-19)
 For the Blood Moon and its three bosses (`Events.md`). Read one and it lasts **one night** (11,000 ticks, about 9
@@ -97,7 +99,7 @@ Lucky Librarian).
 |-------------------------------|------------------|-----------------|-------------------------|----------------------------|
 | Any lesson                    | 97.5%            | 73.5%           | 95.1%                   | 51%                        |
 | Any Blood Moon Book           | 1.49% (1 in 67)  | 14% (1 in 7)    | 2.94% (1 in 34)         | 24% (1 in 4)               |
-| Any trait                     | 1% (1 in 100)    | 12.5% (1 in 8)  | 2% (1 in 50)            | 25% (1 in 4)               |
+| Any trait                     | 1% (1 in 100)    | 12.5% (1 in 8)  | 2% (1 in 50)            | 15% (the cap)              |
 | Any rare trait                | 0.23% (1 in 433) | 2.88% (1 in 35) | 0.46% (1 in 217)        | 5.77% (1 in 17)            |
 
 A Delicate Book is a little *less* likely to give any one lesson, because more of its chance goes to traits. Diamonds

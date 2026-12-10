@@ -26,6 +26,17 @@ public class ModComponents {
             .persistent(Codec.INT)
             .networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    // The Ol' Mayor's Cod Cannon (town/OlMayorItems.CodCannon): a Raw Cod in the barrel; and, while it's being
+    // reloaded, the game time the reload is done
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> COD_CANNON_LOADED =
+        COMPONENTS.registerComponentType("cod_cannon_loaded", builder -> builder
+            .persistent(Codec.BOOL)
+            .networkSynchronized(ByteBufCodecs.BOOL));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> COD_CANNON_RELOAD =
+        COMPONENTS.registerComponentType("cod_cannon_reload", builder -> builder
+            .persistent(Codec.LONG)
+            .networkSynchronized(ByteBufCodecs.VAR_LONG));
+
     // Vanilla food made by a Cook (cooked in a Furnace / Smoker, or crafted): full strength, counts as Gourmet
     // (occupation/CookMadeFood). Missing = ordinary food.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> COOK_MADE =
@@ -60,6 +71,11 @@ public class ModComponents {
     // A forged tool's mining speed, as a % of normal (pickaxes, shovels, axes; see weaponsmith/ToolForging). Missing = 100.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TOOL_EFFICIENCY =
         COMPONENTS.registerComponentType("tool_efficiency", builder -> builder
+            .persistent(Codec.INT)
+            .networkSynchronized(ByteBufCodecs.VAR_INT));
+    // an armor piece's rolled Protection (% of its normal armor; weaponsmith/ArmorForging)
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ARMOR_PROTECTION =
+        COMPONENTS.registerComponentType("armor_protection", builder -> builder
             .persistent(Codec.INT)
             .networkSynchronized(ByteBufCodecs.VAR_INT));
 

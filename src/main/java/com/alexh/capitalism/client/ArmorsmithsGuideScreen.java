@@ -65,6 +65,9 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
             "Armorsmiths only. Runs on Lava Buckets."));
         list.add(made(BLOCKS, whetstone, "Armor Whetstone", whetstoneRecipe,
             "Fixes dented armor. Needs a Water Bucket.", "Breaks after one use."));
+        list.add(made(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",
+            HowToMake.crafting(iron, new ItemStack(Items.BLAZE_ROD), iron, iron, new ItemStack(Items.CAULDRON), iron, iron, iron, iron),
+            "Smiths only. Brews Refined Lava", "for your table."));
 
         // ── Forge: Items ──
         list.add(made(ITEMS, compactedIron, "Compacted Iron", HowToMake.crafting(iron, iron, e, e, e, e, e, e, e),
@@ -73,7 +76,7 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
             "Others need these for diamond armor."));
         list.add(made(ITEMS, new ItemStack(ModItems.DIAMOND_REROLL_TOKEN.get()), "Reroll Tokens",
             HowToMake.table("At the Armorsmith Table.", nameTag, diamond),
-            "Name Tag + Iron, Diamond or Netherite.", "Rerolls a sword or tool."));
+            "Name Tag + Iron, Diamond or Netherite.", "Rerolls a weapon, tool or armor."));
         list.add(info(ITEMS, socket, "Molten Socket", List.of(), "Rare drop from hard mobs and bosses."));
 
         // ── Forge: Using the Table ──
@@ -82,8 +85,15 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
         damagedChest.setDamageValue(damagedChest.getMaxDamage() / 2);
         list.add(made(USING, damagedChest, "Forging Repairs", HowToMake.table(atTable, damagedChest, iron),
             "Click the glowing dents before they cool.", "Costs some XP."));
+        list.add(made(USING, new ItemStack(ModItems.DIAMOND_REROLL_TOKEN.get()), "Rerolling",
+            HowToMake.table(atTable, new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(ModItems.DIAMOND_REROLL_TOKEN.get())),
+            "New Protection."));
+        ItemStack damagedElytra = new ItemStack(Items.ELYTRA);
+        damagedElytra.setDamageValue(damagedElytra.getMaxDamage() / 2);
+        list.add(made(USING, damagedElytra, "Elytra", HowToMake.table(atTable, damagedElytra, new ItemStack(Items.PHANTOM_MEMBRANE)),
+            "Elytra mend here with Phantom Membrane."));
         list.add(made(USING, hammer, "Salvaging", HowToMake.table(atTable, new ItemStack(Items.GOLDEN_CHESTPLATE), hammer),
-            "Gear back into 1 of its material."));
+            "Breaks gear back down into its material."));
         list.add(made(USING, socket, "Molten Sockets", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_HELMET), socket),
             "Adds a gem socket. Try different gems."));
         list.add(made(USING, new ItemStack(Items.REDSTONE), "Setting Gems", HowToMake.table(atTable, new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.REDSTONE)),
@@ -99,7 +109,7 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
 
         // ── Information: Armor & Gems ──
         list.add(info(ARMOR, new ItemStack(Items.IRON_CHESTPLATE), "Dented Armor", List.of(new ItemStack(Items.IRON_CHESTPLATE), whetstone),
-            "Getting hit dents your armor, and dented armor protects less.", "Fix it at an Armor Whetstone."));
+            "Hits that land dent your armor (not fire,", "lava or cactus). Dented armor protects less.", "Fix it at an Armor Whetstone."));
         list.add(info(ARMOR, new ItemStack(Items.LAPIS_LAZULI), "Gems", List.of(new ItemStack(Items.LAPIS_LAZULI), new ItemStack(Items.REDSTONE),
                 new ItemStack(Items.EMERALD), new ItemStack(Items.PRISMARINE_SHARD), new ItemStack(Items.ECHO_SHARD)),
             "An Armorsmith sets a gem in a socketed", "piece at the table. Each gem does", "something different. Find out!"));
@@ -107,12 +117,16 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
         // ── Information: Perks ──
         list.add(info(PERKS, whetstone, "Armorsmith Only", List.of(table, whetstone),
             "Only you can make Armor Whetstones and add sockets and gems to armor."));
+        list.add(info(PERKS, new ItemStack(Items.DIAMOND_CHESTPLATE), "Better Armor", List.of(new ItemStack(Items.DIAMOND_CHESTPLATE)),
+            "Armor you make rolls better Protection."));
         list.add(info(PERKS, diamond, "Cheaper Armor", List.of(iron, diamond),
             "You make armor with plain ingots and diamonds.", "Others need twice as much."));
         list.add(info(PERKS, table, "Repairs", List.of(table),
-            "Only you can repair armor and shields,", "at your Armorsmith Table."));
+            "Only you repair armor and Elytra, and", "shields (Weaponsmiths too), at your table."));
 
         // ── Information: Player Debuffs (what everyone without the job can't do) ──
+        list.add(info(DEBUFFS, new ItemStack(Items.LEATHER_CHESTPLATE), "Weaker Armor", List.of(),
+            "Armor others make rolls lower Protection."));
         list.add(info(DEBUFFS, compactedIron, "Double Cost", List.of(),
             "Others need Compacted metal (twice as much)", "for iron and diamond armor."));
         list.add(info(DEBUFFS, new ItemStack(Items.IRON_CHESTPLATE), "No Repairs", List.of(),
@@ -120,7 +134,7 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
         list.add(info(DEBUFFS, socket, "No Sockets", List.of(),
             "Others can't socket armor."));
         list.add(info(DEBUFFS, table, "Table Locked", List.of(),
-            "Others can't use the Armorsmith Table", "or make Armor Whetstones."));
+            "Others can't make or use the Armorsmith Table,", "or make Armor Whetstones."));
         return list;
     }
 }

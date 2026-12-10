@@ -55,9 +55,11 @@ public final class CookMadeFood {
         return result;
     }
 
-    // Full strength + the Cook-made mark (does nothing for food that isn't debuffed, or that's already Cook-made)
+    // Full strength + the Cook-made mark (does nothing for food that isn't debuffed, or that's already Cook-made). Never
+    // Dried Kelp: Gourmet food can always be eaten, and kelp's eaten so fast that chain-eating it on a full bar kept the gold
+    // rush's fast healing going like a Regeneration potion
     public static void makeCookMade(ItemStack stack) {
-        if (stack.isEmpty() || isCookMade(stack)) return;
+        if (stack.isEmpty() || isCookMade(stack) || stack.is(net.minecraft.world.item.Items.DRIED_KELP)) return;
         FoodProperties full = FoodNerf.fullFood(stack.getItem());
         if (full == null) return;
         stack.set(DataComponents.FOOD, full);

@@ -42,8 +42,8 @@ public record BartenderRecipe(Kind kind, Supplier<? extends Item> result, int co
             recipes.add(new BartenderRecipe(Kind.INGREDIENT, ModItems.JUICES.get(juice), 6, 6, ModItems.JUICE_BUCKETS.get(juice)));
         }
 
-        // Spring Water (from the Advanced Osmosis Machine): a bucket into 6 bottles (the bucket comes back)
-        recipes.add(new BartenderRecipe(Kind.INGREDIENT, ModItems.SPRING_WATER, 6, 6, ModItems.SPRING_WATER_BUCKET));
+        // Spring Water (from the Advanced Osmosis Machine): a bucket into 3 bottles, like Purified Water (the bucket comes back)
+        recipes.add(new BartenderRecipe(Kind.INGREDIENT, ModItems.SPRING_WATER, 3, 3, ModItems.SPRING_WATER_BUCKET));
 
         // Bitters: purified water, cocoa beans and sugar -> 4 bitters, one glass bottle each
         recipes.add(new BartenderRecipe(Kind.INGREDIENT, ModItems.BITTERS, 4, 4,

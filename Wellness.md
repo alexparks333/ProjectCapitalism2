@@ -7,7 +7,7 @@ Opened from the apple tab on the left of the survival inventory. Esc goes back t
 |---|---|---|---|
 | Diet | Food bar | Balanced: +1 drumstick (11th, gold slot) | Poor: −1 drumstick (the slot is simply gone, like a lost heart; gold can't fill it either) |
 | Water Purity | Thirst bar | Excellent: +1 water drop (11th, gold slot) | Low: −1 water drop (the slot is simply gone; gold can't fill it either) |
-| Wellbeing | Hearts | Balanced diet for long enough: +1 heart with Good water, +2 with Excellent water (gold) | none |
+| Wellbeing | Hearts | Balanced diet (90%+) for long enough: +1 heart with Good water; a 95%+ diet with Excellent water: +2 (gold) | none |
 | Body heat | Hearts / thirst | Normal 50-80%: nothing | Freezing (<32%): lose health, faster the colder. Hot (>80%): thirst drains faster, faster the hotter |
 
 **There are no ailments any more** (Poor Diet, Sick, Anxious, Tired, Bored, Lonely, Money Worries, Cold were all
@@ -22,17 +22,20 @@ Start). Don't bring them back. The cold and the heat are the body heat system be
 - **Diet window:** the diet only remembers your last `dietWindowPoints` (200) diet points (1 hunger point eaten = 1 diet point, about 25 steaks). Past that, everything shrinks to make room. So one snack can only nudge the chart: a 2-point melon slice is about 1%. (Was 160, then 130 (160 felt a little too slow, 130 swung too much), now 200.) (It used to fade 3% a minute, which left tiny totals where one melon slice swung 81% -> 54%.) `dietKeepPerMinute` is now 1.0 (no fading).
 - **Food tooltips:** every food that counts shows its diet points, e.g. "Diet: +2 Fruit (~1% of your diet)" (`ClientModEvents.onItemTooltip`).
 - **Hunger and thirst on tooltips:** every food shows how much it fills, e.g. "Hunger: +7 drumsticks", and every drink shows its water, e.g. "Thirst: +6 water drops" (Bartender drinks, Purified Water, water bottles). Values come from the item itself and the config, so they always match what you get.
-- Note: because the ideal is 65% protein, eating only meat bottoms out around 61% (Okay), never Poor. Only-fruit or only-veg can reach Poor.
+- **An empty water bar:** Slowness, Weakness, darkness flashes and 1 damage every 4 seconds, but like vanilla starving
+  on Normal it **never takes you below half a heart** (no dying of thirst while AFK or in a menu).
+- Note: eating only meat is **Poor**: vegetables, fruit and carbs sit at 0%, and any group at 2% or less makes a diet Poor
+  (`dietStarvedGroupPercent`, `DietData.starvedGroup`), whatever the balance. The same for only fruit or only veg.
 - **Ideal diet:** 10% Vegetables, 10% Fruit, 65% Protein, 15% Carbs (`DietData.IDEAL`).
 - **Balanced head start:** the first time a player joins they get `dietStartPoints` (200, a full window) diet points split into the ideal mix. Once per player (saved as `seed`; bumping `DietData.SEED` re-seeds everyone once, which happened with the window change; SEED 3 (130 -> 200) scales an existing diet up to the new size instead, keeping its mix).
 - **Meals before buffs:** diet effects only start once a player has eaten `dietMealsBeforeEffects` (20) meals that count toward the diet. This is silent: no badge, the diet card just shows the chart's status without a drumstick bonus until then. (Saved as `meals`.)
 - Balance = how close your mix is to the ideal (100% = exactly the ideal, 0% = everything in veg or fruit). Compared as whole percentages, exactly as the screen shows.
   - Below `dietMinPoints` (12) total: no effect ("Eat something!").
   - **Balanced 90%+** (`dietBalancedScore` 0.90): +`dietBalancedFoodBonus` (2 = 1 drumstick). The food bar can go to 22.
-  - **Okay 45–89%**: no effect.
-  - **Poor 0–44%** (`dietPoorScore` 0.44): −`dietPoorFoodLoss` (2 = 1 drumstick). The food bar stops at 18.
-  - **A food group at 0%** (once the diet counts): **Poor**, whatever the balance (`DietData.tier`). It also drags the wellbeing meter toward a lost heart.
-- **Filling the bonus drumstick:** vanilla stops the food bar at 20 and only lets you eat below 20; we let you eat whenever you're below **your** top (22 with a Balanced diet; `mixin/PlayerMixin.canEat`, each side reading the top it knows), so once the bonus drumstick is used up you can eat again. Vanilla still stops the bar at 20 while eating, so the 11th drumstick fills from what the meal brings past 20 (e.g. steak at 16 → 22, anything at 20 → up to 22). We remember the bar when you start eating and top it up after. Gold drumsticks also top it up (gold always goes first, see Cook.md "Gourmet food and the golden food bar"). Your client also runs vanilla's eating, which would cut the bar shown on screen back to 20, so the thirst sync (every half second and right after eating) also sends the real food bar.
+  - **Okay 71–89%**: no effect.
+  - **Poor 0–70%** (`dietPoorScore` 0.70): −`dietPoorFoodLoss` (2 = 1 drumstick). The food bar stops at 18.
+  - **A food group at 2% or less** (`dietStarvedGroupPercent`, once the diet counts): **Poor**, whatever the balance (`DietData.starvedGroup`). It also drags the wellbeing meter toward a lost heart.
+- **Eating up to YOUR top:** vanilla only lets you eat below 20; ordinary food is eaten only while you're below **your** top instead (`mixin/PlayerMixin.canEat`, each side reading the top it knows): 22 with a Balanced diet, so once the bonus drumstick is used up you can eat again; 18 (or less) with a Poor diet, so a full smaller bar can't be eaten into (it used to let you, and the bar was cut straight back: wasted food). Always-edible food skips this: every Gourmet dish and Cook-made food (`FoodNerf.fullFood`), plus golden apples etc.; with the bar full it fills the gold drumsticks (Cook.md). Vanilla still stops the bar at 20 while eating, so the 11th drumstick fills from what the meal brings past 20 (e.g. steak at 16 → 22, anything at 20 → up to 22). We remember the bar when you start eating and top it up after. Gold drumsticks also top it up (gold always goes first, see Cook.md "Gourmet food and the golden food bar"). Your client also runs vanilla's eating, which would cut the bar shown on screen back to 20, so the thirst sync (every half second and right after eating) also sends the real food bar.
 - Diet survives death.
 
 ## Water Purity
@@ -43,7 +46,7 @@ Start). Don't bring them back. The cold and the heat are the body heat system be
   - Purified Water: toward 84 (Good). It can get you back to Good, never to Excellent. If you're Excellent, it slowly brings you back down to Good.
   - **Spring Water** (Bartenders' Advanced Osmosis Machine; `Bartending.md` > Spring Water): toward 100, three times as hard as other water (two or three bottles: Good to Excellent).
   - Juices, liquors and cocktails don't change purity (for now).
-- Rough feel with the defaults: from 70, about 8 raw water bottles (or ~17 sips) drops you to Low. From Low, about 4 Purified Waters gets you back to Good.
+- Rough feel with the defaults: from 70, about 11 raw water bottles (or ~17 sips) drops you to Low. From Low, about 4 Purified Waters gets you back to Good.
 - **Excellent:** +`purityExcellentWaterBonus` (2 = 1 drop). The thirst bar can go to 22, and you can keep drinking until it's full. Gold water drops also top up the bonus drop.
 - **Low:** −`purityLowWaterLoss` (2 = 1 drop). The thirst bar stops at 18. Drinking past that doesn't fill the hidden hydration buffer.
 - Code: `player/WaterPurity.java` (bands + math), purity lives on `ThirstData` (saved as `purity`), bar caps set every tick in `ModServerEvents`.
@@ -89,7 +92,7 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
 - **Freezing:** frosty hearts (vanilla's frozen ones, `PlayerHeartTypeEvent`) and half a heart lost every few seconds,
   **faster the colder you are**: every 15s at the edge (32%), every 3s at 0% (`frostInterval`). Freeze damage, never
   below 1 heart.
-- **Hot:** you **sweat** (beads drip off the water drops, `client/ThirstHud.sweat`; the drain skips the hidden hydration buffer, `ThirstData.sweat`, so the bar drops straight away) and thirst drains **x3 past 80, up to x5 at 100** (`thirstMultiplier`, used in
+- **Hot:** you **sweat** (beads drip off the water drops, `client/ThirstHud.sweat`; the drain skips the hidden hydration buffer, `ThirstData.sweat`, so the bar drops straight away) and thirst drains **x1.19 just past 80, up to x5.16 at 100**: a full bar lasts **7:30 in the desert sun** (heat 88: x2.78) and **5:00 in the Nether** (heat 95: x4.17) (`thirstMultiplier`, used in
   `ModServerEvents` instead of the old flat Nether / hot-biome multipliers).
 - **The ball** (`client/TemperatureHud`, bottom right of the screen, after Tough As Nails' gauge) with the % in small
   text to its left: snowflake (Freezing), blue drop (Cold), green (Comfortable), flame (Hot). It shivers while
@@ -103,7 +106,7 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
 ## Wellbeing (hearts)
 - **Bonus hearts ("thriving", all in effect after the grace period):**
   - **+1 heart:** **Balanced** diet (90%+) + **Good** water purity or better.
-  - **+2 hearts:** **Balanced** diet (90%+) + **Excellent** water purity (90%+).
+  - **+2 hearts:** a diet at **95%+** (`dietExcellentScore`) + **Excellent** water purity (90%+). (Excellent water with a 90-94% diet: +1.)
 - **Wellbeing** (`player/WellbeingData.java`, saved, kept through death) is a timer in seconds, from -(debuff + grace) up to +(buff + grace) minutes:
   - Thriving (+1 or +2 level): +1 a second. Otherwise it drifts back toward 0 by 1 a second.
   - Once it reaches `wellbeingBuffMinutes` (5 min of thriving) you get the bonus for your current level: +1 heart, or +2 with Excellent water. Dropping from Excellent to Good water later takes you down to +1 (after the grace period).
@@ -111,12 +114,14 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
   - `wellbeingHealth` (2 = 1 heart) is the size of one heart; the big bonus is double.
   - On top of that, the 3-minute grace period (below) applies when crossing any line.
 - **Lost heart (neglect, `WellnessEvents.neglect`):** the meter can go below 0. Each second it drops by 1 for **a food
-  group at 0%** (once the diet counts) **or Low water** (below Medium), and by 1 more for **body heat under 10 or over
+  group at 2% or less** (once the diet counts) **or Low water** (below Medium), and by 1 more for **body heat under 10 or over
   95** (freezing / burning). Neglect beats thriving: while anything drags it, it only goes down. At
   `-wellbeingDebuffMinutes` (3 min of one kind, 1.5 min of both) you lose **1 heart**; it bottoms out `wellbeingGraceMinutes`
   below that. Fix the cause and it drifts back up toward 0 (the heart comes back once it's above the line, after the
-  grace period). The screen's bar has a red zone and just says "-1 heart" while it's gone: it **never says why** (on
+  grace period). The screen's bar has a red zone and says "-1 heart" while it's gone: it **never says why** (on
   purpose: players have to watch their own diet, water and temperature; the guide only says neglect can cost a heart).
+  Once nothing drags it any more it says when the heart comes back ("-1 heart, back in 4:10": a point a second up to
+  the line, then the grace period), so a fixed diet doesn't look broken while the meter climbs out of the red.
 - The screen's Wellbeing line says what's next: "+1 heart in 6:12" / "+2 hearts in 0:40" (thriving), "+1 heart! Keep it up", "Need Balanced diet" / "Need Good water" / "Need diet & water", "Losing +1 heart in 4:59". While a change is waiting out the hidden grace period it just says what's coming ("+1 heart coming!", "Slipping to +1 heart...", "Losing +1 heart...").
 - The old diet heart (`capitalism:diet_health`) is removed automatically from anyone who still has it.
 
@@ -135,6 +140,9 @@ Cravings; saved, kept through death):
 - **3 drinks in a day: Tipsy** for **2 minutes**: the view rocks gently (a couple of degrees).
 - **5 drinks in a day: Drunk** for **4 minutes** (instead of Tipsy): the view rocks and drifts more, and walking pulls
   you a little to one side and back. Nothing like the Stout's Nausea.
+- **7 drinks in a day: Hammered** for **6 minutes** (instead of Drunk): a big lurching roll (two waves out of step, so
+  it never settles), the view swimming in and out (FOV), staggering twice as hard as Drunk, and **a wave of Nausea
+  (15 s)** with each drink past the line. Red "(Hammered)" on the Wellness card.
 - Each drink past the line starts the timer again. Both fade in and out over 5 seconds. They're neutral effects
   (icons by `tools/make_intoxication_icons.ps1`), so an Overworld Mojito doesn't sober you up; milk does.
 - **The Wellness screen:** a tiny **"Drinks 2"** in the top right of "How you're doing" once you've had one today
@@ -171,10 +179,13 @@ synced data (`Bounties.of(player)`, `Cravings.of(player)`). Code: `client/Wellne
 - **Drink from water with an empty hand:** right-click a fresh water *source* block. Each sip gives `waterSipRestore` (4 = 2 drops), max one sip a second, and you can't sip when your thirst bar is full.
 - **Air bubbles** (underwater) are drawn one row higher than vanilla, above the water drops, so the two never overlap (`ClientModEvents.onLayerPre`).
 - **Plain water bottles** (filled from any fresh water) restore `rawWaterRestore` (6 = 3 drops).
-- **Unpurified water makes you sick sometimes:** sips AND plain water bottles have a `rawWaterSickChance` (50%) chance of giving Hunger for `rawWaterSickTicks` (200 = 10 seconds). Purified Water is always safe. Raw water also lowers your Water Purity.
+- **Unpurified water makes you sick sometimes:** sips AND plain water bottles have a `rawWaterSickChance` (35%) chance of giving Hunger for `rawWaterSickTicks` (200 = 10 seconds). Purified Water is always safe. Raw water also lowers your Water Purity.
 - **Salt water:** Minecraft has no real salt water, so the biome decides: water in any ocean biome (including deep/warm/frozen) or a beach biome is salty. Rivers, lakes, ponds and swamps are fresh.
   - You can't sip salt water ("That's salt water! You can't drink it.").
   - You can't fill a glass bottle from it either.
   - Buckets still work, so ocean water can be taken to the Purification Table.
-  - Known gap: bucket ocean water and pour it out in a non-ocean biome and it counts as fresh.
+  - **A lone source is used up:** a water source with fewer than 2 other sources beside it (Minecraft's rule for
+    endless water: so a bucket poured out somewhere, not a river, lake, sea or 2x2 pool) disappears when you sip from
+    it or fill a bottle from it (`WaterDrinking.lone`; not in Creative). So a bucket of ocean water poured inland is one
+    fresh sip, not a well.
 - Code: `player/WaterDrinking.java` (server + salt check), `ClientModEvents.onUseKey` (client right-click), `network/DrinkWaterPacket`.

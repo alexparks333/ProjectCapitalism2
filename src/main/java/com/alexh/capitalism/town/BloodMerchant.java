@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 
 // The Blood Merchant (Town.md > The Blood Merchant): a tall, gaunt vampire in a black hooded cloak lined with crimson,
 // a high collar, pale skin, burning red eyes and fangs (client/BloodMerchantModel). An admin puts him in his shop
-// (/npc bloodmerchant: exactly where they stand, facing their way) and he stays on that spot (home). He only comes out at NIGHT (dusk to dawn): by
+// (/admin npc bloodmerchant: exactly where they stand, facing their way) and he stays on that spot (home). He only comes out at NIGHT (dusk to dawn): by
 // day he's gone (invisible, can't be touched or talked to); at dusk he appears in a swirl of smoke and bats, at dawn he
 // leaves the same way. Right-click him (BloodMerchantMenu): his curios (decorations, and the Essential Wishing Star for
 // a Blood Moon Crest) and mending the crest. He can't be hurt or pushed and never despawns.
@@ -119,7 +119,7 @@ public class BloodMerchant extends PathfinderMob {
         }
     }
 
-    // (/npc bloodmerchant) stand exactly here, facing this way
+    // (/admin npc bloodmerchant) stand exactly here, facing this way
     public void placeAt(net.minecraft.world.phys.Vec3 at, float yaw) {
         this.home = at;
         this.homeYaw = yaw;
@@ -128,7 +128,7 @@ public class BloodMerchant extends PathfinderMob {
         this.yBodyRot = yaw;
     }
 
-    // (/npc bloodmerchant remove) gone in a swirl
+    // (/admin npc bloodmerchant remove) gone in a swirl
     public void leave() {
         if (this.level() instanceof ServerLevel level) this.swirl(level);
         this.discard();

@@ -17,8 +17,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 // Whether the seasonal decorations are up (Decorations.md): by the calendar (AUTO: each holiday's decorations are up
-// on its days, DecorKind.Holiday), or all up / all packed away by hand (an operator's /decorations up|down, until
-// /decorations auto). Saved with the world. The client is told the mode with each block's state (they only look at
+// on its days, DecorKind.Holiday), or all up / all packed away by hand (an operator's /admin decorations up|down, until
+// /admin decorations auto). Saved with the world. The client is told the mode with each block's state (they only look at
 // the block's UP), so it needn't know it.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public class Decorations extends SavedData {
@@ -69,11 +69,13 @@ public class Decorations extends SavedData {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("decorations")
+        // /decorations: anyone sees the state; /admin decorations auto | up | down (ops) changes it
+        event.getDispatcher().register(Commands.literal("decorations").executes(c -> status(c.getSource())));
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("decorations")
             .executes(c -> status(c.getSource()))
-            .then(Commands.literal("auto").requires(Commands.hasPermission(OPS)).executes(c -> setMode(c.getSource(), Mode.AUTO)))
-            .then(Commands.literal("up").requires(Commands.hasPermission(OPS)).executes(c -> setMode(c.getSource(), Mode.UP)))
-            .then(Commands.literal("down").requires(Commands.hasPermission(OPS)).executes(c -> setMode(c.getSource(), Mode.DOWN))));
+            .then(Commands.literal("auto").executes(c -> setMode(c.getSource(), Mode.AUTO)))
+            .then(Commands.literal("up").executes(c -> setMode(c.getSource(), Mode.UP)))
+            .then(Commands.literal("down").executes(c -> setMode(c.getSource(), Mode.DOWN)))));
     }
 
     // Nobody breaks a decoration (they're unbreakable, like bedrock), except an operator in Creative (to move one)
@@ -102,8 +104,8 @@ public class Decorations extends SavedData {
         Calendar.Date date = Calendar.date(source.getServer().overworld());
         source.sendSuccess(() -> Component.literal(switch (mode) {
             case AUTO -> "Decorations follow the calendar (" + date.season().title + " " + date.day() + "):";
-            case UP -> "Every decoration is up (/decorations auto to follow the calendar again).";
-            case DOWN -> "Every decoration is packed away (/decorations auto to follow the calendar again).";
+            case UP -> "Every decoration is up (/admin decorations auto to follow the calendar again).";
+            case DOWN -> "Every decoration is packed away (/admin decorations auto to follow the calendar again).";
         }).withStyle(ChatFormatting.GOLD), false);
         if (mode == Mode.AUTO) {
             for (DecorKind.Holiday h : DecorKind.Holiday.values()) {

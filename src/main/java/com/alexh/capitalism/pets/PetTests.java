@@ -131,22 +131,24 @@ public final class PetTests {
         c.check(!Pets.isPet(pig) && someone.experienceLevel == 30 && stick.getDamageValue() == 0, "only a Pet Trainer can use the stick");
 
         // a Pet Trainer without enough levels
-        ServerPlayer poor = trainer(c, Pets.TRAINING_LEVELS - 1);
+        ServerPlayer poor = trainer(c, Pets.TRAINING_LEVELS_SMALL - 1);
         use(poor, pig, stick);
-        c.check(!Pets.isPet(pig) && poor.experienceLevel == Pets.TRAINING_LEVELS - 1, "training needs " + Pets.TRAINING_LEVELS + " levels");
+        c.check(!Pets.isPet(pig) && poor.experienceLevel == Pets.TRAINING_LEVELS_SMALL - 1, "training needs " + Pets.TRAINING_LEVELS_SMALL + " levels");
 
         // a Pet Trainer trains a wild pig
         ServerPlayer trainer = trainer(c, 200);
         use(trainer, pig, stick);
         c.check(Pets.isPet(pig), "trained into a pet");
-        c.check(trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS, "it costs " + Pets.TRAINING_LEVELS + " levels (left: " + trainer.experienceLevel + ")");
+        c.check(Pets.trainingLevels(EntityTypes.PIG) == 10 && Pets.trainingLevels(EntityTypes.WOLF) == 17 && Pets.trainingLevels(EntityTypes.PANDA) == 25,
+            "training costs 10 levels for a farm animal, 17 for a good one, 25 for a great one");
+        c.check(trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS_SMALL, "it costs " + Pets.TRAINING_LEVELS_SMALL + " levels (left: " + trainer.experienceLevel + ")");
         c.check(pig.hasCustomName() && pig.getCustomName().getString().equals("Pet Pig"), "it's called Pet Pig (got " + (pig.hasCustomName() ? pig.getCustomName().getString() : "nothing") + ")");
         c.check(!Pets.claimed(pig), "training doesn't make it anyone's");
         c.check(pig.isPersistenceRequired(), "a pet never despawns");
         c.check(Pets.data(pig).hunger() == PetData.MAX && Pets.data(pig).thirst() == PetData.MAX, "a new pet starts full");
         c.check(stick.getDamageValue() == 1, "the stick wears a little");
         use(trainer, pig, stick);
-        c.check(trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS && stick.getDamageValue() == 1, "a pet can't be trained twice");
+        c.check(trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS_SMALL && stick.getDamageValue() == 1, "a pet can't be trained twice");
 
         // riding animals can't be trained (llamas and camels can)
         for (net.minecraft.world.entity.EntityType<?> type : List.of(EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE)) {
@@ -155,7 +157,7 @@ public final class PetTests {
             mount.snapTo(at.x, at.y, at.z, 0, 0);
             c.level().addFreshEntity(mount);
             use(trainer, mount, stick);
-            c.check(!Pets.isPet(mount) && trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS, type.getDescription().getString() + " can't be trained (a riding animal)");
+            c.check(!Pets.isPet(mount) && trainer.experienceLevel == 200 - Pets.TRAINING_LEVELS_SMALL, type.getDescription().getString() + " can't be trained (a riding animal)");
             mount.discard();
         }
 

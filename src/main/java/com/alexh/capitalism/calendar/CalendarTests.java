@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
 
-// The calendar (Calendar.md): the date and time from the clock, seasons and years rolling over, /calendar set, the
+// The calendar (Calendar.md): the date and time from the clock, seasons and years rolling over, /admin calendar set, the
 // festivals (on their days, the next one, sales through NpcPricing, more XP, the gift once a day).
 public final class CalendarTests {
 
@@ -42,7 +42,7 @@ public final class CalendarTests {
             && Calendar.timeText(13000).equals("7:00 pm"), "the clock reads 6:00 am at dawn, 12:00 pm at noon, 7:10 am, 7:00 pm, 12:00 am at midnight ("
             + Calendar.timeText(1170) + ", " + Calendar.timeText(13000) + ")");
         c.check(Calendar.isDay(3000) && !Calendar.isDay(15000), "day and night");
-        // /calendar set: to a date, keeping the time of day
+        // /admin calendar set: to a date, keeping the time of day
         ServerLevel level = c.level();
         Calendar.setClock(level, Calendar.DAY_TICKS * 3L + 7000);
         Calendar.setDate(level, 2, Season.FALL, 15);
@@ -92,7 +92,7 @@ public final class CalendarTests {
         c.check(Festival.NEW_YEAR.fireworks && Festival.NEW_YEAR.gift().isEmpty() && Festival.NEW_YEAR.season == Calendar.Season.WINTER && Festival.NEW_YEAR.day == 28
             && Festival.on(Calendar.date(Calendar.startOf(1, Calendar.Season.SPRING, 1))) == null,
             "New Year's Eve (Winter 28): fireworks over the town at midnight, no gift; nothing on Spring 1 any more");
-        c.check(!Festival.HARVEST_FESTIVAL.cropBoost && Festival.HARVEST_FESTIVAL.xp == 1.5 && Festival.BLOSSOM_FESTIVAL.cropBoost,
+        c.check(!Festival.HARVEST_FESTIVAL.cropBoost && Festival.HARVEST_FESTIVAL.xp == 2.0 && Festival.BLOSSOM_FESTIVAL.cropBoost,
             "the Harvest Festival is +50% XP; the Blossom Festival grows crops faster");
         c.check(Festival.CHRISTMAS.npcDiscount == 0 && Festival.CHRISTMAS.day == 8 && Festival.WINTER_FEST.day == 25,
             "Christmas (Winter 8) and Winter Fest (Winter 25)");

@@ -148,6 +148,7 @@ $covers = [ordered]@{
   camel               = @(0xD8B070, $true,  @('.....','.#.#.','#####','#...#','#...#'))
   used_to_hell        = @(0x8A1A10, $true,  @('#.#.#','#####','.###.','.###.','..#..'))
   winter_survival     = @(0xB8E0F0, $true,  @('#.#.#','.###.','##.##','.###.','#.#.#'))
+  knowledge_never_lost = @(0xB89AF0, $true, @('.###.','#...#','#####','##.##','#####'))
 }
 # $trait: $true = a trait (gold spine), $false = a lesson, 'blood' = a Blood Moon Book (a deep crimson spine)
 function Cover([int]$v,[object]$trait,[string[]]$emblem,[int]$size,[int]$off){

@@ -184,22 +184,23 @@ public class TownHall extends SavedData {
                 .executes(c -> meeting(c.getSource(), ""))
                 .then(Commands.argument("about", StringArgumentType.greedyString())
                     .executes(c -> meeting(c.getSource(), StringArgumentType.getString(c, "about"))))));
-        // (dev) /tp town: back to the middle of town. Added under "teleport" because vanilla's "tp" only redirects there.
-        event.getDispatcher().register(Commands.literal("teleport")
-            .then(Commands.literal("town").requires(Commands.hasPermission(OPS)).executes(c -> {
-                ServerPlayer player = c.getSource().getPlayerOrException();
-                var middle = Town.protectedArea().center(0);
-                if (!Town.teleportOnTop(player, middle.getX(), middle.getZ())) {
-                    c.getSource().sendFailure(Component.literal("Only from the overworld."));
-                    return 0;
-                }
-                c.getSource().sendSuccess(() -> Component.literal("Back to town."), false);
-                return 1;
-            })));
+        // /admin teleport town [player]: to one of the park's spawn points (core/WorldStart), yourself or that player
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("teleport")
+            .then(Commands.literal("town")
+                .executes(c -> toTown(c, c.getSource().getPlayerOrException()))
+                .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                    .executes(c -> toTown(c, net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))))));
         // /townannounce <message>: the Mayor (or an operator) tells the whole town, bottom middle of every screen
         event.getDispatcher().register(Commands.literal("townannounce")
             .then(Commands.argument("message", StringArgumentType.greedyString())
                 .executes(c -> announce(c.getSource(), StringArgumentType.getString(c, "message")))));
+    }
+
+    private static int toTown(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, ServerPlayer player) {
+        com.alexh.capitalism.core.WorldStart.sendToSpawn(player);
+        String who = player.getGameProfile().name();
+        c.getSource().sendSuccess(() -> Component.literal("Sent " + who + " to a town spawn point."), true);
+        return 1;
     }
 
     private static MutableComponent tag() {

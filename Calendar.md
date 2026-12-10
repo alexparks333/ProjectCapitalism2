@@ -11,10 +11,10 @@ A full calendar on top of Minecraft's day (`calendar/`). **One Minecraft day (20
 - **The time of day:** clock 0 is 6:00 am, 6000 noon, 12000 6:00 pm, 18000 midnight. It's shown in 10-minute steps
   ("9:40 am").
 - **`/calendar`**: the date, the time and the next festival. **`/calendar festivals`**: the year's festivals.
-  **`/calendar set <season> <day> [year]`** (operators): moves the clock to that date, keeping the time of day.
-  For testing (operators): **`/calendar goto <festival>`** jumps to 7 am on that festival this year, **`/calendar next`** to
-  7 am tomorrow, **`/calendar night`** to 8 pm today, **`/calendar midnight`** to 30 seconds before midnight (New Year's Eve fireworks).
-  (Vanilla `/time set <number>` sets the clock to that absolute number, which resets the date. Use `/calendar set`.)
+  **`/admin calendar set <season> <day> [year]`** (operators): moves the clock to that date, keeping the time of day.
+  For testing (operators): **`/admin calendar goto <festival>`** jumps to 7 am on that festival this year, **`/admin calendar next`** to
+  7 am tomorrow, **`/admin calendar night`** to 8 pm today, **`/admin calendar midnight`** to 30 seconds before midnight (New Year's Eve fireworks).
+  (Vanilla `/time set <number>` sets the clock to that absolute number, which resets the date. Use `/admin calendar set`.)
 
 ## Winter weather
 - **It's winter everywhere in Winter:** whatever falls from the sky is drawn as **snow in every biome**, deserts and
@@ -43,11 +43,11 @@ Top right of the screen, at 85% size. It moves down below the status effect icon
 
 | Date | Festival | What happens all day |
 |---|---|---|
-| Spring 7 | Founders' Day | Every town NPC's shop is **20% off** |
+| Spring 7 | Founders' Day | Every town NPC's shop is **20% off**, and the **Traveling Merchant always comes** (an extra visit: his next usual one stays booked) |
 | Spring 14 | Blossom Festival | Crops grow twice as fast |
 | Summer 9 | Angler's Derby | Everyone has **+3 Luck** (fishing) |
 | Summer 28 | Beach Festival | (Nothing yet: to be decided) |
-| Fall 15 | Harvest Festival | **+50% XP** from everything |
+| Fall 15 | Harvest Festival | **Double XP** from everything |
 | Fall 28 | Spooky Night | Monsters spawn in pumpkin masks; a treat for everyone (pumpkin pie, 4 cookies) |
 | Winter 8 | Christmas | **Right-click the Grand Christmas Tree for a Christmas Present** (once each) |
 | Winter 25 | Winter Fest | **It snows over the town** all day (whatever the biome) |
@@ -67,7 +67,7 @@ Festival days also drive the seasonal decorations (`Decorations.md`): Spring dec
 ## Testing
 `calendar/CalendarTests` (`calendar`) checks:
 - the date maths (weekdays, seasons and years rolling over), and the clock text;
-- `/calendar set` keeping the time of day;
+- `/admin calendar set` keeping the time of day;
 - the next festival, the Founders' Day sale, Harvest Festival XP, and the gift coming once a day.
 
 Every game test starts on an ordinary day (Spring 2, noon: `gametest/GameTests`), so festivals don't change other

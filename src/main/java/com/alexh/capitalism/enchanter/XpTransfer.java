@@ -56,18 +56,31 @@ public final class XpTransfer {
             this.player.setExperienceLevels(0);
             this.player.setExperiencePoints(0);
             this.player.totalExperience = 0;
-            if (left > 0) this.player.giveExperiencePoints((int) Math.min(Integer.MAX_VALUE, left));
+            if (left > 0) moveXp(this.player, left);
         }
 
         void give(long amount) {
             if (this.apprentice != null) this.apprentice.setStoredXp(this.apprentice.storedXp() + amount);
-            else this.player.giveExperiencePoints((int) Math.min(Integer.MAX_VALUE, amount));
+            else moveXp(this.player, amount);
         }
 
         // "Steve (level 25 -> 18)", or an Apprentice's "Iron Apprentice (0 -> 469 / 550 XP)"
         String change(long after) {
             if (this.apprentice != null) return this.name() + " (" + this.points() + " -> " + after + " / " + this.apprentice.kind().capacity() + " XP)";
             return this.name() + " (level " + this.level() + " -> " + levelFor(after) + ")";
+        }
+    }
+
+    // True while the Tube is moving XP: it's handed over exactly, never boosted (CalendarEvents.onXp skips it: a festival's
+    // 1.5x on the give-back made XP grow every time it was bounced through an Apprentice)
+    public static boolean moving;
+
+    static void moveXp(net.minecraft.world.entity.player.Player player, long amount) {
+        moving = true;
+        try {
+            player.giveExperiencePoints((int) Math.min(Integer.MAX_VALUE, amount));
+        } finally {
+            moving = false;
         }
     }
 

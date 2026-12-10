@@ -54,7 +54,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 // The Purge (Events.md): a rare night with no laws.
-//  - Each morning there's a small chance (config events.purgeChancePerDay) it's announced for the NEXT night, with
+//  - Every 10-12 days (event/EventSchedule) it's announced the morning before for the NEXT night, with
 //    sirens: "The Purge begins at dusk tomorrow. No laws until dawn." Reminders that evening, the next morning and just
 //    before dusk. Never the same night as a Blood Moon: it isn't announced while one is on or coming, the Blood Moon
 //    Altar takes no offerings on a Purge day, and any other Blood Moon due on a Purge night waits a night (BloodMoon).
@@ -63,7 +63,7 @@ import java.util.UUID;
 //    true for the night and put back to what it was at dawn), except the protected town (Town.protectedArea, the
 //    whole column, overworld): a safe zone, no player hurts a player there (nor their pets).
 //  - Killed by another player outside the town: the victim's death tax is owed to the killer (deathtax/DeathTax).
-//  - /event purge [start | schedule | end] (ops).
+//  - /admin event purge [start | schedule | end] (ops).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Purge {
 
@@ -164,6 +164,12 @@ public final class Purge {
         return entity.level().dimension() == Level.OVERWORLD && Town.protectedArea().contains(entity.blockPosition());
     }
 
+    // sheltered by the safe town: anything in it that isn't a monster (players, pets, farm animals). The Cod Cannon, Grenades
+    // and Firebird fire never touch it: no damage, no shove, no fire
+    public static boolean sheltered(Entity entity) {
+        return !(entity instanceof net.minecraft.world.entity.monster.Enemy) && inSafeZone(entity);
+    }
+
     // The player owed this death's tax: in The Purge, the player who killed them (or last hurt them, if they fell or
     // burned), not themselves, and only outside the town (null = the bank).
     public static @Nullable ServerPlayer killerFor(ServerPlayer victim, DamageSource source) {
@@ -247,7 +253,7 @@ public final class Purge {
         level.getGameRules().set(GameRules.PVP, true, server);
         data.setDirty();
         active = true;
-        // it's a night: if it's day (an admin's /event purge start), the sun goes down now
+        // it's a night: if it's day (an admin's /admin event purge start), the sun goes down now
         long clock = Calendar.clock(level);
         long tod = Math.floorMod(clock, Calendar.DAY_TICKS);
         if (tod < DUSK - 500 || tod >= DAWN) {
@@ -365,12 +371,12 @@ public final class Purge {
         data.setDirty();
     }
 
-    // ── /event purge [start | schedule | end] ──
+    // ── /admin event purge [start | schedule | end] ──
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        // (a literal: matched before /event's "type" word, which is the Blood Moon's)
-        event.getDispatcher().register(Commands.literal("event").requires(Commands.hasPermission(OPS))
+        // (a literal: matched before /admin event's "type" word, which is the Blood Moon's)
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))).then(Commands.literal("event").requires(Commands.hasPermission(OPS))
             .then(Commands.literal("purge")
                 .executes(Purge::status)
                 .then(Commands.literal("start").executes(c -> {
@@ -399,7 +405,7 @@ public final class Purge {
                     } else return fail(c, "No Purge is on or coming.");
                     c.getSource().sendSuccess(() -> Component.literal("The Purge was called off."), true);
                     return 1;
-                }))));
+                })))));
     }
 
     private static int status(CommandContext<CommandSourceStack> c) {
@@ -407,7 +413,7 @@ public final class Purge {
         Data data = data(server);
         String text = data.active ? "The Purge is on now." : data.night >= 0
             ? "The Purge is announced for " + (data.night == today(server) ? "tonight." : "tomorrow night.")
-            : "No Purge is coming. /event purge start | schedule | end";
+            : "No Purge is coming. /admin event purge start | schedule | end";
         c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

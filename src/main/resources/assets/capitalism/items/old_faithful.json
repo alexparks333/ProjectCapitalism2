@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "capitalism:item/old_faithful"
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "capitalism:item/old_faithful_cast"
+    },
+    "property": "minecraft:fishing_rod/cast"
+  }
+}

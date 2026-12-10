@@ -16,8 +16,8 @@ up again.
 
 - **The calendar:** see `Calendar.md`.
 - **`/decorations`:** what's up now, by holiday.
-- **By hand (operators):** **`/decorations up`** puts every decoration up, **`/decorations down`** packs them all
-  away, and **`/decorations auto`** follows the calendar again. Saved with the world. `up` is handy for trying them
+- **By hand (operators):** **`/admin decorations up`** puts every decoration up, **`/admin decorations down`** packs them all
+  away, and **`/admin decorations auto`** follows the calendar again. Saved with the world. `up` is handy for trying them
   out after placing them.
 
 ## How they behave (`decor/SeasonalDecorBlock`, `SeasonalDecorBlockEntity`)
@@ -122,7 +122,7 @@ They're drawn from well beyond their block, so a big tree or a long strand doesn
 - which are up on which dates;
 - placed out of season it's packed away: not solid, no light;
 - a tree going up in winter and packing away in spring, staying where it is;
-- `/decorations up` and `down`;
+- `/admin decorations up` and `down`;
 - that they change at different moments;
 - string lights hooking hook to hook, and clearing a holder;
 - frost and icicles needing a block, the stash (one decoration per holiday per spot) and that nobody breaks them;
@@ -163,13 +163,16 @@ piece's front, and back, and up:
 - **Vampire Coffin**: six-sided ebony coffin, gold cross, ruby, gold bat, pleated red satin inside with a velvet pillow
   and a rose. **Right-click** opens the lid; **right-click it open** to lie down in it; **sneak + right-click**
   (empty-handed) closes it. It's a bed (sets your spawn) you can use **by day too**: sleeping through the day takes
-  you to **dusk** (`decor/BloodDecorEvents`); at night it's a normal bed. No sleeping through a Blood Moon.
+  you to **dusk** (`decor/BloodDecorEvents`); at night it's a normal bed. No sleeping through a Blood Moon. **Lying in it rests you:** every 5 seconds
+  a heart, a drumstick and a water drop come back (`BloodDecorEvents.COFFIN_REST_TICKS`), but only once the coffin has
+  stood where it is for **5 minutes** (`COFFIN_SETTLE_TICKS`; until then: "This coffin was only just put down..."), so
+  it can't be carried about and dropped for instant healing.
 - **Blood Fountain**: three gothic stone tiers, stone bat heads spitting arcing jets of glowing blood, ripples, drops,
   bubbles, a crowned blood moon on top, red mist, spray and bubbling. **The only place to fill a Bottle of Blood**:
   right-click with a glass bottle, **only during a Blood Moon** (otherwise "the basin only runs red under a Blood
   Moon"). A **gold nugget** (right-click with one, or tossed into the basin) is taken with a splash and a plink:
-  **1 in 5** brings a Blood Shard bobbing back up.
-- **Bottle of Blood** (`decor/BottleOfBloodItem`, an item): drunk **during a Blood Moon**, **Strength I and Speed I** till
+  **1 in 3** brings a Blood Shard bobbing back up (about 3 nuggets a shard, `BloodDecorBlock.SHARD_CHANCE`).
+- **Bottle of Blood** (`decor/BottleOfBloodItem`, an item): drunk **during a Blood Moon**, **Strength I and Speed II** till
   dawn (at most 10000 ticks), taken away when the Blood Moon ends, on login and on waking if none is on (only the
   blood's own effects: a potion's are left alone). Drunk any other time: **Nausea, Hunger and Weakness** for 2 minutes.
   Hands back the bottle.
@@ -211,7 +214,7 @@ piece's front, and back, and up:
 - **Bat Roost**: a twisted dead branch with bats hanging asleep by day; at night they flutter round it, squeaking.
 - **Four-Poster Crimson Bed** (2 long, 2 tall): carved posts, a velvet canopy and curtains, gold tassels. A normal bed
   (sets your spawn); the curtains draw shut while someone sleeps in it. **Sleep through a whole night in it and your
-  water is full, golden drops and all, and your body heat is back to just right (70%, dry)** (`player/ThirstData.fillCompletely`, `BodyTemperature.reset`).
+  food, water (golden drops and all) and hearts are full, and your body heat is back to just right (70%, dry)** (`BloodDecorEvents.refill`).
 - **Blood Crystal Fireplace** (2 wide, 2 tall): a gothic stone fireplace, a mantel with candles and a skull, a carved
   bat crest, blood crystals in the hearth. **Burns wood only**: right-click with logs (4 minutes each) or planks
   (1 minute), up to 30 minutes; it goes out when the wood's gone; empty-handed right-click puts it out or lights it

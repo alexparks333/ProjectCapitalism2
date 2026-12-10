@@ -94,7 +94,7 @@ public final class BoatTests {
         if (master != null) master.setUp();
         c.check(master != null && master.skin().equals(NpcShops.BOAT_MASTER) && master.job() == null
             && master.getMainHandItem().is(ModItems.PIRATE_SHIP.get()), "the Boat Master: his own skin, no job, a little Pirate Ship in his arms");
-        c.check(master != null && !master.stillWanted(), "without a spot (/npc setspot boat_master) he doesn't stay");
+        c.check(master != null && !master.stillWanted(), "without a spot (/admin npc setspot boat_master) he doesn't stay");
         // the lock: whoever places it owns it; nobody else gets in until it's unlocked
         ServerPlayer owner = c.player();
         ServerPlayer other = c.player();

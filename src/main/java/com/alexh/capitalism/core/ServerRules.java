@@ -70,6 +70,6 @@ public final class ServerRules {
     // at login, and again when an admin changes settings (core/AdminPanel.pushToPlayers)
     public static void send(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new RulesPacket(load(), com.alexh.capitalism.deathtax.Insurance.bloodMoonPrice(),
-            com.alexh.capitalism.deathtax.Insurance.baseRate()));
+            com.alexh.capitalism.deathtax.Insurance.baseRate(), com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_CAP.get()));
     }
 }

@@ -64,13 +64,17 @@ public final class ModEffects {
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x96D6FF) {
         });
 
-    // ── Intoxication (player/Intoxication, client/IntoxicationClient): 3 drinks in a day = Tipsy, 5 = Drunk ──
+    // ── Intoxication (player/Intoxication, client/IntoxicationClient): 3 drinks in a day = Tipsy, 5 = Drunk, 7 = Hammered ──
     // Neutral, so an Overworld Mojito (clears bad effects) doesn't sober you up; milk does.
     public static final DeferredHolder<MobEffect, MobEffect> TIPSY = MOB_EFFECTS.register("tipsy",
         () -> new MobEffect(MobEffectCategory.NEUTRAL, 0xE8B04A) {
         });
     public static final DeferredHolder<MobEffect, MobEffect> DRUNK = MOB_EFFECTS.register("drunk",
         () -> new MobEffect(MobEffectCategory.NEUTRAL, 0xB0402C) {
+        });
+    // 7 drinks in a day: Hammered (the world spins, the view swims in and out)
+    public static final DeferredHolder<MobEffect, MobEffect> HAMMERED = MOB_EFFECTS.register("hammered",
+        () -> new MobEffect(MobEffectCategory.NEUTRAL, 0x7A1A40) {
         });
 
     // ── The second round of Specialty cocktails (Bartending.md > Cocktail effects; icons: tools/make_effect_icons.ps1).

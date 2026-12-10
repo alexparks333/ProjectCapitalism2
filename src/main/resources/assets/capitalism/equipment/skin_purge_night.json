@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "capitalism:skin_purge_night" } ],
+    "humanoid_leggings": [ { "texture": "capitalism:skin_purge_night" } ]
+  }
+}

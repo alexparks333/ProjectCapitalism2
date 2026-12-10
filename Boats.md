@@ -2,8 +2,8 @@
 
 ## The Boat Master (`npc/BoatMaster`)
 A town NPC at the docks. **Not a job's stand-in:** he's always there once an op sets his spot.
-- **`/npc setspot boat_master`** (where you stand, facing your way), **`/npc removespot boat_master`**, shown in
-  `/npc list` ("always open"). Uses the job NPCs' spots and checks (`npc/NpcManager`, `NpcSpots`).
+- **`/admin npc setspot boat_master`** (where you stand, facing your way), **`/admin npc removespot boat_master`**, shown in
+  `/admin npc list` ("always open"). Uses the job NPCs' spots and checks (`npc/NpcManager`, `NpcSpots`).
 - A villager in the fisherman's outfit with a navy captain's hat (`textures/entity/npc/boat_master.png`,
   `tools/make_npc_skins.ps1`), a little Pirate Ship across his arms, "Boat Master" in aqua. Can't be hurt, moved or
   killed, silent, never despawns (all `JobNpc`'s).

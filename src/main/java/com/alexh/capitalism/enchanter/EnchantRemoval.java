@@ -65,6 +65,13 @@ public final class EnchantRemoval {
         return player.isCreative() || player.experienceLevel >= entry.cost();
     }
 
+    // What the Ench-Removal becomes: an Enchanted Book with the enchantment taken off (its level too), so it can go on
+    // something else. A curse makes no book: it just burns away.
+    public static ItemStack book(Entry entry) {
+        if (entry.curse()) return ItemStack.EMPTY;
+        return EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(entry.enchantment(), entry.level()));
+    }
+
     // The item without that enchantment
     public static ItemStack without(ItemStack stack, Entry entry) {
         ItemStack out = stack.copyWithCount(1);

@@ -13,16 +13,19 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 // When the natural events come (Events.md > When): The Purge once every PURGE_MIN-MAX days (10-12), a Blood Moon once
-// every BLOOD_MIN-MAX nights (6-8), each day picked at random. The natural ones NEVER land on the same night: a day that
+// every BLOOD_MIN-MAX nights (5-8), each day picked at random. The natural ones NEVER land on the same night: a day that
 // would clash (with the other's natural day, or with an event already on that night) moves on a day. The Purge is
 // announced the morning before, as always (Purge.schedule); a Blood Moon rises at dusk on its day (BloodMoon.scheduleTonight).
 // The Mayor's switches (EventSwitchBlock) and the Blood Moon Altar are outside this: the Mayor CAN put both on one night.
-// The next days are saved with the world.
+// After /admin world start (core/WorldStart) there are START_BUFFER (5) quiet days, then the countdowns start; nothing
+// comes before the start. The next days are saved with the world.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class EventSchedule extends SavedData {
 
     public static final int PURGE_MIN = 10, PURGE_MAX = 12;
-    public static final int BLOOD_MIN = 6, BLOOD_MAX = 8;
+    public static final int BLOOD_MIN = 5, BLOOD_MAX = 8;
+    // quiet days before the countdowns start (from /admin world start: core/WorldStart): no natural Purge or Blood Moon in them
+    public static final int START_BUFFER = com.alexh.capitalism.core.WorldStart.EVENT_BUFFER;
 
     private static final Codec<EventSchedule> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.LONG.optionalFieldOf("purge_night", -1L).forGetter(s -> s.purgeNight),
@@ -84,16 +87,18 @@ public final class EventSchedule extends SavedData {
         MinecraftServer server = event.getServer();
         // (not on the headless game-test server: tests set the calendar themselves and natural events would get in the way)
         if (server.getTickCount() % 100 != 0 || server instanceof net.minecraft.gametest.framework.GameTestServer) return;
+        // nothing comes before the admin starts the game (/admin world start picks the first nights from then)
+        if (!com.alexh.capitalism.core.WorldStart.started(server)) return;
         long today = Purge.today(server);
         EventSchedule s = get(server);
         RandomSource random = server.overworld().getRandom();
         boolean changed = false;
         if (s.purgeNight < 0) {
-            s.purgeNight = s.pickPurge(today, random);
+            s.purgeNight = s.pickPurge(today + START_BUFFER, random);
             changed = true;
         }
         if (s.bloodNight < 0) {
-            s.bloodNight = s.pickBlood(today, random);
+            s.bloodNight = s.pickBlood(today + START_BUFFER, random);
             changed = true;
         }
         // nights that slipped by while the server was off: pick again from today

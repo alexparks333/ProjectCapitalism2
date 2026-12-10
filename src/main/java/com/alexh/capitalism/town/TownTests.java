@@ -311,13 +311,13 @@ public final class TownTests {
         c.consume(sipper, new ItemStack(com.alexh.capitalism.core.ModItems.GLASS_OF_RED_WINE.get()));
         c.check(t2.getPurity() == 70f, "alcoholic drinks leave Water Purity alone (" + t2.getPurity() + ")");
         var bottling = BartenderRecipeCheck.bottling();
-        c.check(bottling, "a Spring Water Bucket pours into 6 bottles at the Bartending Table");
+        c.check(bottling, "a Spring Water Bucket pours into 3 bottles at the Bartending Table");
     }
 
     private static final class BartenderRecipeCheck {
         static boolean bottling() {
             for (var r : com.alexh.capitalism.block.BartenderRecipe.RECIPES) {
-                if (r.result().get() == com.alexh.capitalism.core.ModItems.SPRING_WATER.get() && r.count() == 6) return true;
+                if (r.result().get() == com.alexh.capitalism.core.ModItems.SPRING_WATER.get() && r.count() == 3) return true;
             }
             return false;
         }
@@ -392,6 +392,7 @@ public final class TownTests {
         KnowledgeCreatorBlockEntity creator = (KnowledgeCreatorBlockEntity) c.level().getBlockEntity(pos);
         c.check(!creator.canPlaceItem(KnowledgeCreatorBlockEntity.BOOK, new ItemStack(Items.BOOK)), "a plain Book can't go in");
         creator.setItem(KnowledgeCreatorBlockEntity.BOOK, book(c, Map.of(Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3)));
+        creator.setItem(KnowledgeCreatorBlockEntity.FUEL, new ItemStack(Items.ENDER_PEARL, 8));   // it runs on Ender Pearls
         for (int t = 0; t < KnowledgeCreatorBlockEntity.MAKE_TICKS - 1; t++) {
             KnowledgeCreatorBlockEntity.serverTick(c.level(), pos, c.level().getBlockState(pos), creator);
         }
@@ -435,7 +436,7 @@ public final class TownTests {
                     Skill skill = SkillBookItem.skill(result);
                     if (skill != null && skill.trait) traits++;
                 }
-                double expected = Skill.DELICATE_TRAIT_CHANCE * quality.multiplier * (lucky ? 2 : 1);
+                double expected = Math.min(Skill.MAX_TRAIT_CHANCE, Skill.DELICATE_TRAIT_CHANCE * quality.multiplier * (lucky ? 2 : 1));
                 c.near(traits / (double) writes, expected, 0.03, quality.title + " piece" + (lucky ? " + Lucky Librarian" : "") + ": Persistent books from Delicate Books");
             }
         }
@@ -560,18 +561,27 @@ public final class TownTests {
         com.alexh.capitalism.occupation.Job smith = com.alexh.capitalism.occupation.Job.WEAPONSMITH;
         com.alexh.capitalism.occupation.Job bartender = com.alexh.capitalism.occupation.Job.BARTENDER;
         c.check(p.getData(key).jobs().isEmpty(), "a new player has no jobs");
+        // a first job only comes through the job draft: with none running, picking does nothing
+        com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
+        c.check(!p.getData(key).has(cook), "no draft running: a new player can't pick a first job");
+        // (an admin's reset lets them pick freely: the rest of this test picks that way)
+        com.alexh.capitalism.occupation.JobData free = p.getData(key);
+        free.setFreePick(true);
+        p.setData(key, free);
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, bartender.ordinal());
         c.check(p.getData(key).has(cook) && p.getData(key).has(bartender), "/pick: one Essential job and one Fun job");
         // a Cook can never be a Farmer (and the other way round), even with a second Fun slot
         {
             var clash = new com.alexh.capitalism.occupation.JobData();
+            clash.setFreePick(true);
             clash.addSlot(com.alexh.capitalism.occupation.Job.Category.FUN);
             p.setData(key, clash);
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, com.alexh.capitalism.occupation.Job.FARMER.ordinal());
             boolean cookNoFarmer = p.getData(key).has(cook) && !p.getData(key).has(com.alexh.capitalism.occupation.Job.FARMER);
             clash = new com.alexh.capitalism.occupation.JobData();
+            clash.setFreePick(true);
             clash.addSlot(com.alexh.capitalism.occupation.Job.Category.ESSENTIAL);
             p.setData(key, clash);
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, com.alexh.capitalism.occupation.Job.FARMER.ordinal());
@@ -579,7 +589,9 @@ public final class TownTests {
             c.check(cookNoFarmer && p.getData(key).has(com.alexh.capitalism.occupation.Job.FARMER) && !p.getData(key).has(cook),
                 "a Cook can't pick Farmer and a Farmer can't pick Cook (even with a free slot)");
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, bartender.ordinal());
-            p.setData(key, new com.alexh.capitalism.occupation.JobData());
+            var again = new com.alexh.capitalism.occupation.JobData();
+            again.setFreePick(true);
+            p.setData(key, again);
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
             com.alexh.capitalism.occupation.JobCommands.togglePicked(p, bartender.ordinal());
         }
@@ -615,38 +627,36 @@ public final class TownTests {
         c.check(p.getData(key).jobs().isEmpty() && p.getData(key).slots(com.alexh.capitalism.occupation.Job.Category.ESSENTIAL) == 1
                 && p.getData(key).slots(com.alexh.capitalism.occupation.Job.Category.FUN) == 1 && p.getData(key).freePick(),
             "/admin jobs reset: no jobs and back to one Essential and one Fun slot");
-        // the job drafts: on the list = wait for the start; then your turn; the other kind's draft is separate
+        // the world start (core/WorldStart): before /admin world start nobody picks a job and food doesn't go down;
+        // held in the park until the release; after both, nothing holds anyone (late joiners included)
         p.setData(key, new com.alexh.capitalism.occupation.JobData());
         var server = p.level().getServer();
-        var ess = com.alexh.capitalism.occupation.Job.Category.ESSENTIAL;
-        var fun = com.alexh.capitalism.occupation.Job.Category.FUN;
-        com.alexh.capitalism.occupation.JobDraft.reset();
-        com.alexh.capitalism.occupation.JobDraft.add(server, ess, p);
+        com.alexh.capitalism.core.WorldStart.testState(server, false, false, com.alexh.capitalism.town.Town.Area.of(-5, -5, 5, 5));
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
-        c.check(!p.getData(key).has(cook), "job draft: on the Essential list, no Essential pick before it starts");
-        com.alexh.capitalism.occupation.JobCommands.togglePicked(p, bartender.ordinal());
-        c.check(p.getData(key).has(bartender), "job draft: the Fun jobs aren't held up by the Essential draft");
-        c.check(com.alexh.capitalism.occupation.JobDraft.add(server, ess, p) != null, "job draft: nobody is on a list twice");
-        com.alexh.capitalism.occupation.JobDraft.start(server, ess);
+        c.check(!p.getData(key).has(cook) && com.alexh.capitalism.occupation.JobGate.blocked(p) != null,
+            "world start: no job picks before the game starts");
+        c.check(com.alexh.capitalism.core.WorldStart.held(p), "world start: held in the park before the release");
+        p.getFoodData().setFoodLevel(10);
+        p.getFoodData().setSaturation(0.0F);
+        p.causeFoodExhaustion(40.0F);
+        p.getFoodData().tick(p);
+        c.check(p.getFoodData().getFoodLevel() == 10, "world start: food doesn't go down before the game starts");
+        com.alexh.capitalism.core.WorldStart.testState(server, true, false, com.alexh.capitalism.town.Town.Area.of(-5, -5, 5, 5));
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
-        c.check(p.getData(key).has(cook) && !com.alexh.capitalism.occupation.JobDraft.active(ess),
-            "job draft: on their turn the pick goes through; the last on the list ends the draft");
+        c.check(p.getData(key).has(cook) && com.alexh.capitalism.core.WorldStart.held(p),
+            "world start: once started, jobs are picked (still held until the release)");
+        com.alexh.capitalism.core.WorldStart.testState(server, true, true, com.alexh.capitalism.town.Town.Area.of(-5, -5, 5, 5));
+        c.check(!com.alexh.capitalism.core.WorldStart.held(p) && com.alexh.capitalism.occupation.JobGate.blocked(p) == null,
+            "world start: released, nothing holds anyone");
+        com.alexh.capitalism.core.WorldStart.testState(server, true, true, null);
+        p.getFoodData().setFoodLevel(20);
+        // /admin jobs reset: they pick both kinds again straight away
         p.setData(key, new com.alexh.capitalism.occupation.JobData());
-        com.alexh.capitalism.occupation.JobDraft.add(server, fun, p);
-        com.alexh.capitalism.occupation.JobDraft.start(server, fun);
-        com.alexh.capitalism.occupation.JobDraft.skip(server, fun);
-        c.check(!com.alexh.capitalism.occupation.JobDraft.active(fun), "job draft: skipping the last player ends it too");
-        // /admin jobs reset: they pick both kinds again straight away, even with both drafts waiting; the drafts
-        // apply again once their slots are full
-        p.setData(key, new com.alexh.capitalism.occupation.JobData());
-        com.alexh.capitalism.occupation.JobDraft.add(server, ess, p);
-        com.alexh.capitalism.occupation.JobDraft.add(server, fun, p);
         com.alexh.capitalism.core.AdminCommands.resetJobs(p);
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, bartender.ordinal());
         c.check(p.getData(key).has(cook) && p.getData(key).has(bartender) && !p.getData(key).freePick(),
-            "/admin jobs reset: picks both jobs again with no draft in the way; after that the drafts apply as usual");
-        com.alexh.capitalism.occupation.JobDraft.reset();
+            "/admin jobs reset: picks both jobs again straight away");
         p.setData(key, new com.alexh.capitalism.occupation.JobData());
     }
 }

@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 // The Bounty Clerk (Town.md > The Bounty Clerk, Bounties.md): a neat town official in a tidy bottle-green frock coat with
 // brass buttons, a waistcoat and cravat, round spectacles on his nose, a quill behind his ear, a thick ledger under his
 // arm, standing at a notice board pinned with bounty papers (client/BountyClerkModel). An admin puts him in town
-// (/npc bountyclerk: exactly where they stand, facing their way) and he stays on that spot (home), day and night.
+// (/admin npc bountyclerk: exactly where they stand, facing their way) and he stays on that spot (home), day and night.
 // Right-click him (BountyMenu): today's bounty task, your open tasks, the ledger. Now and then a page of his ledger
 // flutters. He can't be hurt or pushed and never despawns.
 public class BountyClerk extends PathfinderMob {
@@ -99,7 +99,7 @@ public class BountyClerk extends PathfinderMob {
         double x = this.getX() + fx * 0.3 - fz * 0.35, z = this.getZ() + fz * 0.3 + fx * 0.35;
         this.level().addParticle(ParticleTypes.ENCHANT, x, this.getY() + 1.1, z, 0.0, 0.3, 0.0);
     }
-    // (/npc bountyclerk) stand exactly here, facing this way
+    // (/admin npc bountyclerk) stand exactly here, facing this way
     public void placeAt(Vec3 at, float yaw) {
         this.home = at;
         this.homeYaw = yaw;
@@ -108,7 +108,7 @@ public class BountyClerk extends PathfinderMob {
         this.yBodyRot = yaw;
     }
 
-    // (/npc bountyclerk remove) off he goes, closing his ledger
+    // (/admin npc bountyclerk remove) off he goes, closing his ledger
     public void leave() {
         if (this.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.ENCHANT, this.getX(), this.getY() + 1.0, this.getZ(), 30, 0.4, 0.6, 0.4, 0.4);

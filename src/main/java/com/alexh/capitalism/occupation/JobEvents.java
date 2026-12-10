@@ -47,6 +47,8 @@ public class JobEvents {
     public static void sync(ServerPlayer player) {
         JobData data = player.getData(ModAttachments.JOBS.get());
         PacketDistributor.sendToPlayer(player, new JobSyncPacket(data.mask(), data.slots(Job.Category.ESSENTIAL), data.slots(Job.Category.FUN), data.changing()));
+        // the phone's job directory (Phone.md)
+        com.alexh.capitalism.phone.Phone.jobsChanged(player);
     }
 
     @SubscribeEvent
@@ -55,13 +57,13 @@ public class JobEvents {
         sync(player);
         // no jobs yet (everyone starts with none): how to begin
         JobData data = player.getData(ModAttachments.JOBS.get());
-        if (JobDraft.anyActive()) {
-            JobDraft.onLogin(player);
-        } else if (data.jobs().isEmpty()) {
-            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Welcome! Type ").withStyle(net.minecraft.ChatFormatting.GOLD)
-                .append(net.minecraft.network.chat.Component.literal("/pick").withStyle(net.minecraft.ChatFormatting.YELLOW, net.minecraft.ChatFormatting.BOLD))
-                .append(net.minecraft.network.chat.Component.literal(" to choose your jobs: one Essential and one Fun. Choose well: they're for good!").withStyle(net.minecraft.ChatFormatting.GOLD)));
-        } else if (data.changing() || !data.full()) {
+        // before the game starts the job screen is locked (JobGate; core/WorldStart says the welcome)
+        JobGate.sync(player);
+        if (JobGate.blocked(player) != null) return;
+        if (data.jobs().isEmpty()) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Welcome! Pick your jobs: type /pick.")
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+        } else if (data.changing() || data.freePick() || !data.full()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("You have a job slot to fill: type /pick.").withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }

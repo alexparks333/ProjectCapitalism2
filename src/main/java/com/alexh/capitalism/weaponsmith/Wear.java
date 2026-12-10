@@ -25,7 +25,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import java.util.List;
@@ -180,30 +179,38 @@ public final class Wear {
         int used = Math.min(pickaxeMax(pickaxe), pickaxeUsed(pickaxe) + wearFor(event.getState()));
         pickaxe.set(ModComponents.PICKAXE_WEAR.get(), used);
         if (used >= pickaxeMax(pickaxe)) {
-            player.sendSystemMessage(Component.literal("Your ").append(pickaxe.getHoverName())
-                .append(" has gone dull! It mines at " + dullSpeed() + " speed until it's sharpened at a Tool Whetstone.")
-                .withStyle(ChatFormatting.RED));
+            // a short note above the hotbar, not chat
+            player.sendOverlayMessage(pickaxe.getHoverName().copy().append(" went dull: sharpen it at a Tool Whetstone").withStyle(ChatFormatting.GRAY));
             player.level().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 0.5F, 0.6F);
         }
     }
 
-    // A hit the armor would block: every worn piece takes a dent
+    // does this kind of damage dent armor (a blow, an arrow, a bite, a blast: not burning, not prickles)
+    static boolean dents(net.minecraft.world.damagesource.DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.IS_FIRE)) return false;
+        return !source.is(net.minecraft.world.damagesource.DamageTypes.CACTUS) && !source.is(net.minecraft.world.damagesource.DamageTypes.SWEET_BERRY_BUSH)
+            && !source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR);
+    }
+
+    // A real hit the armor took (it landed: after the hurt cooldown and any shield): every worn piece takes a dent. Fire,
+    // lava, hot floors, cactus and berry bushes never dent it (they try to hurt you every tick)
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onHurt(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || event.getAmount() <= 0) return;
-        if (event.getSource().is(DamageTypeTags.BYPASSES_ARMOR)) return;
+    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || event.getInflictedDamage() <= 0) return;
+        if (!dents(event.getSource())) return;
+        java.util.List<String> dented = new java.util.ArrayList<>();
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack piece = player.getItemBySlot(slot);
             if (!isArmor(piece) || isDented(piece)) continue;
             if (tempered(player)) continue;
             int dents = armorDents(piece) + 1;
             piece.set(ModComponents.ARMOR_DENTS.get(), dents);
-            if (dents >= armorMax(piece)) {
-                player.sendSystemMessage(Component.literal("Your ").append(piece.getHoverName())
-                    .append(" is dented! It gives " + dentedProtection() + " protection until it's fixed at an Armor Whetstone.")
-                    .withStyle(ChatFormatting.RED));
-                player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.7F, 0.5F);
-            }
+            if (dents >= armorMax(piece)) dented.add(piece.getHoverName().getString());
+        }
+        // every piece dented by this hit, in one short note above the hotbar (not chat)
+        if (!dented.isEmpty()) {
+            player.sendOverlayMessage(Component.literal("Dented: " + String.join(", ", dented) + " (fix at an Armor Whetstone)").withStyle(ChatFormatting.GRAY));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.7F, 0.5F);
         }
     }
 

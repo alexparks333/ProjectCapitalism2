@@ -5,6 +5,7 @@ A rare, secret upgrade for **swords, pickaxes, axes and armor**. Code: `weaponsm
 ## Finding one
 - A **1% drop** when a **player** kills one of the really hard mobs: **Wither Skeleton, Enderman, Hoglin, Zoglin, Piglin Brute, Ravager, Evoker, Elder Guardian, Warden** (`Socketing.DROPPED_BY`, `DROP_CHANCE`). Arrows and other kills by a player count.
 - **Bosses always drop one:** the **Wither** and the **Ender Dragon**, every time, whoever kills them (`Socketing.BOSSES`).
+- **The Ol' Mayor's Old Trunk** sells one for **80 Raw Cod**, **one per player** (`OlMayor.md`: only for players who finished his story and hold his Key).
 - **Purple (epic) name**, survives lava. Its tooltip only says: *"Mysterious Item: Take it to a Smith of Your Choice to figure out what it does."*
 
 ## Setting it (smiths)

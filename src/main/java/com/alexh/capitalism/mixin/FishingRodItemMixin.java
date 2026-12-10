@@ -14,11 +14,19 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(FishingRodItem.class)
 public abstract class FishingRodItemMixin {
 
+    // the most a cast's wait can be cut by, in seconds (see below)
+    private static final float MAX_LURE_SECONDS = 25.0F;
+
     @ModifyExpressionValue(method = "use", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getFishingTimeReduction(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/Entity;)F"))
-    private float capitalism$patience(float seconds, @Local(argsOnly = true) Player player) {
+    private float capitalism$patience(float seconds, @Local(argsOnly = true) Player player, @Local(argsOnly = true) net.minecraft.world.InteractionHand hand) {
         // Quick Bite (an Angler's Fish Pie): like one more level of Lure
         float quickBite = player.hasEffect(com.alexh.capitalism.core.ModEffects.QUICK_BITE) ? 5.0F : 0.0F;
-        return seconds + 5.0F * Skills.level(player, Skill.FISHERMANS_PATIENCE) + quickBite;
+        // Old Faithful (the Ol' Mayor's rod, town/OlMayorItems): like Lure II
+        float faithful = com.alexh.capitalism.town.OlMayorItems.OldFaithful.is(player.getItemInHand(hand))
+            ? com.alexh.capitalism.town.OlMayorItems.OldFaithful.LURE_SECONDS : 0.0F;
+        // capped at 25 s: vanilla rolls the wait as 5-30 s minus this, and at 30 s or more it never comes up above 0, so
+        // NOTHING ever bites (Lure III + Fisherman's Patience II + Quick Bite is exactly 30)
+        return Math.min(MAX_LURE_SECONDS, seconds + 5.0F * Skills.level(player, Skill.FISHERMANS_PATIENCE) + quickBite + faithful);
     }
 }

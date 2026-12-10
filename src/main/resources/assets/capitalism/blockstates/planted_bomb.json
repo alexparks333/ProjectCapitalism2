@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/planted_bomb" },
+    "facing=east": { "model": "capitalism:block/planted_bomb", "y": 90 },
+    "facing=south": { "model": "capitalism:block/planted_bomb", "y": 180 },
+    "facing=west": { "model": "capitalism:block/planted_bomb", "y": 270 }
+  }
+}

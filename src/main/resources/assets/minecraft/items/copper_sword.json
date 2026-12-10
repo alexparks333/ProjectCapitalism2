@@ -1,0 +1,17 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      { "when": "firebird", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_firebird_sword" } },
+      { "when": "desert_camo", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_desert_camo_sword" } },
+      { "when": "gold_leaf", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_gold_leaf_sword" } },
+      { "when": "crimson", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_crimson_sword" } },
+      { "when": "purge_night", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_purge_night_sword" } },
+      { "when": "abyssal", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_abyssal_sword" } },
+      { "when": "demolition", "model": { "type": "minecraft:model", "model": "capitalism:item/skin_demolition_sword" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "minecraft:item/copper_sword" }
+  }
+}

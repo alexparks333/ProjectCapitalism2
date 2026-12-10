@@ -1,0 +1,6 @@
+{
+  "layers": {
+    "humanoid": [ { "texture": "capitalism:skin_firebird" } ],
+    "humanoid_leggings": [ { "texture": "capitalism:skin_firebird" } ]
+  }
+}

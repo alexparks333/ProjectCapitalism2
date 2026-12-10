@@ -42,8 +42,8 @@ import java.util.Optional;
 
 // What a crop gives when it's harvested (Farmer.md > Harvests). Only a Farmer gets the full (vanilla) harvest; anyone
 // else, and anything that isn't a player (water, pistons, villagers, explosions), gets one crop and one seed back (two of
-// the crop when it is its own seed: carrots, potatoes, nether wart, cocoa beans, sweet berries), one melon slice, one
-// berry when picking a bush. Unripe crops are left alone (they just give the seed back anyway). A Farmer harvesting on
+// the crop when it is its own seed: carrots, potatoes, nether wart, cocoa beans), two melon slices, two sweet berries
+// (picked or broken), one pumpkin. Unripe crops are left alone (they just give the seed back anyway). A Farmer harvesting on
 // Yield-fertilized farmland (FertilizedSoil) gets 50% to 90% more of the crop, and uses up one of its harvests. Any
 // harvest of a ripe crop on Fast Fertilizer uses up one of its harvests.
 // Turned on by data/capitalism/loot_modifiers/farm_harvest.json; the codec is registered in core/ModLootModifiers.
@@ -143,8 +143,10 @@ public class FarmHarvestModifier extends LootModifier {
     // Anyone but a Farmer: one crop and one seed back (two of the crop when it plants itself), one slice, one berry
     private static ObjectArrayList<ItemStack> smallHarvest(Crop crop, boolean picking) {
         ObjectArrayList<ItemStack> out = new ObjectArrayList<>();
-        if (picking || crop.seed() == Items.AIR) {
-            out.add(new ItemStack(crop.produce()));
+        if (crop.produce() == Items.MELON_SLICE || crop.produce() == Items.SWEET_BERRIES) {
+            out.add(new ItemStack(crop.produce(), 2));   // two melon slices, two berries (picked or broken)
+        } else if (picking || crop.seed() == Items.AIR) {
+            out.add(new ItemStack(crop.produce()));   // a pumpkin
         } else if (crop.plantsItself()) {
             out.add(new ItemStack(crop.produce(), 2));
         } else {

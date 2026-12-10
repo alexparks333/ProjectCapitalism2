@@ -68,14 +68,19 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 ---
 
 ## The Banker
-- **What it buys (version 6, about 370 items):** almost everything you pick up, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 20 gold, Elytra 20, Heavy Core 20, Dragon Head 10, Heart of the Sea 5, Wither Skeleton Skull 5, Trident 3), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
+- **What it buys (version 7, about 380 items):** almost everything you pick up, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 20 gold, Elytra 20, Heavy Core 20, Dragon Head 10, Heart of the Sea 5, Wither Skeleton Skull 5, Trident 3), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
 - **Upgrading a server's list** (`economy/BankPriceUpgrade`): when the server starts, a list from an older version is brought up to date ONCE: a line still at the old default takes the new price, new items go on the end, and anything the server's admins changed (or already price) stays as it is. Nothing is reset. `bankPricesVersion` records that it's done. Change prices in game with `/admin panel` (Banker tab).
+- **Version 7 adds the mod's own rare things** (`CapitalismConfig.BANK_PRICES_ADDED_V7`; none can be crafted, all well under
+  the Traveling Merchant's price): Essential Wishing Star **600 gold**, Fun Wishing Star **400**, Bottomless Waterskin
+  **300**, Changing Star **180**, Smith's Chisel **75**, Traveler's Bag **75** (version 8: the merchant sells them for 175 now), Molten Socket **120**, Phoenix Feather
+  **60**, Return To Fear **45**, each Blood Moon Crest piece (Revenant, Sanguine, Gorefang) **30**. A running server gets
+  them added at its next start (its own prices kept).
 - **Version 6 changes:** Emerald 5 gold -> **1 nugget** (villagers hand them out for 32 sticks: at 5 gold a village of Fletchers printed money; at anything over a nugget it still would), Totem of Undying 5 gold -> 2 (raid farms), and rare things up: Echo Shard 2 -> 5 gold, Shulker Shell 4 -> 6, Turtle Scute 6 -> 9 nuggets, Lapis 1 for 3 -> 1 for 2.
 
-**`/banker`** (operators) spawns a Banker villager where you stand, facing you: it stays put, can't be hurt and never
+**`/admin npc banker`** (operators) spawns a Banker villager where you stand, facing you: it stays put, can't be hurt and never
 despawns. Or put a **name tag "Banker"** on any mob (a villager works great; it won't open
 its trade screen). **No Banker can ever be killed** (no damage gets through, not even `/kill`; lightning doesn't make it a
-witch). **`/banker remove`** (operators) takes away the nearest Banker within 6 blocks.
+witch). **`/admin npc banker remove`** (operators) takes away the nearest Banker within 6 blocks.
 
 - **Right-click** holding an item: sell one (one lot, for things sold "N for M").
 - **`/price`** while holding an item: what it's worth, per unit.
@@ -116,7 +121,7 @@ Gold changes hands by `/pay`, Shopfronts and NPC trade, not by being picked up o
 - Gold dropped before this rule existed isn't locked.
 ## Container locks
 
-**Anything that holds items is locked to whoever places it:** chests, barrels, shulker boxes, furnaces, hoppers, dispensers, brewing stands, and the mod's machines.
+**Anything that holds items is locked to whoever places it:** chests, barrels, shulker boxes, furnaces, hoppers, dispensers, brewing stands, and the mod's machines. **Chest boats and chest minecarts** too: the first player to use one owns it (only they open, ride or break it) and its gold counts for them (`economy/VehicleLocks`).
 
 | Who | Can open | Can break |
 |---|---|---|
@@ -190,13 +195,14 @@ short chat line, seen only by them ("[Investments] 📈 +3.8 gold (6%) ready to 
 offline investors are paid too and find it waiting.
 - Gold put in just before morning earns like any other (gold can only be in one vault when morning comes, so nothing
   can be doubled); an empty vault at morning earns nothing.
-- **Once a day:** a skipped night or `/calendar set` forward pays once; setting the clock back pays nothing.
+- **Once a day:** a skipped night or `/admin calendar set` forward pays once; setting the clock back pays nothing.
 - Returns are new gold from the bank (a faucet, on purpose). Returns waiting don't earn more: collect them.
 - **Ready holds 64 gold at most.** Once it's full the vault earns nothing ("READY IS FULL", and a red chat line each
   morning) until it's collected: an investor has to come back to the bank now and then.
 
 **The money stays honest:**
-- Vault gold and returns waiting **count in your net worth** (the leaderboard, `/balance`, the death tax). They're
+- Vault gold **counts in your net worth** (the leaderboard, `/balance`, the death tax); the returns waiting in **Ready
+  don't**, until you **Collect** them into your inventory (then they count as gold you carry). The vault is
   counted in the same recount as your inventory (`GoldLedger`), so moving gold in or out is never counted twice or lost.
 - **`/pay`, Shopfronts and NPCs can't spend it** (they only take from your inventory), nor does `/pay death` collect it:
   take it out first.
@@ -207,7 +213,7 @@ offline investors are paid too and find it waiting.
 
 The sidebar shows everyone's **total gold**, updated every 10 seconds:
 
-**Net worth = gold on you + gold in your Ender Chest + your Investment Chest vault (and returns waiting) + gold in every container you own**
+**Net worth = gold on you + gold in your Ender Chest + your Investment Chest vault + gold in every container you own** (Investment returns waiting in Ready count only once collected)
 
 - **Raw Gold counts** at its smelted value: 1 Raw Gold = 1 gold, a Block of Raw Gold = 9 (`GoldMoney.rawValueOf`). It isn't money for `/pay` or Shopfronts until it's smelted, and `/balance`'s "carrying" figure is spendable gold only (Raw Gold shows in its storage figure).
 - Gold inside **shulker boxes and bundles** counts too, and so does what's **on your back**: a worn Backpack's

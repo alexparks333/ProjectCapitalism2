@@ -68,14 +68,14 @@ public class EnchantersGuideScreen extends JobGuideScreen {
         // ── Workshop: Items ──
         list.add(made(ITEMS, removal, "Ench-Removal",
             HowToMake.table("At the Enchanter's Table.", book, new ItemStack(Items.BLAZE_ROD)),
-            "Burns one enchantment off an item."));
+            "Draws one enchantment off an item", "into a book of its own."));
         ItemStack wand = new ItemStack(ModItems.APPRENTICE_WAND.get());
         list.add(made(ITEMS, wand, "Apprentice Wand",
             HowToMake.table("At the Enchanter's Table.", new ItemStack(Items.BAMBOO), PotionContents.createItemStack(Items.POTION, Potions.POISON)),
             "Turns an armor stand into an Apprentice.", "Wears out."));
         ItemStack apprentice = new ItemStack(ModItems.APPRENTICE.get());
         list.add(made(ITEMS, apprentice, "Apprentice",
-            HowToMake.steps("Hit an armor stand in a full set of armor with the wand.", new ItemStack(Items.ARMOR_STAND), wand),
+            HowToMake.steps("Hit an armor stand in a full set of one kind of armor with the wand.", new ItemStack(Items.ARMOR_STAND), wand),
             "Stores XP. Fill or empty it in a Transfer Tube.", "Better armor holds more.", "Right-click it with the wand to name it."));
 
         // ── Workshop: Using the Table ──

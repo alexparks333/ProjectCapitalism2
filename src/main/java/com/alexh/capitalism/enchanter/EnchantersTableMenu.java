@@ -198,9 +198,13 @@ public class EnchantersTableMenu extends AbstractContainerMenu {
             level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.7F, 1.0F);
             level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 0.7F);
         });
+        // the Ench-Removal comes back as an Enchanted Book holding what was taken off (a curse just burns away)
+        ItemStack book = taker.level().isClientSide() ? ItemStack.EMPTY : EnchantRemoval.book(entry);
+        if (!book.isEmpty() && !taker.getInventory().add(book)) taker.drop(book, false, net.minecraft.util.Prediction.SERVER_ONLY);
         if (taker instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendOverlayMessage(Component.literal("Burnt off ").append(entry.name()).append(" for "
-                + entry.cost() + (entry.cost() == 1 ? " level." : " levels.")));
+            serverPlayer.sendOverlayMessage(book.isEmpty()
+                ? Component.literal("Burnt off ").append(entry.name()).append(" for " + entry.cost() + (entry.cost() == 1 ? " level." : " levels."))
+                : Component.literal("Drew off ").append(entry.name()).append(" into a book, for " + entry.cost() + (entry.cost() == 1 ? " level." : " levels.")));
         }
     }
 

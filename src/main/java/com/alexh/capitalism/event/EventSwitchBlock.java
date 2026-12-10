@@ -90,6 +90,11 @@ public class EventSwitchBlock extends Block {
             sp.sendOverlayMessage(Component.literal("It's already thrown: it springs back once " + what + " is over.").withStyle(ChatFormatting.GRAY));
             return InteractionResult.FAIL;
         }
+        long wait = Cooldowns.get(server.getServer()).daysLeft(this.kind, com.alexh.capitalism.realestate.Properties.today(server.getServer()));
+        if (wait > 0) {
+            sp.sendOverlayMessage(Component.literal("Not yet: the switch is cooling down (" + wait + (wait == 1 ? " more day" : " more days") + ").").withStyle(ChatFormatting.RED));
+            return InteractionResult.FAIL;
+        }
         boolean ok = this.kind == Kind.PURGE ? Purge.schedule(server.getServer()) : BloodMoon.scheduleTonight(server.getServer());
         if (!ok) {
             sp.sendOverlayMessage(Component.literal("Not now: " + what + " is already on or coming.").withStyle(ChatFormatting.RED));
@@ -116,10 +121,42 @@ public class EventSwitchBlock extends Block {
         }
         level.setBlock(pos, state.setValue(ON, false), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.8F, 0.8F);
+        // over: this kind of switch rests COOLDOWN_DAYS before it can be thrown again
+        Cooldowns.get(level.getServer()).rest(this.kind, com.alexh.capitalism.realestate.Properties.today(level.getServer()) + COOLDOWN_DAYS);
     }
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         if (level instanceof ServerLevel server && state.getValue(ON)) server.scheduleTick(pos, this, CHECK_TICKS);
+    }
+
+    // ── after its event is over, each kind of switch (every Purge Switch, every Blood Moon Switch) rests 2 days ──
+    public static final int COOLDOWN_DAYS = 2;
+
+    public static final class Cooldowns extends net.minecraft.world.level.saveddata.SavedData {
+        static final com.mojang.serialization.Codec<Cooldowns> CODEC = com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.LONG)
+            .xmap(m -> {
+                Cooldowns c = new Cooldowns();
+                c.readyDay.putAll(m);
+                return c;
+            }, c -> java.util.Map.copyOf(c.readyDay));
+        static final net.minecraft.world.level.saveddata.SavedDataType<Cooldowns> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
+            net.minecraft.resources.Identifier.fromNamespaceAndPath(com.alexh.capitalism.Capitalism.MODID, "event_switch_cooldowns"), Cooldowns::new, CODEC);
+
+        // the day each kind can be thrown again
+        final java.util.Map<String, Long> readyDay = new java.util.HashMap<>();
+
+        public static Cooldowns get(net.minecraft.server.MinecraftServer server) {
+            return server.getDataStorage().computeIfAbsent(TYPE);
+        }
+
+        long daysLeft(Kind kind, long today) {
+            return Math.max(0, this.readyDay.getOrDefault(kind.name(), 0L) - today);
+        }
+
+        void rest(Kind kind, long until) {
+            this.readyDay.merge(kind.name(), until, Math::max);
+            this.setDirty();
+        }
     }
 }

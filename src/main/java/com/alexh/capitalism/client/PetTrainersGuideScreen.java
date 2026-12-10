@@ -84,7 +84,7 @@ public class PetTrainersGuideScreen extends JobGuideScreen {
 
         // ── Information: Pets ──
         list.add(info(PETS, stick, "1. Training", List.of(stick),
-            "Bring an animal home the normal way,", "then right-click it with the Training Stick.", "It costs you a lot of levels.", "It becomes a pet with its own name.", "Riding animals like horses can't be trained."));
+            "Right-click an animal you brought home", "with the Training Stick. Costs levels: more", "for better animals. Not horses, donkeys or mules."));
         list.add(info(PETS, tag, "2. Claiming", List.of(tag),
             "Right-click the pet with an Ownership Tag.", "Now it's yours. Tags only work on trained pets."));
         list.add(info(PETS, new ItemStack(Items.WHEAT), "Looking After Pets", List.of(new ItemStack(Items.WHEAT), new ItemStack(Items.WATER_BUCKET)),
@@ -93,8 +93,7 @@ public class PetTrainersGuideScreen extends JobGuideScreen {
         list.add(info(PETS, new ItemStack(ModItems.MEDIUM_FOOD_TROUGH.get()), "Troughs and Bowls", List.of(new ItemStack(ModItems.MEDIUM_FOOD_TROUGH.get()), new ItemStack(ModItems.MEDIUM_WATER_BOWL.get())),
             "Hungry or thirsty pets close by walk over", "and eat or drink till they're full.", "Plain water is fine."));
         list.add(info(PETS, new ItemStack(Items.POPPY), "Petting", List.of(),
-            "Right-click your pet with an empty hand to pet it.", "The first pet each day gives you a buff.", "Rarer animals give better buffs.",
-            "One pet buff at a time: a new one takes", "the last one's place. Potions and food stay."));
+            "Pet it with an empty hand: the first pet", "each day gives a buff. One pet buff at a time."));
         list.add(info(PETS, new ItemStack(Items.SPYGLASS), "Pet Window", List.of(),
             "Ctrl + right-click your pet to open its window.", "See its buff, what it eats and how it's doing.", "Rename it, or tell it to stay still."));
         list.add(info(PETS, new ItemStack(Items.CLOCK), "Safe While Away", List.of(),
@@ -102,8 +101,7 @@ public class PetTrainersGuideScreen extends JobGuideScreen {
         list.add(info(PETS, new ItemStack(Items.POPPY), "Gentle", List.of(),
             "Pets never attack anyone,", "even ones that would in the wild."));
         list.add(info(PETS, bjorn, "Adventures", List.of(bjorn),
-            "For your customers: right-click their own pet", "with an Animal Bjorn to carry it,", "right-click the ground to let it out.",
-            "Worn in the Back slot, it rides on their chest.", "Sneak + right-click with an empty hand does the same."));
+            "Customers right-click their own pet with a", "bjorn to carry it, and the ground to let it out."));
         list.add(info(PETS, bjorn, "Carried Pets", List.of(bjorn),
             "A pet in a bjorn still gets hungry and thirsty.", "It can't eat or drink in there: let it out now and then."));
         list.add(info(PETS, new ItemStack(ModItems.TRAINING_FEED.get()), "Training Feed", List.of(new ItemStack(ModItems.TRAINING_FEED.get())),

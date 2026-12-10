@@ -13,6 +13,7 @@ when the hook lands gets its chance, **rarest first**; the first that hits repla
 ### Luck of the Sea
 
 - A rod **without** Luck of the Sea never lands a rare catch, however lucky the angler.
+- **Old Faithful** (the Ol' Mayor's rod, `OlMayor.md`) never lands a rare catch either: it only ever brings up Cod and Salmon.
 - Luck of the Sea **I**: the chances listed below; **II**: x1.5; **III**: x2 (`RareCatch.multiplier`). E.g. the
   Oarfish: 1 in 3,000 / 2,000 / 1,500.
 - Other Luck (skill books like the Angler's Almanac, the Angler's Derby, the Luck effect) adds +15% a point on top, but
@@ -20,6 +21,9 @@ when the hook lands gets its chance, **rarest first**; the first that hits repla
 - FishWatch's restriction overrides all of it (no rare catches at all).
 - Item tooltips and the Collection's hover hints show the odds per level: "I 1 in 3,000 · II 1 in 2,000 · III 1 in
   1,500"; the Fisherman's Sell tab says rare fish only bite on a Luck of the Sea rod.
+- **Bite speed:** Lure, Fisherman's Patience, Quick Bite and Old Faithful all cut the wait, **capped at 25 seconds in
+  all** (`mixin/FishingRodItemMixin`): vanilla rolls the wait as 5-30 s minus the cut, so a 30 s cut (Lure III +
+  Patience II + Quick Bite) meant nothing would ever bite.
 
 | Catch | Chance (1 in) | Where / when | Weight (lb) | Plaque | Server-wide |
 |---|---|---|---|---|---|
@@ -143,10 +147,17 @@ and a bar show your progress.
 - All 15 caught: a **Claim** button gives one **Essential Wishing Star** (the Blood Merchant's item), once per player
   ever, separate from the Blood Merchant's star, with a fanfare and a server-wide "🎣 X completed the Fisherman's
   Collection!". Then it says "Collection complete ✔".
-- Admins: `/npc fisherman collection <player>` shows it, `... reset` wipes it (prize included). Never done
+- Admins: `/admin npc fisherman collection <player>` shows it, `... reset` wipes it (prize included). Never done
   automatically.
 
 ## AFK fishing (FishWatch)
+
+**Rare catches only in open water** (`RareCatchModifier`: Minecraft's own rule for treasure, open water all round the
+bobber, `FishingHook.isOpenWaterFishing`): a real lake, river or sea always is; a cramped AFK pool only ever lands
+ordinary fish. Only the water round the BOBBER counts (a 5x5 patch, 2 deep, open sky above; seagrass, kelp, lily pads
+and rain are fine), never the angler: standing still is fine. Casting within 2 blocks of the bank, into 1-deep shallows
+or under a roof / bridge / dock isn't open water; a Luck of the Sea angler reeling in there is told "No rare fish here:
+cast into open water". (No daily cap: the rule for the playtest is simply "no AFK fishing".)
 
 `fishing/FishWatch` watches fishing for admins. **Nothing is automatic**: it scores and tells ops; only an op can
 restrict anyone, and only an op can lift it. The player is never told.
@@ -167,11 +178,11 @@ restrict anyone, and only an op can lift it. The player is never told.
 | 60+ min fishing without chat or a menu | 10 |
 
 - Crossing 60: a line in the saved log (the last 100) and one message to online ops, at most once per player per 30
-  minutes: "[FishWatch] X looks like AFK fishing (reels in 3 ticks after every bite, still 14 min). /fishlog X".
-- Ops: `/fishlog` lists suspicious and flagged players (score, casts, catches, reaction ± spread, minutes still,
-  reasons) and the latest log lines; `/fishlog <player>` the details; `/fishlog restrict <player>` /
-  `/fishlog unrestrict <player>` the quiet countermeasure (while restricted, rare catches never roll for them; they get
-  ordinary fish only; saved on the player, kept through logouts, restarts and death); `/fishlog clear <player>` clears
+  minutes: "[FishWatch] X looks like AFK fishing (reels in 3 ticks after every bite, still 14 min). /admin fishlog X".
+- Ops: `/admin fishlog` lists suspicious and flagged players (score, casts, catches, reaction ± spread, minutes still,
+  reasons) and the latest log lines; `/admin fishlog <player>` the details; `/admin fishlog restrict <player>` /
+  `/admin fishlog unrestrict <player>` the quiet countermeasure (while restricted, rare catches never roll for them; they get
+  ordinary fish only; saved on the player, kept through logouts, restarts and death); `/admin fishlog clear <player>` clears
   their suspicion stats and nothing else.
 
 ## Testing

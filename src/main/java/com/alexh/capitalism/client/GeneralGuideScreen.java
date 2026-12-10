@@ -172,7 +172,7 @@ public class GeneralGuideScreen extends Screen {
             List.of(), List.of("Your own market stall: sell items for gold, even while you're away.", "2 blocks tall. Any planks work.")));
         list.add(new Entry(Tab.BLOCKS, table, "Purification Table",
             HowToMake.crafting(iron, coal, iron, iron, new ItemStack(Items.CAULDRON), iron, stone, stone, stone),
-            List.of(), List.of("Turns a Water Bucket into Purified Water.", "Burns coal or charcoal: 1 piece = 2 buckets.", "Anyone can use it.")));
+            List.of(), List.of("Turns a Water Bucket into Purified Water.", "Burns coal or charcoal.", "Anyone can use it.")));
         ItemStack fence = new ItemStack(Items.OAK_FENCE);
         list.add(new Entry(Tab.BLOCKS, new ItemStack(ModItems.MAILBOX.get()), "Mailbox",
             HowToMake.crafting(e, new ItemStack(Items.CHEST), e, e, fence, e, e, fence, e),
@@ -183,18 +183,18 @@ public class GeneralGuideScreen extends Screen {
             HowToMake.table("Made in the Purification Table.", new ItemStack(Items.WATER_BUCKET), coal),
             List.of(), List.of("Can't be drunk: pour it into bottles.")));
         list.add(new Entry(Tab.ITEMS, purified, "Purified Water",
-            HowToMake.crafting(bottle, bottle, bottle, bottle, purifiedBucket, bottle, bottle, bottle, bottle),
-            List.of(), List.of("Makes 8. Clean drinking water: +7 water drops,", "and it brings your Water Purity up to Good.")));
+            HowToMake.crafting(new ItemStack(Items.GLASS), purifiedBucket, new ItemStack(Items.GLASS), ItemStack.EMPTY, new ItemStack(Items.GLASS), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
+            List.of(), List.of("Makes 3. Clean drinking water:", "it brings your Water Purity up to Good.")));
         ItemStack diamond = new ItemStack(Items.DIAMOND);
         list.add(new Entry(Tab.ITEMS, new ItemStack(ModItems.COMPACTED_IRON.get()), "Compacted Iron",
             HowToMake.crafting(iron, iron, e, e, e, e, e, e, e),
             List.of(), List.of("2 Iron Ingots side by side, in any crafting grid.",
-                "Without the right smith job, iron swords, axes, tools and armor need these instead of Iron Ingots (double the iron).",
+                "Without the right smith job, iron weapons, tools and armor need these instead of Iron Ingots (double the iron).",
                 "Smiths also repair double with them.")));
         list.add(new Entry(Tab.ITEMS, new ItemStack(ModItems.COMPACTED_DIAMOND.get()), "Compacted Diamond",
             HowToMake.crafting(diamond, diamond, e, e, e, e, e, e, e),
             List.of(), List.of("2 Diamonds side by side, in any crafting grid.",
-                "Without the right smith job, diamond swords, axes, tools and armor need these instead of Diamonds (double the diamonds).",
+                "Without the right smith job, diamond weapons, tools and armor need these instead of Diamonds (double the diamonds).",
                 "Or buy from a smith: it's cheaper!")));
 
         ItemStack rawGold = new ItemStack(Items.RAW_GOLD);
@@ -227,8 +227,7 @@ public class GeneralGuideScreen extends Screen {
         list.add(new Entry(Tab.GOLD, new ItemStack(Items.VILLAGER_SPAWN_EGG), "The Banker", null, List.of(new ItemStack(Items.WHEAT), ingot), List.of(
             "The Banker buys your goods for gold.",
             "Right-click him holding an item to sell one; shift + right-click sells the stack.",
-            "Hold an item and type /price to see what it's worth.",
-            "Crops sell cheap: a Cook pays better.")));
+            "Hold an item and type /price to see what it's worth.")));
         list.add(new Entry(Tab.GOLD, new ItemStack(Items.GOLDEN_HELMET), "Gold Leaderboard", null, List.of(ingot), List.of(
             "The sidebar ranks everyone's net worth:",
             "gold on you, your Ender Chest, every container you own and your Shopfront earnings. Raw Gold counts too.",
@@ -236,7 +235,7 @@ public class GeneralGuideScreen extends Screen {
         list.add(new Entry(Tab.GOLD, skull, "Death Tax", null, List.of(skull), List.of(
             "When you die you owe Death a share of all your gold (" + ClientRules.deathTaxPercent + "% uninsured).",
             "Until it's paid you're In Purgatory: no mining, no fighting. Pay with /pay death.",
-            "With 10 gold or less to your name, Death takes pity: no tax.", "One death never costs more than 75 gold.",
+            "With 10 gold or less to your name, Death takes pity: no tax.", "One death never costs more than " + ClientRules.deathTaxCap + " gold.",
             "Getting killed by a player doesn't trigger the death tax (unless in The Purge).",
             "Lower your death tax with insurance: see the Insurance tab.")));
 
@@ -274,7 +273,7 @@ public class GeneralGuideScreen extends Screen {
             "Some days they come to town anyway, and sell alongside the real players.",
             "NPCs charge extra: real players come first.")));
         list.add(new Entry(Tab.TOWN, bell, "The Town Hall", null, List.of(bell, new ItemStack(ModItems.MAYORAL_CHEST.get())), List.of(
-            "The town has a Mayor, a Vice Mayor and a Treasurer: /townhall shows who.",
+            "The town will have a Mayor, a Vice Mayor and a Treasurer: /townhall shows who.",
             "Officials call meetings; the Mayor makes announcements and puts questions to a vote.",
             "The Mayor and Vice Mayor keep the Mayoral Chest, and the Town Hall Mailbox takes the town's mail.")));
         list.add(new Entry(Tab.TOWN, new ItemStack(Items.MAP), "The Bounty Clerk", null, List.of(), List.of(
@@ -284,7 +283,7 @@ public class GeneralGuideScreen extends Screen {
         list.add(new Entry(Tab.TOWN, new ItemStack(Items.COD), "The Fisherman", null, List.of(new ItemStack(Items.SALMON)), List.of(
             "Buys your catch.",
             "The sea holds rarer things than cod, for the patient.",
-            "Enchanted rods are the only way.")));
+            "Only a lucky rod, out in open water.")));
         list.add(new Entry(Tab.TOWN, new ItemStack(ModItems.SURVEY_STAKE.get()), "Real Estate", null, List.of(), List.of(
             "The town is split into lots. Real Estate Agents buy them, then sell or lease them.",
             "A lot's owner or tenant can build on it.")));
@@ -304,7 +303,7 @@ public class GeneralGuideScreen extends Screen {
         list.add(new Entry(Tab.JOBS, new ItemStack(Items.IRON_PICKAXE), "Jobs", null, List.of(), List.of(
             "You get one Essential job and one Fun job to start.",
             "Pick intentionally: changing jobs is rarely allowed.",
-            "Pick your starting jobs with /pick. A Cook can't also be a Farmer.")));
+            "You pick your jobs once the admin starts the game. A Cook can't also be a Farmer.")));
         list.add(new Entry(Tab.JOBS, new ItemStack(Items.GOLD_BLOCK), "Wealth Is Power", null, List.of(), List.of(
             "Every job has its perks and its downsides, so players need each other.",
             "Here money is the measure of a person: the more you earn, the more powerful you are.")));
@@ -342,7 +341,7 @@ public class GeneralGuideScreen extends Screen {
             "A Cook's Campfire Chili or Comfort Soup and a Bartender's Hot Toddy keep you warm; Frosty Melon Sorbet keeps you cool.")));
         list.add(new Entry(Tab.WELLNESS, new ItemStack(Items.GOLDEN_APPLE), "Bonus Hearts", null, List.of(), List.of(
             "A Balanced diet and Good water for a while: +1 heart.",
-            "With Excellent water: +2.",
+            "A 95%+ diet with Excellent water: +2.",
             "Neglect yourself and you can lose a heart.")));
         list.add(new Entry(Tab.WELLNESS, new ItemStack(Items.CAKE), "Daily Cravings", null, List.of(), List.of(
             "Every morning you crave your own food and drink.",
@@ -448,11 +447,11 @@ public class GeneralGuideScreen extends Screen {
         return new StartRecipe(table.getHoverName().getString(), new ItemStack[] {i, c, i, i, u, i, s, s, s}, table);
     }
 
-    // 8 glass bottles around a Purified Water Bucket = 8 Purified Water
+    // 3 Glass round a Purified Water Bucket, bottle-shaped = 3 Purified Water (the bucket comes back)
     private static StartRecipe purifiedWater() {
-        ItemStack b = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE), bucket = new ItemStack(ModItems.PURIFIED_WATER_BUCKET.get());
-        ItemStack water = new ItemStack(ModItems.PURIFIED_WATER.get(), 8);
-        return new StartRecipe(water.getHoverName().getString(), new ItemStack[] {b, b, b, b, bucket, b, b, b, b}, water);
+        ItemStack g = new ItemStack(net.minecraft.world.item.Items.GLASS), e = ItemStack.EMPTY, bucket = new ItemStack(ModItems.PURIFIED_WATER_BUCKET.get());
+        ItemStack water = new ItemStack(ModItems.PURIFIED_WATER.get(), 3);
+        return new StartRecipe(water.getHoverName().getString(), new ItemStack[] {g, bucket, g, e, g, e, e, e, e}, water);
     }
 
     private static final int RECIPE_W = 54 + 18 + 18, RECIPE_H = 10 + 54;
@@ -471,20 +470,24 @@ public class GeneralGuideScreen extends Screen {
             "- Use gold as currency. Please use it and don't hoard it. It will significantly help your adventure.",
             "- PvP is allowed... but allies are recommended.",
             "- The Main Town is a safe place."), List.of()),
+        new StartPage("Your Jobs", List.of(
+            "- Everyone gets one Essential job and one Fun job.",
+            "- Jobs open when the admin starts the game: then pick yours with /pick.",
+            "- Pick carefully: your jobs are for good."), List.of()),
         new StartPage("Take It Slow", List.of(
             "- Take it super slow. Focus on getting food, a house and Purified Water first.",
             "- Then go for tools and armor.",
             "- MOBS are way harder in this mode.",
             "- Then go for a big cave adventure. (Trust me, stock up for an adventure.)"), List.of()),
         new StartPage("Need To Know Items!", List.of(
-            "- Compacted Diamond and Compacted Iron are how you make tools, weapons and armor.",
-            "- Regular vanilla crafts don't work for pickaxes, swords and other tools. (Unless your job says otherwise.)"),
+            "- Compacted Diamond and Compacted Iron are how you make iron and diamond tools, weapons and armor.",
+            "- Regular vanilla crafts don't work for iron and diamond pickaxes, swords and other tools. (Unless your job says otherwise.) Wood, stone, gold and copper gear is normal for everyone."),
             List.of(), List.of(() -> compacted(net.minecraft.world.item.Items.DIAMOND, new ItemStack(ModItems.COMPACTED_DIAMOND.get())),
                 () -> compacted(net.minecraft.world.item.Items.IRON_INGOT, new ItemStack(ModItems.COMPACTED_IRON.get())))),
         new StartPage("Water", List.of(
             "- Water is like food. When it gets low you can't run, and you get hurt.",
             "- You can drink from your hand in streams, rivers and ponds (source water blocks).",
-            "- Purify water: put a Bucket of Water and coal in a Purification Table, then craft the Purified Water Bucket into 8 bottles."),
+            "- Purify water: put a Bucket of Water and coal in a Purification Table, then craft the Purified Water Bucket with 3 Glass into 3 bottles."),
             List.of(), List.of(GeneralGuideScreen::purificationTable, GeneralGuideScreen::purifiedWater)),
         new StartPage("Temperature", List.of(
             "- The bottom right of your screen is your Body Temperature.",
@@ -499,7 +502,7 @@ public class GeneralGuideScreen extends Screen {
             "4) Food not cooked by a Cook is weaker."), List.of()),
         new StartPage("Use People's Abilities", List.of(
             "- Each job has strengths... Use their shops as a source to survive easier! If you do not use other people's services, it WILL BE TOUGH."), List.of()),
-        new StartPage("Character Tab", List.of(
+        new StartPage("The Wellness Screen", List.of(
             "- In your inventory, click the apple tab on the left side. This is your character's statistics and wellbeing."),
             List.of(() -> new ItemStack(net.minecraft.world.item.Items.APPLE))));
 

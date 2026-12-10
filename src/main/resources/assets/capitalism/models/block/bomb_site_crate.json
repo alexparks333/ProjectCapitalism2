@@ -1,0 +1,8 @@
+{
+  "parent": "capitalism:block/crate_base",
+  "textures": {
+    "front": "capitalism:block/crate_bomb_site_front",
+    "side": "capitalism:block/crate_bomb_site_side",
+    "top": "capitalism:block/crate_bomb_site_top"
+  }
+}

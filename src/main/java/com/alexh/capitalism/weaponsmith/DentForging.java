@@ -47,6 +47,9 @@ public final class DentForging {
     // the Weaponsmith Table only. Everything else: whatever an anvil would take.
     public static boolean repairsWith(ItemStack weapon, ItemStack material) {
         if (combines(weapon)) return material.is(weapon.getItem());
+        // things vanilla never repairs with a material: shears with an Iron Ingot, a fishing rod with String
+        if (weapon.is(Items.SHEARS)) return material.is(Items.IRON_INGOT);
+        if (weapon.is(Items.FISHING_ROD)) return material.is(Items.STRING);
         return weapon.isValidRepairItem(material);
     }
 

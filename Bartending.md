@@ -1,6 +1,6 @@
 # Bartending — Juicer, Fermenter & Bartending Table
 
-Everything the **Bartender** job uses: how each machine works, every recipe, and where to change things in the code. Only Bartenders can use the Fermenter and the Bartending Table (see section 6 and `Jobs.md`); the Juicer is open to everyone.
+Everything the **Bartender** job uses: how each machine works, every recipe, and where to change things in the code. Only Bartenders can use the Fermenter and the Bartending Table (see section 6 and `Jobs.md`), and only Bartenders can craft the Fermenter (`job_shaped`: hoppers would otherwise let anyone run one); the Juicer is open to everyone.
 
 The drink pipeline:
 
@@ -25,7 +25,7 @@ Type **`/guides`** to open the Guides screen, then click **Bartender's Guide**. 
 - **Gold-outlined ingredients** can be made too. Click one to jump to its recipe. (e.g. a juice in a drink jumps to Bar > Ingredients.)
 - **Undiscovered recipes (Smash Bros style):** anything you haven't made yet shows as a **black silhouette**, and its page says **"???"** instead of the name, with its drops / drumsticks / effects hidden ("Make it once to unlock its name and info!"). The **recipe itself still shows** (ingredients aren't hidden), so you can work out how to make it. Make it **once** (take it out of the machine's result slot) and the picture, name and info unlock for good. Per player, kept through death.
   - Counts as "made": crafting it (blocks, plates), smelting it (Cooked Rice), taking it out of the Juicer / Fermenter bucket slot, the Bartending Table result, the Sushi Table output, the Cooking Table result, or an Oven meal slot, by hand (clicking or shift-clicking). Pulling it out with a hopper doesn't count. Buying it doesn't count.
-  - Ops: `/discoveries all [player]` unlocks everything, `/discoveries reset [player]` locks it all again.
+  - Ops: `/admin discoveries all [player]` unlocks everything, `/admin discoveries reset [player]` locks it all again.
   - Code: `guide/Discoveries.java` (+ `DiscoveryData`, `ClientDiscoveries`, `network/DiscoverySyncPacket`), silhouettes drawn by `client/Silhouettes.java` (reads each item's model and draws its texture layers in black).
 - **Esc** goes back to the Guides screen.
 
@@ -135,7 +135,7 @@ The only way to Excellent Water Purity. Bartenders only (crafting and using the 
   the filter out (when idle). Broken, it drops the filter and any Spring Water inside.
 - **Filters** (anyone can craft them): Osmosis Filter = 3 Charcoal on top, 3 Paper below (bottom row empty), or the
   same with 3 Prismarine Shards; Advanced Osmosis Filter = 3 Prismarine Crystals over 3 Paper.
-- **Bottling:** a Spring Water Bucket at the Bartending Table = **6 Spring Water** (6 glass bottles; the bucket comes back).
+- **Bottling:** a Spring Water Bucket at the Bartending Table = **3 Spring Water** (3 glass bottles; the bucket comes back).
 - **Spring Water** (a bottle): drinks like Purified Water but pulls purity toward **100**, three times as hard
   (`WaterPurity.EXCELLENT_PULL`): two or three bottles take you from Good to Excellent. Raw water drags you back down.
 - **No Spring Water drinks:** alcoholic and other Bartender drinks never touch Water Purity, Spring Water or not: they
@@ -301,6 +301,13 @@ Bartender drinks (and the Cook's Gourmet food) can give **golden food drumsticks
 ## 5. Bartenders only
 
 Only players with the **Bartender** job can use the **Fermenter** and the **Bartending Table** (see `Jobs.md`; `occupation/JobEvents.onRightClickBlock`). Everyone else gets "Only Bartenders can use ..." and the menu doesn't open. Creative ignores it. The **Juicer** is open to everyone. In the Bartender's Guide: Information > Player Debuffs.
+
+**Potions:** anyone can brew plain potions (level I, normal length), but only a **Bartender** can make them **last
+longer (Redstone)** or go to **level II (Glowstone)** (`occupation/BartenderBrewing`, `mixin/BrewingStandBlockEntityMixin`).
+A Brewing Stand remembers whether the last player to open it was a Bartender (`ModAttachments.BARTENDER_BREWER`); with
+Redstone or Glowstone in it, it only brews if so; otherwise it just isn't brewable (no fuel used, the ingredient stays)
+and opening it says "Only a Bartender can brew longer or level II potions". So hoppers can feed a Bartender's stand,
+until someone else opens it. Creative counts as a Bartender. In the guide: Player Debuffs > Strong Potions.
 
 ## For developers
 

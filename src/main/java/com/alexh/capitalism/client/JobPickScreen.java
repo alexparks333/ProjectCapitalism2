@@ -131,7 +131,7 @@ public class JobPickScreen extends Screen {
                 boolean hover = inside(mouseX, mouseY, x, y);
                 boolean has = ClientJobData.has(job);
                 // a full column (and not changing): its other jobs are out of reach
-                // (and the job draft: not our turn, or not this round's kind)
+                // (and the job gate: no jobs before the game starts)
                 boolean locked = !has && (ClientJobData.count(category) >= ClientJobData.slots(category) || ClientJobData.draftLocks(category)
                     || clashes(job));
                 if (hover) hovered = job;

@@ -10,7 +10,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 // Traits from skill books (Skill.trait): learned for good, until you die: dying forgets them all (TraitData isn't
-// copied on death), as dying loses the lessons too (they're effects). The attribute ones are put back on as permanent
+// copied on death; Knowledge Never Lost is forgotten in their place: onClone), as dying loses the lessons too. The attribute ones are put back on as permanent
 // modifiers at login and respawn, and any for a trait you no longer know taken off; the rest are hooks (SkillEffects).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Traits {
@@ -51,8 +51,27 @@ public final class Traits {
         apply(event.getEntity());
     }
 
+    // Knowledge Never Lost (a trait): dying forgets only it, not the rest. The new body gets every other trait back.
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (!event.isWasDeath()) return;
+        TraitData old = of(event.getOriginal());
+        if (!old.has(Skill.KNOWLEDGE_NEVER_LOST)) return;
+        TraitData kept = new TraitData();
+        for (Skill skill : old.traits()) if (skill != Skill.KNOWLEDGE_NEVER_LOST) kept.learn(skill);
+        event.getEntity().setData(ModAttachments.TRAITS.get(), kept);
+        event.getEntity().getPersistentData().putBoolean(SAVED_BY_KNL, true);
+    }
+
+    private static final String SAVED_BY_KNL = "capitalism_knowledge_kept";
+
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         apply(event.getEntity());
+        if (event.getEntity().getPersistentData().getBooleanOr(SAVED_BY_KNL, false)) {
+            event.getEntity().getPersistentData().remove(SAVED_BY_KNL);
+            event.getEntity().sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Knowledge Never Lost gave itself up: you kept every other trait.").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        }
     }
 }

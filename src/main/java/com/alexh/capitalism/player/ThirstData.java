@@ -43,6 +43,10 @@ public class ThirstData {
     public int goldRushTicks;
     public static final int GOLD_RUSH_TICKS = 30;
     public static final float GOLD_RUSH_SATURATION = 6.0F;
+    // at most one gold rush every GOLD_RUSH_COOLDOWN ticks (chain-eating cheap Gourmet food, cookies or plates, kept the
+    // fast healing going like Regeneration II)
+    public static final int GOLD_RUSH_COOLDOWN = 200;
+    public int goldRushCooldown;
     // Game time of the last meal eaten off a plate (a short cooldown between servings). Not saved.
     public long lastPlateMeal;
     // Game time of the last Ender Leap (a short cooldown between leaps). Not saved.
@@ -147,13 +151,15 @@ public class ThirstData {
     // stack: with saturation left from a normal meal, nothing changes. Cook.md.
     public void goldOnlyMeal(FoodData food, float saturationBefore) {
         food.setSaturation(saturationBefore);
-        if (saturationBefore > 0f) return;
+        if (saturationBefore > 0f || goldRushCooldown > 0) return;
         food.setSaturation(GOLD_RUSH_SATURATION);
         goldRushTicks = GOLD_RUSH_TICKS;
+        goldRushCooldown = GOLD_RUSH_COOLDOWN;
     }
 
     // Every tick: when the gold rush runs out, its leftover saturation goes (not saturation from a meal since).
     public void tickGoldRush(FoodData food) {
+        if (goldRushCooldown > 0) goldRushCooldown--;
         if (goldRushTicks <= 0 || --goldRushTicks > 0) return;
         if (food.getSaturationLevel() <= GOLD_RUSH_SATURATION) food.setSaturation(0f);
     }
