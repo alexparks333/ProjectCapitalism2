@@ -135,16 +135,19 @@ public final class DaylightTrail {
         // from your feet to the nearest crumb, then crumb to crumb back toward the sky
         Vec3 from = player.position().add(0.0, 0.25, 0.0);
         int end = Math.max(0, n - SHOW);
+        // (every speck in one packet, not one packet each)
+        var specksOut = new com.alexh.capitalism.network.ParticleBatchPacket.Batch(player, ParticleTypes.WAX_ON, true, true);
         for (int i = n; i >= end; i--) {
             Vec3 to = Vec3.atBottomCenterOf(crumbs.get(i)).add(0.0, 0.25, 0.0);
             double len = from.distanceTo(to);
             int specks = Math.max(1, (int) (len / SPECK));
             for (int s = 0; s < specks; s++) {
                 Vec3 p = from.lerp(to, (s + level.getRandom().nextDouble() * 0.5) / specks);
-                level.sendParticles(player, ParticleTypes.WAX_ON, true, true, p.x, p.y + level.getRandom().nextDouble() * 0.2, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+                specksOut.add(p.x, p.y + level.getRandom().nextDouble() * 0.2, p.z);
             }
             from = to;
         }
+        specksOut.send();
         if (end == 0) {
             Vec3 sky = Vec3.atBottomCenterOf(crumbs.getFirst());
             level.sendParticles(player, ParticleTypes.END_ROD, true, true, sky.x, sky.y + 1.0, sky.z, 4, 0.25, 0.5, 0.25, 0.02);

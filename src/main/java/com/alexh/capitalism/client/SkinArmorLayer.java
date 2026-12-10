@@ -32,6 +32,9 @@ import net.minecraft.world.item.ItemStack;
 // Each piece follows its body part (head, body, arms, legs).
 public class SkinArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
+    // each skin's texture, made once (it was made again for every piece, every player, every frame)
+    private static final java.util.Map<String, Identifier> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
     public enum Piece {
         HELMET, BREASTPLATE, RIGHT_PAULDRON, LEFT_PAULDRON, BELT, RIGHT_KNEE, LEFT_KNEE, RIGHT_BOOT, LEFT_BOOT;
 
@@ -111,7 +114,7 @@ public class SkinArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         if (model == null) return;
         pose.pushPose();
         part.translateAndRotate(pose);
-        Identifier texture = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/skin_armor/" + skin.id() + ".png");
+        Identifier texture = TEXTURES.computeIfAbsent(skin.id(), id -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/skin_armor/" + id + ".png"));
         collector.submitModel(model, Unit.INSTANCE, pose, texture, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.popPose();
     }

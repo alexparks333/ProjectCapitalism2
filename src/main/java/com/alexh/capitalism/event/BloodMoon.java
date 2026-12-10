@@ -507,12 +507,20 @@ public class BloodMoon {
         for (ServerPlayer player : level.players()) {
             double dx = player.getX() - (at.getX() + 0.5), dz = player.getZ() - (at.getZ() + 0.5);
             if (dx * dx + dz * dz > PILLAR_RANGE * PILLAR_RANGE) continue;
+            // (two packets, not fifteen: each speck with the same random spread vanilla's particle packet gives it)
+            var random = level.getRandom();
+            var specks = new com.alexh.capitalism.network.ParticleBatchPacket.Batch(player, dust, true, true);
             for (int i = 0; i < 14; i++) {
-                double y = at.getY() + 2 + level.getRandom().nextDouble() * 90;
-                level.sendParticles(player, dust, true, true, at.getX() + 0.5, y, at.getZ() + 0.5, 1, 0.25, 0.4, 0.25, 0.0);
+                double y = at.getY() + 2 + random.nextDouble() * 90;
+                specks.add(at.getX() + 0.5 + random.nextGaussian() * 0.25, y + random.nextGaussian() * 0.4, at.getZ() + 0.5 + random.nextGaussian() * 0.25);
             }
-            level.sendParticles(player, core, true, true, at.getX() + 0.5, at.getY() + 2 + level.getRandom().nextDouble() * 60, at.getZ() + 0.5,
-                2, 0.05, 2.0, 0.05, 0.0);
+            specks.send();
+            var middle = new com.alexh.capitalism.network.ParticleBatchPacket.Batch(player, core, true, true);
+            double coreY = at.getY() + 2 + random.nextDouble() * 60;
+            for (int i = 0; i < 2; i++) {
+                middle.add(at.getX() + 0.5 + random.nextGaussian() * 0.05, coreY + random.nextGaussian() * 2.0, at.getZ() + 0.5 + random.nextGaussian() * 0.05);
+            }
+            middle.send();
         }
     }
 
@@ -599,6 +607,11 @@ public class BloodMoon {
     static boolean isTheRevenant(MinecraftServer server, BloodMoonBoss revenant) {
         Data data = data(server);
         return data.active && revenant.getUUID().equals(data.revenant);
+    }
+
+    // has tonight's boss been found yet (then the boss stops looking for who can see it)
+    static boolean isFound(MinecraftServer server) {
+        return data(server).found;
     }
 
     static void found(MinecraftServer server, ServerPlayer by) {

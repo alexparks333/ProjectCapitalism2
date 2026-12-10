@@ -93,10 +93,12 @@ public class ReturnToFear extends Item {
             Vec3 at = a.at();
             // the ring of soul fire closing in
             double r = 2.2 * (1.0 - q);
+            var ring = new com.alexh.capitalism.network.ParticleBatchPacket.Broadcast(a.level());
             for (int i = 0; i < 16; i++) {
                 double ang = i * Math.PI * 2 / 16 + t * 0.15;
-                a.level().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x + Math.cos(ang) * r, at.y + 0.1, at.z + Math.sin(ang) * r, 1, 0, 0, 0, 0);
+                ring.add(ParticleTypes.SOUL_FIRE_FLAME, at.x + Math.cos(ang) * r, at.y + 0.1, at.z + Math.sin(ang) * r);
             }
+            ring.send();
             // souls spiralling up
             for (int i = 0; i < 3; i++) {
                 double ang = t * 0.6 + i * Math.PI * 2 / 3;

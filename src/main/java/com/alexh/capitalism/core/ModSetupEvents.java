@@ -61,6 +61,16 @@ public class ModSetupEvents {
             })
         );
         registrar.playToClient(
+            com.alexh.capitalism.network.ParticleBatchPacket.TYPE,
+            com.alexh.capitalism.network.ParticleBatchPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossFxClient.receive(packet))
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.TrailBatchPacket.TYPE,
+            com.alexh.capitalism.network.TrailBatchPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossFxClient.receive(packet))
+        );
+        registrar.playToClient(
             QuietHealthPacket.TYPE,
             QuietHealthPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {

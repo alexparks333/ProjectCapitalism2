@@ -384,8 +384,8 @@ public class SanguineWitch extends BloodMoonBoss {
             for (double[] row : RING_ROWS) {
                 double from = 1.0 - row[1], to = RING_MAX - row[1];
                 Vec3 target = new Vec3(centre.x + cos * to, y + row[0], centre.z + sin * to);
-                level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(target, (int) row[2], RING_TICKS),
-                    centre.x + cos * from, y + row[0], centre.z + sin * from, 1, 0, 0, 0, 0);
+                BossFx.trail(level, centre.x + cos * from, y + row[0], centre.z + sin * from,
+                    target, (int) row[2], RING_TICKS);
             }
         }
     }
@@ -427,7 +427,7 @@ public class SanguineWitch extends BloodMoonBoss {
                 double x = ring.centre.x + cos * (r - 0.3), z = ring.centre.z + sin * (r - 0.3);
                 // keeps up with the wave (it moves 2.7 blocks in the spray's 6 ticks), thrown a little ahead
                 Vec3 target = new Vec3(x + cos * 3.2, ring.centre.y + 1.4, z + sin * 3.2);
-                level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(target, 0xFF8090, 6), x, ring.centre.y + 0.85, z, 1, 0, 0, 0, 0);
+                BossFx.trail(level, x, ring.centre.y + 0.85, z, target, 0xFF8090, 6);
             }
             if (age % 6 == 0) {
                 level.playSound(null, ring.centre.x, ring.centre.y, ring.centre.z, SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.HOSTILE, 1.4F, 0.5F);
@@ -565,14 +565,14 @@ public class SanguineWitch extends BloodMoonBoss {
         for (int i = 0; i < 16; i++) {
             double a = i * Math.PI * 2 / 16 + t * 0.15;
             Vec3 p = new Vec3(feet.x + Math.cos(a) * 0.9, feet.y + 0.08, feet.z + Math.sin(a) * 0.9);
-            level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(p, i % 2 == 0 ? DRAIN_VIOLET : DRAIN_LILAC, 2), p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            BossFx.trail(level, p.x, p.y, p.z, p, i % 2 == 0 ? DRAIN_VIOLET : DRAIN_LILAC, 2);
         }
         if (t < DRAIN_START) {
             // the tether reaching out from her hand to them
             double reach = (t + 1) / (double) DRAIN_START;
             for (int i = 0; i <= 12; i++) {
                 Vec3 p = hand.lerp(from, reach * i / 12.0);
-                level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(p, DRAIN_VIOLET, 2), p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                BossFx.trail(level, p.x, p.y, p.z, p, DRAIN_VIOLET, 2);
             }
             if (t == 0) level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 1.2F, 0.5F);
             return;
@@ -583,7 +583,7 @@ public class SanguineWitch extends BloodMoonBoss {
             double f = this.random.nextDouble();
             Vec3 p = from.lerp(hand, f).add((this.random.nextDouble() - 0.5) * 0.3, (this.random.nextDouble() - 0.5) * 0.3, (this.random.nextDouble() - 0.5) * 0.3);
             int ticks = Math.max(2, (int) ((1.0 - f) * length / 0.7));
-            level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(hand, i % 3 == 0 ? DRAIN_LILAC : DRAIN_VIOLET, ticks), p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            BossFx.trail(level, p.x, p.y, p.z, hand, i % 3 == 0 ? DRAIN_LILAC : DRAIN_VIOLET, ticks);
         }
         // purple sparkles round them, souls torn out as it bites, a glow gathering in her hand
         if (t % 2 == 0) level.sendParticles(ParticleTypes.WITCH, victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(), 3, 0.4, 0.5, 0.4, 0);
@@ -628,8 +628,8 @@ public class SanguineWitch extends BloodMoonBoss {
     private void drop(ServerLevel level, Storm s, int ticks, int color) {
         double a = this.random.nextDouble() * Math.PI * 2, r = Math.sqrt(this.random.nextDouble()) * STORM_RADIUS;
         double x = s.ground.x + Math.cos(a) * r, z = s.ground.z + Math.sin(a) * r;
-        level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(new Vec3(x, s.ground.y + 0.05, z), color, ticks),
-            x, s.ground.y + CLOUD_HEIGHT - 0.3, z, 1, 0, 0, 0, 0);
+        BossFx.trail(level, x, s.ground.y + CLOUD_HEIGHT - 0.3, z,
+            new Vec3(x, s.ground.y + 0.05, z), color, ticks);
     }
 
     // a still, glowing ring on the ground
@@ -637,7 +637,7 @@ public class SanguineWitch extends BloodMoonBoss {
         for (int i = 0; i < points; i++) {
             double a = i * Math.PI * 2 / points;
             Vec3 p = new Vec3(at.x + Math.cos(a) * radius, at.y + 0.08, at.z + Math.sin(a) * radius);
-            level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(p, color, 2), p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            BossFx.trail(level, p.x, p.y, p.z, p, color, 2);
         }
     }
 
@@ -674,7 +674,7 @@ public class SanguineWitch extends BloodMoonBoss {
                 double a = this.random.nextDouble() * Math.PI * 2, r = this.random.nextDouble() * STORM_RADIUS;
                 double x = s.ground.x + Math.cos(a) * r, z = s.ground.z + Math.sin(a) * r;
                 Vec3 to = new Vec3(x + Math.cos(a) * 0.8, s.ground.y + 0.6 + this.random.nextDouble() * 0.8, z + Math.sin(a) * 0.8);
-                level.sendParticles(new net.minecraft.core.particles.TrailParticleOption(to, 0xB00A20, 5), x, s.ground.y + 0.1, z, 1, 0, 0, 0, 0);
+                BossFx.trail(level, x, s.ground.y + 0.1, z, to, 0xB00A20, 5);
             }
             level.sendParticles(new DustParticleOptions(0x600612, 2.0F), s.ground.x, s.ground.y + 0.1, s.ground.z, 20, STORM_RADIUS * 0.45, 0.02, STORM_RADIUS * 0.45, 0);
             level.playSound(null, s.ground.x, s.ground.y, s.ground.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.3F, 0.6F);

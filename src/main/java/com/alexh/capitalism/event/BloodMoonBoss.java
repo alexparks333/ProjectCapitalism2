@@ -144,11 +144,12 @@ public abstract class BloodMoonBoss extends Monster {
         this.entityData.set(ACTION_TICKS, this.actionTicks() + 1);
         if (this.tickCount % 10 == 0) {
             this.bossBar.setProgress(this.getHealth() / this.getMaxHealth());
+            boolean found = BloodMoon.isFound(level.getServer());
             for (ServerPlayer player : level.players()) {
                 boolean near = player.distanceToSqr(this) < 48 * 48;
                 if (near) this.bossBar.addPlayer(player);
                 else this.bossBar.removePlayer(player);
-                if (near && player.distanceToSqr(this) < 24 * 24 && this.hasLineOfSight(player) && !player.isSpectator()) BloodMoon.found(level.getServer(), player);
+                if (!found && near && player.distanceToSqr(this) < 24 * 24 && this.hasLineOfSight(player) && !player.isSpectator()) BloodMoon.found(level.getServer(), player);
             }
         }
         if (this.tickCount % 4 == 0) {

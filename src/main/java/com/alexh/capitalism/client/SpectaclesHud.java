@@ -24,6 +24,10 @@ import java.util.Locale;
 public final class SpectaclesHud {
 
     public static final double RANGE = 32.0;
+    // what was under the crosshair at the last trace, and when (the player's tick)
+    private static @Nullable LivingEntity looked;
+    private static int lookedTick = -1;
+    private static @Nullable Object lookedLevel;
 
     private SpectaclesHud() {
     }
@@ -45,12 +49,25 @@ public final class SpectaclesHud {
         return hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
     }
 
+    // (logging out) let go of the last thing looked at and its world
+    public static void forget() {
+        looked = null;
+        lookedLevel = null;
+        lookedTick = -1;
+    }
+
     public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.gui.hud.isHidden() || mc.gui.screen() != null) return;
         if (!mc.player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.FOUNDERS_SPECTACLES.get())) return;
-        LivingEntity target = lookingAt(mc, delta.getGameTimeDeltaPartialTick(true));
-        if (target == null) return;
+        // (the 32-block look is traced once a tick, not every frame: what you look at only changes that often)
+        if (mc.player.tickCount != lookedTick || mc.level != lookedLevel) {
+            looked = lookingAt(mc, delta.getGameTimeDeltaPartialTick(true));
+            lookedTick = mc.player.tickCount;
+            lookedLevel = mc.level;
+        }
+        LivingEntity target = looked;
+        if (target == null || !target.isAlive()) return;
         String name = target.getDisplayName().getString();
         String hearts = "❤ " + half(target.getHealth()) + " / " + half(target.getMaxHealth());
         int armor = target.getArmorValue();

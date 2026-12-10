@@ -70,6 +70,8 @@ public class PetData {
     private int hat = -1;
     // How big its bars are without a hat (Pets.barSize: bigger animals, bigger stomachs). Saved and synced.
     private float size = MAX;
+    // (not saved or sent) what players were last sent of it (Pets.save): it's only sent again when that changes
+    @Nullable Object sentShown;
 
     public PetData() {
         this(null, "", false, MAX, MAX, false, -1L);

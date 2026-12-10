@@ -267,12 +267,28 @@ public class PhoneScreen extends Screen {
         return CLOCK.format(Instant.now().atZone(ZoneId.systemDefault()));
     }
 
+    // the last new text asked for (whose chat, its time)
+    private java.util.UUID askedWith;
+    private long askedAt = Long.MIN_VALUE;
+    // the open chat's lines laid out, kept until the chat, its lines or the width change (not wrapped again every frame)
+    private List<PhoneThreadPacket.Line> laidLines;
+    private int laidWidth = -1;
+    private String laidName;
+    private List<List<FormattedCharSequence>> laidOut;
+    private int laidTotal;
+
     // a new text came into the open chat: ask for it (which also marks it read)
     private void refreshChat() {
         if (this.page != Page.THREAD || this.seenVersion == ClientPhoneData.version) return;
         this.seenVersion = ClientPhoneData.version;
         PhoneSyncPacket.Entry e = ClientPhoneData.contact(this.with);
-        if (e != null && e.unread() > 0) send(Phone.OPEN_THREAD, this.with, "");
+        // (asked once per new text: the thread coming back bumps the version too, while the contact still shows it unread
+        // until the next sync, which asked for the whole thread a second time)
+        if (e != null && e.unread() > 0 && !(this.with.equals(this.askedWith) && e.lastTime() <= this.askedAt)) {
+            this.askedWith = this.with;
+            this.askedAt = e.lastTime();
+            send(Phone.OPEN_THREAD, this.with, "");
+        }
     }
 
     private void header(GuiGraphicsExtractor g, int x0, int y, int x1, String title, boolean back) {
@@ -565,15 +581,24 @@ public class PhoneScreen extends Screen {
         int bottom = iy - 3;
         int maxW = (x1 - x0) * 3 / 4 - 8;
         List<PhoneThreadPacket.Line> lines = this.with.equals(ClientPhoneData.threadWith) ? ClientPhoneData.thread : List.of();
-        List<List<FormattedCharSequence>> wrapped = new ArrayList<>();
-        int total = 0;
-        for (PhoneThreadPacket.Line line : lines) {
-            List<FormattedCharSequence> w = line.kind() == PhoneData.TEXT
-                ? this.font.split(Component.literal(line.text()), maxW)
-                : List.of(Component.literal(note(line, name)).getVisualOrderText());
-            wrapped.add(w);
-            total += w.size() * 9 + 9;
+        if (lines != this.laidLines || maxW != this.laidWidth || !name.equals(this.laidName)) {
+            List<List<FormattedCharSequence>> out = new ArrayList<>();
+            int sum = 0;
+            for (PhoneThreadPacket.Line line : lines) {
+                List<FormattedCharSequence> w = line.kind() == PhoneData.TEXT
+                    ? this.font.split(Component.literal(line.text()), maxW)
+                    : List.of(Component.literal(note(line, name)).getVisualOrderText());
+                out.add(w);
+                sum += w.size() * 9 + 9;
+            }
+            this.laidLines = lines;
+            this.laidWidth = maxW;
+            this.laidName = name;
+            this.laidOut = out;
+            this.laidTotal = sum;
         }
+        List<List<FormattedCharSequence>> wrapped = this.laidOut;
+        int total = this.laidTotal;
         this.scroll = Math.min(this.scroll, Math.max(0, total - (bottom - top)));
         if (lines.isEmpty()) {
             g.centeredText(this.font, "Say hi!", (x0 + x1) / 2, top + 10, DIM);

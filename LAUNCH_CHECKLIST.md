@@ -1033,3 +1033,31 @@ Purge changes is the death tax: killed by a player normally, you pay **no** deat
 - `Events.md`: the Blood Moon / Purge same-night rule (above).
 - `Cases.md`: the Blood Moon Crate table misses Return To Fear (Classified: `Crates.java:154`); the `/admin case`
   kinds miss `gamble`; the key price table has no Gamble row.
+
+## Performance pass for ~20 players (2026-12-09)
+
+Behaviour kept the same; each change has a comment in the code saying why.
+- **Server and network**
+  - Boss attack visuals: one packet per player per tick (`network/TrailBatchPacket`, `event/BossFx`), was one per dot (thousands a tick in a fight).
+  - Particles batched the same way (`network/ParticleBatchPacket`): Survey Stake outlines, the Blood Moon pillar, kill ash, Firebird wings, Return To Fear, the Daylight Lantern trail.
+  - Pets sync only when their shown bars, hat or owner change (was every second for every pet). Their trough/bowl search reads chunk block entities, not 605 blocks.
+  - Bounty progress is sent at most once a second (at once when a task completes); was the whole ~1 KB data on every block mined.
+  - Body temperature's fireplace search reads chunk block entities (was 9,261 block reads per cold player per second).
+  - Submersible beam rays are cached until its aim moves (or a second passes).
+  - The Luminescent Aura light moves only when a block away; Jack-o'-Lantern bat sweeps are staggered and only run while bats may be out.
+  - Fridges save only when something changed.
+- **Client**
+  - Blood Moon decorations tick only the kinds with effects, and only with a player within 32 blocks.
+  - Per-tick (not per-frame) raycasts for the Spectacles and the dropped-gold name.
+  - Cached textures, text layouts and settings lookups; old worlds let go on logout.
+- **Bugs fixed on the way**
+  - Blood Crystal Fireplace fuel was only saved for 1 in 20 fireplaces.
+  - A boat light in an unloaded chunk was left behind for good.
+  - The phone asked for a chat twice per new text.
+  - The admin panel kept unsaved changes across servers.
+  - Voice could be shut off by an old socket closing late.
+- **Not done (bigger jobs, after launch)**
+  - Glowing models still redraw the whole model for their glow.
+  - Static decorations are drawn every frame (could be baked block models; view distance is still 96).
+  - The Blood Moon boss spawn can generate chunks on the main thread (one spike per Blood Moon).
+  - Aura light blocks would be left behind if the server crashes.

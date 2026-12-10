@@ -123,6 +123,8 @@ public class ColdStorageBlockEntity extends DesignerBlockEntity {
     // Catches up to now: burns fuel for the time there was meat in it, pushes the meat's rot time back, then turns
     // anything whose time is up to Rotten Meat (public for the tests)
     public void update(long now, ServerLevel level) {
+        int burnBefore = this.burnLeft;
+        boolean anyMeat = false;
         long elapsed = this.lastUpdate < 0 ? 0 : Math.max(0, now - this.lastUpdate);
         this.lastUpdate = now;
         for (int i = 0; i < SLOTS; i++) Freshness.stamp(this.items.get(i), now, level.getRandom());
@@ -166,14 +168,17 @@ public class ColdStorageBlockEntity extends DesignerBlockEntity {
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = this.items.get(i);
             if (Freshness.isRotten(stack, now)) {
+                anyMeat = true;
                 this.items.set(i, Freshness.rotted(stack));
             } else if (Freshness.rots(stack) && Freshness.rotsAt(stack) >= 0) {
+                anyMeat = true;
                 // for the tooltip: how much slower, and the time left right now
                 if (running) stack.set(ModComponents.CHILL.get(), new Chill(this.kind.slower, now, Freshness.rotsAt(stack) - now));
-                else stack.remove(ModComponents.CHILL.get());
+                else if (stack.has(ModComponents.CHILL.get())) stack.remove(ModComponents.CHILL.get());
             }
         }
-        this.setChanged();
+        // (saved only when something in it changed: an empty or meatless one marked its chunk for saving every second)
+        if (anyMeat || this.burnLeft != burnBefore) this.setChanged();
     }
 
     @Override

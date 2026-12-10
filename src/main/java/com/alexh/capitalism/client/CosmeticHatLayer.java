@@ -43,6 +43,10 @@ import static com.alexh.capitalism.client.BoatKit.*;
 //    a ragged hem
 public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
+    // (made once, not for every player every frame)
+    private static final Kind[] KINDS = Kind.values();
+    private static final BloodDecorModels.Anim STILL = new BloodDecorModels.Anim(0, 0, false, 0, 0, 0);
+
     public enum Kind {
         CHEFS_HAT(ModItems.CHEFS_HAT), WELDERS_MASK(ModItems.WELDERS_MASK), WIZARDS_HAT(ModItems.WIZARDS_HAT),
         FARMERS_HAT(ModItems.FARMERS_HAT), TRAVELERS_PIPE(ModItems.TRAVELERS_PIPE),
@@ -175,20 +179,20 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AvatarRenderState state, float yRot, float xRot) {
         if (state.isInvisible) return;
-        for (Kind kind : Kind.values()) {
+        for (Kind kind : KINDS) {
             if (!state.headEquipment.is(kind.item.get())) continue;
             BloodDecorModels.Base model = this.models.get(kind);
             if (model == null) return;
             poseStack.pushPose();
             (kind == Kind.GHOST_SHEET ? this.getParentModel().body : this.getParentModel().head).translateAndRotate(poseStack);
-            collector.submitModel(model, new BloodDecorModels.Anim(0, 0, false, 0, 0, 0), poseStack, TEXTURE, lightCoords,
+            collector.submitModel(model, STILL, poseStack, TEXTURE, lightCoords,
                 OverlayTexture.NO_OVERLAY, state.outlineColor);
             poseStack.popPose();
             BloodDecorModels.Base hood = kind == Kind.GHOST_SHEET ? this.models.get(Kind.GHOST_HOOD) : null;
             if (hood != null) {
                 poseStack.pushPose();
                 this.getParentModel().head.translateAndRotate(poseStack);
-                collector.submitModel(hood, new BloodDecorModels.Anim(0, 0, false, 0, 0, 0), poseStack, TEXTURE, lightCoords,
+                collector.submitModel(hood, STILL, poseStack, TEXTURE, lightCoords,
                     OverlayTexture.NO_OVERLAY, state.outlineColor);
                 poseStack.popPose();
             }

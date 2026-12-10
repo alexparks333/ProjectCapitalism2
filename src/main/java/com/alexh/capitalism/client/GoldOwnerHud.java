@@ -14,13 +14,42 @@ import net.minecraft.world.phys.Vec3;
 public final class GoldOwnerHud {
 
     private static final double REACH = 6.0;
+    // the name found at the last trace, and when (the player's tick): traced once a tick, not every frame
+    private static Component found;
+    private static int foundTick = -1;
+    private static Object foundLevel;
 
     private GoldOwnerHud() {
+    }
+
+    // (logging out) let go of the world it last looked in
+    public static void forget() {
+        found = null;
+        foundLevel = null;
+        foundTick = -1;
     }
 
     public static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        if (mc.player.tickCount != foundTick || mc.level != foundLevel) {
+            found = trace(mc);
+            foundTick = mc.player.tickCount;
+            foundLevel = mc.level;
+        }
+        Component name = found;
+        if (name == null) return;
+
+        String text = name.getString();
+        int w = mc.font.width(text);
+        int cx = mc.getWindow().getGuiScaledWidth() / 2;
+        int y = mc.getWindow().getGuiScaledHeight() / 2 + 10;
+        graphics.fill(cx - w / 2 - 3, y - 2, cx + w / 2 + 3, y + 10, 0x80000000);
+        graphics.centeredText(mc.font, text, cx, y, 0xFFFFC040);
+    }
+
+    // the name of the dropped gold under the crosshair (nearest, not behind a block), or null
+    private static Component trace(Minecraft mc) {
         Vec3 eye = mc.player.getEyePosition();
         Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(REACH));
         // a block in the way hides it
@@ -40,13 +69,6 @@ public final class GoldOwnerHud {
                 name = custom;
             }
         }
-        if (name == null) return;
-
-        String text = name.getString();
-        int w = mc.font.width(text);
-        int cx = mc.getWindow().getGuiScaledWidth() / 2;
-        int y = mc.getWindow().getGuiScaledHeight() / 2 + 10;
-        graphics.fill(cx - w / 2 - 3, y - 2, cx + w / 2 + 3, y + 10, 0x80000000);
-        graphics.centeredText(mc.font, text, cx, y, 0xFFFFC040);
+        return name;
     }
 }

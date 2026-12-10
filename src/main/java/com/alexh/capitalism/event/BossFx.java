@@ -1,23 +1,132 @@
 package com.alexh.capitalism.event;
 
-import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import com.alexh.capitalism.Capitalism;
+import com.alexh.capitalism.network.TrailBatchPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 // The Blood Moon bosses' attack visuals (Events.md > The bosses), so every attack has its own crisp, readable look.
 // Built from trail particles (TrailParticleOption): each glides in a straight line to a target in an exact number of
 // ticks, glows, then is gone. So rings, lines and waves stay sharp and in their own colour, instead of dust, which
 // hangs about for seconds and smears into puddles. A "still" one (target = where it starts) is a glowing dot for that
 // many ticks: redrawn each tick, a telegraph on the ground.
+//
+// The dots aren't sent one packet each (a ring is hundreds, redrawn every tick: thousands of packets a tick in a fight):
+// a tick's dots are gathered and each player within 32 blocks of some of them (where vanilla would have sent them) gets
+// one TrailBatchPacket at the end of the tick, drawn the same on the client (client/BossFxClient).
+@EventBusSubscriber(modid = Capitalism.MODID)
 public final class BossFx {
+
+    // how near a player must be to see a dot (vanilla's range for particles sent this way)
+    private static final double SEE_RANGE = 32.0;
+
+    // this tick's dots, per world (server thread only)
+    private static final Map<ServerLevel, Pending> PENDING = new IdentityHashMap<>();
+
+    private static final class Pending {
+        double[] points = new double[256 * 6];
+        int[] colors = new int[256];
+        int[] ticks = new int[256];
+        int n;
+
+        void add(double x, double y, double z, Vec3 to, int color, int t) {
+            if (this.n == this.colors.length) {
+                this.points = java.util.Arrays.copyOf(this.points, this.points.length * 2);
+                this.colors = java.util.Arrays.copyOf(this.colors, this.colors.length * 2);
+                this.ticks = java.util.Arrays.copyOf(this.ticks, this.ticks.length * 2);
+            }
+            int i = this.n * 6;
+            this.points[i] = x;
+            this.points[i + 1] = y;
+            this.points[i + 2] = z;
+            this.points[i + 3] = to.x;
+            this.points[i + 4] = to.y;
+            this.points[i + 5] = to.z;
+            this.colors[this.n] = color;
+            this.ticks[this.n] = t;
+            this.n++;
+        }
+    }
 
     private BossFx() {
     }
 
     // a speck gliding from `from` to `to` in `ticks`
     public static void streak(ServerLevel level, Vec3 from, Vec3 to, int color, int ticks) {
-        level.sendParticles(new TrailParticleOption(to, color, Math.max(1, ticks)), from.x, from.y, from.z, 1, 0, 0, 0, 0);
+        trail(level, from.x, from.y, from.z, to, color, Math.max(1, ticks));
+    }
+
+    // a trail particle starting at (x, y, z), gliding to `to` in `ticks` (sent with the rest of this tick's, see above)
+    public static void trail(ServerLevel level, double x, double y, double z, Vec3 to, int color, int ticks) {
+        PENDING.computeIfAbsent(level, l -> new Pending()).add(x, y, z, to, color, ticks);
+    }
+
+    // the end of the tick: each player gets the dots near them, in one packet (or a few, in a huge tick)
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (PENDING.isEmpty()) return;
+        for (Map.Entry<ServerLevel, Pending> e : PENDING.entrySet()) {
+            Pending p = e.getValue();
+            if (p.n == 0) continue;
+            for (ServerPlayer player : e.getKey().players()) send(player, p);
+            p.n = 0;
+        }
+    }
+
+    private static void send(ServerPlayer player, Pending p) {
+        double ox = Math.floor(player.getX()), oy = Math.floor(player.getY()), oz = Math.floor(player.getZ());
+        float[] points = null;
+        int[] colors = null, ticks = null;
+        int k = 0;
+        for (int i = 0; i < p.n; i++) {
+            double x = p.points[i * 6], y = p.points[i * 6 + 1], z = p.points[i * 6 + 2];
+            if (!player.blockPosition().closerToCenterThan(new Vec3(x, y, z), SEE_RANGE)) continue;
+            if (points == null) {
+                int room = Math.min(p.n - i, TrailBatchPacket.MAX_DOTS);
+                points = new float[room * 6];
+                colors = new int[room];
+                ticks = new int[room];
+            }
+            if (k == colors.length) {
+                PacketDistributor.sendToPlayer(player, new TrailBatchPacket(ox, oy, oz, points, colors, ticks));
+                int room = Math.min(p.n - i, TrailBatchPacket.MAX_DOTS);
+                points = new float[room * 6];
+                colors = new int[room];
+                ticks = new int[room];
+                k = 0;
+            }
+            points[k * 6] = (float) (x - ox);
+            points[k * 6 + 1] = (float) (y - oy);
+            points[k * 6 + 2] = (float) (z - oz);
+            points[k * 6 + 3] = (float) (p.points[i * 6 + 3] - ox);
+            points[k * 6 + 4] = (float) (p.points[i * 6 + 4] - oy);
+            points[k * 6 + 5] = (float) (p.points[i * 6 + 5] - oz);
+            colors[k] = p.colors[i];
+            ticks[k] = p.ticks[i];
+            k++;
+        }
+        if (k == 0) return;
+        if (k < colors.length) {
+            points = java.util.Arrays.copyOf(points, k * 6);
+            colors = java.util.Arrays.copyOf(colors, k);
+            ticks = java.util.Arrays.copyOf(ticks, k);
+        }
+        PacketDistributor.sendToPlayer(player, new TrailBatchPacket(ox, oy, oz, points, colors, ticks));
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PENDING.clear();
     }
 
     // a glowing dot that stays put for `ticks`

@@ -32,6 +32,9 @@ public abstract class HopperItemsMixin {
     @Inject(method = "getItemsAtAndAbove", at = @At("RETURN"), cancellable = true)
     private static void capitalism$notOwnedGold(Level level, Hopper hopper, CallbackInfoReturnable<List<ItemEntity>> cir) {
         List<ItemEntity> items = cir.getReturnValue();
-        if (items.stream().anyMatch(GoldCollector::isLocked)) cir.setReturnValue(items.stream().filter(e -> !GoldCollector.isLocked(e)).toList());
+        // (a plain loop: every idle hopper asks this every tick, nearly always with nothing there)
+        boolean any = false;
+        for (int i = 0; i < items.size() && !any; i++) any = GoldCollector.isLocked(items.get(i));
+        if (any) cir.setReturnValue(items.stream().filter(e -> !GoldCollector.isLocked(e)).toList());
     }
 }

@@ -54,7 +54,36 @@ public final class Bounties {
     }
 
     static void save(ServerPlayer player, BountyData data) {
+        UNSENT.remove(player.getUUID());
         player.setData(ModAttachments.BOUNTIES.get(), data);   // saves it and sends it to them
+    }
+
+    // players whose task progress went up but hasn't been sent to them yet: progress (every block mined, every fish, every
+    // step of a walk) is sent at most once a second, not each time (each send is all of their bounty data, about 1 KB).
+    // (Their data itself changes straight away; only the copy their screen shows waits.)
+    private static final java.util.Set<java.util.UUID> UNSENT = new java.util.HashSet<>();
+
+    private static void sendSoon(ServerPlayer player, BountyData data, boolean finished) {
+        // (a task just done goes out now, with its message)
+        if (finished) save(player, data);
+        else UNSENT.add(player.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0 && UNSENT.contains(player.getUUID())) {
+            save(player, of(player));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        UNSENT.clear();
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOutSend(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && UNSENT.contains(player.getUUID())) save(player, of(player));
     }
 
     public static long today(Level level) {
@@ -214,6 +243,7 @@ public final class Bounties {
     public static void count(ServerPlayer player, Predicate<BountyTask> matches, int amount) {
         BountyData data = of(player);
         boolean changed = false;
+        boolean finished = false;
         for (int i = 0; i < data.open.size(); i++) {
             BountyData.Open o = data.open.get(i);
             BountyTask task = o.task();
@@ -221,16 +251,18 @@ public final class Bounties {
             data.open.set(i, o.withProgress(Math.min(o.amount(), o.progress() + amount)));
             changed = true;
             if (o.progress() + amount >= o.amount()) {
+                finished = true;
                 player.sendSystemMessage(Component.literal("📜 Bounty done: " + o.title() + ". Turn it in at the Bounty Clerk.").withStyle(ChatFormatting.GOLD));
             }
         }
-        if (changed) save(player, data);
+        if (changed) sendSoon(player, data, finished);
     }
 
     // set their task's progress, if this matches it (a count that can go back down: biomes today, kills this Blood Moon)
     public static void setProgress(ServerPlayer player, Predicate<BountyTask> matches, int value) {
         BountyData data = of(player);
         boolean changed = false;
+        boolean finished = false;
         for (int i = 0; i < data.open.size(); i++) {
             BountyData.Open o = data.open.get(i);
             BountyTask task = o.task();
@@ -238,10 +270,11 @@ public final class Bounties {
             data.open.set(i, o.withProgress(Math.min(o.amount(), value)));
             changed = true;
             if (value >= o.amount()) {
+                finished = true;
                 player.sendSystemMessage(Component.literal("📜 Bounty done: " + o.title() + ". Turn it in at the Bounty Clerk.").withStyle(ChatFormatting.GOLD));
             }
         }
-        if (changed) save(player, data);
+        if (changed) sendSoon(player, data, finished);
     }
 
     // does this player hold an unfinished task of this kind?

@@ -41,6 +41,9 @@ import java.util.WeakHashMap;
 // Added to every living thing's renderer; only pets with a hat (HAT, set from the pet's data) get one.
 public class PetHatLayer extends RenderLayer<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> {
 
+    // each hat's texture, made once (not for every pet every frame)
+    private static final java.util.Map<Hat, Identifier> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static final ContextKey<Hat> HAT = new ContextKey<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "pet_hat"));
     public static final Map<Hat, ModelLayerLocation> LAYERS = new EnumMap<>(Hat.class);
 
@@ -139,7 +142,7 @@ public class PetHatLayer extends RenderLayer<LivingEntityRenderState, EntityMode
         poseStack.translate(skull.x() / 16.0F, (skull.top() + 0.6F) / 16.0F, skull.z() / 16.0F);
         float scale = Math.max(0.35F, skull.width() / 8.0F);
         poseStack.scale(scale, scale, scale);
-        Identifier texture = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/pet_hat_" + hat.name().toLowerCase(Locale.ROOT) + ".png");
+        Identifier texture = TEXTURES.computeIfAbsent(hat, h -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/pet_hat_" + h.name().toLowerCase(Locale.ROOT) + ".png"));
         collector.submitModel(model, Unit.INSTANCE, poseStack, texture, lightCoords, OverlayTexture.NO_OVERLAY, outlineColor);
         poseStack.popPose();
     }

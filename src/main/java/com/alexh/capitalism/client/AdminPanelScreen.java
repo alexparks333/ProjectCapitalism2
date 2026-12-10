@@ -65,6 +65,13 @@ public class AdminPanelScreen extends Screen {
     // changes made but not saved yet (key -> new value), in the order they were made; Save sends them all
     private static final Map<String, String> pending = new java.util.LinkedHashMap<>();
 
+    // (logging out) forget this server's figures and any unsaved changes, so none of it is shown or saved on the next server
+    public static void forget() {
+        settings = List.of();
+        banker = List.of();
+        pending.clear();
+    }
+
     private int tab = lastTab;
     private int scroll;
     private final List<Row> rows = new ArrayList<>();

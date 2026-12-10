@@ -16,6 +16,9 @@ import net.minecraft.resources.Identifier;
 // folded arms (a sword for the Weaponsmith...). Skins are put together by tools/make_npc_skins.ps1.
 public class JobNpcRenderer extends MobRenderer<JobNpc, VillagerRenderState, VillagerModel> {
 
+    // each skin's texture, made once (not for every NPC every frame)
+    private static final java.util.Map<String, Identifier> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final Identifier FALLBACK = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 
     // The render state knows which job it's drawing
@@ -43,6 +46,6 @@ public class JobNpcRenderer extends MobRenderer<JobNpc, VillagerRenderState, Vil
     @Override
     public Identifier getTextureLocation(VillagerRenderState state) {
         String skin = state instanceof State jobState ? jobState.skin : "";
-        return skin.isEmpty() ? FALLBACK : Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/npc/" + skin + ".png");
+        return skin.isEmpty() ? FALLBACK : TEXTURES.computeIfAbsent(skin, s -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/npc/" + s + ".png"));
     }
 }

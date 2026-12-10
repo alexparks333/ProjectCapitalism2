@@ -83,7 +83,7 @@ public final class FreshnessEvents {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            stack.remove(ModComponents.CHILL.get());
+            if (stack.has(ModComponents.CHILL.get())) stack.remove(ModComponents.CHILL.get());   // (only if there: removing copies the stack's data)
             ItemStack updated = Freshness.update(stack, now, player.getRandom());
             if (updated != null && updated != stack) inventory.setItem(i, updated);
         }
@@ -102,7 +102,7 @@ public final class FreshnessEvents {
         }
         AbstractContainerMenu menu = player.containerMenu;
         ItemStack carried = menu.getCarried();
-        carried.remove(ModComponents.CHILL.get());
+        if (carried.has(ModComponents.CHILL.get())) carried.remove(ModComponents.CHILL.get());
         ItemStack updated = Freshness.update(carried, now, player.getRandom());
         if (updated != null && updated != carried) menu.setCarried(updated);
         if (menu != player.inventoryMenu) {

@@ -270,12 +270,14 @@ public final class WeaponSkins {
                 if (side.lengthSqr() < 1.0E-4) side = new net.minecraft.world.phys.Vec3(1, 0, 0);
                 side = side.normalize();
                 float beat = 0.35F + 0.25F * net.minecraft.util.Mth.sin(arrow.tickCount * 1.3F);
+                var wings = new com.alexh.capitalism.network.ParticleBatchPacket.Broadcast(level);
                 for (int s = -1; s <= 1; s += 2) {
                     for (int k = 1; k <= 3; k++) {
                         net.minecraft.world.phys.Vec3 at = arrow.position().add(side.scale(s * beat * k)).subtract(v.scale(0.15 * k)).add(0, 0.08 * k * beat, 0);
-                        level.sendParticles(k == 3 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+                        wings.add(k == 3 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, at.x, at.y, at.z);
                     }
                 }
+                wings.send();
                 level.sendParticles(ParticleTypes.LAVA, arrow.getX(), arrow.getY(), arrow.getZ(), 0, 0, 0, 0, 0);
             }
         }
@@ -315,12 +317,15 @@ public final class WeaponSkins {
         var dark = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, net.minecraft.world.level.block.Blocks.CONCRETE_POWDER.black().defaultBlockState());
         double w = e.getBbWidth() * 0.5, h = e.getBbHeight();
         int n = (int) Math.min(160, 50 + 60 * w * 2 * h);
+        // (the ash in one packet per player, not one packet per speck)
+        var ash = new com.alexh.capitalism.network.ParticleBatchPacket.Broadcast(level);
         for (int i = 0; i < n; i++) {
             double x = e.getX() + (level.getRandom().nextDouble() * 2 - 1) * w;
             double y = e.getY() + level.getRandom().nextDouble() * h;
             double z = e.getZ() + (level.getRandom().nextDouble() * 2 - 1) * w;
-            level.sendParticles(i % 3 == 0 ? dark : dust, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+            ash.add(i % 3 == 0 ? dark : dust, x, y, z);
         }
+        ash.send();
         level.sendParticles(ParticleTypes.ASH, e.getX(), e.getY() + h * 0.5, e.getZ(), 60, w, h * 0.4, w, 0.0);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + h * 0.6, e.getZ(), 10, w * 0.6, h * 0.3, w * 0.6, 0.02);
         level.sendParticles(ParticleTypes.LAVA, e.getX(), e.getY() + h * 0.4, e.getZ(), 5, w * 0.5, h * 0.2, w * 0.5, 0.0);

@@ -40,6 +40,12 @@ public class Submersible extends PremiumBoat {
     private float heldYaw = Float.NaN;
     private float heldPitch = Float.NaN;
     private net.minecraft.core.BlockPos heldFrom;
+    // the last beam worked out, and the aim it was for: the 31 rays are only cast again when the aim moves, or once a second
+    // (in case something was built or broken in front of it)
+    private java.util.List<int[]> castBeam;
+    private float castYaw = Float.NaN, castPitch = Float.NaN;
+    private net.minecraft.core.BlockPos castFrom;
+    private int castTick;
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> FLASHLIGHT =
         net.minecraft.network.syncher.SynchedEntityData.defineId(Submersible.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     private static final double STERN_X = -26.0 / 16.0;
@@ -112,6 +118,17 @@ public class Submersible extends PremiumBoat {
         return null;
     }
 
+    // (the cached beam is only kept while every spot it lights can still hold a light: something built in the beam casts it
+    // again at once)
+    private boolean beamStillFree() {
+        for (int[] l : this.castBeam) {
+            net.minecraft.world.level.block.state.BlockState here = this.level().getBlockState(new net.minecraft.core.BlockPos(l[0], l[1], l[2]));
+            if (!(here.isAir() || here.is(net.minecraft.world.level.block.Blocks.WATER) && here.getFluidState().isSource()
+                || here.is(net.minecraft.world.level.block.Blocks.LIGHT))) return false;
+        }
+        return true;
+    }
+
     // The flashlight's light: a cone (CONE_DEG either side of where it points) of rays, rings of them round the middle
     // one. Where each lands on something (within REACH) it lights it, brighter the closer (SPOT_NEAR to SPOT_FAR), so
     // whatever's in the cone is lit and the rest stays dark; a few fainter lights down the middle of the beam light
@@ -128,6 +145,8 @@ public class Submersible extends PremiumBoat {
         if (Float.isNaN(this.heldPitch) || Math.abs(aim[1] - this.heldPitch) > HOLD_DEG) this.heldPitch = aim[1];
         net.minecraft.world.phys.Vec3 lamp = this.lampFrom();
         if (this.heldFrom == null || lamp.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(this.heldFrom)) > 0.85) this.heldFrom = net.minecraft.core.BlockPos.containing(lamp);
+        if (this.castBeam != null && this.castYaw == this.heldYaw && this.castPitch == this.heldPitch && this.heldFrom.equals(this.castFrom)
+            && this.tickCount - this.castTick < 20 && this.tickCount >= this.castTick && this.beamStillFree()) return this.castBeam;
         net.minecraft.world.phys.Vec3 from = net.minecraft.world.phys.Vec3.atCenterOf(this.heldFrom);
         net.minecraft.world.phys.Vec3 dir = net.minecraft.world.phys.Vec3.directionFromRotation(this.heldPitch, this.heldYaw);
         net.minecraft.world.phys.Vec3 up = Math.abs(dir.y) > 0.95 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : new net.minecraft.world.phys.Vec3(0, 1, 0);
@@ -164,6 +183,11 @@ public class Submersible extends PremiumBoat {
         }
         java.util.List<int[]> out = new java.util.ArrayList<>();
         lights.forEach((p, l) -> out.add(new int[]{p.getX(), p.getY(), p.getZ(), l}));
+        this.castBeam = out;
+        this.castYaw = this.heldYaw;
+        this.castPitch = this.heldPitch;
+        this.castFrom = this.heldFrom;
+        this.castTick = this.tickCount;
         return out;
     }
 

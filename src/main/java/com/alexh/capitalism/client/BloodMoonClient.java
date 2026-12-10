@@ -60,6 +60,12 @@ public class BloodMoonClient {
         vision = 0;
         visionFade = 0.0F;
         fade = 0.0F;
+        // client caches that hold entities of the world being left (they would keep the whole old world in memory)
+        BjornLayer.forget();
+        TreasureSightClient.forget();
+        AdminPanelScreen.forget();
+        SpectaclesHud.forget();
+        GoldOwnerHud.forget();
     }
 
     // the fog, the colour of the air in the distance: blood red

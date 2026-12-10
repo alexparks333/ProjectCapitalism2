@@ -52,13 +52,17 @@ public final class MobHealthBars {
         float trail;
         long lastChange = Long.MIN_VALUE / 2;
         final List<Pop> pops = new ArrayList<>();
+        // the tick it was last in range (ones not seen this tick are dropped)
+        long seen;
     }
 
     // a floating number: how much, when, which way it drifts, and what kind
     private record Pop(float amount, long born, float drift, boolean big, boolean kill) {
     }
 
-    private static final Map<Integer, Watch> WATCHED = new HashMap<>();
+    // (by entity id, without boxing it: looked up for every living thing every frame)
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<Watch> WATCHED = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static long tickNo;
     private static final ContextKey<Bar> BAR = new ContextKey<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "health_bar"));
 
     // what's drawn, on the mob's render state
@@ -76,20 +80,21 @@ public final class MobHealthBars {
             return;
         }
         long now = mc.level.getGameTime();
-        Map<Integer, Boolean> seen = new HashMap<>();
+        long stamp = ++tickNo;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!(e instanceof LivingEntity living) || living == mc.player || living instanceof ArmorStand) continue;
             if (living.distanceToSqr(mc.player) > RANGE * RANGE) continue;
-            seen.put(living.getId(), true);
             float health = Math.max(0.0F, living.getHealth());
             Watch w = WATCHED.get(living.getId());
             if (w == null) {
                 w = new Watch();
                 w.health = health;
                 w.trail = health;
+                w.seen = stamp;
                 WATCHED.put(living.getId(), w);
                 continue;
             }
+            w.seen = stamp;
             float change = health - w.health;
             if (Math.abs(change) >= 0.05F) {
                 w.lastChange = now;
@@ -104,9 +109,9 @@ public final class MobHealthBars {
             else if (w.trail > w.health && now - w.lastChange > TRAIL_DELAY) {
                 w.trail = Math.max(w.health, w.trail - Math.max(0.25F, (w.trail - w.health) * 0.18F));
             }
-            w.pops.removeIf(p -> now - p.born() > NUMBER_TICKS);
+            if (!w.pops.isEmpty()) w.pops.removeIf(p -> now - p.born() > NUMBER_TICKS);
         }
-        WATCHED.keySet().removeIf(id -> !seen.containsKey(id));
+        WATCHED.values().removeIf(w -> w.seen != stamp);
     }
 
     // with the mob's render state (ClientModEvents registers this for every living thing): a bar if it was hurt lately
@@ -119,7 +124,7 @@ public final class MobHealthBars {
         if (since > SHOW_TICKS && w.pops.isEmpty()) return;
         float alpha = since <= SHOW_TICKS - FADE_TICKS ? 1.0F : Mth.clamp((SHOW_TICKS - since) / FADE_TICKS, 0.0F, 1.0F);
         if (entity.isDeadOrDying()) alpha = 0.0F;
-        state.setRenderData(BAR, new Bar(Math.max(0.0F, entity.getHealth()), w.trail, entity.getMaxHealth(), alpha, List.copyOf(w.pops), now,
+        state.setRenderData(BAR, new Bar(Math.max(0.0F, entity.getHealth()), w.trail, entity.getMaxHealth(), alpha, w.pops.isEmpty() ? List.of() : List.copyOf(w.pops), now,
             state.boundingBoxHeight));
     }
 

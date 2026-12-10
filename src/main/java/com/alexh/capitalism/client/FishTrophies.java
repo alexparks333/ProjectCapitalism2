@@ -60,8 +60,11 @@ public final class FishTrophies {
     private FishTrophies() {
     }
 
+    // (made once each, not every frame)
+    private static final java.util.Map<RareCatch, Identifier> TEXTURES = java.util.Collections.synchronizedMap(new java.util.EnumMap<>(RareCatch.class));
+
     public static Identifier texture(RareCatch c) {
-        return Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/plaque/" + c.id + ".png");
+        return TEXTURES.computeIfAbsent(c, k -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/plaque/" + k.id + ".png"));
     }
 
     // the Ghost Koi is see-through and glows; the anglerfish's lure, the eel's sparks and the scale's runes glow

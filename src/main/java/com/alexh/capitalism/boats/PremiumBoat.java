@@ -119,18 +119,20 @@ public abstract class PremiumBoat extends Boat {
         for (java.util.Iterator<net.minecraft.core.BlockPos> it = this.placedLights.iterator(); it.hasNext(); ) {
             net.minecraft.core.BlockPos pos = it.next();
             if (wanted.contains(pos)) continue;
-            clearLight(level, pos);
-            it.remove();
+            // (a light in a chunk that isn't loaded now stays on the list until it can be taken away: else it was left there for good)
+            if (clearLight(level, pos)) it.remove();
         }
     }
 
-    // takes a light away again: back to air, or back to water if it was put in water
-    private static void clearLight(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-        if (!level.isLoaded(pos)) return;
+    // takes a light away again: back to air, or back to water if it was put in water (false: its chunk isn't loaded, so
+    // it couldn't be done now)
+    private static boolean clearLight(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
         net.minecraft.world.level.block.state.BlockState here = level.getBlockState(pos);
-        if (!here.is(net.minecraft.world.level.block.Blocks.LIGHT)) return;
+        if (!here.is(net.minecraft.world.level.block.Blocks.LIGHT)) return true;
         level.setBlock(pos, here.getValue(net.minecraft.world.level.block.LightBlock.WATERLOGGED)
             ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        return true;
     }
 
     // the brightest of its own lights (the renderer takes this much off the light on the boat itself)

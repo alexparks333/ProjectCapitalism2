@@ -193,8 +193,14 @@ public class BloodDecorRenderer implements BlockEntityRenderer<BloodDecorBlockEn
     private static final float EPITAPH_MAX_SCALE = 0.032F;       // a short name: about 5 pixels tall
     private static final float EPITAPH_MID_Y = 6.0F / 16.0F;
 
-    private void carve(State state, PoseStack poseStack, SubmitNodeCollector collector) {
-        var epitaph = net.minecraft.network.chat.Component.literal(state.epitaph);
+    // an epitaph laid out: its lines (with their widths) and how big; worked out once per epitaph, not every frame
+    private record Carving(java.util.List<net.minecraft.util.FormattedCharSequence> lines, int[] widths, float scale) {
+    }
+
+    private final java.util.Map<String, Carving> carvings = new java.util.HashMap<>();
+
+    private @Nullable Carving layOut(String words) {
+        var epitaph = net.minecraft.network.chat.Component.literal(words);
         int total = this.font.width(epitaph);
         java.util.List<net.minecraft.util.FormattedCharSequence> lines = null;
         float scale = 0;
@@ -206,7 +212,18 @@ public class BloodDecorRenderer implements BlockEntityRenderer<BloodDecorBlockEn
             float s = Math.min(EPITAPH_MAX_SCALE, Math.min(EPITAPH_AREA_W / widest, EPITAPH_AREA_H / (split.size() * 10.0F)));
             if (s > scale) { scale = s; lines = split; }
         }
-        if (lines == null) return;
+        if (lines == null) return null;
+        int[] widths = new int[lines.size()];
+        for (int i = 0; i < widths.length; i++) widths[i] = this.font.width(lines.get(i));
+        return new Carving(lines, widths, scale);
+    }
+
+    private void carve(State state, PoseStack poseStack, SubmitNodeCollector collector) {
+        if (this.carvings.size() > 256) this.carvings.clear();
+        Carving carving = this.carvings.computeIfAbsent(state.epitaph, this::layOut);
+        if (carving == null) return;
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = carving.lines();
+        float scale = carving.scale();
         int n = lines.size();
         poseStack.pushPose();
         poseStack.translate(0.5F, 0.0F, 0.5F);
@@ -214,7 +231,7 @@ public class BloodDecorRenderer implements BlockEntityRenderer<BloodDecorBlockEn
         poseStack.rotateDegrees(Axis.YP, -state.facing.toYRot());
         for (int i = 0; i < n; i++) {
             var text = lines.get(i);
-            int w = this.font.width(text);
+            int w = carving.widths()[i];
             poseStack.pushPose();
             poseStack.translate(0.0F, EPITAPH_MID_Y - (i - (n - 1) / 2.0F) * 10.0F * scale, 2.46F / 16.0F);
             poseStack.scale(scale, -scale, scale);

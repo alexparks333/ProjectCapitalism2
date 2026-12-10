@@ -24,9 +24,19 @@ public final class TunnelClientSocket implements ClientVoicechatSocket {
         return new TunnelClientSocket();
     }
 
+    // which opening this socket is (each open gets the next number): an old socket closed late (voice chat reconnecting)
+    // only closes itself, not the new one that's already open
+    private static final java.util.concurrent.atomic.AtomicInteger OPENINGS = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile int mine = -1;
+
+    private boolean live() {
+        return VoiceTunnel.clientOpen && this.mine == OPENINGS.get();
+    }
+
     @Override
     public void open() {
         VoiceTunnel.CLIENT_INBOX.clear();
+        this.mine = OPENINGS.incrementAndGet();
         VoiceTunnel.clientOpen = true;
     }
 
@@ -36,10 +46,10 @@ public final class TunnelClientSocket implements ClientVoicechatSocket {
         // takes as a normal stop)
         byte[] data;
         do {
-            if (!VoiceTunnel.clientOpen) throw closed();
+            if (!this.live()) throw closed();
             data = VoiceTunnel.CLIENT_INBOX.poll(250, java.util.concurrent.TimeUnit.MILLISECONDS);
         } while (data == null);
-        if (!VoiceTunnel.clientOpen) throw closed();
+        if (!this.live()) throw closed();
         final byte[] packet = data;
         long time = System.currentTimeMillis();
         return new RawUdpPacket() {
@@ -73,12 +83,13 @@ public final class TunnelClientSocket implements ClientVoicechatSocket {
 
     @Override
     public void close() {
+        if (this.mine != OPENINGS.get()) return;   // a newer socket is open now: leave it be
         VoiceTunnel.clientOpen = false;
         VoiceTunnel.CLIENT_INBOX.clear();
     }
 
     @Override
     public boolean isClosed() {
-        return !VoiceTunnel.clientOpen;
+        return !this.live();
     }
 }

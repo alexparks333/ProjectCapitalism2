@@ -117,12 +117,22 @@ public final class VoiceSettings {
 
     private static final String CLIENT_MANAGER = "de.maxhenkel.voicechat.voice.client.ClientManager";
 
+    // methods already looked up (by class, name and how many arguments; empty: there's none): the phone's Settings page asks
+    // for these every frame, and looking them up by name each time was a few dozen reflection calls a frame
+    private static final java.util.Map<String, java.util.Optional<java.lang.reflect.Method>> METHODS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, java.util.Optional<Class<?>>> CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static @Nullable Object call(@Nullable Object target, String method, Object... args) {
         if (target == null) return null;
         try {
-            for (java.lang.reflect.Method m : target.getClass().getMethods()) {
-                if (m.getName().equals(method) && m.getParameterCount() == args.length) return m.invoke(target, args);
-            }
+            Class<?> type = target.getClass();
+            java.lang.reflect.Method m = METHODS.computeIfAbsent(type.getName() + "#" + method + "/" + args.length, k -> {
+                for (java.lang.reflect.Method each : type.getMethods()) {
+                    if (each.getName().equals(method) && each.getParameterCount() == args.length) return java.util.Optional.of(each);
+                }
+                return java.util.Optional.empty();
+            }).orElse(null);
+            if (m != null) return m.invoke(target, args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
         }
         return null;
@@ -131,7 +141,22 @@ public final class VoiceSettings {
     private static @Nullable Object staticCall(String className, String method) {
         if (!installed()) return null;
         try {
-            return Class.forName(className).getMethod(method).invoke(null);
+            Class<?> type = CLASSES.computeIfAbsent(className, k -> {
+                try {
+                    return java.util.Optional.of(Class.forName(k));
+                } catch (ClassNotFoundException | LinkageError e) {
+                    return java.util.Optional.empty();
+                }
+            }).orElse(null);
+            if (type == null) return null;
+            java.lang.reflect.Method m = METHODS.computeIfAbsent(className + "#" + method + "/static", k -> {
+                try {
+                    return java.util.Optional.of(type.getMethod(method));
+                } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
+                    return java.util.Optional.empty();
+                }
+            }).orElse(null);
+            return m == null ? null : m.invoke(null);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;
         }

@@ -322,12 +322,22 @@ public final class BodyTemperature {
             if ((state.getBlock() instanceof CampfireBlock || state.getBlock() instanceof AbstractFurnaceBlock)
                 && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)) return R_FIRE;
         }
+        // (a fireplace has a block entity, so only the block entities of the few chunks round you are looked
+        // at, not all 21x21x21 blocks: that was about 9,000 block reads a second for every cold player)
         int f = FIREPLACE_RANGE;
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-f, -f, -f), pos.offset(f, f, f))) {
-            BlockState state = level.getBlockState(p);
-            if (state.getBlock() instanceof com.alexh.capitalism.decor.BloodDecorBlock fire
-                && fire.kind() == com.alexh.capitalism.decor.BloodDecorKind.BLOOD_CRYSTAL_FIREPLACE
-                && state.getValue(BlockStateProperties.LIT)) return R_FIREPLACE;
+        for (int cx = (pos.getX() - f) >> 4; cx <= (pos.getX() + f) >> 4; cx++) {
+            for (int cz = (pos.getZ() - f) >> 4; cz <= (pos.getZ() + f) >> 4; cz++) {
+                if (!(level.getChunkSource().getChunkNow(cx, cz) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+                for (net.minecraft.world.level.block.entity.BlockEntity be : chunk.getBlockEntities().values()) {
+                    if (!(be instanceof com.alexh.capitalism.decor.BloodDecorBlockEntity)) continue;
+                    BlockPos p = be.getBlockPos();
+                    if (Math.abs(p.getX() - pos.getX()) > f || Math.abs(p.getY() - pos.getY()) > f || Math.abs(p.getZ() - pos.getZ()) > f) continue;
+                    BlockState state = be.getBlockState();
+                    if (state.getBlock() instanceof com.alexh.capitalism.decor.BloodDecorBlock fire
+                        && fire.kind() == com.alexh.capitalism.decor.BloodDecorKind.BLOOD_CRYSTAL_FIREPLACE
+                        && state.getValue(BlockStateProperties.LIT)) return R_FIREPLACE;
+                }
+            }
         }
         return 0;
     }

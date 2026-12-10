@@ -22,6 +22,13 @@ public abstract class MinecraftMixin {
     @Shadow
     public @Nullable LocalPlayer player;
 
+    @org.spongepowered.asm.mixin.Unique
+    private int capitalism$echoTick = -1;
+    @org.spongepowered.asm.mixin.Unique
+    private int capitalism$echoFor = Integer.MIN_VALUE;
+    @org.spongepowered.asm.mixin.Unique
+    private boolean capitalism$echo;
+
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
     private void capitalism$echoSight(Entity entity, CallbackInfoReturnable<Boolean> cir) {
         // the Ol' Mayor's Ear Trumpet: what it heard shows through walls for a while (client/EarTrumpetClient)
@@ -31,7 +38,13 @@ public abstract class MinecraftMixin {
         }
         LocalPlayer self = this.player;
         if (self == null || !(entity instanceof Enemy) || !(entity instanceof LivingEntity living) || !living.isAlive()) return;
-        if (Socketing.gem(self.getItemBySlot(EquipmentSlot.HEAD)) != Socketing.Gem.ECHO) return;
+        // (the helmet's gem looked at once a tick, not again for every monster every frame)
+        if (self.tickCount != this.capitalism$echoTick || self.getId() != this.capitalism$echoFor) {
+            this.capitalism$echoTick = self.tickCount;
+            this.capitalism$echoFor = self.getId();
+            this.capitalism$echo = Socketing.gem(self.getItemBySlot(EquipmentSlot.HEAD)) == Socketing.Gem.ECHO;
+        }
+        if (!this.capitalism$echo) return;
         if (entity.distanceToSqr(self) <= Socketing.ECHO_RANGE * Socketing.ECHO_RANGE) cir.setReturnValue(true);
     }
 }

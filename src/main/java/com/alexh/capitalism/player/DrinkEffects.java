@@ -226,6 +226,10 @@ public final class DrinkEffects {
         if ((player.hasEffect(ModEffects.LUMINESCENT_AURA) || com.alexh.capitalism.weaponsmith.SocketEffects.holdsLight(player)) && !player.isSpectator()) {
             BlockPos spot = lightSpot(player.level(), BlockPos.containing(player.getEyePosition()));
             if (spot == null) spot = lightSpot(player.level(), player.blockPosition());
+            // sticky: while the light it has is still right next to where it should be (and still there), it stays: moving a
+            // level-15 light is two full lighting updates, and walking did that on every block
+            if (spot != null && old != null && old.dimension().equals(player.level().dimension()) && old.pos().distManhattan(spot) <= 1
+                && player.level().getBlockState(old.pos()).is(Blocks.LIGHT)) spot = old.pos();
             if (spot != null) wanted = new Light(player.level().dimension(), spot);
             else if (old != null && old.dimension().equals(player.level().dimension())) wanted = old;   // nowhere free: keep the old one
         }

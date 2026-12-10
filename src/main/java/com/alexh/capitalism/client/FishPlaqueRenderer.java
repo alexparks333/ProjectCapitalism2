@@ -73,16 +73,27 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
             case 3 -> "fish_plaque_mythic";
             default -> "fish_plaque";
         };
-        return Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/" + name + ".png");
+        return BOARD_TEXTURES.computeIfAbsent(name, n -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/" + n + ".png"));
     }
+
+    // (made once: these were built again for every plaque every frame)
+    private static final java.util.Map<String, Identifier> BOARD_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int[] INK_SILVER = {0xFF14181E, 0xFF262C36}, INK_CRIMSON = {0xFFFF5A6A, 0xFFE8A0A8}, INK_GOLD = {0xFFFFCC44, 0xFFE8C070},
+        INK_EMBER = {0xFFFFB030, 0xFFFFD890}, INK_BRASS = {0xFF2A1606, 0xFF3A2410};
+    private static final BloodDecorModels.Anim PASS_BODY = new BloodDecorModels.Anim(0, 0, false, 0, 0, 0),
+        PASS_PLATE = new BloodDecorModels.Anim(1, 0, false, 0, 0, 0), PASS_GLOW = new BloodDecorModels.Anim(2, 0, false, 0, 0, 0),
+        TROPHY_LIT = new BloodDecorModels.Anim(0, 0, true, 0, 0, 0);
+    // engraved lines already laid out (text and its width), by their words and boldness; a plaque's words hardly ever change
+    private final java.util.Map<String, FormattedCharSequence> laid = new java.util.HashMap<>();
+    private final java.util.Map<String, Integer> laidWidth = new java.util.HashMap<>();
 
     // the engraving's colour: dark on brass and silver, gold (or crimson) on black, glowing ember on obsidian
     static int[] textColours(@Nullable RareCatch kind) {
         return switch (style(kind)) {
-            case 1 -> new int[]{0xFF14181E, 0xFF262C36};
-            case 2 -> kind == RareCatch.GHOST_KOI ? new int[]{0xFFFF5A6A, 0xFFE8A0A8} : new int[]{0xFFFFCC44, 0xFFE8C070};
-            case 3 -> new int[]{0xFFFFB030, 0xFFFFD890};
-            default -> new int[]{0xFF2A1606, 0xFF3A2410};
+            case 1 -> INK_SILVER;
+            case 2 -> kind == RareCatch.GHOST_KOI ? INK_CRIMSON : INK_GOLD;
+            case 3 -> INK_EMBER;
+            default -> INK_BRASS;
         };
     }
 
@@ -282,17 +293,17 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
         int style = style(state.kind);
         Board board = this.boards[state.width - 1][style];
         Identifier boardTex = boardTexture(state.kind);
-        collector.submitModel(board, new BloodDecorModels.Anim(0, 0, false, 0, 0, 0), poseStack, boardTex, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-        collector.submitModel(board, new BloodDecorModels.Anim(1, 0, false, 0, 0, 0), poseStack, boardTex, PLATE_LIGHT, OverlayTexture.NO_OVERLAY, 0);
-        if (style == 3) collector.submitModel(board, new BloodDecorModels.Anim(2, 0, false, 0, 0, 0), poseStack, boardTex, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+        collector.submitModel(board, PASS_BODY, poseStack, boardTex, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        collector.submitModel(board, PASS_PLATE, poseStack, boardTex, PLATE_LIGHT, OverlayTexture.NO_OVERLAY, 0);
+        if (style == 3) collector.submitModel(board, PASS_GLOW, poseStack, boardTex, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         // the catch, in the board's space; the Ghost Koi glows (full bright), and so do the lure, sparks and runes
         FishTrophies.Trophy trophy = state.kind == null ? null : this.trophies.get(state.kind);
         if (trophy != null) {
             Identifier tex = FishTrophies.texture(state.kind);
             int light = FishTrophies.seeThrough(state.kind) ? FULL_BRIGHT : state.lightCoords;
-            collector.submitModel(trophy, new BloodDecorModels.Anim(0, 0, false, 0, 0, 0), poseStack, tex, light, OverlayTexture.NO_OVERLAY, 0);
+            collector.submitModel(trophy, PASS_BODY, poseStack, tex, light, OverlayTexture.NO_OVERLAY, 0);
             if (FishTrophies.glows(state.kind)) {
-                collector.submitModel(trophy, new BloodDecorModels.Anim(0, 0, true, 0, 0, 0), poseStack, tex, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+                collector.submitModel(trophy, TROPHY_LIT, poseStack, tex, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             }
         }
         poseStack.popPose();
@@ -305,14 +316,25 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
         // the plate; full bright (readable at night) and a hair in front of the plate
         float plateW = (float) plateWidth(state.width) / 16.0F * 0.94F;
         String second = state.weight.isEmpty() ? state.story : state.weight + " · " + state.story;
-        Component[] lines = {Component.literal(state.title).withStyle(ChatFormatting.BOLD), Component.literal(second)};
+        String[] lines = {state.title, second};
         float[] ys = {(float) (-PLATE_TOP - 1.05) / 16.0F, (float) (-PLATE_BOT - 0.0) / 16.0F + 0.042F};
         float[] max = {0.0125F, 0.0072F};
         int[] colours = textColours(state.kind);
         for (int i = 0; i < lines.length; i++) {
-            if (lines[i].getString().isEmpty()) continue;
-            FormattedCharSequence text = lines[i].getVisualOrderText();
-            int w = this.font.width(text);
+            if (lines[i].isEmpty()) continue;
+            String key = (i == 0 ? "B" : "-") + lines[i];
+            FormattedCharSequence text = this.laid.get(key);
+            if (text == null) {
+                if (this.laid.size() > 512) {
+                    this.laid.clear();
+                    this.laidWidth.clear();
+                }
+                Component line = i == 0 ? Component.literal(lines[i]).withStyle(ChatFormatting.BOLD) : Component.literal(lines[i]);
+                text = line.getVisualOrderText();
+                this.laid.put(key, text);
+                this.laidWidth.put(key, this.font.width(text));
+            }
+            int w = this.laidWidth.get(key);
             float scale = Math.min(max[i], plateW / Math.max(1, w));
             poseStack.pushPose();
             poseStack.translate(mid, ys[i], -0.374F);

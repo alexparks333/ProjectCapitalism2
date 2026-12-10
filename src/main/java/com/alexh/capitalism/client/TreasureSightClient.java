@@ -49,6 +49,12 @@ public final class TreasureSightClient {
     private TreasureSightClient() {
     }
 
+    // (logging out) let go of the orbs and the world they belong to
+    public static void forget() {
+        ORBS.clear();
+        orbLevel = null;
+    }
+
     public static void apply(List<BlockPos> chests) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;

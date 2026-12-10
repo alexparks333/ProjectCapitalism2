@@ -31,6 +31,9 @@ import java.util.Locale;
 // texture (textures/entity/bag_<bag>.png, tools/make_designer_textures.ps1).
 public class BagLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
+    // each bag's texture, made once (not for every player every frame)
+    private static final java.util.Map<Bag, Identifier> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Capitalism.MODID, "bag"), "main");
     // on the player's render state: the bag they're wearing
     public static final ContextKey<Bag> WORN = new ContextKey<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "worn_bag"));
@@ -66,7 +69,7 @@ public class BagLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         if (bag == null || state.isInvisible) return;
         poseStack.pushPose();
         this.getParentModel().body.translateAndRotate(poseStack);
-        Identifier texture = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/bag_" + bag.name().toLowerCase(Locale.ROOT) + ".png");
+        Identifier texture = TEXTURES.computeIfAbsent(bag, b -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/bag_" + b.name().toLowerCase(Locale.ROOT) + ".png"));
         collector.submitModel(this.model, Unit.INSTANCE, poseStack, texture, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         poseStack.popPose();
     }

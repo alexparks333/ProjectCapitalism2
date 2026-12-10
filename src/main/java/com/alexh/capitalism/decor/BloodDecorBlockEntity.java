@@ -190,7 +190,9 @@ public class BloodDecorBlockEntity extends BlockEntity implements Container, Men
             return;
         }
         if (level.getGameTime() % 20 != Math.floorMod(pos.asLong(), 20)) return;
-        if (level.getGameTime() % 200 == 0) this.setChanged();
+        // (its fuel saved every 10 seconds: this was gameTime % 200 after the once-a-second check above, which only ever
+        // matched for 1 fireplace in 20, so the rest came back from a restart with fuel they had burned)
+        if ((level.getGameTime() / 20) % 10 == 0) this.setChanged();
         this.warmTick(level, pos, state);
     }
 
@@ -599,14 +601,28 @@ public class BloodDecorBlockEntity extends BlockEntity implements Container, Men
     public static final int BAT_LIFE = 20 * 8;
     public static final String BAT_TAG = "capitalism_lantern_bat";
 
+    // when any lantern last cackled (game time), and whether this one has looked for leftover bats since it was loaded: the
+    // 49-block bat search only runs while some lantern's bats may still be about (it ran for every lantern every half second)
+    private static volatile long lastAnyCackle = -100000L;
+    // (after loading: until when it keeps looking, in case its bats were saved with it: a bat's age starts over on loading)
+    private long sweepUntil = Long.MIN_VALUE;
+
     void cackle(ServerLevel level, BlockPos pos) {
-        if (level.getGameTime() % 10 == 0) this.haunt(level, pos);
+        // (every half second, each lantern on its own tick, not all on the same one)
+        if ((level.getGameTime() + Math.floorMod(pos.asLong(), 10)) % 10 != 0) return;
+        if (this.sweepUntil == Long.MIN_VALUE) this.sweepUntil = level.getGameTime() + BAT_LIFE + 200;
+        boolean sweep = level.getGameTime() <= this.sweepUntil || level.getGameTime() - lastAnyCackle <= BAT_LIFE + 200;
+        this.haunt(level, pos, sweep);
     }
 
     // (every half second; the tests call it straight)
     void haunt(ServerLevel level, BlockPos pos) {
+        this.haunt(level, pos, true);
+    }
+
+    private void haunt(ServerLevel level, BlockPos pos, boolean sweep) {
         // its bats from last time, gone after a few seconds
-        for (var bat : level.getEntitiesOfClass(net.minecraft.world.entity.ambient.Bat.class, new AABB(pos).inflate(24),
+        if (sweep) for (var bat : level.getEntitiesOfClass(net.minecraft.world.entity.ambient.Bat.class, new AABB(pos).inflate(24),
                 b -> b.entityTags().contains(BAT_TAG) && b.tickCount > BAT_LIFE)) {
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, bat.getX(), bat.getY() + 0.3, bat.getZ(), 4, 0.15, 0.15, 0.15, 0.01);
             bat.discard();
@@ -615,6 +631,7 @@ public class BloodDecorBlockEntity extends BlockEntity implements Container, Men
         Vec3 c = Vec3.atCenterOf(pos);
         if (level.getNearestPlayer(c.x, c.y, c.z, CACKLE_RANGE, p -> !p.isSpectator()) == null) return;
         this.lastCackle = level.getGameTime();
+        lastAnyCackle = this.lastCackle;
         level.playSound(null, pos, SoundEvents.WITCH_CELEBRATE, SoundSource.BLOCKS, 1.0F, 0.7F + level.getRandom().nextFloat() * 0.2F);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, c.x, c.y + 0.2, c.z, 8, 0.25, 0.2, 0.25, 0.02);
         for (int i = 0; i < 3; i++) {

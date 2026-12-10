@@ -476,7 +476,8 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (type != com.alexh.capitalism.core.ModBlockEntities.BLOOD_DECOR.get()) return null;
-        if (level.isClientSide()) return (l, pos, s, be) -> this.ambient(s, l, pos, l.getRandom());
+        // (on the client only the kinds with a little life of their own tick: the rest have nothing to do every tick)
+        if (level.isClientSide()) return AMBIENT.contains(this.kind) ? (l, pos, s, be) -> this.ambient(s, l, pos, l.getRandom()) : null;
         return switch (this.kind) {
             case BLOOD_PIPE_ORGAN, GRANDFATHER_CLOCK, HAUNTED_PORTRAIT, BLOOD_CRYSTAL_FIREPLACE, CRIMSON_CHANDELIER, IRON_MAIDEN, BLOOD_FOUNTAIN,
                  GRINNING_JACK_O_LANTERN ->
@@ -487,7 +488,29 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
 
     // a little life, every tick on the client: the fountain's mist, spray and bubbling; candle smoke; the crystal's and
     // the sword's red motes
+    // the kinds ambient() does anything for
+    private static final java.util.Set<BloodDecorKind> AMBIENT = java.util.EnumSet.of(BloodDecorKind.BLOOD_FOUNTAIN, BloodDecorKind.CRIMSON_CANDELABRA,
+        BloodDecorKind.SANGUINE_STAFF_PEDESTAL, BloodDecorKind.REVENANT_GREATSWORD_STATUE, BloodDecorKind.CRIMSON_CHANDELIER, BloodDecorKind.BLOOD_CRYSTAL_FIREPLACE,
+        BloodDecorKind.BAT_ROOST, BloodDecorKind.BLOOD_MOON_ALTAR, BloodDecorKind.GRINNING_JACK_O_LANTERN, BloodDecorKind.HAUNTED_TOMBSTONE, BloodDecorKind.POSSESSED_SCARECROW,
+        BloodDecorKind.BLOOD_MOON_LANTERN);
+    // particles aren't drawn further than this (and these quiet sounds aren't heard): past it there's nothing to do
+    private static final double AMBIENT_RANGE_SQ = 32.0 * 32.0;
+    // the fixed-colour dusts (made once, not every tick)
+    private static final DustParticleOptions SPRAY = new DustParticleOptions(0xD01C2C, 0.6F), DRIZZLE = new DustParticleOptions(0xB0101C, 0.45F),
+        MOON_SPARK = new DustParticleOptions(0xFF6050, 0.4F), STAFF_MOTE = new DustParticleOptions(0xE01830, 0.5F),
+        SWORD_MOTE = new DustParticleOptions(0xFF3020, 0.5F), ALTAR_MOTE = new DustParticleOptions(0xE01828, 0.5F),
+        CROW = new DustParticleOptions(0x141016, 1.4F), LANTERN_MOTE = new DustParticleOptions(0xFF4040, 0.35F);
+
     void ambient(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        // (only with someone close enough to see it: on the client that's this player, whoever else is loaded nearby)
+        boolean seen = false;
+        for (Player p : level.players()) {
+            if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= AMBIENT_RANGE_SQ) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) return;
         // (the middle of its footprint)
         Vec3 c = BloodDecorBlockEntity.centreOf(level, pos);
         double x = c.x;
@@ -504,16 +527,16 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
                 // spray where the four jets land, and a fine drizzle off the top bowl
                 if (random.nextFloat() < 0.5F) {
                     double a = Math.PI / 4 + random.nextInt(4) * Math.PI / 2, r = 10.8 / 16.0;
-                    level.addParticle(new DustParticleOptions(0xD01C2C, 0.6F), x + Math.cos(a) * r + (random.nextDouble() - 0.5) * 0.12, y + 0.42,
+                    level.addParticle(SPRAY, x + Math.cos(a) * r + (random.nextDouble() - 0.5) * 0.12, y + 0.42,
                         z + Math.sin(a) * r + (random.nextDouble() - 0.5) * 0.12, 0.0, 0.03 + random.nextDouble() * 0.03, 0.0);
                 }
                 if (random.nextFloat() < 0.15F) {
-                    level.addParticle(new DustParticleOptions(0xB0101C, 0.45F), x + (random.nextDouble() - 0.5) * 0.35, y + 1.4,
+                    level.addParticle(DRIZZLE, x + (random.nextDouble() - 0.5) * 0.35, y + 1.4,
                         z + (random.nextDouble() - 0.5) * 0.35, 0.0, -0.04, 0.0);
                 }
                 // the moon at its top shedding sparks
                 if (random.nextFloat() < 0.08F) {
-                    level.addParticle(new DustParticleOptions(0xFF6050, 0.4F), x + (random.nextDouble() - 0.5) * 0.25, y + 1.65,
+                    level.addParticle(MOON_SPARK, x + (random.nextDouble() - 0.5) * 0.25, y + 1.65,
                         z + (random.nextDouble() - 0.5) * 0.25, 0.0, 0.015, 0.0);
                 }
                 // bubbling and splashing
@@ -535,13 +558,13 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
             case SANGUINE_STAFF_PEDESTAL -> {
                 if (random.nextFloat() < 0.1F) {
                     double a = random.nextDouble() * Math.PI * 2;
-                    level.addParticle(new DustParticleOptions(0xE01830, 0.5F), x + Math.cos(a) * 0.3, y + 1.3 + random.nextDouble() * 0.4,
+                    level.addParticle(STAFF_MOTE, x + Math.cos(a) * 0.3, y + 1.3 + random.nextDouble() * 0.4,
                         z + Math.sin(a) * 0.3, 0.0, 0.012, 0.0);
                 }
             }
             case REVENANT_GREATSWORD_STATUE -> {
                 if (random.nextFloat() < 0.05F) {
-                    level.addParticle(new DustParticleOptions(0xFF3020, 0.5F), x + (random.nextDouble() - 0.5) * 0.5, y + 0.7,
+                    level.addParticle(SWORD_MOTE, x + (random.nextDouble() - 0.5) * 0.5, y + 0.7,
                         z + (random.nextDouble() - 0.5) * 0.5, 0.0, 0.03, 0.0);
                 }
             }
@@ -583,7 +606,7 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
             case BLOOD_MOON_ALTAR -> {
                 if (random.nextFloat() < 0.15F) {
                     double a = random.nextDouble() * Math.PI * 2;
-                    level.addParticle(new DustParticleOptions(0xE01828, 0.5F), x + Math.cos(a) * 0.3, y + 1.1 + random.nextDouble() * 0.5,
+                    level.addParticle(ALTAR_MOTE, x + Math.cos(a) * 0.3, y + 1.1 + random.nextDouble() * 0.5,
                         z + Math.sin(a) * 0.3, 0.0, 0.012, 0.0);
                 }
             }
@@ -603,7 +626,7 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
                 // crows circling it at night; a croak when someone comes close
                 if (BloodDecorBlockEntity.isNight(level) && random.nextFloat() < 0.25F) {
                     double a = (level.getGameTime() * 0.05 + random.nextInt(3) * 2.1) % (Math.PI * 2), r = 1.6 + random.nextDouble() * 0.3;
-                    level.addParticle(new DustParticleOptions(0x141016, 1.4F), x + Math.cos(a) * r, y + 3.0 + random.nextDouble() * 0.4, z + Math.sin(a) * r, 0.0, 0.0, 0.0);
+                    level.addParticle(CROW, x + Math.cos(a) * r, y + 3.0 + random.nextDouble() * 0.4, z + Math.sin(a) * r, 0.0, 0.0, 0.0);
                 }
                 Player near = level.getNearestPlayer(x, y + 1.0, z, 5.0, false);
                 if (near != null && random.nextFloat() < 0.006F) {
@@ -612,7 +635,7 @@ public class BloodDecorBlock extends BaseEntityBlock implements BloodDecorKind.H
             }
             case BLOOD_MOON_LANTERN -> {
                 if (random.nextFloat() < 0.02F) {
-                    level.addParticle(new DustParticleOptions(0xFF4040, 0.35F), x + (random.nextDouble() - 0.5) * 0.2, y + 0.38,
+                    level.addParticle(LANTERN_MOTE, x + (random.nextDouble() - 0.5) * 0.2, y + 0.38,
                         z + (random.nextDouble() - 0.5) * 0.2, 0.0, 0.008, 0.0);
                 }
             }

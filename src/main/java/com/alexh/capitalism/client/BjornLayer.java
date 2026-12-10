@@ -95,6 +95,11 @@ public class BjornLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
+    // (logging out) let go of every stand-in: each holds the world it was made in
+    public static void forget() {
+        STANDINS.clear();
+    }
+
     // With the player's render state: are they wearing a bjorn, and what's in it (its render state, from the stand-in)
     public static void extract(Player player, AvatarRenderState state, float partialTick) {
         ItemStack worn = Back.get(player);
@@ -138,7 +143,7 @@ public class BjornLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     // The stand-in animal for this player's bjorn (made again when what's in it changes)
     private static @Nullable Entity standin(Player player, CarriedAnimal carried) {
         Standin known = STANDINS.get(player.getUUID());
-        if (known != null && known.carried().equals(carried)) return known.entity();
+        if (known != null && known.carried().equals(carried) && known.entity().level() == player.level()) return known.entity();
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(carried.type());
         Entity entity = EntityType.create(type, TagValueInput.create(ProblemReporter.DISCARDING, player.registryAccess(), carried.data()),
             player.level(), EntitySpawnReason.LOAD).orElse(null);

@@ -119,7 +119,18 @@ public final class Pets {
 
     // Saved changes go out to everyone watching
     private static void save(Entity animal, PetData data) {
+        data.sentShown = shown(data);
         animal.setData(ModAttachments.PET.get(), data);
+    }
+
+    // what players see of a pet's data (its bars show whole points, rounded up: client/PetHud, PetScreen)
+    private record Shown(java.util.@Nullable UUID owner, String ownerName, boolean pet, int hunger, int thirst, boolean stay, long pettedDay,
+                         com.alexh.capitalism.designer.@Nullable Hat hat, float size) {
+    }
+
+    private static Shown shown(PetData d) {
+        return new Shown(d.owner(), d.ownerName(), d.pet(), net.minecraft.util.Mth.ceil(d.hunger()), net.minecraft.util.Mth.ceil(d.thirst()),
+            d.stay(), d.pettedDay(), d.hat(), d.size());
     }
 
     // ── Claiming (Ownership Tag) ──
@@ -286,7 +297,9 @@ public final class Pets {
         } else if (pet.tickCount % (20 * HEAL_SECONDS) == 0 && data.hunger() >= data.max() * WELL_FED && data.thirst() >= data.max() * WELL_FED && pet.getHealth() < pet.getMaxHealth()) {
             pet.heal(1.0F);
         }
-        save(pet, data);
+        // (kept either way: it's the pet's own data; only sent to everyone watching when what they see of it changed: it was
+        // sent every second for every pet)
+        if (!shown(data).equals(data.sentShown)) save(pet, data);
     }
 
     // A Food Trough with its food / a Water Bowl with water nearby: eat or drink from it when next to it (till full), walk
@@ -340,18 +353,35 @@ public final class Pets {
     }
 
     private static @Nullable BlockPos nearest(ServerLevel level, Animal pet, java.util.function.Predicate<BlockPos> wanted) {
+        // (troughs and bowls are block entities, so only the block entities of the chunks round it are looked at, not all
+        // 605 spots: this ran twice a second for nearly every pet). The same one wins as the old block-by-block search: the
+        // nearest, and between equally near ones the first in its order (lowest z, then y, then x).
         BlockPos center = pet.blockPosition();
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-BOWL_RANGE, -2, -BOWL_RANGE), center.offset(BOWL_RANGE, 2, BOWL_RANGE))) {
-            if (!wanted.test(pos)) continue;
-            double distance = pos.distSqr(center);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = pos.immutable();
+        for (int cx = (center.getX() - BOWL_RANGE) >> 4; cx <= (center.getX() + BOWL_RANGE) >> 4; cx++) {
+            for (int cz = (center.getZ() - BOWL_RANGE) >> 4; cz <= (center.getZ() + BOWL_RANGE) >> 4; cz++) {
+                if (!(level.getChunkSource().getChunkNow(cx, cz) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) continue;
+                // (a copy: looking a block entity up can drop a removed one from the chunk's map)
+                for (BlockPos pos : chunk.getBlockEntities().keySet().toArray(new BlockPos[0])) {
+                    if (Math.abs(pos.getX() - center.getX()) > BOWL_RANGE || Math.abs(pos.getZ() - center.getZ()) > BOWL_RANGE
+                        || Math.abs(pos.getY() - center.getY()) > 2 || !wanted.test(pos)) continue;
+                    double distance = pos.distSqr(center);
+                    if (distance < bestDistance || distance == bestDistance && best != null && before(pos, best)) {
+                        bestDistance = distance;
+                        best = pos.immutable();
+                    }
+                }
             }
         }
         return best;
+    }
+
+    // is a before b in BlockPos.betweenClosed's order (z, then y, then x)
+    private static boolean before(BlockPos a, BlockPos b) {
+        if (a.getZ() != b.getZ()) return a.getZ() < b.getZ();
+        if (a.getY() != b.getY()) return a.getY() < b.getY();
+        return a.getX() < b.getX();
     }
 
     // ── The pet window's actions (PetActionPacket): only the owner, close by ──

@@ -61,13 +61,16 @@ public final class RealEstateEvents {
         int minZ = Math.min(z1, z2);
         int maxZ = Math.max(z1, z2) + 1;
         int step = Math.max(1, Math.max(maxX - minX, maxZ - minZ) / 60);
+        // (all in one packet: each spot was a packet of its own, a few hundred per lot every half second)
+        com.alexh.capitalism.network.ParticleBatchPacket.Batch batch = new com.alexh.capitalism.network.ParticleBatchPacket.Batch(player, particle, true);
         for (int x = minX; x <= maxX; x += step) {
-            level.sendParticles(player, particle, true, false, x, y, minZ, 1, 0, 0, 0, 0);
-            level.sendParticles(player, particle, true, false, x, y, maxZ, 1, 0, 0, 0, 0);
+            batch.add(x, y, minZ);
+            batch.add(x, y, maxZ);
         }
         for (int z = minZ; z <= maxZ; z += step) {
-            level.sendParticles(player, particle, true, false, minX, y, z, 1, 0, 0, 0, 0);
-            level.sendParticles(player, particle, true, false, maxX, y, z, 1, 0, 0, 0, 0);
+            batch.add(minX, y, z);
+            batch.add(maxX, y, z);
         }
+        batch.send();
     }
 }
