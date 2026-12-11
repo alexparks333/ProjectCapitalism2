@@ -59,7 +59,13 @@ public record GoldenBonus(Supplier<? extends Item> item, int food, int water) {
         new GoldenBonus(ModItems.MIDNIGHT_OIL_MARTINI, 0, 12),
         new GoldenBonus(ModItems.HAGGLERS_HIGHBALL, 0, 12),
         new GoldenBonus(ModItems.DESERT_ROSE, 0, 12),
-        new GoldenBonus(ModItems.MOONSTALKER_SANGRIA, 0, 12)
+        new GoldenBonus(ModItems.MOONSTALKER_SANGRIA, 0, 12),
+        new GoldenBonus(ModItems.PINA_COLADA, 0, 12),
+        new GoldenBonus(ModItems.MAI_TAI, 0, 12),
+        new GoldenBonus(ModItems.BLUE_HAWAIIAN, 0, 12),
+        new GoldenBonus(ModItems.VOLCANO_BOWL, 0, 12),
+        new GoldenBonus(ModItems.JUNGLE_BIRD, 0, 12),
+        new GoldenBonus(ModItems.GREEN_FAIRY, 0, 12)
     );
 
 

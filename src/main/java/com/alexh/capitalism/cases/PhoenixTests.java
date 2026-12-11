@@ -151,7 +151,7 @@ public final class PhoenixTests {
 
         // his Key Shop: every key its own NPC price, paid from the gold carried; the rest locked until their missions
         long supply = PhoenixQuest.keyPrice(p, Crates.Kind.SUPPLY);
-        c.check(supply == NpcPricing.npcPrice(Crates.Kind.SUPPLY.keyFairNuggets, p) && supply == GoldMoney.fromGold(6),
+        c.check(supply == NpcPricing.keyPrice(Crates.Kind.SUPPLY.keyFairNuggets, p) && supply == 92,
             "a Supply Key costs his NPC price: " + GoldMoney.format(supply));
         java.util.Set<Long> prices = new java.util.HashSet<>();
         for (Crates.Kind k : Crates.Kind.values()) prices.add(PhoenixQuest.keyPrice(p, k));

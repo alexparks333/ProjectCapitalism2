@@ -96,9 +96,28 @@ public final class NpcShops {
     // Every shopkeeper who isn't a job's NPC (npc/Shopkeeper)
     public static final List<String> SHOPKEEPERS = List.of(BOAT_MASTER, BUTCHER);
 
+    // Coco's bar in Friendsville, The Coconut Shack (friendsville/IslandNpc; Friendsville.md): tiki ingredients, sold to
+    // Bartenders only (IslandNpc checks before opening it). No effects: just ingredients.
+    public static final String ISLAND_BAR = "island_bar";
+    private static final List<Section> ISLAND_BAR_STOCK = List.of(new Section("Tiki Bar", List.of(
+        new Offer(ModItems.ABSINTHE, 18, 16),
+        new Offer(ModItems.COCONUT_CREAM, 9, 16),
+        new Offer(ModItems.GRENADINE, 9, 16),
+        new Offer(ModItems.BLUE_CURACAO, 9, 16)), false));
+
+    // Shellby's Card Shop in Friendsville (friendsville/IslandNpc; Friendsville.md > The Card Shop): booster packs of
+    // trading cards (cards/TradingCard), for anyone
+    public static final String ISLAND_CARDS = "island_cards";
+    private static final List<Section> ISLAND_CARDS_STOCK = List.of(new Section("Booster Packs", List.of(
+        new Offer(ModItems.CARD_PACK_BASE, 18, 32)), false),
+        new Section("Tables", List.of(
+        new Offer(ModItems.CARD_TABLE, 45, 4)), false));
+
     // A shop by its key: a job's id, or a SHOPKEEPERS key
     public static List<Section> sections(String shop) {
         if (BOAT_MASTER.equals(shop)) return BOATS;
+        if (ISLAND_BAR.equals(shop)) return ISLAND_BAR_STOCK;
+        if (ISLAND_CARDS.equals(shop)) return ISLAND_CARDS_STOCK;
         List<Section> butcher = butcherShop(shop);
         if (butcher != null) return butcher;
         Job job = Job.byId(shop);

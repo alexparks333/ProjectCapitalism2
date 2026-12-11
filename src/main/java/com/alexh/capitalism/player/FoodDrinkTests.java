@@ -155,7 +155,7 @@ public final class FoodDrinkTests {
             }
         }
         // 20 first-round meals and drinks + 8 second-round Specialty drinks + 8 second-round Specialty meals
-        c.check(tested == 36, "found all 36 meals and drinks with effects (got " + tested + ")");
+        c.check(tested == 40, "found all 40 meals and drinks with effects (got " + tested + ")");
     }
 
     // Overflow: cocktails / shots into gold water, Gourmet food into gold drumsticks (by hand: half)
@@ -343,7 +343,7 @@ public final class FoodDrinkTests {
                 BuiltInRegistries.ITEM.getKey(item.get()).getPath() + " gives its effect for " + seconds + " s");
         }
         long after = com.alexh.capitalism.economy.NpcPricing.npcPrice(90, p);
-        c.check(after == Math.round(90 * 1.5 * (1.0 - com.alexh.capitalism.economy.NpcPricing.discount(p))) && after < before,
+        c.check(after == Math.round(90 * com.alexh.capitalism.economy.NpcPricing.markup() * (1.0 - com.alexh.capitalism.economy.NpcPricing.discount(p))) && after < before,
             "Silver Tongue: NPC prices 10% cheaper (" + before + " -> " + after + " nuggets)");
         ItemStack book = com.alexh.capitalism.librarian.SkillBookItem.write(new ItemStack(ModItems.SKILL_BOOK.get()),
             com.alexh.capitalism.librarian.Skill.FISHERMANS_PATIENCE, false);

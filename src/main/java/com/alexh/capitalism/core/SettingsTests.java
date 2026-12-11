@@ -252,8 +252,26 @@ public final class SettingsTests {
         // the caps still win: nothing an NPC sells pays more than the NPC's price, at x10
         with(c, CapitalismConfig.BANK_PRICE_MULTIPLIER, 10.0, () -> {
             var prices = BankerEvents.prices();
-            c.check(each(prices.get(Items.NAME_TAG)) <= 0.5 && each(prices.get(Items.SADDLE)) <= 7, "x10: the crafted caps still hold (Name Tag, Saddle)");
+            c.check(each(prices.get(Items.NAME_TAG)) <= 1 && each(prices.get(Items.SADDLE)) <= 14, "x10: the crafted caps still hold (Name Tag, Saddle)");
         });
+        // npcPriceMultiplier: every NPC price follows it (100 nuggets fair: 263 at 1.75, 150 at 1)
+        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 1.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 150
+                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 105, "npcPriceMultiplier 1: an NPC charges 1.5x fair (at least 1.05x)"));
+        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 2.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 300
+                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 210, "npcPriceMultiplier 2: an NPC charges 3x fair"));
+        // the Order Board (OrderBoard.md): its batch length, the per-player limit and how often a Big Order comes
+        net.minecraft.server.level.ServerPlayer obPlayer = c.player();
+        net.minecraft.server.MinecraftServer obServer = c.level().getServer();
+        com.alexh.capitalism.orders.OrderBoard ob = com.alexh.capitalism.orders.OrderBoard.get(obServer);
+        ob.newBatchNow(obServer);
+        long[] left = new long[2];
+        with(c, CapitalismConfig.ORDER_BOARD_DAYS, 2, () -> left[0] = ob.ticksLeft(obServer));
+        with(c, CapitalismConfig.ORDER_BOARD_DAYS, 5, () -> left[1] = ob.ticksLeft(obServer));
+        c.check(left[1] - left[0] == 3L * com.alexh.capitalism.calendar.Calendar.DAY_TICKS, "orderBoardDays 5: the next batch is 3 days further off than at 2");
+        with(c, CapitalismConfig.ORDER_BOARD_MAX_PER_PLAYER, 7, () -> c.check(
+            com.alexh.capitalism.orders.OrderBoardBlock.snapshot(obPlayer).ledger().max() == 7, "orderBoardMaxPerPlayer 7: the board lets them fill 7"));
+        with(c, CapitalismConfig.ORDER_BOARD_BIG_EVERY, 7, () -> c.check(
+            com.alexh.capitalism.orders.OrderBoardBlock.snapshot(obPlayer).town().toBig() == 7 - ob.filledTotal() % 7, "orderBoardBigEvery 7: a Big Order every 7 orders filled"));
     }
 
     private static double each(BankerEvents.@org.jspecify.annotations.Nullable Price price) {
@@ -700,7 +718,7 @@ public final class SettingsTests {
             tick.run();
             c.check(!shown.getAsBoolean() || now % 72000 == 0, "leaderboardIntervalTicks: not due on this tick: no update");
         });
-        checked(c, "economy", List.of("bankPriceMultiplier"));
+        checked(c, "economy", List.of("bankPriceMultiplier", "npcPriceMultiplier", "orderBoardDays", "orderBoardMaxPerPlayer", "orderBoardBigEvery"));
     }
 
     // ── The town (town.*) ──

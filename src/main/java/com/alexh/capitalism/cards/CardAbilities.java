@@ -1,0 +1,1036 @@
+package com.alexh.capitalism.cards;
+
+import com.alexh.capitalism.network.CardGamePacket;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.alexh.capitalism.network.CardGamePacket.*;
+
+// What every card DOES in the card game (CardGame; Friendsville.md > The Card Game): its keywords, what it aims at,
+// and its hooks. A new card's ability goes here (and its words in TradingCard). The game calls:
+//   played       a card was played: a unit (it's on the board at `index`), an item (in spot `index`), or a spell (at
+//                its target: `targetSide`, `targetIndex`, -1 a player)
+//   unitPlayed   any unit of yours was played (your items' auras, like the Crafting Table)
+//   died         a unit was knocked out (it's gone from the board; it stood at `index`)
+//   unitTurnStart, itemTurnStart   the start of its owner's turn; itemTurnEnd   the end of it
+//   itemBroke    an item's turns ran out (or something destroyed it)
+//   extraSlots   unit spots an item adds while it stands
+// The tools they use are CardGame's: hurt, heal, buff, draw, destroyItem, randomEnemy, event, say.
+public final class CardAbilities {
+
+    private CardAbilities() {
+    }
+
+    // what a spell (or one day a unit's "when played") needs dropping on
+    public enum Target {
+        // anywhere on the table
+        NONE,
+        FRIENDLY_UNIT,
+        ENEMY_UNIT,
+        ANY_UNIT,
+        // a unit or a player
+        ANY
+    }
+
+    public static Target target(TradingCard card) {
+        return switch (card) {
+            case SPLASH_POTION_OF_HARMING -> Target.ANY_UNIT;
+            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH -> Target.ENEMY_UNIT;
+            case POTION_OF_LEAPING, CHORUS_FRUIT, ELYTRA -> Target.FRIENDLY_UNIT;
+            case POTION_OF_STRENGTH, POTION_OF_SWIFTNESS, ENCHANTED_GOLDEN_APPLE, NETHERITE_SWORD -> Target.FRIENDLY_UNIT;
+            default -> Target.NONE;
+        };
+    }
+
+    // ── keywords ──
+
+    // must be attacked first
+    public static boolean guard(TradingCard card) {
+        return card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
+            || card == TradingCard.BRAWLER || card == TradingCard.ARMADILLO || card == TradingCard.POLAR_BEAR || card == TradingCard.CREAKING
+            || card == TradingCard.GUARDIAN || card == TradingCard.MOUNTAIN_GOAT || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN;
+    }
+
+    // takes no damage back when it attacks
+    public static boolean ranged(TradingCard card) {
+        return card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
+            || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED;
+    }
+
+    // not asleep the turn it's played
+    public static boolean quick(TradingCard card) {
+        return card == TradingCard.SPIDER || card == TradingCard.ENDERMAN || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.CHICKEN_JOCKEY
+            || card == TradingCard.VEX || card == TradingCard.ENDER_DRAGON || card == TradingCard.SILVERFISH || card == TradingCard.BREEZE
+            || card == TradingCard.PHANTOM || card == TradingCard.SKELETON_HORSE || card == TradingCard.NIGHT_RUNNER;
+    }
+
+    // +1 attack every time it's hurt and still standing
+    public static boolean rage(TradingCard card) {
+        return card == TradingCard.PIGLIN_BRUTE || card == TradingCard.ZOGLIN;
+    }
+
+    // what a card's keywords mean (the screen's hover help)
+    public static List<String> keywords(TradingCard card) {
+        List<String> out = new ArrayList<>();
+        if (guard(card)) out.add("Guard: must be attacked before anything else.");
+        if (ranged(card)) out.add("Ranged: takes no damage back when it attacks.");
+        if (quick(card)) out.add("Quick: never asleep, attacks the turn it's played.");
+        if (card.isPassive()) out.add("Passive: never attacks (unless Home Sweet Home stands).");
+        switch (card) {
+            case RAVAGER -> out.add("Trample: damage past the hearts of a unit it attacks hits that unit's player.");
+            case PIGLIN_BRUTE, ZOGLIN -> out.add("Rage: +1 attack every time it's hurt and still standing.");
+            case BRAWLER -> out.add("Payback: every bit of damage he takes hits the enemy hero too.");
+            case WITHER_SKELETON -> out.add("Wither: 1 damage at the start of each of its turns, for good.");
+            case LINGERING_POISON -> out.add("Poison: 1 damage at the start of each of its turns, for 3 turns.");
+            case STEVE -> out.add("Respawn: the first time he'd die, he gets back up with 3 hearts.");
+            case HEROBRINE -> out.add("Erase: no Respawn, Totem or Respawn Anchor saves it, and its \"when it dies\" never happens.");
+            case EVOKER -> out.add("Vex: a 1/1 Quick unit. Summoned units appear beside it (if there's room).");
+            case NETHERITE_SWORD -> out.add("Past Guards: it can attack anything, Guard or not.");
+            case VAMPIRE_BAT -> out.add("Lifesteal: the damage it deals when it attacks heals your player.");
+            case BED -> out.add("Asleep: a unit can't attack the turn it's played. The Bed makes even Quick enemies sleep.");
+            case OLD_CREEPER -> out.add("Deadly: a unit it hits dies, and so does one that attacks it up close (Ranged ones are safe).");
+            default -> {
+            }
+        }
+        if (card.moveText.contains("Death Knell")) out.add("Death Knell: happens when it dies.");
+        if (card.isItem()) out.add("Item: sits in an item spot for " + card.turns() + " of your turns, then breaks.");
+        if (card.isSpell()) out.add("Spell: drag it onto " + switch (target(card)) {
+            case NONE -> "the table";
+            case FRIENDLY_UNIT -> "a unit of yours";
+            case ENEMY_UNIT -> "an enemy unit";
+            case ANY_UNIT -> "any unit";
+            case ANY -> "a unit or a player";
+        } + " to cast it.");
+        int slots = extraSlots(card);
+        if (slots > 0) out.add("+" + slots + " unit spot while it stands.");
+        return out;
+    }
+
+    // ── hooks ──
+
+    // Each effect first says where it comes from and how it looks (g.from: the screen flies it from there to what it
+    // hits), then does it, then g.event / g.say shows it.
+    static void played(CardGame g, int p, TradingCard card, int index, int targetSide, int targetIndex) {
+        int e = 1 - p;
+        String who = p == 0 ? "you" : "Shellby";
+        switch (card) {
+            case BREEZE -> {
+                g.from(p, index, card, FX_SWIFT);
+                String gone = bounce(g, e);
+                if (gone != null) g.event("Wind Charge! " + gone + " is blown back into its owner's hand.", -1, -1);
+            }
+            // End Stone
+            case ENDERMITE -> {
+                int i = randomUnit(g, e);
+                if (i >= 0) {
+                    g.from(p, index, card, FX_CURSE);
+                    g.weaken(e, i, 1);
+                    g.event("The Endermite nibbles: " + g.side(e).units.get(i).name() + " loses 1 attack.", -1, -1);
+                }
+            }
+            case SCRAPPER -> {
+                CardGame.Side s = g.side(p);
+                int spot = g.randomItem(p);
+                if (spot >= 0) {
+                    String scrap = s.items[spot].card.title;
+                    g.destroyItem(p, spot);
+                    int at = s.units.indexOf(findUnit(g, p, card, index));
+                    if (at >= 0) {
+                        g.from(p, at, card, FX_BUFF);
+                        g.buff(p, at, 2, 2);
+                    }
+                    g.event("The Scrapper scraps " + scrap + ": +2 attack and +2 hearts!", -1, -1);
+                }
+            }
+            case POTION_OF_LEAPING -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_SWIFT);
+                if (u.asleep) {
+                    u.asleep = false;
+                    u.ready = true;
+                }
+                g.event(u.name() + " leaps up, ready to attack!", -1, -1);
+            }
+            case CHORUS_FRUIT -> {
+                CardGame.Side s = g.side(p);
+                CardGame.Unit u = s.units.remove(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                if (!u.small && !u.card.isToken() && s.hand.size() < CardGame.HAND_MAX) s.hand.add(u.card);
+                g.say(u.name() + " teleports back into " + (p == 0 ? "your" : "Shellby's") + " hand.");
+            }
+            case ENDER_PEARL -> {
+                g.from(p, CardGamePacket.CAST, card, FX_DRAW);
+                g.draw(p, 2);
+                g.hurt(p, -1, 2);
+                g.event("Ender Pearl: " + who + " draw" + (p == 0 ? "" : "s") + " 2 cards and take" + (p == 0 ? "" : "s") + " 2 damage.", -1, -1);
+            }
+            case EYE_OF_ENDER -> {
+                g.from(p, CardGamePacket.CAST, card, FX_DRAW);
+                g.draw(p, 1);
+                boolean more = g.side(p).hand.size() < g.side(e).hand.size();
+                if (more) g.draw(p, 1);
+                g.say("Eye of Ender: " + who + " draw" + (p == 0 ? "" : "s") + (more ? " 2 cards." : " a card."));
+            }
+            case SPLASH_REGENERATION -> {
+                g.from(p, CardGamePacket.CAST, card, FX_HEAL);
+                for (int i = 0; i < g.side(p).units.size(); i++) g.heal(p, i, 3);
+                g.event("Regeneration: your units heal 3 hearts.", -1, -1);
+            }
+            case GOLDEN_CARROT_FEAST -> {
+                g.from(p, CardGamePacket.CAST, card, FX_HEAL);
+                g.heal(p, -1, 12);
+                g.event("A Golden Carrot Feast: +12 hearts!", -1, -1);
+            }
+            case PILLAGER_SCOUT -> {
+                int spot = g.randomItem(e);
+                if (spot >= 0) {
+                    String gone = g.side(e).items[spot].card.title;
+                    g.from(p, index, card, FX_ARROW);
+                    g.destroyItem(e, spot);
+                    g.event("The Pillager Scout sabotages " + gone + "!", -1, -1);
+                }
+            }
+            case COPYCAT -> {
+                int i = randomUnit(g, e);
+                int at = g.side(p).units.indexOf(findUnit(g, p, card, index));
+                if (i >= 0 && at >= 0) {
+                    CardGame.Unit them = g.side(e).units.get(i), me = g.side(p).units.get(at);
+                    me.atk = them.atk;
+                    me.hp = Math.max(1, them.hp);
+                    me.maxHp = me.hp;
+                    g.from(p, at, card, FX_VOID);
+                    g.event("The Copycat becomes " + them.name() + ": " + me.atk + "/" + me.hp + "!", -1, -1);
+                }
+            }
+            case TSUNAMI -> {
+                g.from(p, CardGamePacket.CAST, card, FX_FLOOD);
+                for (int side = 0; side < 2; side++) for (int i = 0; i < g.side(side).units.size(); i++) g.hurt(side, i, 3);
+                g.event("TSUNAMI! 3 damage to every unit.", -1, -1);
+            }
+            case MILK_BUCKET -> {
+                g.from(p, CardGamePacket.CAST, card, FX_HEAL);
+                for (int i = 0; i < g.side(p).units.size(); i++) {
+                    CardGame.Unit u = g.side(p).units.get(i);
+                    u.poison = 0;
+                    u.withered = false;
+                    u.frozen = false;
+                    g.heal(p, i, 2);
+                }
+                g.event("Milk Bucket: your units are cleansed and heal 2 hearts.", -1, -1);
+            }
+            case LEVITATION -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_FROST);
+                u.frozen = true;
+                g.draw(p, 1);
+                g.event(u.name() + " floats away, Frozen! " + (p == 0 ? "You draw" : "Shellby draws") + " a card.", -1, -1);
+            }
+            case ELYTRA -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_SWIFT);
+                g.buff(targetSide, targetIndex, 2, 0);
+                if (u.asleep) {
+                    u.asleep = false;
+                    u.ready = true;
+                }
+                g.event(u.name() + " takes flight: +2 attack, and it can attack now!", -1, -1);
+            }
+            case PIGLIN_THIEF -> {
+                g.hurt(p, -1, 2);
+                List<Integer> cheap = new ArrayList<>();
+                for (int s = 0; s < CardGame.ITEM_SLOTS; s++) {
+                    CardGame.Item it = g.side(e).items[s];
+                    if (it != null && it.card.cost <= 3) cheap.add(s);
+                }
+                int free = -1;
+                for (int s = 0; s < CardGame.ITEM_SLOTS && free < 0; s++) if (g.side(p).items[s] == null) free = s;
+                if (cheap.isEmpty()) {
+                    g.event("The Piglin Thief finds nothing worth stealing.", -1, -1);
+                } else if (free < 0) {
+                    g.event("The Piglin Thief has nowhere to put it: no free item spot!", -1, -1);
+                } else {
+                    int from = cheap.get(g.random().nextInt(cheap.size()));
+                    CardGame.Item it = g.side(e).items[from];
+                    // it leaves their side (its lasting effects go with it), then lands on ours with its turns left
+                    g.side(e).items[from] = null;
+                    g.mark(e, -10 - from, 0);
+                    itemBroke(g, e, from, it.card, true);
+                    g.side(p).items[free] = it;
+                    g.mark(p, -10 - free, 0);
+                    g.from(p, index, card, FX_RAID);
+                    g.event("The Piglin Thief steals " + it.card.title + "!", -1, -1);
+                    played(g, p, it.card, free, -1, -1);
+                }
+            }
+            case WANDERING_TRADER -> {
+                List<TradingCard> mine = g.side(p).hand, theirs = g.side(e).hand;
+                if (!mine.isEmpty() && !theirs.isEmpty()) {
+                    int a = g.random().nextInt(mine.size()), b = g.random().nextInt(theirs.size());
+                    TradingCard give = mine.get(a), get = theirs.get(b);
+                    mine.set(a, get);
+                    theirs.set(b, give);
+                    g.from(p, index, card, FX_DRAW);
+                    g.say("The Wandering Trader swaps a card from each hand. Fair trade!");
+                }
+            }
+            case MAD_BREWER -> {
+                List<TradingCard> deck = g.side(p).deck;
+                List<Integer> spells = new ArrayList<>();
+                for (int i = 0; i < deck.size(); i++) if (deck.get(i).isSpell()) spells.add(i);
+                if (!spells.isEmpty() && g.side(p).hand.size() < CardGame.HAND_MAX) {
+                    TradingCard c = deck.remove((int) spells.get(g.random().nextInt(spells.size())));
+                    g.side(p).hand.add(c);
+                    g.from(p, index, card, FX_POTION);
+                    g.say("The Mad Brewer brews up a spell: it goes into " + (p == 0 ? "your" : "Shellby's") + " hand.");
+                }
+            }
+            case VOID -> {
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < g.side(side).units.size(); i++) {
+                        CardGame.Unit u = g.side(side).units.get(i);
+                        if (u.atk <= 3) g.hurt(side, i, Math.max(1, u.hp));
+                    }
+                }
+                g.event("THE VOID: every unit with 3 or less attack falls in!", -1, -1);
+            }
+            case DRAGONS_BREATH -> {
+                g.from(p, CardGamePacket.CAST, card, FX_BREATH);
+                g.hurt(targetSide, targetIndex, 4);
+                if (targetIndex > 0) g.hurt(targetSide, targetIndex - 1, 2);
+                g.hurt(targetSide, targetIndex + 1, 2);
+                g.event("Dragon's Breath: 4 damage, and 2 to the units beside it!", -1, -1);
+            }
+            case ENDERMITE_SWARM -> {
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                int came = 0;
+                for (int k = 0; k < 3; k++) {
+                    int at = g.summon(p, TradingCard.ENDERMITE, g.side(p).units.size());
+                    if (at < 0) break;
+                    CardGame.Unit m = g.side(p).units.get(at);
+                    m.atk = 1 + (m.beacon ? 1 : 0);
+                    m.hp = 1;
+                    m.maxHp = 1;
+                    if (!g.has(e, TradingCard.BED)) {
+                        m.ready = true;
+                        m.asleep = false;
+                    }
+                    g.from(p, at, TradingCard.ENDERMITE, FX_NONE);
+                    came++;
+                }
+                g.say(came > 0 ? came + " Endermites swarm out!" : "No room for the Endermites.");
+            }
+            case ENDER_CHEST_HEIST -> {
+                g.from(p, CardGamePacket.CAST, card, FX_RAID);
+                g.hurt(p, -1, 3);
+                g.draw(p, 1);
+                List<TradingCard> theirs = g.side(e).deck;
+                String stole = "";
+                if (!theirs.isEmpty() && g.side(p).hand.size() < CardGame.HAND_MAX) {
+                    g.side(p).hand.add(theirs.removeLast());
+                    stole = " and one from " + (e == 0 ? "your" : "Shellby's") + " deck";
+                }
+                g.event("Ender Chest Heist: " + (p == 0 ? "you take" : "Shellby takes") + " 3 damage, draw" + (p == 0 ? "" : "s") + " a card" + stole + "!", -1, -1);
+            }
+            case END_CITY_LOOTER -> {
+                List<TradingCard> deck = g.side(p).deck;
+                List<Integer> items = new ArrayList<>();
+                for (int i = 0; i < deck.size(); i++) if (deck.get(i).isItem()) items.add(i);
+                if (!items.isEmpty() && g.side(p).hand.size() < CardGame.HAND_MAX) {
+                    TradingCard c = deck.remove((int) items.get(g.random().nextInt(items.size())));
+                    g.side(p).hand.add(c);
+                    g.from(p, index, card, FX_RAID);
+                    g.say("The End City Looter finds an item: it goes into " + (p == 0 ? "your" : "Shellby's") + " hand.");
+                }
+            }
+            case GRAVITY_FLIP -> {
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < g.side(side).units.size(); i++) {
+                        CardGame.Unit u = g.side(side).units.get(i);
+                        int a = u.atk;
+                        u.atk = Math.max(0, u.hp);
+                        u.hp = Math.max(1, a);
+                        u.maxHp = u.hp;
+                        g.mark(side, i, 0);
+                        if (a <= 0) g.hurt(side, i, 1);
+                    }
+                }
+                g.event("GRAVITY FLIP! Every unit swaps its attack and hearts.", -1, -1);
+            }
+            case EXILE -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                g.hurt(targetSide, targetIndex, Math.max(1, u.hp));
+                g.draw(targetSide, 1);
+                g.event(u.name() + " is exiled to the End. " + (targetSide == 0 ? "You draw" : "Shellby draws") + " a card.", -1, -1);
+            }
+            case ECHO_SHARD -> {
+                List<TradingCard> theirs = g.side(e).hand;
+                g.from(p, CardGamePacket.CAST, card, FX_DRAW);
+                if (!theirs.isEmpty() && g.side(p).hand.size() < CardGame.HAND_MAX) {
+                    TradingCard c = theirs.get(g.random().nextInt(theirs.size()));
+                    g.side(p).hand.add(c);
+                    g.say("Echo Shard: " + (p == 0 ? "you copy" : "Shellby copies") + " a card from " + (e == 0 ? "your" : "Shellby's") + " hand" + (p == 0 ? ": " + c.title + "." : "."));
+                } else {
+                    g.say("Echo Shard: nothing to echo.");
+                }
+            }
+            case ENDER_SNATCH -> {
+                CardGame.Side mine = g.side(p);
+                CardGame.Unit u = g.side(targetSide).units.remove(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                // bonuses from the other side's items stay there
+                if (u.homed && !g.has(p, TradingCard.HOME_SWEET_HOME)) {
+                    u.homed = false;
+                    u.atk = Math.max(0, u.atk - 2);
+                }
+                if (u.beacon && !g.has(p, TradingCard.BEACON)) {
+                    u.beacon = false;
+                    u.atk = Math.max(0, u.atk - 1);
+                }
+                u.ready = false;
+                u.asleep = true;
+                mine.units.add(u);
+                g.mark(p, mine.units.size() - 1, 0);
+                g.event("Ender Snatch: " + u.name() + " is taken to " + (p == 0 ? "your" : "Shellby's") + " side!", -1, -1);
+            }
+            case LLAMA_CARAVAN -> {
+                int made = 0;
+                for (int k = 0; k < 2; k++) {
+                    int at = g.summon(p, TradingCard.LLAMA_CARAVAN, g.side(p).units.size());
+                    if (at < 0) break;
+                    CardGame.Unit l = g.side(p).units.get(at);
+                    l.small = true;
+                    l.atk = 1 + (l.beacon ? 1 : 0);
+                    l.hp = 2;
+                    l.maxHp = 2;
+                    g.from(p, at, card, FX_NONE);
+                    made++;
+                }
+                if (made > 0) g.say(made == 2 ? "Two Small Llama Caravans join the caravan!" : "A Small Llama Caravan joins the caravan!");
+            }
+            case SKELETON_TRAP -> {
+                g.from(p, CardGamePacket.CAST, card, FX_FIRE);
+                g.hurt(e, -1, 3);
+                TradingCard[] riders = {TradingCard.SKELETON_HORSE, TradingCard.SKELETON, TradingCard.SKELETON_HORSE, TradingCard.SKELETON};
+                int came = 0;
+                for (TradingCard r : riders) {
+                    int at = g.summon(p, r, g.side(p).units.size());
+                    if (at < 0) break;
+                    CardGame.Unit u = g.side(p).units.get(at);
+                    if (!g.has(e, TradingCard.BED)) {
+                        u.ready = true;
+                        u.asleep = false;
+                    }
+                    g.from(p, at, r, FX_NONE);
+                    came++;
+                }
+                g.event("Lightning! 3 damage to " + (e == 0 ? "you" : "Shellby") + (came > 0 ? ", and " + came + " skeleton riders appear!" : "."), -1, -1);
+            }
+            case NIGHT_RUNNER -> {
+                int came = 0;
+                for (int k = 0; k < 2; k++) {
+                    int at = g.summon(p, TradingCard.CREEPER, g.side(p).units.size());
+                    if (at < 0) break;
+                    g.from(p, at, TradingCard.CREEPER, FX_NONE);
+                    came++;
+                }
+                if (came > 0) g.say(came == 2 ? "Two Creepers chase the Night Runner onto the table!" : "A Creeper chases the Night Runner onto the table!");
+            }
+            // Miner Glory's Epics
+            case THE_WITHER -> {
+                List<Integer> spots = new ArrayList<>();
+                for (int i = 0; i < g.side(e).units.size(); i++) spots.add(i);
+                if (!spots.isEmpty()) {
+                    g.from(p, index, card, FX_BOOM);
+                    for (int k = 0; k < 3 && !spots.isEmpty(); k++) g.hurt(e, spots.remove(g.random().nextInt(spots.size())), 3);
+                    g.event("TRIPLE SKULL! The Wither's three heads each hit an enemy unit for 3.", -1, -1);
+                }
+            }
+            case GENTLE_ENDERMAN -> {
+                g.from(p, index, card, FX_DRAW);
+                g.draw(p, 1);
+                g.say("The Gentle Enderman brings a gift: " + (p == 0 ? "you draw" : "Shellby draws") + " a card.");
+            }
+            case BRING_THE_NIGHT -> {
+                List<TradingCard> night = new ArrayList<>();
+                for (TradingCard c : TradingCard.values()) {
+                    if (c.set() == TradingCard.CardSet.BASE && c.rarity() == CardRarity.COMMON && c.kind == TradingCard.Kind.HOSTILE) night.add(c);
+                }
+                g.from(p, CardGamePacket.CAST, card, FX_CURSE);
+                int came = 0;
+                CardGame.Side s = g.side(p);
+                while (s.units.size() < s.slots() && !night.isEmpty()) {
+                    TradingCard c = night.get(g.random().nextInt(night.size()));
+                    int at = g.summon(p, c, s.units.size());
+                    if (at < 0) break;
+                    g.from(p, at, c, FX_NONE);
+                    came++;
+                }
+                g.say(came > 0 ? "Bring the Night: " + came + " monsters crawl out of the dark!" : "Bring the Night: no room for the monsters.");
+            }
+            case DROWNED -> {
+                g.from(p, index, card, FX_TRIDENT);
+                g.hurt(e, g.randomEnemy(p), 1);
+                g.event("Trident Toss!", -1, -1);
+            }
+            case WITCH -> {
+                g.from(p, index, card, FX_POTION);
+                for (int i = 0; i < g.side(e).units.size(); i++) g.hurt(e, i, 1);
+                g.event("Potion Splash: 1 damage to every enemy unit.", -1, -1);
+            }
+            case BLAZE -> {
+                for (int k = 0; k < 3 && !g.isOver(); k++) {
+                    g.from(p, g.side(p).units.indexOf(findUnit(g, p, card, index)), card, FX_FIRE);
+                    g.hurt(e, g.randomEnemy(p), 1);
+                    g.event("Fireball Volley! (" + (k + 1) + " of 3)", -1, -1);
+                }
+            }
+            case GHAST -> {
+                g.from(p, index, card, FX_FIRE);
+                g.hurt(e, -1, 4);
+                g.event("Fireball! 4 damage to " + (e == 0 ? "you." : "Shellby."), -1, -1);
+            }
+            case PIGLIN -> {
+                g.draw(p, 1);
+                g.from(p, index, card, FX_DRAW);
+                g.say("Golden Barter: " + who + " draw" + (p == 0 ? "" : "s") + " a card.");
+            }
+            case PILLAGER -> {
+                int spot = g.randomItem(e);
+                g.from(p, index, card, FX_RAID);
+                if (spot < 0) {
+                    g.say("Raid! ...but there's no item to destroy.");
+                } else {
+                    TradingCard item = g.side(e).items[spot].card;
+                    g.destroyItem(e, spot);
+                    g.event("Raid! The Pillager destroys " + (e == 0 ? "your " : "Shellby's ") + item.title + ".", -1, -1);
+                }
+            }
+            case CHEST -> {
+                g.draw(p, 1);
+                g.from(p, -10 - index, card, FX_DRAW);
+                g.say("Stash: +1 unit spot, and " + who + " draw" + (p == 0 ? "" : "s") + " a card.");
+            }
+            case POTION_OF_HEALING -> {
+                g.from(p, CardGamePacket.CAST, card, FX_HEAL);
+                for (int i = 0; i < g.side(p).units.size(); i++) g.heal(p, i, 2);
+                g.event("Healing: every unit of " + (p == 0 ? "yours" : "Shellby's") + " heals 2 hearts.", -1, -1);
+            }
+            case SPLASH_POTION_OF_HARMING -> {
+                g.from(p, CardGamePacket.CAST, card, FX_POTION);
+                g.hurt(targetSide, targetIndex, 3);
+                g.event("Harming! 3 damage.", -1, -1);
+            }
+            case POTION_OF_STRENGTH -> {
+                g.from(p, CardGamePacket.CAST, card, FX_BUFF);
+                g.buff(targetSide, targetIndex, 2, 0);
+                g.event("Strength: +2 attack.", -1, -1);
+            }
+            case EVOKER -> {
+                g.from(p, index, card, FX_CURSE);
+                int a = g.summon(p, TradingCard.VEX, index + 1);
+                int b = g.summon(p, TradingCard.VEX, index + 2);
+                if (a >= 0 || b >= 0) g.at(p, a >= 0 ? a : b);
+                g.say(a >= 0 && b >= 0 ? "Summon Vexes! Two Vexes appear." : a >= 0 || b >= 0 ? "Summon Vexes! A Vex appears (no room for two)." : "Summon Vexes! ...but there's no room.");
+            }
+            case RAVAGER -> {
+                int spot = g.randomItem(e);
+                g.from(p, index, card, FX_RAID);
+                if (spot < 0) {
+                    g.say("Rampage! ...but there's no item to wreck.");
+                } else {
+                    TradingCard item = g.side(e).items[spot].card;
+                    g.destroyItem(e, spot);
+                    g.event("Rampage! The Ravager wrecks " + (e == 0 ? "your " : "Shellby's ") + item.title + ".", -1, -1);
+                }
+            }
+            case ENDER_DRAGON -> {
+                g.from(p, index, card, FX_BREATH);
+                for (int i = 0; i < g.side(e).units.size(); i++) g.hurt(e, i, 3);
+                g.hurt(e, -1, 3);
+                g.event("DRAGON'S BREATH! 3 damage to every enemy unit and to " + (e == 0 ? "you!" : "Shellby!"), -1, -1);
+            }
+            case ELDER_GUARDIAN -> {
+                g.from(p, index, card, FX_CURSE);
+                for (int i = 0; i < g.side(e).units.size(); i++) g.weaken(e, i, 1);
+                g.event("Mining Fatigue: every enemy unit loses 1 attack.", -1, -1);
+            }
+            case STEVE -> {
+                g.from(p, index, card, FX_RAID);
+                int broke = 0;
+                for (int spot = 0; spot < CardGame.ITEM_SLOTS; spot++) {
+                    if (g.side(e).items[spot] != null) {
+                        g.destroyItem(e, spot);
+                        broke++;
+                    }
+                }
+                g.event(broke > 0 ? "Strip Mine! Steve breaks " + (broke == 1 ? "an enemy item." : "every enemy item.") : "Strip Mine! (No enemy items to break.)", -1, -1);
+                g.draw(p, 1);
+                g.from(p, CardGamePacket.DECK, null, FX_DRAW);
+                g.say("Steve finds something: " + who + " draw" + (p == 0 ? "" : "s") + " a card.");
+            }
+            case BEACON -> {
+                g.from(p, -10 - index, card, FX_BUFF);
+                for (int i = 0; i < g.side(p).units.size(); i++) {
+                    CardGame.Unit u = g.side(p).units.get(i);
+                    if (!u.beacon) {
+                        u.beacon = true;
+                        g.buff(p, i, 1, 0);
+                    }
+                }
+                g.event("Beacon Power: your units get +1 attack.", -1, -1);
+            }
+            case HOME_SWEET_HOME -> {
+                g.from(p, -10 - index, card, FX_HEAL);
+                int n = 0;
+                for (int i = 0; i < g.side(p).units.size(); i++) {
+                    CardGame.Unit u = g.side(p).units.get(i);
+                    if (u.card.isPassive() && !u.homed) {
+                        u.homed = true;
+                        g.buff(p, i, 2, 0);
+                        n++;
+                    }
+                }
+                g.event("Home Sweet Home: " + (n > 0 ? "your Passive units get +2 attack and stand up to fight!" : "your Passive units will fight for it."), -1, -1);
+            }
+            case ENCHANTED_GOLDEN_APPLE -> {
+                g.from(p, CardGamePacket.CAST, card, FX_BUFF);
+                g.buff(targetSide, targetIndex, 3, 3);
+                g.heal(p, -1, 4);
+                g.event("Notch's Blessing: +3 attack, +3 hearts, and 4 hearts back.", -1, -1);
+            }
+            case LINGERING_POISON -> {
+                g.from(p, CardGamePacket.CAST, card, FX_POISON);
+                for (CardGame.Unit u : g.side(e).units) u.poison = Math.max(u.poison, 3);
+                if (!g.side(e).units.isEmpty()) g.at(e, 0);
+                g.say("Poison Cloud: every enemy unit is Poisoned for 3 turns.");
+            }
+            case NETHERITE_SWORD -> {
+                g.from(p, CardGamePacket.CAST, card, FX_BUFF);
+                g.side(targetSide).units.get(targetIndex).pierce = true;
+                g.buff(targetSide, targetIndex, 3, 0);
+                g.event("Netherite Edge: +3 attack, and it can attack past Guards.", -1, -1);
+            }
+            case HEROBRINE -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, FX_VOID);
+                u.erased = true;
+                g.hurt(targetSide, targetIndex, Math.max(1, u.hp));
+                g.heal(p, -1, u.card.cost);
+                g.event("Herobrine erases " + u.name() + ". " + (p == 0 ? "You heal " : "Shellby heals ") + u.card.cost + " hearts.", -1, -1);
+            }
+            case POTION_OF_SWIFTNESS -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                u.extraAttacks++;
+                g.from(p, CardGamePacket.CAST, card, FX_SWIFT);
+                g.at(targetSide, targetIndex);
+                g.say("Swiftness: " + u.name() + " can attack again this turn!");
+            }
+            default -> {
+            }
+        }
+    }
+
+    // the unit a card's still standing as (after earlier effects moved things), else the one at `index`
+    private static CardGame.Unit findUnit(CardGame g, int p, TradingCard card, int index) {
+        List<CardGame.Unit> units = g.side(p).units;
+        if (index >= 0 && index < units.size() && units.get(index).card == card) return units.get(index);
+        for (CardGame.Unit u : units) if (u.card == card) return u;
+        return null;
+    }
+
+    static void unitPlayed(CardGame g, int p, int index) {
+        CardGame.Side s = g.side(p);
+        CardGame.Unit played = s.units.get(index);
+        if (g.has(p, TradingCard.BEACON) && !played.beacon) played.beacon = true;
+        if (played.beacon) played.atk++;
+        if (g.has(p, TradingCard.END_ROD)) {
+            played.hp++;
+            played.maxHp++;
+        }
+        if (played.card.isPassive() && !played.homed && g.has(p, TradingCard.HOME_SWEET_HOME)) {
+            played.homed = true;
+            played.atk += 2;
+        }
+        for (int spot = 0; spot < s.items.length; spot++) {
+            CardGame.Item item = s.items[spot];
+            if (item != null && item.card == TradingCard.CRAFTING_TABLE) {
+                g.from(p, -10 - spot, item.card, FX_BUFF);
+                g.buff(p, index, 1, 1);
+                g.event("Crafting Table: +1 attack and +1 heart.", -1, -1);
+            }
+        }
+    }
+
+    static void died(CardGame g, int p, int index, TradingCard card) {
+        CardGame.Side owner = g.side(p);
+        switch (card) {
+            case CREEPER -> {
+                int e = 1 - p;
+                g.from(p, index, card, FX_BOOM);
+                for (int i = 0; i < g.side(e).units.size(); i++) g.hurt(e, i, 2);
+                g.event("The Creeper explodes! 2 damage to every enemy unit.", -1, -1);
+            }
+            case SLIME -> {
+                if (owner.units.size() < owner.slots()) {
+                    CardGame.Unit small = new CardGame.Unit(TradingCard.SLIME);
+                    small.small = true;
+                    small.atk = 1;
+                    small.hp = 1;
+                    small.maxHp = 1;
+                    int at = Math.min(index, owner.units.size());
+                    owner.units.add(at, small);
+                    g.from(p, at, card, FX_NONE);
+                    g.say("A Small Slime bounces out!");
+                }
+            }
+            case DRUNK_CREEPER -> {
+                List<int[]> all = new ArrayList<>();
+                for (int side = 0; side < 2; side++) for (int i = 0; i < g.side(side).units.size(); i++) all.add(new int[] {side, i});
+                if (!all.isEmpty()) {
+                    int[] hit = all.get(g.random().nextInt(all.size()));
+                    g.from(p, index, card, FX_BOOM);
+                    g.hurt(hit[0], hit[1], 3);
+                    g.event("Death Knell: the Drunk Creeper stumbles and blows up... on " + g.side(hit[0]).units.get(hit[1]).name() + "! 3 damage.", -1, -1);
+                }
+            }
+            case VOID_WALKER -> {
+                g.from(p, index, card, FX_DRAW);
+                g.draw(p, 1);
+                g.say("Death Knell: the Void Walker falls into the void. " + (p == 0 ? "You draw" : "Shellby draws") + " a card.");
+            }
+            case LOST_VILLAGER -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 4);
+                g.event("Death Knell: the Lost Villager leaves an emerald. +4 hearts.", -1, -1);
+            }
+            case SHULKER_SENTRY -> {
+                int e = 1 - p, i = randomUnit(g, e);
+                if (i >= 0) {
+                    g.from(p, index, card, FX_FROST);
+                    g.side(e).units.get(i).frozen = true;
+                    g.mark(e, i, 0);
+                    g.event("Death Knell: a last Shulker bullet. " + g.side(e).units.get(i).name() + " is Frozen!", -1, -1);
+                }
+            }
+            case BUSY_BEE -> {
+                int e = 1 - p, i = randomUnit(g, e);
+                if (i >= 0) {
+                    g.from(p, index, card, FX_ARROW);
+                    String hit = g.side(e).units.get(i).name();
+                    g.hurt(e, i, 4);
+                    g.event("Death Knell: the Busy Bee stings " + hit + " for 4!", -1, -1);
+                }
+            }
+            case UNDYING_CAPTAIN -> {
+                if (owner.hand.size() < CardGame.HAND_MAX) {
+                    owner.hand.add(card);
+                    g.from(p, index, card, FX_RAID);
+                    g.say("Death Knell: the Undying Captain goes back to " + (p == 0 ? "your" : "Shellby's") + " hand. He always comes back.");
+                }
+            }
+            case PIGBAT -> {
+                // only this turn: the Nether refills to its most at the start of every turn
+                owner.nether += 3;
+                g.from(p, index, card, FX_BUFF);
+                g.say("Death Knell: the Pigbat drops its gold. " + (p == 0 ? "You get" : "Shellby gets") + " +3 Nether this turn!");
+            }
+            // the Death Knell Rares
+            case MAGMA_CUBE -> {
+                int made = 0;
+                for (int k = 0; k < 2 && owner.units.size() < owner.slots(); k++) {
+                    CardGame.Unit small = new CardGame.Unit(TradingCard.MAGMA_CUBE);
+                    small.small = true;
+                    small.atk = 1;
+                    small.hp = 1;
+                    small.maxHp = 1;
+                    int at = Math.min(index, owner.units.size());
+                    owner.units.add(at, small);
+                    g.from(p, at, card, FX_FIRE);
+                    made++;
+                }
+                if (made > 0) g.say("Death Knell: the Magma Cube splits into " + (made == 2 ? "two Small Magma Cubes!" : "a Small Magma Cube!"));
+            }
+            case PHANTOM -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 4);
+                g.event("Death Knell: the Phantom drops a Phantom Membrane. +4 hearts.", -1, -1);
+            }
+            case SKELETON_HORSE -> {
+                int at = g.summon(p, TradingCard.SKELETON, index);
+                if (at >= 0) {
+                    g.from(p, at, TradingCard.SKELETON, FX_NONE);
+                    g.say("Death Knell: the horse falls, but its Skeleton rider stays to fight!");
+                }
+            }
+            case GUARDIAN -> {
+                int e = 1 - p;
+                g.from(p, index, card, FX_CURSE);
+                for (int i = 0; i < g.side(e).units.size(); i++) g.weaken(e, i, 1);
+                g.event("Death Knell: the Guardian's last laser! Every enemy unit loses 1 attack.", -1, -1);
+            }
+            case ALLAY -> {
+                g.from(p, index, card, FX_DRAW);
+                g.draw(p, 2);
+                g.event("Death Knell: the Allay brings back what it found. " + (p == 0 ? "You draw" : "Shellby draws") + " 2 cards.", -1, -1);
+            }
+            case CHARGED_CREEPER -> {
+                // an Epic: it blows up everything, its own side too
+                g.from(p, index, card, FX_BOOM);
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < g.side(side).units.size(); i++) g.hurt(side, i, 4);
+                    g.hurt(side, -1, 3);
+                }
+                g.event("SUPERCHARGED! 4 damage to EVERY unit, and 3 to you and Shellby!", -1, -1);
+            }
+            case SPIDER_JOCKEY, CHICKEN_JOCKEY -> {
+                TradingCard mount = card == TradingCard.SPIDER_JOCKEY ? TradingCard.SPIDER : TradingCard.CHICKEN;
+                int at = g.summon(p, mount, index);
+                if (at >= 0) {
+                    g.from(p, at, mount, FX_NONE);
+                    g.say("The rider falls, but its " + mount.title + " stays to fight!");
+                }
+            }
+            case PIG -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 3);
+                g.event("The Pig leaves a Porkchop: +3 hearts.", -1, -1);
+            }
+            default -> {
+            }
+        }
+    }
+
+    // a random unit of side's, -1 if it has none
+    static int randomUnit(CardGame g, int side) {
+        int n = g.side(side).units.size();
+        return n == 0 ? -1 : g.random().nextInt(n);
+    }
+
+    // blows a random unit of side's back into its owner's hand (lost if the hand's full); its name, or null if none
+    static String bounce(CardGame g, int side) {
+        int i = randomUnit(g, side);
+        if (i < 0) return null;
+        CardGame.Side s = g.side(side);
+        CardGame.Unit u = s.units.remove(i);
+        if (u.card.isToken() || u.small) return u.name();
+        if (s.hand.size() < CardGame.HAND_MAX) s.hand.add(u.card);
+        return u.name();
+    }
+
+    // the end of its owner's turn
+    static void unitTurnEnd(CardGame g, int p, int index, TradingCard card) {
+        String whose = p == 0 ? "Your " : "Shellby's ";
+        String draws = p == 0 ? "you draw" : "Shellby draws";
+        switch (card) {
+            case MOUNTAIN_GOAT -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 3);
+                g.draw(p, 1);
+                g.event(whose + "Mountain Goat: +3 hearts, and " + draws + " a card.", -1, -1);
+            }
+            case GENTLE_ENDERMAN, SNIFFER -> {
+                g.from(p, index, card, FX_DRAW);
+                g.draw(p, 1);
+                g.say(whose + card.title + ": " + draws + " a card.");
+            }
+            case COPPER_GOLEM -> {
+                if (g.side(p).hand.size() <= 2) {
+                    g.from(p, index, card, FX_DRAW);
+                    g.draw(p, 1);
+                    g.say(whose + "Copper Golem sorts the chests: " + draws + " a card.");
+                }
+            }
+            case LLAMA_CARAVAN -> {
+                int e = 1 - p, i = randomUnit(g, e);
+                if (i >= 0) {
+                    g.from(p, index, card, FX_ARROW);
+                    String hit = g.side(e).units.get(i).name();
+                    g.hurt(e, i, 2);
+                    g.event(whose + (g.side(p).units.get(index).small ? "Small " : "") + "Llama Caravan spits at " + hit + ": 2 damage.", -1, -1);
+                }
+            }
+            case BUSY_BEE -> {
+                g.from(p, index, card, FX_HEAL);
+                for (int i = 0; i < g.side(p).units.size(); i++) g.heal(p, i, 2);
+                g.heal(p, -1, 2);
+                g.event(whose + "Busy Bee pollinates: its side's units and player heal 2.", -1, -1);
+            }
+            case GLOW_SQUID -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 2);
+                g.event(whose + "Glow Squid's ink glows: +2 hearts.", -1, -1);
+            }
+            default -> {
+            }
+        }
+    }
+
+    static void unitTurnStart(CardGame g, int p, int index, TradingCard card) {
+        String whose = p == 0 ? "Your " : "Shellby's ";
+        switch (card) {
+            case COW -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 2);
+                g.event(whose + "Cow gives milk: +2 hearts.", -1, -1);
+            }
+            case EVOKER -> {
+                g.from(p, index, card, FX_FANGS);
+                g.hurt(1 - p, g.randomEnemy(p), 2);
+                g.event(whose + "Evoker summons Fangs: 2 damage!", -1, -1);
+            }
+            case MOOSHROOM -> {
+                g.from(p, index, card, FX_HEAL);
+                g.heal(p, -1, 2);
+                CardGame.Side s = g.side(p);
+                g.heal(p, g.random().nextInt(s.units.size()), 2);
+                g.event(whose + "Mooshroom shares Suspicious Stew: +2 hearts.", -1, -1);
+            }
+            case CHICKEN -> {
+                g.from(p, index, card, FX_EGG);
+                g.hurt(1 - p, g.randomEnemy(p), 1);
+                g.event(whose + "Chicken throws an egg!", -1, -1);
+            }
+            default -> {
+            }
+        }
+    }
+
+    static void itemTurnStart(CardGame g, int p, int spot, TradingCard card) {
+        switch (card) {
+            case ENDER_CHEST -> {
+                g.draw(p, 1);
+                g.from(p, -10 - spot, card, FX_DRAW);
+                g.say("Ender Chest: " + (p == 0 ? "you draw" : "Shellby draws") + " a card.");
+            }
+            case BEACON -> {
+                CardGame.Side s = g.side(p);
+                if (!s.units.isEmpty()) {
+                    g.from(p, -10 - spot, card, FX_HEAL);
+                    for (int i = 0; i < s.units.size(); i++) g.heal(p, i, 2);
+                    g.event("The Beacon shines: your units heal 2 hearts.", -1, -1);
+                }
+            }
+            case SHULKER_BOX -> {
+                CardGame.Side s = g.side(p);
+                if (!s.units.isEmpty()) {
+                    int i = g.random().nextInt(s.units.size());
+                    g.from(p, -10 - spot, card, FX_BUFF);
+                    g.buff(p, i, 0, 1);
+                    g.event("Shulker Box: " + s.units.get(i).name() + " gets +1 heart.", -1, -1);
+                }
+            }
+            case CHORUS_PLANT -> {
+                g.from(p, -10 - spot, card, FX_DRAW);
+                g.draw(p, 1);
+                g.say("The Chorus Plant grows: " + (p == 0 ? "you draw" : "Shellby draws") + " a card.");
+            }
+            case CURSED_TOME -> {
+                int e = 1 - p, i = randomUnit(g, e);
+                g.from(p, -10 - spot, card, FX_CURSE);
+                if (i >= 0) {
+                    g.side(e).units.get(i).withered = true;
+                    g.mark(e, i, 0);
+                }
+                g.draw(p, 1);
+                g.event("The Cursed Tome opens" + (i >= 0 ? ": " + g.side(e).units.get(i).name() + " is Withered" : "") + ", and " + (p == 0 ? "you draw" : "Shellby draws") + " a card.", -1, -1);
+            }
+            case END_CRYSTAL -> {
+                g.from(p, -10 - spot, card, FX_HEAL);
+                g.heal(p, -1, 3);
+                g.event("The End Crystal heals " + (p == 0 ? "you" : "Shellby") + " 3 hearts.", -1, -1);
+            }
+            case PURPUR_PILLAR -> {
+                CardGame.Side s = g.side(p);
+                if (!s.units.isEmpty()) {
+                    int weak = 0;
+                    for (int i = 1; i < s.units.size(); i++) if (s.units.get(i).hp < s.units.get(weak).hp) weak = i;
+                    g.from(p, -10 - spot, card, FX_BUFF);
+                    g.buff(p, weak, 0, 1);
+                    g.event("The Purpur Pillar shores up " + s.units.get(weak).name() + ": +1 heart.", -1, -1);
+                }
+            }
+            case CREAKING_HEART -> {
+                CardGame.Side s = g.side(p);
+                if (!s.units.isEmpty()) {
+                    int i = g.random().nextInt(s.units.size());
+                    g.from(p, -10 - spot, card, FX_HEAL);
+                    g.heal(p, i, 2);
+                    g.event("The Creaking Heart beats: " + s.units.get(i).name() + " heals 2 hearts.", -1, -1);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    // the end of its owner's turn
+    static void itemTurnEnd(CardGame g, int p, int spot, TradingCard card) {
+        if (card == TradingCard.WEEPING_SHRINE) {
+            g.from(p, -10 - spot, card, FX_HEAL);
+            g.heal(p, -1, 5);
+            for (int i = 0; i < g.side(p).units.size(); i++) g.heal(p, i, 2);
+            g.event("The Weeping Shrine's tears heal: +5 hearts, and 2 for every unit.", -1, -1);
+        }
+    }
+
+    static void itemBroke(CardGame g, int p, int spot, TradingCard card, boolean destroyed) {
+        if (card == TradingCard.BEACON && !g.has(p, TradingCard.BEACON)) {
+            // its +1 attack goes with it
+            for (CardGame.Unit u : g.side(p).units) {
+                if (u.beacon) {
+                    u.beacon = false;
+                    u.atk = Math.max(0, u.atk - 1);
+                }
+            }
+        }
+        if (card == TradingCard.HOME_SWEET_HOME && !g.has(p, TradingCard.HOME_SWEET_HOME)) {
+            // its +2 attack goes with it, and they stop fighting
+            for (CardGame.Unit u : g.side(p).units) {
+                if (u.homed) {
+                    u.homed = false;
+                    u.atk = Math.max(0, u.atk - 2);
+                }
+            }
+        }
+        if (card == TradingCard.WEEPING_SHRINE && !destroyed) {
+            int e = 1 - p;
+            g.from(p, -10 - spot, card, FX_FLOOD);
+            for (int i = 0; i < g.side(e).units.size(); i++) g.hurt(e, i, 2);
+            g.event("The Weeping Shrine floods! 2 damage to every enemy unit.", -1, -1);
+        }
+        if (card == TradingCard.DRAGON_EGG && !destroyed) {
+            List<TradingCard> big = new ArrayList<>();
+            for (TradingCard c : TradingCard.values()) if (c.isUnit() && !c.isToken() && c.cost >= 5) big.add(c);
+            TradingCard hatch = big.get(g.random().nextInt(big.size()));
+            int at = g.summon(p, hatch, g.side(p).units.size());
+            if (at >= 0) {
+                g.from(p, at, hatch, FX_EGG);
+                g.say("The Dragon Egg hatches... a " + hatch.title + "!");
+            }
+        }
+        if (card == TradingCard.CREAKING_HEART && !destroyed) {
+            int at = g.summon(p, TradingCard.CREAKING, g.side(p).units.size());
+            if (at >= 0) {
+                CardGame.Unit c = g.side(p).units.get(at);
+                c.atk = 3 + (c.beacon ? 1 : 0);
+                c.hp = 3;
+                c.maxHp = 3;
+                g.from(p, at, TradingCard.CREAKING, FX_NONE);
+                g.say("The Creaking Heart wakes: a 3/3 Creaking joins " + (p == 0 ? "your" : "Shellby's") + " side!");
+            }
+        }
+        if (card == TradingCard.TNT && !destroyed) {
+            g.from(p, -10 - spot, card, FX_BOOM);
+            for (int side = 0; side < 2; side++) for (int i = 0; i < g.side(side).units.size(); i++) g.hurt(side, i, 3);
+            g.event("KABOOM! The TNT goes off: 3 damage to every unit.", -1, -1);
+        }
+    }
+
+    public static int extraSlots(TradingCard card) {
+        return card == TradingCard.CHEST || card == TradingCard.SHULKER_BOX ? 1 : 0;
+    }
+}

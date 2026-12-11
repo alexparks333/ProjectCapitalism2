@@ -571,6 +571,9 @@ public class ModItems {
 
     public static final DeferredItem<com.alexh.capitalism.boats.PremiumBoatItem> FAIRY_BOAT = premiumBoat("fairy_boat",
         () -> ModEntities.FAIRY_BOAT.get(), "A flower-covered boat with fairy wings", "Seats three. Space: flutter up into the air.");
+    // the Fisherman's Collection prize (never sold): fish caught aboard come up x2
+    public static final DeferredItem<com.alexh.capitalism.boats.PremiumBoatItem> SHRIMP_BOAT = premiumBoat("shrimp_boat",
+        () -> ModEntities.SHRIMP_BOAT.get(), "A shrimp trawler: fish caught aboard come up x2", "Seats four.");
 
     // The seasonal decorations (decor/, Decorations.md) and the String Lights to hang between the hooks
     public static final DeferredItem<BlockItem> CHRISTMAS_TREE = ITEMS.registerSimpleBlockItem(ModBlocks.CHRISTMAS_TREE, props -> props.rarity(Rarity.RARE));
@@ -787,6 +790,34 @@ public class ModItems {
         .craftRemainder(Items.GLASS_BOTTLE)
         .stacksTo(16));
 
+    // ── Friendsville (Friendsville.md) ──
+    // The Coconut Shack's bar ingredients (sold to Bartenders only): each goes into tiki drinks, its bottle back
+    public static final DeferredItem<Item> ABSINTHE = ITEMS.registerSimpleItem("absinthe", props -> props.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16));
+    public static final DeferredItem<Item> COCONUT_CREAM = ITEMS.registerSimpleItem("coconut_cream", props -> props.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16));
+    public static final DeferredItem<Item> GRENADINE = ITEMS.registerSimpleItem("grenadine", props -> props.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16));
+    public static final DeferredItem<Item> BLUE_CURACAO = ITEMS.registerSimpleItem("blue_curacao", props -> props.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16));
+    // falls from Friendsville's palms (friendsville/Pineapples); juiced into Pineapple Juice (block/JuiceType.PINEAPPLE)
+    public static final DeferredItem<Item> PINEAPPLE = ITEMS.registerSimpleItem("pineapple", props -> props
+        .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(0.4F).build()));
+    // Friendsville's own money: one for each order filled once the town is Best Friends with it, spent at the Friendly Mart
+    public static final DeferredItem<Item> FRIENDSHIP_TOKEN = ITEMS.registerSimpleItem("friendship_token", props -> props
+        .rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+
+    // Friendsville's trading cards (cards/TradingCard): every card its own item, and the booster packs Shellby sells
+    public static final Map<com.alexh.capitalism.cards.TradingCard, DeferredItem<Item>> CARDS = new EnumMap<>(com.alexh.capitalism.cards.TradingCard.class);
+    static {
+        for (com.alexh.capitalism.cards.TradingCard card : com.alexh.capitalism.cards.TradingCard.values()) {
+            if (card.isToken()) continue;
+            CARDS.put(card, ITEMS.registerItem("card_" + card.id, props -> new com.alexh.capitalism.cards.CardItems.Card(card, props), props -> props.stacksTo(64)));
+        }
+    }
+    public static final DeferredItem<BlockItem> CARD_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE);
+    public static final DeferredItem<Item> CARD_PACK_BASE = ITEMS.registerItem("card_pack_base",
+        props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.BASE, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
+
+    // a slot machine, for admins to place more (friendsville/SlotMachineBlock)
+    public static final DeferredItem<BlockItem> SLOT_MACHINE = bunkerItem(ModBlocks.SLOT_MACHINE, Rarity.RARE);
+
     // ── Cocktails: drinkable, hand back the glass bottle. Effects come later. ──
     public static final DeferredItem<Item> BEET_NIGHTCAP = ITEMS.registerSimpleItem("beet_nightcap", props -> props
         .component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK)
@@ -867,13 +898,27 @@ public class ModItems {
     public static final DeferredItem<Item> RUM_PUNCH = cocktail("rum_punch", List::of);
     public static final DeferredItem<Item> ROSE_SPRITZ = cocktail("rose_spritz", List::of);
     public static final DeferredItem<Item> PUMPKIN_SPICE_FLIP = cocktail("pumpkin_spice_flip", List::of);
+    // Friendsville's tiki drinks (pineapples from its palms, the Coconut Shack's ingredients)
+    public static final DeferredItem<Item> PINA_COLADA = cocktail("pina_colada", List::of);
+    public static final DeferredItem<Item> MAI_TAI = cocktail("mai_tai", List::of);
+    public static final DeferredItem<Item> BLUE_HAWAIIAN = cocktail("blue_hawaiian", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 5 * 60 * 20),
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 2 * 60 * 20)));
+    public static final DeferredItem<Item> VOLCANO_BOWL = cocktail("volcano_bowl", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 4 * 60 * 20),
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, 2 * 60 * 20)));
+    public static final DeferredItem<Item> JUNGLE_BIRD = cocktail("jungle_bird", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 5 * 60 * 20)));
+    public static final DeferredItem<Item> GREEN_FAIRY = cocktail("green_fairy", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 5 * 60 * 20)));
+
 
     public static final List<DeferredItem<Item>> COCKTAILS = List.of(GLOWBERRY_GOLD_RUSH, NETHER_FIREBALL_SHOT, ENDER_TELE_TINI,
         PIRATES_HIGH_SEAS_GROG, MINERS_MOONSHINE, VAMPIRIC_MULLED_WINE, OVERWORLD_MOJITO, PHANTOMS_NIGHTCAP, ZOMBIES_HANGOVER_CURE, ENDER_TWILIGHT_FIZZ, DRUNKEN_BRAWLERS_STOUT,
         CLASSIC_OLD_FASHIONED, WHISKEY_SOUR, WATERMELON_BREEZE, SANGRIA_PITCHER, WHITE_WINE_SPRITZER, TROPICAL_KELP_COOLER, BEETROOT_VELVET_SOUR,
         MARGARITA, BERRY_DAIQUIRI, COSMOPOLITAN, TEQUILA_SUNRISE, MOSCOW_MULE, RUM_PUNCH, ROSE_SPRITZ, PUMPKIN_SPICE_FLIP,
         FORGEFIRE_OLD_FASHIONED, ANGLERS_SUNRISE, BUTCHERS_BLOODY_MARY, HOT_TODDY, MIDNIGHT_OIL_MARTINI, HAGGLERS_HIGHBALL, DESERT_ROSE,
-        MOONSTALKER_SANGRIA);
+        MOONSTALKER_SANGRIA, PINA_COLADA, MAI_TAI, BLUE_HAWAIIAN, VOLCANO_BOWL, JUNGLE_BIRD, GREEN_FAIRY);
 
     private static Consumable drinkWith(List<MobEffectInstance> effects) {
         Consumable.Builder drink = Consumables.defaultDrink();
@@ -938,6 +983,16 @@ public class ModItems {
         } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(PURIFIED_WATER_BUCKET);
             event.accept(BITTERS);
+            event.accept(ABSINTHE);
+            event.accept(COCONUT_CREAM);
+            event.accept(GRENADINE);
+            event.accept(BLUE_CURACAO);
+            event.accept(PINEAPPLE);
+            event.accept(FRIENDSHIP_TOKEN);
+            event.accept(SLOT_MACHINE);
+            event.accept(CARD_PACK_BASE);
+            event.accept(CARD_TABLE);
+            for (com.alexh.capitalism.cards.TradingCard card : com.alexh.capitalism.cards.TradingCard.values()) if (!card.isToken()) event.accept(CARDS.get(card));
             event.accept(RICE_SEEDS);
             event.accept(RICE);
             event.accept(COOKED_RICE);
@@ -1113,7 +1168,7 @@ public class ModItems {
             event.accept(FOR_SALE_SIGN);
             event.accept(FOR_LEASE_SIGN);
             for (var boat : List.of(CASTAWAY_TUB, SPEEDBOAT, SWAMP_RAFT, YACHT, LONGSHIP, PADDLEWHEELER, PIRATE_SHIP, TEAPOT, STEAMBOAT,
-                GHOST_SHIP, SUBMERSIBLE, FAIRY_BOAT, LEVIATHAN)) event.accept(boat);
+                GHOST_SHIP, SUBMERSIBLE, FAIRY_BOAT, LEVIATHAN, SHRIMP_BOAT)) event.accept(boat);
             for (var decor : List.of(CHRISTMAS_TREE, STRING_LIGHT_HOOK, STRING_LIGHTS, PRESENT_PILE, CANDY_CANE_POLE, CANDY_CANES, CHRISTMAS_FROST, ICICLES, CHRISTMAS_PRESENT, SPOOKY_SCARECROW, WITCHS_CAULDRON, GRAVESTONE_ROUND, GRAVESTONE_CROSS, GRAVESTONE_TOMB, BONE_PILE, GROUND_FOG, PUMPKIN_PILE, LEAF_PILE,
                 AUTUMN_MAPLE, AUTUMN_BIRCH, FALLEN_LEAVES, BEACH_TOWEL, BEACH_BALL, BEACH_UMBRELLA, BEACH_CHAIR, EGG_BASKET, GIANT_EGG, SPRING_BUNNY, TULIP_BED)) event.accept(decor);
             for (var seared : SEARED_CUTS.values()) event.accept(seared);

@@ -66,6 +66,9 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.npc.BoatMaster>> BOAT_MASTER = ENTITIES.registerEntityType("boat_master",
         com.alexh.capitalism.npc.BoatMaster::new, MobCategory.MISC, builder -> builder.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
     // The Butcher (npc/Butcher): sells raw fine cuts, villager-sized like the job NPCs
+    // Friendsville's people (friendsville/IslandNpc), villager-sized
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.friendsville.IslandNpc>> ISLAND_NPC = ENTITIES.registerEntityType("island_npc",
+        com.alexh.capitalism.friendsville.IslandNpc::new, MobCategory.MISC, builder -> builder.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.npc.Butcher>> BUTCHER = ENTITIES.registerEntityType("butcher",
         com.alexh.capitalism.npc.Butcher::new, MobCategory.MISC, builder -> builder.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
 
@@ -97,6 +100,9 @@ public class ModEntities {
         premiumBoat("fairy_boat", com.alexh.capitalism.boats.FairyBoat::new);
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.boats.CastawayTub>> CASTAWAY_TUB =
         premiumBoat("castaway_tub", com.alexh.capitalism.boats.CastawayTub::new);
+    // the Shrimp Boat (boats/ShrimpBoat): the Fisherman's Collection prize
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.boats.ShrimpBoat>> SHRIMP_BOAT =
+        premiumBoat("shrimp_boat", com.alexh.capitalism.boats.ShrimpBoat::new);
 
     // The Crimson Revenant (event/CrimsonRevenant, Events.md): the Blood Moon's boss (its SCALE attribute makes it 1.75x this)
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.event.CrimsonRevenant>> CRIMSON_REVENANT = ENTITIES.registerEntityType("crimson_revenant",
@@ -107,6 +113,14 @@ public class ModEntities {
         com.alexh.capitalism.event.Gorefang::new, MobCategory.MONSTER, builder -> builder.sized(1.7F, 1.75F).eyeHeight(1.4F).fireImmune().clientTrackingRange(16));
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.event.SanguineWitch>> SANGUINE_WITCH = ENTITIES.registerEntityType("sanguine_witch",
         com.alexh.capitalism.event.SanguineWitch::new, MobCategory.MONSTER, builder -> builder.sized(0.9F, 2.2F).eyeHeight(1.95F).fireImmune().clientTrackingRange(16));
+
+    // The Sand Crab (friendsville/SandCrab, Friendsville.md): the boss in the island's core (its SCALE attribute makes it 2.2x this)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.friendsville.SandCrab>> SAND_CRAB = ENTITIES.registerEntityType("sand_crab",
+        com.alexh.capitalism.friendsville.SandCrab::new, MobCategory.MONSTER, builder -> builder.sized(2.0F, 1.1F).eyeHeight(0.9F).clientTrackingRange(16));
+
+    // The Megalodon (friendsville/Megalodon, Friendsville.md): patrols Friendsville's sea (its SCALE attribute makes it 2.5x this)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.friendsville.Megalodon>> MEGALODON = ENTITIES.registerEntityType("megalodon",
+        com.alexh.capitalism.friendsville.Megalodon::new, MobCategory.MONSTER, builder -> builder.sized(2.2F, 1.2F).eyeHeight(0.6F).clientTrackingRange(20));
 
     private static <T extends com.alexh.capitalism.boats.PremiumBoat> DeferredHolder<EntityType<?>, EntityType<T>> premiumBoat(
             String name, EntityType.EntityFactory<T> factory) {
@@ -125,6 +139,7 @@ public class ModEntities {
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(BOAT_MASTER.get(), JobNpc.createAttributes().build());
         event.put(BUTCHER.get(), JobNpc.createAttributes().build());
+        event.put(ISLAND_NPC.get(), JobNpc.createAttributes().build());
         event.put(JOB_NPC.get(), JobNpc.createAttributes().build());
         event.put(APPRENTICE.get(), ArmorStand.createAttributes().build());
         event.put(WHISPERER.get(), com.alexh.capitalism.town.Whisperer.createAttributes().build());
@@ -136,6 +151,8 @@ public class ModEntities {
         event.put(GRANDPA_PHOENIX.get(), com.alexh.capitalism.cases.GrandpaPhoenix.createAttributes().build());
         event.put(CRIMSON_REVENANT.get(), com.alexh.capitalism.event.CrimsonRevenant.createAttributes().build());
         event.put(GOREFANG.get(), com.alexh.capitalism.event.Gorefang.createAttributes().build());
+        event.put(SAND_CRAB.get(), com.alexh.capitalism.friendsville.SandCrab.createAttributes().build());
+        event.put(MEGALODON.get(), com.alexh.capitalism.friendsville.Megalodon.createAttributes().build());
         event.put(SANGUINE_WITCH.get(), com.alexh.capitalism.event.SanguineWitch.createAttributes().build());
     }
 }

@@ -64,7 +64,7 @@ public class RareCatchModifier extends LootModifier {
         if (com.alexh.capitalism.town.OlMayorItems.OldFaithful.is(rodUsed)) {
             ObjectArrayList<ItemStack> fish = new ObjectArrayList<>();
             fish.add(com.alexh.capitalism.town.OlMayorItems.OldFaithful.haul(level.getRandom()));
-            return fish;
+            return haul(fish, player);
         }
         // only in OPEN water (Minecraft's own rule for treasure: open water all round the bobber): a real lake, river or sea
         // always is; a cramped AFK pool never lands a rare catch, only ordinary fish
@@ -72,13 +72,25 @@ public class RareCatchModifier extends LootModifier {
         if (!fishing.isOpenWaterFishing()) {
             // a Luck of the Sea angler is told why (only the bobber's spot matters, never them standing still)
             if (sea > 0) player.sendOverlayMessage(Component.literal("No rare fish here: cast into open water (away from the bank, a roof or the shallows).").withStyle(ChatFormatting.GRAY));
-            return loot;
+            return haul(loot, player);
         }
         RareCatch rare = rollFor(player, RareCatch.Where.at(level, pos), sea, Math.max(0.0F, context.getLuck() - sea), level.getRandom());
-        if (rare == null) return loot;
+        if (rare == null) return haul(loot, player);
         ObjectArrayList<ItemStack> out = new ObjectArrayList<>();
         out.add(land(level, player, rare, level.getRandom()));
         return out;
+    }
+
+    // An ordinary catch (no rare catch on this cast): fishing from the Shrimp Boat (boats/ShrimpBoat, the Collection
+    // prize), every fish in it comes up x2. Junk, treasure and rare catches stay as they are.
+    public static ObjectArrayList<ItemStack> haul(ObjectArrayList<ItemStack> loot, ServerPlayer player) {
+        if (!com.alexh.capitalism.boats.ShrimpBoat.aboard(player)) return loot;
+        for (ItemStack stack : loot) {
+            if (stack.is(net.minecraft.tags.ItemTags.FISHES) && !(stack.getItem() instanceof RareCatchItem)) {
+                stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() * com.alexh.capitalism.boats.ShrimpBoat.CATCH_MULTIPLIER));
+            }
+        }
+        return loot;
     }
 
     // a rare catch for this player's cast, or null; never for someone an op has restricted (FishWatch: silently, they

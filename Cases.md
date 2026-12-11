@@ -99,14 +99,14 @@ it**, not only whoever landed the last hit.
 
 | Key | Fair / his price | Unlocked by | Mission |
 |---|---|---|---|
-| Supply Key | 4 / 6 gold | Boot Camp | |
-| Waterlogged Key | 3.3 / 5 gold | Man Overboard | **20 drowned** |
-| Purge Key | 4.7 / 7 gold | No Rules | **2 players during The Purge** |
-| Blood Moon Key | 6 / 9 gold | Red Night | **a Blood Moon boss** (Crimson Revenant, Gorefang or the Sanguine Witch) |
-| Bomb Site Key | 10 / 15 gold | Breach | **3 ravagers and 3 evokers** |
-| Stash Key | 18.7 / 28 gold | The Big One | **the Wither** |
+| Supply Key | 6.8 / 10.2 gold | Boot Camp | |
+| Waterlogged Key | 3.7 / 5.5 gold | Man Overboard | **20 drowned** |
+| Purge Key | 6.1 / 9.2 gold | No Rules | **2 players during The Purge** |
+| Blood Moon Key | 5.6 / 8.3 gold | Red Night | **a Blood Moon boss** (Crimson Revenant, Gorefang or the Sanguine Witch) |
+| Bomb Site Key | 4.7 / 7 gold | Breach | **3 ravagers and 3 evokers** |
+| Stash Key | 10 / 15 gold | The Big One | **the Wither** |
 
-Change the missions in `PhoenixQuest.CONTRACTS`, the prices in `Crates.Kind` (one place each; fair prices are in nuggets there, his price = fair x 1.5). Prices set 2026-12-09.
+Change the missions in `PhoenixQuest.CONTRACTS`, the prices in `Crates.Kind` (one place each; fair prices are in nuggets there, his price = fair x 1.5, the same for everyone: keys skip `npcPriceMultiplier` AND every discount, `NpcPricing.keyPrice`). Prices set 2026-12-10 for the Banker's version 12 (`Economy.md`): each key costs 2 gold more than its crate pays at the Banker on average (10,000 simulated rolls agree with the exact odds), so keys never print money (`AdminPanelTests` checks every crate).
 
 ## Crates (`cases/Crates`, `cases/CrateBlock`, screen `client/CaseScreen`)
 - **Right-click a crate** (with the Terrorist Room Key on you; without it: "Locked"): a dark screen with every prize on a tile,
@@ -128,11 +128,11 @@ Change the missions in `PhoenixQuest.CONTRACTS`, the prices in `Crates.Kind` (on
 | Purge | 32 Arrows, 4 TNT, 8 Iron, 12 Cooked Porkchops | Iron Sword, Crossbow, Shield | Diamond Sword, Diamond Helmet, **Purge Night** Skin Kit | Totem of Undying, Netherite Ingot, **Phoenix's Headwrap** | Essential Wishing Star |
 | Waterlogged | 8 Cod, 8 Ink Sacs, 12 Prismarine Shards, 24 Kelp | 2 Nautilus Shells, Name Tag | Heart of the Sea, 5 Diamonds, **Abyssal** Skin Kit, Potion of Water Breathing (8:00) | 100 gold (paid as gold blocks and ingots) | Trident, Molten Socket |
 | Bomb Site | 4 TNT, 2 Gunpowder, 8 Rotten Flesh, 1 Ender Pearl | Iron Chestplate, Iron Sword | 6 Diamonds, a Crossbow with Knockback II, **Demolition** Skin Kit | Netherite Ingot | **Firebird Sword**, **Firebird Bow**, **Karambit** |
-| Phoenix's Stash | 5 Diamonds, Totem of Undying, 12 Ender Pearls | Netherite Ingot, Diamond Sword, Trident | 2 Netherite Ingots, Molten Socket, **Gold Leaf** Skin Kit | 3 Netherite Ingots | **Phoenix Wings**, **Butterfly Knife**, Nether Star |
+| Phoenix's Stash | 10 Iron Ingots, a Diamond, 4 Ender Pearls | a random Enchanted Book, Diamond Sword, Diamond Leggings | a Netherite Ingot, **Gold Leaf** Skin Kit | 3 Netherite Ingots, Molten Socket | **Phoenix Wings**, **Butterfly Knife** |
 | Gamble Case | 1, 2, 4 or 6 gold | 12 or 16 gold | 35 or 50 gold | 120 or 200 gold | **400 or 800 gold** |
 
 **The Gamble Case** (black lacquer, gold trim, a gold "$", green felt and dice on the lid): **all gold**. Its key is on
-sale once its mission, **High Roller: mine 25 gold ore** (any gold ore; Silk Touch breaks don't count), is done (9.3 fair / 14 gold from him). A case pays about 8.8 gold on average: less than even the cheapest key (NPC discounts are capped at 30%, `NpcPricing`), so the
+sale once its mission, **High Roller: mine 25 gold ore** (any gold ore; Silk Touch breaks don't count), is done (9.3 fair / 14 gold from him, no discounts). A case pays about 8.8 gold on average: 5 gold less than the key, so the
 house keeps an edge, but 1 in 400 pays 400 or 800. Gold prizes show as "400 Gold" ingots and are paid as gold blocks
 and ingots (`Crates.give`).
 

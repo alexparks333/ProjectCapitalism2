@@ -70,6 +70,7 @@ public final class GameTests {
         com.alexh.capitalism.decor.BloodDecorTests.init();
         com.alexh.capitalism.fishing.FishingTests.init();
         com.alexh.capitalism.bounty.BountyTests.init();
+        com.alexh.capitalism.orders.OrderBoardTests.init();
         com.alexh.capitalism.craving.CravingTests.init();
         com.alexh.capitalism.town.MayoralChestTests.init();
         com.alexh.capitalism.deathtax.DeathTaxTests.init();

@@ -38,6 +38,10 @@ public final class SpecialtyTips {
         TIPS.put(ModItems.HAGGLERS_HIGHBALL, "NPC shops give you a discount.");
         TIPS.put(ModItems.DESERT_ROSE, "You get thirsty half as fast.");
         TIPS.put(ModItems.MOONSTALKER_SANGRIA, "Hit night monsters and bosses harder.");
+        TIPS.put(ModItems.BLUE_HAWAIIAN, "Breathe underwater; swim like a dolphin.");
+        TIPS.put(ModItems.VOLCANO_BOWL, "Fireproof, and you hit harder.");
+        TIPS.put(ModItems.JUNGLE_BIRD, "Lucky: rare fish bite more often.");
+        TIPS.put(ModItems.GREEN_FAIRY, "See in the dark.");
         // Cook's Specialty Food / Sushi
         TIPS.put(ModItems.FIERY_MUSHROOM_BOWL, "Fireproof; swim fast through lava.");
         TIPS.put(ModItems.MINERS_CASSEROLE, "See in the dark; mine faster.");

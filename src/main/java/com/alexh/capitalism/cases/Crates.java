@@ -109,6 +109,26 @@ public final class Crates {
         return stack;
     }
 
+    // an Enchanted Book with one random enchantment (any that turns up in loot), at a random level. Prizes are only made
+    // on the server.
+    static ItemStack randomBook() {
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return book;
+        RandomSource random = RandomSource.create();
+        var all = server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getTagOrEmpty(net.minecraft.tags.EnchantmentTags.ON_RANDOM_LOOT);
+        List<net.minecraft.core.Holder<Enchantment>> pool = new ArrayList<>();
+        for (var h : all) pool.add(h);
+        if (pool.isEmpty()) return book;
+        net.minecraft.core.Holder<Enchantment> pick = pool.get(random.nextInt(pool.size()));
+        int level = 1 + random.nextInt(pick.value().getMaxLevel());
+        var stored = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        stored.set(pick, level);
+        book.set(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
+        return book;
+    }
+
     // a Great lesson book: one of the Librarian's rare lessons, at level II (Delicate; LibrarianBooks.md)
     static ItemStack greatLesson() {
         List<Skill> great = new ArrayList<>();
@@ -118,12 +138,14 @@ public final class Crates {
     }
 
     // the kinds of crate (CaseActionPacket and his shop send the ordinal: add new ones at the END). keyFairNuggets: its key's
-    // fair price in NUGGETS (his NPC price on top, NpcPricing: x1.5, so 36 = 6 gold to a buyer with no discount).
+    // fair price in NUGGETS (his price: x1.5, no discounts, NpcPricing.keyPrice: 61 = 10.2 gold). Each key costs 2 gold more than its crate pays
+    // at the Banker on average (10,000 simulated rolls and the exact odds agree): keys never print money (Economy.md
+    // version 11; re-check when the Banker's prices or a crate's prizes change).
     public enum Kind {
         // Grandpa Phoenix's own things are spread through his crates, each in ONE crate only: every crate has its own weapon skin (a Skin Kit,
         // Classified); the Grenade Recipe (Supply), the Great lesson book (Blood Moon), Phoenix's Headwrap (Purge), the Firebird
         // Sword and Bow and the Karambit (Bomb Site), Phoenix Wings and the Butterfly Knife (the Stash)
-        SUPPLY("Supply Crate", "Supply Key", 36, () -> ModItems.SUPPLY_CRATE.get(), () -> ModItems.SUPPLY_KEY.get(), List.of(
+        SUPPLY("Supply Crate", "Supply Key", 61, () -> ModItems.SUPPLY_CRATE.get(), () -> ModItems.SUPPLY_KEY.get(), List.of(
             p(Tier.MIL_SPEC, () -> Items.ARROW, 16),
             p(Tier.MIL_SPEC, () -> Items.GUNPOWDER, 12),
             p(Tier.MIL_SPEC, () -> Items.COOKED_BEEF, 12),
@@ -140,7 +162,7 @@ public final class Crates {
             p(Tier.COVERT, () -> Items.NETHERITE_INGOT),
             p(Tier.RARE_SPECIAL, () -> ModItems.FUN_WISHING_STAR.get()),
             p(Tier.RARE_SPECIAL, () -> ModItems.MOLTEN_SOCKET.get()))),
-        BLOOD("Blood Moon Crate", "Blood Moon Key", 54, () -> ModItems.BLOOD_CRATE.get(), () -> ModItems.BLOOD_KEY.get(), List.of(
+        BLOOD("Blood Moon Crate", "Blood Moon Key", 50, () -> ModItems.BLOOD_CRATE.get(), () -> ModItems.BLOOD_KEY.get(), List.of(
             p(Tier.MIL_SPEC, () -> ModItems.BLOOD_SHARD.get(), 4),
             p(Tier.MIL_SPEC, () -> Items.BONE, 16),
             p(Tier.MIL_SPEC, () -> Items.REDSTONE, 24),
@@ -155,7 +177,7 @@ public final class Crates {
             p(Tier.COVERT, () -> Items.NETHERITE_INGOT),
             p(Tier.COVERT, () -> Items.TOTEM_OF_UNDYING),
             p(Tier.RARE_SPECIAL, () -> ModItems.CHANGING_STAR.get()))),
-        PURGE("Purge Crate", "Purge Key", 42, () -> ModItems.PURGE_CRATE.get(), () -> ModItems.PURGE_KEY.get(), List.of(
+        PURGE("Purge Crate", "Purge Key", 55, () -> ModItems.PURGE_CRATE.get(), () -> ModItems.PURGE_KEY.get(), List.of(
             p(Tier.MIL_SPEC, () -> Items.ARROW, 32),
             p(Tier.MIL_SPEC, () -> Items.TNT, 4),
             p(Tier.MIL_SPEC, () -> Items.IRON_INGOT, 8),
@@ -170,7 +192,7 @@ public final class Crates {
             p(Tier.COVERT, () -> Items.NETHERITE_INGOT),
             p(Tier.COVERT, () -> ModItems.PHOENIX_HEADWRAP.get()),
             p(Tier.RARE_SPECIAL, () -> ModItems.ESSENTIAL_WISHING_STAR.get()))),
-        WATERLOGGED("Waterlogged Crate", "Waterlogged Key", 30, () -> ModItems.WATERLOGGED_CRATE.get(), () -> ModItems.WATERLOGGED_KEY.get(), List.of(
+        WATERLOGGED("Waterlogged Crate", "Waterlogged Key", 33, () -> ModItems.WATERLOGGED_CRATE.get(), () -> ModItems.WATERLOGGED_KEY.get(), List.of(
             p(Tier.MIL_SPEC, () -> Items.COD, 8),
             p(Tier.MIL_SPEC, () -> Items.INK_SAC, 8),
             p(Tier.MIL_SPEC, () -> Items.PRISMARINE_SHARD, 12),
@@ -185,7 +207,7 @@ public final class Crates {
             p(Tier.RARE_SPECIAL, () -> Items.TRIDENT),
             p(Tier.RARE_SPECIAL, () -> ModItems.MOLTEN_SOCKET.get()))),
         // the rarest two
-        BOMB_SITE("Bomb Site Crate", "Bomb Site Key", 90, () -> ModItems.BOMB_SITE_CRATE.get(), () -> ModItems.BOMB_SITE_KEY.get(), List.of(
+        BOMB_SITE("Bomb Site Crate", "Bomb Site Key", 42, () -> ModItems.BOMB_SITE_CRATE.get(), () -> ModItems.BOMB_SITE_KEY.get(), List.of(
             p(Tier.MIL_SPEC, () -> Items.TNT, 4),
             p(Tier.MIL_SPEC, () -> Items.GUNPOWDER, 2),
             p(Tier.MIL_SPEC, () -> Items.ROTTEN_FLESH, 8),
@@ -199,22 +221,21 @@ public final class Crates {
             new Prize(WeaponSkins::firebirdSword, Tier.RARE_SPECIAL),
             new Prize(WeaponSkins::firebirdBow, Tier.RARE_SPECIAL),
             p(Tier.RARE_SPECIAL, () -> ModItems.KARAMBIT.get()))),
-        STASH("Phoenix's Stash", "Stash Key", 168, () -> ModItems.STASH_CRATE.get(), () -> ModItems.STASH_KEY.get(), List.of(
-            p(Tier.MIL_SPEC, () -> Items.DIAMOND, 5),
-            p(Tier.MIL_SPEC, () -> Items.TOTEM_OF_UNDYING),
-            p(Tier.MIL_SPEC, () -> Items.ENDER_PEARL, 12),
-            p(Tier.RESTRICTED, () -> Items.NETHERITE_INGOT),
+        STASH("Phoenix's Stash", "Stash Key", 90, () -> ModItems.STASH_CRATE.get(), () -> ModItems.STASH_KEY.get(), List.of(
+            p(Tier.MIL_SPEC, () -> Items.IRON_INGOT, 10),
+            p(Tier.MIL_SPEC, () -> Items.DIAMOND),
+            p(Tier.MIL_SPEC, () -> Items.ENDER_PEARL, 4),
+            new Prize(Crates::randomBook, Tier.RESTRICTED),
             p(Tier.RESTRICTED, () -> Items.DIAMOND_SWORD),
-            p(Tier.RESTRICTED, () -> Items.TRIDENT),
-            p(Tier.CLASSIFIED, () -> Items.NETHERITE_INGOT, 2),
-            p(Tier.CLASSIFIED, () -> ModItems.MOLTEN_SOCKET.get()),
+            p(Tier.RESTRICTED, () -> Items.DIAMOND_LEGGINGS),
+            p(Tier.CLASSIFIED, () -> Items.NETHERITE_INGOT),
             kit(WeaponSkins.Skin.GOLD_LEAF),
             p(Tier.COVERT, () -> Items.NETHERITE_INGOT, 3),
+            p(Tier.COVERT, () -> ModItems.MOLTEN_SOCKET.get()),
             p(Tier.RARE_SPECIAL, () -> ModItems.PHOENIX_WINGS.get()),
-            p(Tier.RARE_SPECIAL, () -> ModItems.BUTTERFLY_KNIFE.get()),
-            p(Tier.RARE_SPECIAL, () -> Items.NETHER_STAR))),
-        // the Gamble Case: all gold. A key is 84 nuggets fair (14 gold with his markup, 9.8 at the most discount: NpcPricing caps it); on
-        // average a case pays about 8.8, under even the cheapest key, so the house always keeps its edge (it can't print gold),
+            p(Tier.RARE_SPECIAL, () -> ModItems.BUTTERFLY_KNIFE.get()))),
+        // the Gamble Case: all gold. A key is 84 nuggets fair (14 gold, no discounts: NpcPricing.keyPrice); on
+        // average a case pays about 8.8, 5 gold under the key, so the house always keeps its edge (it can't print gold),
         // but 1 in 400 pays 400 or 800. Its mission (High Roller): mine 25 gold ore.
         GAMBLE("Gamble Case", "Gamble Key", 84, () -> ModItems.GAMBLE_CRATE.get(), () -> ModItems.GAMBLE_KEY.get(), List.of(
             gold(Tier.MIL_SPEC, 1), gold(Tier.MIL_SPEC, 2), gold(Tier.MIL_SPEC, 4), gold(Tier.MIL_SPEC, 6),

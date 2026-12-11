@@ -145,6 +145,18 @@ public record BartenderRecipe(Kind kind, Supplier<? extends Item> result, int co
             ModItems.SHOTS.get(LiquorType.RED_WINE), ModItems.JUICES.get(JuiceType.WATERMELON), syrup, sugar));
         recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.PUMPKIN_SPICE_FLIP, 1, 1,
             ModItems.SHOTS.get(LiquorType.RUM), () -> Items.PUMPKIN, () -> Items.EGG, () -> Items.MILK_BUCKET, sugar));
+        // Friendsville's tiki drinks (Friendsville.md): Pineapple Juice from its palms' pineapples, and the Coconut
+        // Shack's ingredients (Absinthe, Coconut Cream, Grenadine, Blue Curacao)
+        Supplier<? extends Item> pineapple = ModItems.JUICES.get(JuiceType.PINEAPPLE);
+        Supplier<? extends Item> rum = ModItems.SHOTS.get(LiquorType.RUM);
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.PINA_COLADA, 1, 1, rum, pineapple, ModItems.COCONUT_CREAM, sugar));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.MAI_TAI, 1, 1, rum, pineapple, ModItems.GRENADINE, syrup));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.BLUE_HAWAIIAN, 1, 1, rum, ModItems.BLUE_CURACAO, pineapple, ModItems.COCONUT_CREAM));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.VOLCANO_BOWL, 1, 1, rum, ModItems.ABSINTHE, pineapple, ModItems.GRENADINE,
+            () -> Items.BLAZE_POWDER));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.JUNGLE_BIRD, 1, 1, rum, pineapple, ModItems.GRENADINE, bitters));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.GREEN_FAIRY, 1, 1, ModItems.ABSINTHE, syrup, ModItems.PURIFIED_WATER));
+
 
         return List.copyOf(recipes);
     }

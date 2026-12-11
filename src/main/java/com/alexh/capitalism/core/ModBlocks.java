@@ -103,7 +103,7 @@ public class ModBlocks {
             .sound(SoundType.WOOD)
             .noOcclusion());
 
-    // â”€â”€ The Cook's kitchen (Cooks only, see JobEvents) â”€â”€
+    // ── The Cook's kitchen (Cooks only, see JobEvents) ──
     public static final DeferredBlock<AssemblyTableBlock> SUSHI_TABLE = BLOCKS.registerBlock("sushi_table",
         props -> new AssemblyTableBlock(AssemblyTableBlock.Kind.SUSHI, props), props -> props
             .mapColor(MapColor.WOOD)
@@ -138,7 +138,7 @@ public class ModBlocks {
             // The liquid in the glass jug glows softly
             .lightLevel(state -> state.getValue(FermenterBlock.FILL) > 0 ? 3 : 0));
 
-    // â”€â”€ The Weaponsmith's forge (Weaponsmiths only, see JobEvents) â”€â”€
+    // ── The Weaponsmith's forge (Weaponsmiths only, see JobEvents) ──
     public static final DeferredBlock<SmithTableBlock> WEAPONSMITH_TABLE = BLOCKS.registerBlock("weaponsmith_table",
         props -> new SmithTableBlock(SmithTable.WEAPONSMITH, props), props -> props
             .mapColor(MapColor.WOOD)
@@ -146,7 +146,7 @@ public class ModBlocks {
             .sound(SoundType.WOOD)
             .noOcclusion());
 
-    // â”€â”€ The Toolsmith's table (Toolsmiths only, see JobEvents) â”€â”€
+    // ── The Toolsmith's table (Toolsmiths only, see JobEvents) ──
     public static final DeferredBlock<SmithTableBlock> TOOLSMITH_TABLE = BLOCKS.registerBlock("toolsmith_table",
         props -> new SmithTableBlock(SmithTable.TOOLSMITH, props), props -> props
             .mapColor(MapColor.WOOD)
@@ -154,7 +154,7 @@ public class ModBlocks {
             .sound(SoundType.WOOD)
             .noOcclusion());
 
-    // â”€â”€ The Armorsmith's table (Armorsmiths only, see JobEvents) â”€â”€
+    // ── The Armorsmith's table (Armorsmiths only, see JobEvents) ──
     public static final DeferredBlock<SmithTableBlock> ARMORSMITH_TABLE = BLOCKS.registerBlock("armorsmith_table",
         props -> new SmithTableBlock(SmithTable.ARMORSMITH, props), props -> props
             .mapColor(MapColor.WOOD)
@@ -319,6 +319,25 @@ public class ModBlocks {
     public static final DeferredBlock<com.alexh.capitalism.town.MayoralChestBlock> MAYORAL_CHEST = BLOCKS.registerBlock("mayoral_chest",
         com.alexh.capitalism.town.MayoralChestBlock::new,
         props -> props.mapColor(MapColor.COLOR_RED).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    // the Order Board (OrderBoard.md, orders/OrderBoardBlock): Friendsville's orders; its bottom middle draws the whole
+    // 3 x 2 board, the five Parts are the rest of it. Admins put it up (/admin npc orderboard); only an op in creative breaks it
+    public static final DeferredBlock<com.alexh.capitalism.orders.OrderBoardBlock> ORDER_BOARD = BLOCKS.registerBlock("order_board",
+        com.alexh.capitalism.orders.OrderBoardBlock::new,
+        props -> props.mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<com.alexh.capitalism.orders.OrderBoardPartBlock> ORDER_BOARD_PART = BLOCKS.registerBlock("order_board_part",
+        com.alexh.capitalism.orders.OrderBoardPartBlock::new,
+        props -> props.mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    // a Card Table (cards/CardTableBlock; Friendsville.md > The Card Game): play the trading card game against Shellby
+    public static final DeferredBlock<com.alexh.capitalism.cards.CardTableBlock> CARD_TABLE = BLOCKS.registerBlock("card_table",
+        com.alexh.capitalism.cards.CardTableBlock::new,
+        props -> props.mapColor(MapColor.COLOR_GREEN).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    // a slot machine (Friendsville.md > The Lucky Shell, friendsville/SlotMachineBlock): eight in the casino; only an op in creative breaks it
+    public static final DeferredBlock<com.alexh.capitalism.friendsville.SlotMachineBlock> SLOT_MACHINE = BLOCKS.registerBlock("slot_machine",
+        com.alexh.capitalism.friendsville.SlotMachineBlock::new,
+        props -> props.mapColor(MapColor.COLOR_RED).strength(-1.0F, 3600000.0F).sound(SoundType.METAL).noOcclusion().noLootTable().lightLevel(s -> 7)
             .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
     // the Investment Chest (economy/InvestmentChestBlock): every player's own investments, in the bank; only an op in creative places or breaks it
     public static final DeferredBlock<com.alexh.capitalism.economy.InvestmentChestBlock> INVESTMENT_CHEST = BLOCKS.registerBlock("investment_chest",

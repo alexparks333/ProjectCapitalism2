@@ -497,7 +497,7 @@ public final class PetTests {
 
         NpcShops.Offer offer = NpcShops.all(Job.COOK).stream().filter(o -> o.item().get() == ModItems.TRAINING_FEED.get()).findFirst().orElse(null);
         c.check(offer != null && offer.stack().getCount() == 5, "the NPC Cook sells Training Feed in fives");
-        c.check(offer != null && com.alexh.capitalism.economy.NpcPricing.npcPrice(offer.fairNuggets(), feeder) == 9, "five cost a gold ingot at the NPC");
+        c.check(offer != null && com.alexh.capitalism.economy.NpcPricing.npcPrice(offer.fairNuggets(), feeder) == 16, "five cost 16 nuggets at the NPC");
 
         Animal axolotl = (Animal) EntityTypes.AXOLOTL.create(c.level(), EntitySpawnReason.MOB_SUMMONED);
         c.check(PetTraits.eats(axolotl, new ItemStack(Items.TROPICAL_FISH)) && !PetTraits.eats(axolotl, new ItemStack(Items.TROPICAL_FISH_BUCKET)),

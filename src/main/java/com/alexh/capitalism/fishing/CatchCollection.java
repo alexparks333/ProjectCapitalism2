@@ -23,7 +23,7 @@ import java.util.Map;
 // A player's Fisherman's Collection (Fishing.md > The Collection; the Fisherman's Collection tab): every rare catch
 // they have fished up themselves, how many and the heaviest. Recorded only when they land one (RareCatchModifier.land:
 // the player holding the rod); buying, being given, picking up or spawning one doesn't count, and selling or mounting
-// one never takes it off. All 15 caught: the Fisherman gives one Essential Wishing Star, once ever (`claimed`; separate
+// one never takes it off. All 15 caught: the Fisherman gives the Shrimp Boat and an Essential Wishing Star, once ever (`claimed`; separate
 // from the Blood Merchant's star). Kept through death; synced to its player (ModAttachments.CATCH_COLLECTION).
 public class CatchCollection {
 
@@ -83,7 +83,7 @@ public class CatchCollection {
     }
 
     public static int total() {
-        return RareCatch.values().length;
+        return RareCatch.MAINLAND.size();
     }
 
     public Entry get(RareCatch kind) {
@@ -95,11 +95,11 @@ public class CatchCollection {
     }
 
     public int count() {
-        return this.caught.size();
+        return (int) this.caught.keySet().stream().filter(k -> !k.island()).count();
     }
 
     public boolean complete() {
-        return this.caught.size() >= total();
+        return this.count() >= total();
     }
 
     public boolean claimed() {
@@ -124,14 +124,18 @@ public class CatchCollection {
         }
     }
 
-    // the prize: all caught, not claimed yet -> one Essential Wishing Star, a fanfare, everyone told. False if not.
+    // the prize: all caught, not claimed yet -> the Shrimp Boat and an Essential Wishing Star, a fanfare, everyone told. False if not.
     public static boolean claim(ServerPlayer player) {
         CatchCollection c = of(player);
         if (!c.complete() || c.claimed) return false;
         c.claimed = true;
         player.setData(ModAttachments.CATCH_COLLECTION.get(), c);
-        ItemStack star = new ItemStack(ModItems.ESSENTIAL_WISHING_STAR.get());
-        if (!player.getInventory().add(star)) player.drop(star, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        // the Shrimp Boat (boats/ShrimpBoat: fish caught aboard come up x2) and an Essential Wishing Star
+        for (ItemStack prize : new ItemStack[]{new ItemStack(ModItems.SHRIMP_BOAT.get()), new ItemStack(ModItems.ESSENTIAL_WISHING_STAR.get())}) {
+            if (!player.getInventory().add(prize)) player.drop(prize, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+        player.sendSystemMessage(Component.literal("🦐 The Fisherman hands you the keys to his old Shrimp Boat: fish caught aboard her come up two at a time!")
+            .withStyle(ChatFormatting.AQUA));
         var level = player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 60, 0.6, 0.8, 0.6, 0.3);

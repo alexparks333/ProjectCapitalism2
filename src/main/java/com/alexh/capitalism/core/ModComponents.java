@@ -14,6 +14,12 @@ public class ModComponents {
     public static final DeferredRegister.DataComponents COMPONENTS =
         DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Capitalism.MODID);
 
+    // A numbered trading card's serial ("4/25"; cards/Serial, cards/SerialPool). Missing = a plain card.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.alexh.capitalism.cards.Serial>> CARD_SERIAL =
+        COMPONENTS.registerComponentType("card_serial", builder -> builder
+            .persistent(com.alexh.capitalism.cards.Serial.CODEC)
+            .networkSynchronized(com.alexh.capitalism.cards.Serial.STREAM_CODEC));
+
     // Hits a sword has landed since it was last sharpened (see weaponsmith/Sharpness). Missing = 0 = razor sharp.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SWORD_HITS =
         COMPONENTS.registerComponentType("sword_hits", builder -> builder

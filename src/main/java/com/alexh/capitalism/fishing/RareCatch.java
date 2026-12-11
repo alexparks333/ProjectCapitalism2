@@ -32,7 +32,28 @@ public enum RareCatch {
     GHOST_KOI("ghost_koi", "Ghost Koi", 800, 4, 12, 25, 1, true, c -> c.bloodMoon()),
     KRAKEN_TENTACLE("kraken_tentacle", "Kraken Tentacle", 1500, 80, 250, 40, 2, true, c -> c.deepOcean() && c.thunder()),
     OARFISH("oarfish", "Oarfish", 3000, 100, 600, 60, 3, true, c -> c.deepOcean() && !c.day()),
-    GOLDEN_LEVIATHAN_SCALE("golden_leviathan_scale", "Golden Leviathan Scale", 10000, 2, 6, 150, 1, true, c -> true);
+    GOLDEN_LEVIATHAN_SCALE("golden_leviathan_scale", "Golden Leviathan Scale", 10000, 2, 6, 150, 1, true, c -> true),
+
+    // ── Friendsville's own (Friendsville.md > Island fish): they only bite in Friendsville's sea, and nothing above
+    // does there. Only Salty at the fisherman's hut buys them (friendsville/IslandFish); they aren't in the Collection.
+    FRIENDLY_GROUPER("friendly_grouper", "Friendly Grouper", 60, 20, 80, 2, 0, false, c -> c.day()),
+    PINEAPPLE_PARROTFISH("pineapple_parrotfish", "Pineapple Parrotfish", 80, 3, 9, 2.5, 0, false, c -> c.day()),
+    SANDY_SOLE("sandy_sole", "Sandy Sole", 100, 2, 6, 3, 0, false, c -> true),
+    PEN_PAL_PUFFER("pen_pal_puffer", "Pen Pal Puffer", 150, 4, 10, 4, 0, false, c -> true),
+    TWIN_SEAHORSES("twin_seahorses", "Twin Seahorses", 200, 0.5F, 2, 5, 0, false, c -> !c.day()),
+    TIKI_TANG("tiki_tang", "Tiki Tang", 300, 3, 8, 8, 0, false, c -> c.day() && !c.raining()),
+    GREEN_FAIRY_EEL("green_fairy_eel", "Green Fairy Eel", 450, 10, 30, 12, 0, true, c -> !c.day()),
+    JACKPOT_JACK("jackpot_jack", "Jackpot Jack", 700, 6, 18, 20, 0, true, c -> true),
+    REEF_MANTA_RAY("reef_manta_ray", "Reef Manta Ray", 1500, 300, 1200, 40, 0, true, c -> c.day()),
+    FOUNTAIN_KOI("fountain_koi", "Fountain Koi", 5000, 4, 12, 100, 0, true, c -> true);
+
+    // the mainland's catches (the Collection, the town Fisherman) and Friendsville's
+    public static final java.util.List<RareCatch> MAINLAND = java.util.Arrays.stream(values()).filter(c -> !c.island()).toList();
+    public static final java.util.List<RareCatch> ISLAND = java.util.Arrays.stream(values()).filter(RareCatch::island).toList();
+
+    public boolean island() {
+        return this.ordinal() >= FRIENDLY_GROUPER.ordinal();
+    }
 
     public final String id;
     public final String title;
@@ -61,7 +82,7 @@ public enum RareCatch {
     }
 
     public boolean livesIn(Where where) {
-        return this.lives.test(where);
+        return this.lives.test(where) && where.friendsville() == this.island();
     }
 
     // How much likelier than the listed chance a cast is (Fishing.md > Luck of the Sea). A rod WITHOUT Luck of the Sea
@@ -93,6 +114,13 @@ public enum RareCatch {
             case GHOST_KOI -> "Anywhere, only under a Blood Moon";
             case KRAKEN_TENTACLE -> "Deep ocean, in a thunderstorm";
             case GOLDEN_LEVIATHAN_SCALE -> "Anywhere, very rarely";
+            case FRIENDLY_GROUPER, PINEAPPLE_PARROTFISH -> "Friendsville, by day";
+            case SANDY_SOLE, PEN_PAL_PUFFER -> "Friendsville, any time";
+            case TWIN_SEAHORSES, GREEN_FAIRY_EEL -> "Friendsville, at night";
+            case TIKI_TANG -> "Friendsville, on a clear day";
+            case JACKPOT_JACK -> "Friendsville, if you're lucky";
+            case REEF_MANTA_RAY -> "Friendsville's reef, by day";
+            case FOUNTAIN_KOI -> "Friendsville, very rarely";
         };
     }
 
@@ -103,7 +131,11 @@ public enum RareCatch {
             case PUFFERFISH_KING, BLOBFISH, SWORDFISH, OCEAN_SUNFISH, SUNKEN_PIRATE_CHEST -> CatchTier.RARE;
             case ELECTRIC_EEL, MAKO_SHARK, ANGLERFISH -> CatchTier.EPIC;
             case GHOST_KOI, KRAKEN_TENTACLE, OARFISH -> CatchTier.LEGENDARY;
-            case GOLDEN_LEVIATHAN_SCALE -> CatchTier.MYTHIC;
+            case GOLDEN_LEVIATHAN_SCALE, FOUNTAIN_KOI -> CatchTier.MYTHIC;
+            case FRIENDLY_GROUPER, PINEAPPLE_PARROTFISH, SANDY_SOLE -> CatchTier.UNCOMMON;
+            case PEN_PAL_PUFFER, TWIN_SEAHORSES, TIKI_TANG -> CatchTier.RARE;
+            case GREEN_FAIRY_EEL, JACKPOT_JACK -> CatchTier.EPIC;
+            case REEF_MANTA_RAY -> CatchTier.LEGENDARY;
         };
     }
 
@@ -123,12 +155,17 @@ public enum RareCatch {
         return null;
     }
 
-    // Where and when a cast lands: its biome, the time of day, the weather, a Blood Moon
-    public record Where(Holder<Biome> biome, boolean day, boolean raining, boolean thunder, boolean bloodMoon) {
+    // Where and when a cast lands: its biome, the time of day, the weather, a Blood Moon, and whether it's in
+    // Friendsville's sea (orders/Friendsville: only its own fish bite there)
+    public record Where(Holder<Biome> biome, boolean day, boolean raining, boolean thunder, boolean bloodMoon, boolean friendsville) {
+        public Where(Holder<Biome> biome, boolean day, boolean raining, boolean thunder, boolean bloodMoon) {
+            this(biome, day, raining, thunder, bloodMoon, false);
+        }
+
         public static Where at(ServerLevel level, BlockPos pos) {
             long clock = com.alexh.capitalism.calendar.Calendar.clock(level);
             return new Where(level.getBiome(pos), com.alexh.capitalism.calendar.Calendar.isDay(clock), level.isRaining(), level.isThundering(),
-                com.alexh.capitalism.event.BloodMoon.isActive());
+                com.alexh.capitalism.event.BloodMoon.isActive(), level.dimension() == com.alexh.capitalism.orders.Friendsville.KEY);
         }
 
         public boolean ocean() {

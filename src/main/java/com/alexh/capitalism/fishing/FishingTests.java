@@ -248,8 +248,34 @@ public final class FishingTests {
         c.check(CatchCollection.of(angler).complete() && CatchCollection.of(angler).count() == 15, "all 15 caught: complete");
         boolean first = CatchCollection.claim(angler);
         boolean second = CatchCollection.claim(angler);
-        c.check(first && !second && angler.getInventory().countItem(ModItems.ESSENTIAL_WISHING_STAR.get()) == 1 && CatchCollection.of(angler).claimed(),
-            "the prize (one Essential Wishing Star) can be claimed once, and only once");
+        c.check(first && !second && angler.getInventory().countItem(ModItems.ESSENTIAL_WISHING_STAR.get()) == 1
+            && angler.getInventory().countItem(ModItems.SHRIMP_BOAT.get()) == 1 && CatchCollection.of(angler).claimed(),
+            "the prize (the Shrimp Boat and an Essential Wishing Star) can be claimed once, and only once");
+        shrimpBoat(c, level, angler);
+    }
+
+    // the Shrimp Boat (the prize): an ordinary catch aboard comes up x2 (fish only); not aboard, as it was
+    private static void shrimpBoat(GameTests.Checks c, ServerLevel level, ServerPlayer angler) {
+        it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> ashore = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
+        ashore.add(new ItemStack(Items.COD));
+        RareCatchModifier.haul(ashore, angler);
+        var boat = com.alexh.capitalism.core.ModEntities.SHRIMP_BOAT.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (boat == null) {
+            c.check(false, "a Shrimp Boat can be made");
+            return;
+        }
+        boat.snapTo(angler.getX(), angler.getY(), angler.getZ(), 0.0F, 0.0F);
+        level.addFreshEntity(boat);
+        angler.startRiding(boat, true, false);
+        it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> aboard = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();
+        aboard.add(new ItemStack(Items.SALMON));
+        aboard.add(new ItemStack(Items.BONE));
+        aboard.add(RareCatchModifier.make(RareCatch.GOLDEN_KOI, "x", "x", RandomSource.create(1L)));
+        RareCatchModifier.haul(aboard, angler);
+        c.check(ashore.get(0).getCount() == 1 && aboard.get(0).getCount() == 2 && aboard.get(1).getCount() == 1 && aboard.get(2).getCount() == 1,
+            "fishing from the Shrimp Boat: fish come up x2 (junk and rare catches don't); ashore, x1");
+        angler.stopRiding();
+        boat.discard();
     }
 
     // FishWatch: an inhuman pattern is flagged, a human one isn't; flagging never restricts; restrict stops rare rolls

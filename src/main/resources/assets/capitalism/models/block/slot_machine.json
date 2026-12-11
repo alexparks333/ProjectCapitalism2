@@ -1,0 +1,63 @@
+{
+  "textures": {
+    "particle": "capitalism:block/slot_body",
+    "body": "capitalism:block/slot_body",
+    "front": "capitalism:block/slot_front",
+    "reels": "capitalism:block/slot_reels",
+    "marquee": "capitalism:block/slot_marquee",
+    "lever": "capitalism:block/slot_lever"
+  },
+  "elements": [
+    { "name": "cabinet", "from": [1, 0, 2], "to": [15, 13, 15],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#body", "cullface": "down" } } },
+    { "name": "head", "from": [1, 13, 3], "to": [15, 24, 15],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#reels" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#body" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#body" } } },
+    { "name": "marquee", "from": [1.5, 24, 4], "to": [14.5, 28, 14],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 8], "texture": "#marquee" },
+        "south": { "uv": [0, 0, 16, 8], "texture": "#marquee" },
+        "east": { "uv": [0, 8, 16, 16], "texture": "#marquee" },
+        "west": { "uv": [0, 8, 16, 16], "texture": "#marquee" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#marquee" } } },
+    { "name": "tray", "from": [3, 3, 0.5], "to": [13, 5, 2],
+      "faces": {
+        "north": { "uv": [8, 8, 16, 10], "texture": "#lever" },
+        "east": { "uv": [8, 8, 10, 10], "texture": "#lever" },
+        "west": { "uv": [8, 8, 10, 10], "texture": "#lever" },
+        "up": { "uv": [8, 8, 16, 10], "texture": "#lever" },
+        "down": { "uv": [8, 8, 16, 10], "texture": "#lever" } } },
+    { "name": "lever_mount", "from": [15, 11, 7], "to": [16, 15, 10],
+      "faces": {
+        "north": { "uv": [8, 0, 9, 4], "texture": "#lever" },
+        "south": { "uv": [8, 0, 9, 4], "texture": "#lever" },
+        "east": { "uv": [8, 0, 11, 4], "texture": "#lever" },
+        "up": { "uv": [8, 0, 9, 3], "texture": "#lever" },
+        "down": { "uv": [8, 0, 9, 3], "texture": "#lever" } } },
+    { "name": "lever_arm", "from": [15.5, 15, 8], "to": [16.5, 22, 9],
+      "faces": {
+        "north": { "uv": [8, 8, 9, 15], "texture": "#lever" },
+        "south": { "uv": [8, 8, 9, 15], "texture": "#lever" },
+        "east": { "uv": [8, 8, 9, 15], "texture": "#lever" },
+        "west": { "uv": [8, 8, 9, 15], "texture": "#lever" } } },
+    { "name": "lever_knob", "from": [15, 21.5, 7.5], "to": [17, 23.5, 9.5],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 4], "texture": "#lever" },
+        "south": { "uv": [0, 0, 4, 4], "texture": "#lever" },
+        "east": { "uv": [0, 0, 4, 4], "texture": "#lever" },
+        "west": { "uv": [0, 0, 4, 4], "texture": "#lever" },
+        "up": { "uv": [0, 0, 4, 4], "texture": "#lever" },
+        "down": { "uv": [0, 0, 4, 4], "texture": "#lever" } } }
+  ]
+}

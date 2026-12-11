@@ -232,6 +232,70 @@ public class ModSetupEvents {
             com.alexh.capitalism.network.VoiceDownPacket.STREAM_CODEC,
             (packet, context) -> com.alexh.capitalism.phone.VoiceTunnel.fromServer(packet.data())
         );
+        // the Order Board (OrderBoard.md): OrderBoardBlock.handle checks they're at a board
+        registrar.playToServer(
+            com.alexh.capitalism.network.OrderBoardActionPacket.TYPE,
+            com.alexh.capitalism.network.OrderBoardActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.orders.OrderBoardBlock.handle(player, packet.index());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.OrderBoardPacket.TYPE,
+            com.alexh.capitalism.network.OrderBoardPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.OrderBoardScreen.receive(packet))
+        );
+        // Friendsville's Friendly Mart (Friendsville.md): IslandMart.handle checks they're near Daisy
+        registrar.playToServer(
+            com.alexh.capitalism.network.MartActionPacket.TYPE,
+            com.alexh.capitalism.network.MartActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.friendsville.IslandMart.handle(player, packet.index());
+                }
+            })
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.MartPacket.TYPE,
+            com.alexh.capitalism.network.MartPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.MartScreen.receive(packet))
+        );
+        // the Lucky Shell's slot machines (Friendsville.md): SlotMachine.spin checks they're at one
+        registrar.playToServer(
+            com.alexh.capitalism.network.SlotActionPacket.TYPE,
+            com.alexh.capitalism.network.SlotActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.friendsville.SlotMachine.spin(player, packet.bet());
+                }
+            })
+        );
+        // the card table (cards/CardGame): what happened, to the screen; what the player did, to the server
+        registrar.playToClient(
+            com.alexh.capitalism.network.CardGamePacket.TYPE,
+            com.alexh.capitalism.network.CardGamePacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardGameScreen.receive(packet))
+        );
+        registrar.playToServer(
+            com.alexh.capitalism.network.CardGameActionPacket.TYPE,
+            com.alexh.capitalism.network.CardGameActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) com.alexh.capitalism.cards.CardGame.act(player, packet);
+            })
+        );
+        // a booster pack opened (cards/CardItems.Pack): the pack-opening screen
+        registrar.playToClient(
+            com.alexh.capitalism.network.CardPackPacket.TYPE,
+            com.alexh.capitalism.network.CardPackPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.PackScreen.receive(packet))
+        );
+        registrar.playToClient(
+            com.alexh.capitalism.network.SlotPacket.TYPE,
+            com.alexh.capitalism.network.SlotPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.SlotScreen.receive(packet))
+        );
         // the Ol' Mayor's story and trunk (OlMayor.md): only near him / his trunk (OlMayorQuest.handle checks)
         registrar.playToServer(
             com.alexh.capitalism.network.OlMayorActionPacket.TYPE,

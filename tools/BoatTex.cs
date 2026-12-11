@@ -754,6 +754,63 @@ public static partial class BoatTex
             // NAV_RED (glowing): burning eyes
             Zone(64, 52, 8, 8, (u, v) => Mix(Rgb(255, 50, 30), Rgb(255, 220, 170), Math.Max(0, 1 - Math.Abs(v - 4) / 4.0)), true);
         }
+        if (name == "sand_crab")
+        {
+            // CANVAS: its carapace: sun-baked sand shading to burnt orange, pitted, speckled dark, sandy grit
+            Zone(0, 84, 64, 32, (u, v) =>
+            {
+                Color c = Mix(Rgb(214, 170, 96), Rgb(196, 104, 44), Fbm(u * 0.35, v * 0.35, 701));
+                c = Mul(c, 0.85 + 0.25 * Fbm(u * 1.3, v * 1.3, 702));
+                if (Hash((int)(u * 2), (int)(v * 2), 703) < 0.06) c = Mul(c, 0.55);
+                if (Hash((int)(u * 4), (int)(v * 4), 704) < 0.05) c = Rgb(240, 222, 170);
+                return c;
+            }, false);
+            // WHITE: underbelly and leg joints: pale sand, banded
+            Zone(64, 84, 64, 32, (u, v) => Mul(Mix(Rgb(236, 214, 168), Rgb(222, 176, 120), 0.5 + 0.5 * Math.Sin(v * 1.4)), 0.9 + 0.15 * Fbm(u, v, 705)), false);
+            // SCALE: the claws' armour: glossy red-orange, darker at the plates' edges
+            Zone(224, 148, 32, 32, (u, v) =>
+            {
+                double fu = u % 4, fv = v % 3;
+                Color c = Glossy(Mix(Rgb(190, 58, 30), Rgb(226, 104, 44), Fbm(u * 0.5, v * 0.5, 706)), u, v, 707);
+                if (fu < 0.3 || fv < 0.25) c = Mul(c, 0.7);
+                return c;
+            }, false);
+            // ACCENT: spikes: deep red, pale tips
+            Zone(96, 68, 32, 16, (u, v) => Mix(Rgb(140, 30, 20), Rgb(230, 190, 150), Math.Max(0, (v - 8) / 8.0)), false);
+            // BONE: pincer teeth and the feet: old ivory with dark tips
+            Zone(192, 148, 32, 32, (u, v) => Mul(Mix(Rgb(216, 200, 168), Rgb(240, 232, 210), Fbm(u * 0.6, v * 0.6, 708)), 0.85 + 0.15 * Math.Abs(Math.Sin(v * 2))), false);
+            // GREY: barnacles, chalky
+            Zone(208, 44, 48, 40, (u, v) => Mul(Mix(Rgb(170, 168, 160), Rgb(226, 224, 214), Fbm(u * 1.2, v * 1.2, 709)), 0.85 + 0.2 * Hash((int)(u * 3), (int)(v * 3), 710)), false);
+            // MOSS: seaweed, deep green and olive
+            Zone(0, 148, 64, 32, (u, v) => Mix(Rgb(36, 90, 40), Rgb(110, 130, 50), Fbm(u * 0.5, v * 1.2, 711)), false);
+            // ENGINE: eye stalks, dark orange-brown
+            Zone(168, 44, 40, 40, (u, v) => Mul(Rgb(120, 60, 30), 0.8 + 0.3 * Fbm(u, v, 712)), false);
+            // BLACK: the mouth and pupils
+            Zone(232, 20, 24, 12, (u, v) => Rgb(20, 12, 10), false);
+            // NAV_RED (glowing): its eyes, amber
+            Zone(64, 52, 8, 8, (u, v) => Mix(Rgb(255, 150, 20), Rgb(255, 240, 150), Math.Max(0, 1 - Math.Abs(v - 4) / 4.0)), true);
+            // FIRE (glowing): molten cracks when it's furious
+            Zone(64, 60, 16, 8, (u, v) => Mix(Rgb(255, 90, 10), Rgb(255, 220, 90), Fbm(u * 1.2, v * 1.2, 713)), true);
+        }
+        if (name == "megalodon")
+        {
+            // CANVAS: its back: slate blue-grey, darker along the spine, mottled, pale flecks
+            Zone(0, 84, 64, 32, (u, v) =>
+            {
+                Color c = Mix(Rgb(52, 70, 88), Rgb(92, 112, 128), Fbm(u * 0.3, v * 0.3, 801));
+                c = Mul(c, 0.85 + 0.25 * Fbm(u * 1.4, v * 1.4, 802));
+                if (Hash((int)(u * 3), (int)(v * 3), 803) < 0.03) c = Rgb(150, 166, 176);
+                return c;
+            }, false);
+            // WHITE: its belly and jaw: off-white, faintly blue
+            Zone(64, 84, 64, 32, (u, v) => Mul(Mix(Rgb(214, 222, 226), Rgb(236, 240, 242), Fbm(u * 0.5, v * 0.5, 804)), 0.92 + 0.08 * Fbm(u * 2, v * 2, 805)), false);
+            // BONE: teeth: white, yellowed at the root
+            Zone(192, 148, 32, 32, (u, v) => Mix(Rgb(250, 250, 244), Rgb(210, 196, 150), Math.Min(1, (v % 8) / 10.0)), false);
+            // GREY: scars, pale and puckered
+            Zone(208, 44, 48, 40, (u, v) => Mul(Rgb(176, 186, 192), 0.9 + 0.2 * Fbm(u, v, 806)), false);
+            // BLACK: eyes, gills, the mouth
+            Zone(232, 20, 24, 12, (u, v) => Rgb(12, 14, 18), false);
+        }
         if (name == "sanguine_witch")
         {
             // CANVAS: her robe, deep crimson silk, long folds falling, worn and stained darker toward the hem
@@ -1590,6 +1647,23 @@ public static partial class BoatTex
                 for (int i = 0; i < 12; i++) IP(24 + i / 4, 3 + i * 2 / 1, Rgb(150, 104, 62));
                 break;
             }
+            case "shrimp_boat":
+            {
+                Color teal = Rgb(24, 140, 150), pink = Rgb(250, 140, 110), twine = Rgb(120, 130, 90);
+                // the booms swung out like wings, nets hanging from their tips
+                for (int i = 0; i <= 11; i++) { IP(15 - i, 9 - i / 2, wood); IP(16 + i, 9 - i / 2, wood); }
+                IRect(3, 4, 3, 15, twine); IRect(28, 4, 28, 15, twine);
+                IRect(2, 15, 4, 18, twine); IP(3, 16, pink); IRect(27, 15, 29, 18, twine); IP(28, 16, pink);
+                // the mast, the wheelhouse
+                IRect(15, 1, 16, 17, white); IP(15, 1, gold); IRect(13, 5, 18, 5, white);
+                IRect(17, 12, 24, 17, white); IRect(18, 13, 23, 14, glass); IRect(16, 11, 25, 11, teal);
+                // the hull: white with a teal stripe, a red bottom, a high bow
+                Hull(4, 29, 18, 25, (x, d) => d >= 5 ? red : d == 1 ? teal : white);
+                IRect(25, 16, 28, 17, white); IP(26, 20, pink); IP(27, 20, pink); IP(26, 21, pink);
+                // a gull
+                IP(8, 3, white); IP(7, 2, white); IP(9, 2, white); IP(6, 1, white); IP(10, 1, white);
+                break;
+            }
             case "fairy_boat":
             {
                 Color pearl = Rgb(252, 246, 250), blush = Rgb(248, 196, 220), lilac = Rgb(186, 160, 236), green = Rgb(110, 170, 100);
@@ -1674,6 +1748,7 @@ public static partial class BoatTex
             case "fairy_boat": s.Deck = 6; s.Fiber = Rgb(250, 246, 250); s.Bottom = Rgb(150, 130, 200); s.Leather = Rgb(236, 150, 180);
                 s.Wood = Rgb(232, 226, 214); s.DarkWood = Rgb(196, 150, 160); s.Accent = Rgb(120, 175, 105); s.Navy = Rgb(170, 130, 215); s.Side = FairySide; break;
             case "castaway_tub": s.Deck = 1; s.Wood = Rgb(176, 120, 76); s.Canvas = Rgb(236, 234, 228); s.Side = RaftSide; break;
+            case "shrimp_boat": s.Deck = 1; s.TintGlows = true; s.Accent = Rgb(24, 140, 150); s.Lining = Rgb(232, 236, 236); s.Side = ShrimpSide; break;
         }
         if (s.Side == null) s.Side = RaftSide;   // (decorations: no hull sides)
         return s;
@@ -1683,6 +1758,29 @@ public static partial class BoatTex
     static void Extra(string name)
     {
         DecorExtra(name);
+        if (name == "shrimp_boat")
+        {
+            // BEAM: the nets, a mesh of tarred twine with clear holes (diamonds, knots where the strands cross)
+            Zone(0, 180, 64, 40, (u, v) =>
+            {
+                double a = ((u + v) % 2.0 + 2.0) % 2.0, b = ((u - v + 200) % 2.0 + 2.0) % 2.0;
+                bool strand = a < 0.32 || b < 0.32;
+                if (!strand) return Argb(0, 0, 0, 0);
+                Color c = Mix(Rgb(90, 104, 70), Rgb(150, 150, 104), Fbm(u * 0.6, v * 0.6, 120));
+                return (a < 0.32 && b < 0.32) ? Mul(c, 0.7) : c;
+            }, false);
+            // LEATHER: heaps of pink shrimp, curled, with darker backs and pale bellies
+            Zone(128, 20, 40, 24, (u, v) =>
+            {
+                double f = Smooth(u * 1.6, v * 1.6, 121);
+                Color c = Mix(Rgb(226, 104, 80), Rgb(255, 178, 146), f);
+                double curl = Math.Sin(u * 2.4 + Smooth(u * 0.5, v * 0.5, 122) * 6) * Math.Cos(v * 2.4);
+                if (curl > 0.75) c = Mul(c, 0.78);
+                if (curl < -0.85) c = Mix(c, Rgb(255, 232, 214), 0.6);
+                if (Hash((int)(u * S), (int)(v * S), 123) < 0.015) c = Rgb(30, 20, 20);   // eyes
+                return c;
+            }, false);
+        }
         if (name == "fairy_boat")
         {
             // ACCENT: soft sage stems and vines, fine streaks along them
@@ -1858,6 +1956,25 @@ public static partial class BoatTex
         if (y > -0.5 && Hash((int)(x * 3), (int)(y * 3), 95) < 0.08) c = Rgb(170, 170, 150);    // barnacles
         return c;
     }
+    // the Shrimp Boat: red below the water, a black boot stripe, white planking with a teal stripe under the cap and a
+    // thin one below, a pink shrimp curled on each bow
+    static Color ShrimpSide(double x, double y)
+    {
+        if (y >= 0.4) return Mul(Rgb(160, 34, 30), 0.9 + 0.1 * Fbm(x, y, 130));
+        if (y >= -0.2) return Rgb(22, 22, 26);
+        Color c = Planks(Rgb(242, 244, 246), x + 60, y + 20, 1.0, 131, 0.9);
+        double topY = x <= -21 ? -7 : x <= 8 ? -6 : -6 - Math.Round((x - 8) / 4.5);
+        if (y < topY + 1.4) c = Rgb(24, 140, 150);
+        if (y > topY + 2.0 && y < topY + 2.3) c = Rgb(24, 140, 150);
+        // the shrimp: a curled body (an arc), its tail fan, legs, a feeler
+        double sx = x - 17.0, sy = y + 3.0;
+        double r = Math.Sqrt(sx * sx + sy * sy), ang = Math.Atan2(sy, sx);
+        if (r > 0.9 && r < 1.7 && ang > -2.4 && ang < 1.9) c = (((int)((ang + 3) * 3)) % 2 == 0) ? Rgb(246, 128, 96) : Rgb(255, 160, 126);
+        if (InEllipse(sx, sy, -1.2, -1.6, 0.55, 0.45)) c = Rgb(236, 110, 84);                 // tail fan
+        if (Math.Abs(sy - 1.3) < 0.12 && sx > 1.0 && sx < 3.2) c = Rgb(200, 80, 60);          // a feeler
+        if (InEllipse(sx, sy, 1.25, 0.9, 0.18, 0.18)) c = Rgb(20, 20, 24);                    // its eye
+        return c;
+    }
     static Color SubSide(double x, double y)
     {
         Color c = Mix(Rgb(60, 150, 120), Rgb(110, 196, 166), Fbm(x * 0.4, y * 0.4, 96));
@@ -1870,10 +1987,29 @@ public static partial class BoatTex
     static bool SubPort(double x, double y) { double fx = ((x + 300) % 5.0) - 2.5; return x > -20 && x < 2 && InEllipse(fx, y + 2.0, 0, 0, 0.6, 0.6); }
     static bool SubRing(double x, double y) { double fx = ((x + 300) % 5.0) - 2.5; return x > -20 && x < 2 && InEllipse(fx, y + 2.0, 0, 0, 0.95, 0.95); }
 
+    // Just these (Friendsville's bosses: tools/make_island_bosses.ps1): their entity textures and glow, no item icon
+    public static void MakeOnly(string entityDir, string[] names)
+    {
+        foreach (string name in names)
+        {
+            img = new Color[N, N];
+            glow = new bool[N, N];
+            glowColor = new Color[N, N];
+            Style st = Make(name);
+            Common(st);
+            Pictures(name);
+            Extra(name);
+            Save(img, N, N, System.IO.Path.Combine(entityDir, name + ".png"), (x, y) => true);
+            Color[,] lit = new Color[N, N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) lit[x, y] = glowColor[x, y].A > 0 ? glowColor[x, y] : img[x, y];
+            Save(lit, N, N, System.IO.Path.Combine(entityDir, name + "_glow.png"), (x, y) => glow[x, y]);
+        }
+    }
+
     public static string MakeAll(string entityDir, string itemDir)
     {
         foreach (string name in new string[] { "speedboat", "yacht", "longship", "paddlewheeler", "swamp_raft", "steamboat", "leviathan", "teapot",
-            "submersible", "castaway_tub", "fairy_boat", "christmas_tree", "spooky_scarecrow", "witchs_cauldron", "pumpkin_pile", "leaf_pile", "present_pile", "candy_cane_pole", "candy_canes",
+            "submersible", "castaway_tub", "fairy_boat", "shrimp_boat", "christmas_tree", "spooky_scarecrow", "witchs_cauldron", "pumpkin_pile", "leaf_pile", "present_pile", "candy_cane_pole", "candy_canes",
             "autumn_maple", "autumn_birch", "gravestone_round", "gravestone_cross", "gravestone_tomb", "bone_pile", "beach_towel", "beach_ball",
             "beach_umbrella", "beach_chair", "egg_basket", "giant_egg", "spring_bunny", "tulip_bed", "wishing_well", "mailbox", "town_mailbox", "crimson_revenant", "gorefang", "sanguine_witch",
             "blood_moon_lantern", "crimson_candelabra", "crimson_throne", "vampire_coffin", "blood_fountain", "blood_moon_banner", "crimson_rug",

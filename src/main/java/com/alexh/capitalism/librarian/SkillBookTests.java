@@ -188,15 +188,15 @@ public final class SkillBookTests {
         lesson(camel, Skill.WATER_RATIONING, 1);
         c.near(Skills.thirstDrainMultiplier(camel), 0.5625, 1e-6, "Camel + Water Rationing I");
 
-        c.check(NpcPricing.npcPrice(100, plain) == 150, "no book: 100 nuggets costs 150 at an NPC (got " + NpcPricing.npcPrice(100, plain) + ")");
+        c.check(NpcPricing.npcPrice(100, plain) == 263, "no book: 100 nuggets costs 263 at an NPC (got " + NpcPricing.npcPrice(100, plain) + ")");
         ServerPlayer ledger = c.player();
         lesson(ledger, Skill.MERCHANTS_LEDGER, 1);
         c.near(NpcPricing.discount(ledger), 0.075, 1e-9, "Merchant's Ledger I discount");
-        c.check(NpcPricing.npcPrice(100, ledger) == 139, "Merchant's Ledger I: 139 (got " + NpcPricing.npcPrice(100, ledger) + ")");
+        c.check(NpcPricing.npcPrice(100, ledger) == 243, "Merchant's Ledger I: 243 (got " + NpcPricing.npcPrice(100, ledger) + ")");
         ServerPlayer ledger2 = c.player();
         lesson(ledger2, Skill.MERCHANTS_LEDGER, 2);
         c.near(NpcPricing.discount(ledger2), 0.15, 1e-9, "Merchant's Ledger II discount");
-        c.check(NpcPricing.npcPrice(100, ledger2) == 128, "Merchant's Ledger II: 128 (got " + NpcPricing.npcPrice(100, ledger2) + ")");
+        c.check(NpcPricing.npcPrice(100, ledger2) == 223, "Merchant's Ledger II: 223 (got " + NpcPricing.npcPrice(100, ledger2) + ")");
     }
 
     // Winter Survival: the cold can't touch you (stuck in powder snow: the target stays at 70%, not 0%)

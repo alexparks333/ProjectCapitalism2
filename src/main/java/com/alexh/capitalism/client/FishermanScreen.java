@@ -87,7 +87,7 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
     }
 
     private int sellY() {
-        return this.topPos + 104;
+        return this.topPos + 108;
     }
 
     private boolean overSell(double mx, double my) {
@@ -206,7 +206,7 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         }
         // the offer bar: the whole offer and the Sell button; shining for a moment after a sale
         long offer = this.menu.offer();
-        int by = t + 100;
+        int by = t + 104;
         float flash = Math.max(0.0F, 1.0F - (this.ticks - this.soldFlash) / 25.0F);
         g.fill(l + 6, by, l + W - 6, by + 26, 0xFF06121A);
         g.fill(l + 7, by + 1, l + W - 7, by + 25, 0xFF10303A);
@@ -220,12 +220,12 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         if (hovered != null && hovered.index < FishermanMenu.SELL_SLOTS && !(hovered.container instanceof Inventory) && hovered.hasItem()) {
             ItemStack stack = hovered.getItem();
             String line = stack.getHoverName().getString() + ": " + GoldMoney.format(FishMarket.valueOf(stack) * stack.getCount());
-            g.text(this.font, this.font.plainSubstrByWidth(line, W - 20), l + 10, t + 130, TEXT, false);
+            g.text(this.font, this.font.plainSubstrByWidth(line, W - 20), l + 10, t + 134, TEXT, false);
         } else if (hovered != null && hovered.container instanceof Inventory && hovered.hasItem()) {
             ItemStack stack = hovered.getItem();
             boolean buys = FishMarket.buys(stack);
             String line = buys ? "He'd pay " + GoldMoney.format(FishMarket.valueOf(stack) * stack.getCount()) + " for that." : "He doesn't buy that.";
-            g.text(this.font, line, l + 10, t + 130, buys ? GOOD : DIM, false);
+            g.text(this.font, line, l + 10, t + 134, buys ? GOOD : DIM, false);
         }
     }
 
@@ -333,10 +333,10 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
             String done = "Collection complete ✔";
             g.text(this.font, done, l + W - 10 - this.font.width(done), t + 38, GOOD, false);
         } else {
-            String hint = "Catch all " + total + "!";
+            String hint = "Prize: the Shrimp Boat!";
             g.text(this.font, hint, l + W - 10 - this.font.width(hint), t + 38, DIM, false);
         }
-        RareCatch[] all = RareCatch.values();
+        RareCatch[] all = RareCatch.MAINLAND.toArray(new RareCatch[0]);
         for (int i = 0; i < all.length; i++) {
             RareCatch kind = all[i];
             int x = l + 7 + (i % COLS) * CELL_W, y = t + 53 + (i / COLS) * CELL_H;

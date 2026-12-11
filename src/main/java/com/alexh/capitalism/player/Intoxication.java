@@ -60,12 +60,15 @@ public final class Intoxication {
                 ModItems.MARGARITA, ModItems.BERRY_DAIQUIRI, ModItems.COSMOPOLITAN, ModItems.TEQUILA_SUNRISE, ModItems.MOSCOW_MULE,
                 ModItems.RUM_PUNCH, ModItems.ROSE_SPRITZ, ModItems.PUMPKIN_SPICE_FLIP,
                 ModItems.FORGEFIRE_OLD_FASHIONED, ModItems.ANGLERS_SUNRISE, ModItems.BUTCHERS_BLOODY_MARY, ModItems.HOT_TODDY,
-                ModItems.MIDNIGHT_OIL_MARTINI, ModItems.HAGGLERS_HIGHBALL, ModItems.DESERT_ROSE, ModItems.MOONSTALKER_SANGRIA)) {
+                ModItems.MIDNIGHT_OIL_MARTINI, ModItems.HAGGLERS_HIGHBALL, ModItems.DESERT_ROSE, ModItems.MOONSTALKER_SANGRIA,
+                ModItems.PINA_COLADA, ModItems.MAI_TAI, ModItems.BLUE_HAWAIIAN, ModItems.JUNGLE_BIRD)) {
             STRENGTH.put(cocktail, 10);
         }
         // the strong ones
         STRENGTH.put(ModItems.ENDER_TWILIGHT_FIZZ, 15);       // two shots in it
         STRENGTH.put(ModItems.DRUNKEN_BRAWLERS_STOUT, 25);    // three shots in it
+        STRENGTH.put(ModItems.VOLCANO_BOWL, 15);              // rum and absinthe
+        STRENGTH.put(ModItems.GREEN_FAIRY, 15);               // absinthe
     }
 
     private Intoxication() {

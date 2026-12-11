@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/order_board_part" },
+    "facing=east": { "model": "capitalism:block/order_board_part" },
+    "facing=south": { "model": "capitalism:block/order_board_part" },
+    "facing=west": { "model": "capitalism:block/order_board_part" }
+  }
+}

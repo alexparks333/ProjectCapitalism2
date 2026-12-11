@@ -73,9 +73,16 @@ public class BankerEvents {
             return;
         }
 
-        Price price = prices().get(held.getItem());
+        Price price = priceOf(held);
         if (price == null || price.nuggets() <= 0) {
             player.sendSystemMessage(EconomyCommands.tag("Bank").append(EconomyCommands.error("I don't buy that.")));
+            return;
+        }
+
+        // a shulker box (anything holding items) only empty: whatever's inside would be lost
+        var contents = held.get(net.minecraft.core.component.DataComponents.CONTAINER);
+        if (contents != null && contents.nonEmptyItemCopyStream().findAny().isPresent()) {
+            player.sendSystemMessage(EconomyCommands.tag("Bank").append(EconomyCommands.error("Empty it first: I only buy it empty.")));
             return;
         }
 
@@ -104,13 +111,26 @@ public class BankerEvents {
     // /price: what the Banker pays for the item in your main hand, per unit ("4 Lapis Lazuli for 1 gold nugget")
     public static net.minecraft.network.chat.MutableComponent priceMessage(ItemStack held) {
         if (held.isEmpty()) return EconomyCommands.tag("Price").append(EconomyCommands.text("Hold an item to see what the Banker pays for it."));
-        Price price = prices().get(held.getItem());
+        Price price = priceOf(held);
         String itemName = held.getItem().getName(held).getString();
         if (price == null || price.nuggets() <= 0) {
             return EconomyCommands.tag("Price").append(EconomyCommands.error("The Banker doesn't buy " + itemName + "."));
         }
         return EconomyCommands.tag("Price").append(EconomyCommands.gold(price.per() + " " + itemName))
             .append(EconomyCommands.text(" for ")).append(EconomyCommands.gold(GoldMoney.format(price.nuggets())));
+    }
+
+    // What the Banker pays for this stack: its item's price, except Grandpa Phoenix's Firebird Sword and Firebird Bow (a
+    // diamond sword and a bow wearing the Firebird skin, only from the Bomb Site Crate, cases/WeaponSkins), which pay what
+    // the Karambit does: the same crate, the same tier. Null: not bought.
+    public static @org.jspecify.annotations.Nullable Price priceOf(ItemStack stack) {
+        Map<Item, Price> prices = prices();
+        if (com.alexh.capitalism.cases.WeaponSkins.skin(stack) == com.alexh.capitalism.cases.WeaponSkins.Skin.FIREBIRD
+                && !stack.is(com.alexh.capitalism.core.ModItems.SKIN_KIT.get())) {
+            Price firebird = prices.get(com.alexh.capitalism.core.ModItems.KARAMBIT.get());
+            if (firebird != null) return firebird;
+        }
+        return prices.get(stack.getItem());
     }
 
     // Parses "minecraft:diamond=45" / "minecraft:melon_slice=1/3" lines from the config. Unknown items or bad lines are
@@ -145,8 +165,19 @@ public class BankerEvents {
                 if ((long) price.nuggets() * per > lowest * price.per()) prices.put(item, new Price((int) lowest, per));
             }
         }
-        // (the Traveling Merchant is left out on purpose: his 2 cheap diamonds / emeralds a visit would otherwise drag the
-        // bank's price down for everyone; the most anyone could make is a few gold every week or two)
+        // the Traveling Merchant's OWN things too (the mod's: a Wishing Star, the Waterskin, his hats...): never more than he'd
+        // sell one for at the biggest discount. (His vanilla wares are left out on purpose: his 2 cheap diamonds / emeralds
+        // and a Netherite Ingot a visit would otherwise drag the bank's price down for everyone; the most anyone could make
+        // from those is a few gold every week or two)
+        for (com.alexh.capitalism.town.TravelingMerchantShop.Offer offer : com.alexh.capitalism.town.TravelingMerchantShop.POOL) {
+            ItemStack stack = offer.make().get();
+            if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(com.alexh.capitalism.Capitalism.MODID)) continue;
+            Price price = prices.get(stack.getItem());
+            if (price == null) continue;
+            long lowest = NpcPricing.lowestNpcPrice(offer.fair());
+            int per = Math.max(1, stack.getCount());
+            if ((long) price.nuggets() * per > lowest * price.per()) prices.put(stack.getItem(), new Price((int) lowest, per));
+        }
         // cheap-to-craft things never sell for more than what they're made of, whatever a config says (older configs had
         // the Name Tag at a whole gold: 1 paper + 1 iron nugget, about a nugget's worth, made 9)
         for (Map.Entry<Item, Price> cap : CRAFTED_CAPS.entrySet()) {
@@ -170,8 +201,8 @@ public class BankerEvents {
     //  - Name Tag: 1 paper (half a nugget of sugar cane) + 1 iron or copper nugget (a third of a nugget): 1 nugget for 2
     //  - Saddle: 3 Leather (2 each) + 1 Iron Ingot (3) = 9: it pays 7
     static final Map<Item, Price> CRAFTED_CAPS = Map.of(
-        net.minecraft.world.item.Items.NAME_TAG, new Price(1, 2),
-        net.minecraft.world.item.Items.SADDLE, new Price(7, 1));
+        net.minecraft.world.item.Items.NAME_TAG, new Price(1, 1),
+        net.minecraft.world.item.Items.SADDLE, new Price(14, 1));
 
     // every NPC shop: each job's, and the Shopkeepers' (the Boat Master, the Butcher)
     private static final java.util.List<String> SHOPS = java.util.stream.Stream.concat(

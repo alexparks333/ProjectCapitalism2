@@ -13,6 +13,12 @@ public final class NpcPricing {
     // so buying from a real player is always the better deal
     public static final double NPC_MARKUP = 1.5;
 
+    // the whole markup: NPC_MARKUP times the server's npcPriceMultiplier (1.75 by default: an NPC charges 2.625x fair).
+    // At least 1 (CapitalismConfig), so Grandpa Phoenix's keys never get cheaper than their crates pay at the Banker
+    public static double markup() {
+        return NPC_MARKUP * com.alexh.capitalism.core.CapitalismConfig.get(com.alexh.capitalism.core.CapitalismConfig.NPC_PRICE_MULTIPLIER);
+    }
+
     private NpcPricing() {
     }
 
@@ -36,7 +42,7 @@ public final class NpcPricing {
     // discount. In gold nuggets (9 = 1 gold, see GoldMoney). Never below 1 nugget.
     public static long npcPrice(long fairNuggets, Player buyer) {
         if (fairNuggets <= 0) return 0;
-        return Math.max(1, Math.round(fairNuggets * NPC_MARKUP * (1.0 - discount(buyer))));
+        return Math.max(1, Math.round(fairNuggets * markup() * (1.0 - discount(buyer))));
     }
 
     // The biggest discount anyone could ever have: 4 Emerald-socketed armor pieces, the Merchant's Ledger at level II and
@@ -51,6 +57,19 @@ public final class NpcPricing {
     // for anything an NPC sells (economy/BankerEvents), so buying from an NPC to sell to the bank can't make money.
     public static long lowestNpcPrice(long fairNuggets) {
         if (fairNuggets <= 0) return 0;
-        return Math.max(1, Math.round(fairNuggets * NPC_MARKUP * (1.0 - maxDiscount())));
+        return Math.max(1, Math.round(fairNuggets * markup() * (1.0 - maxDiscount())));
+    }
+
+    // Grandpa Phoenix's crate keys (cases/PhoenixQuest.keyPrice): the NPC markup only. No npcPriceMultiplier and NO
+    // discounts: each key's fair price (Crates.Kind) is set so it costs just 2 gold more than its crate pays at the Banker
+    // on average, so a discount would let keys print money.
+    public static long keyPrice(long fairNuggets, Player buyer) {
+        return lowestKeyPrice(fairNuggets);
+    }
+
+    // what a key costs anyone (the same for everybody)
+    public static long lowestKeyPrice(long fairNuggets) {
+        if (fairNuggets <= 0) return 0;
+        return Math.max(1, Math.round(fairNuggets * NPC_MARKUP));
     }
 }

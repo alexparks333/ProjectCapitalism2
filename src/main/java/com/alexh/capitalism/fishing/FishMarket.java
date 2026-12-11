@@ -43,7 +43,10 @@ public final class FishMarket {
         return Math.round(kind.gold * 9.0 * (0.6 + 0.8 * heft(kind, stack)));
     }
 
+    // (the town Fisherman: not Friendsville's fish, which only Salty buys: friendsville/IslandFish)
     public static boolean buys(ItemStack stack) {
+        RareCatch kind = catchOf(stack);
+        if (kind != null && kind.island()) return false;
         return valueOf(stack) > 0;
     }
 

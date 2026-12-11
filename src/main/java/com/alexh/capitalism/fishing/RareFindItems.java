@@ -133,7 +133,7 @@ public final class RareFindItems {
             if (random.nextFloat() < CAPTAINS_ROD) out.add(captainsRod(level));
             if (random.nextFloat() < RARE_FISH) {
                 List<RareCatch> fish = new ArrayList<>();
-                for (RareCatch rare : RareCatch.values()) if (rare != RareCatch.SUNKEN_PIRATE_CHEST && rare != RareCatch.MESSAGE_IN_A_BOTTLE) fish.add(rare);
+                for (RareCatch rare : RareCatch.MAINLAND) if (rare != RareCatch.SUNKEN_PIRATE_CHEST && rare != RareCatch.MESSAGE_IN_A_BOTTLE) fish.add(rare);
                 RareCatch rare = fish.get(random.nextInt(fish.size()));
                 out.add(RareCatchModifier.make(rare, player.getGameProfile().name(), CatchInfo.dateText(com.alexh.capitalism.calendar.Calendar.date(level)), random));
             }

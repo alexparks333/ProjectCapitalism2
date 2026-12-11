@@ -589,9 +589,9 @@ public final class PhoenixQuest {
         return true;
     }
 
-    // a key's price for this player (nuggets): his NPC price (CLAUDE.md: every NPC price goes through npcPrice)
+    // a key's price for this player (nuggets): his NPC price without npcPriceMultiplier (NpcPricing.keyPrice, CLAUDE.md)
     public static long keyPrice(ServerPlayer player, Crates.Kind kind) {
-        return NpcPricing.npcPrice(kind.keyFairNuggets, player);
+        return NpcPricing.keyPrice(kind.keyFairNuggets, player);
     }
 
     // may buy this key: the Supply Key after Boot Camp; every other after its crate's mission

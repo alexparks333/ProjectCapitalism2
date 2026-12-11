@@ -68,8 +68,59 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 ---
 
 ## The Banker
-- **What it buys (version 7, about 380 items):** almost everything you pick up, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 20 gold, Elytra 20, Heavy Core 20, Dragon Head 10, Heart of the Sea 5, Wither Skeleton Skull 5, Trident 3), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
+- **What it buys (version 12, about 1,555 items):** almost everything, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 60 gold, Elytra 40, Heavy Core 40, Dragon Head 30, Heart of the Sea 10, Wither Skeleton Skull 15, Trident 9), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
 - **Upgrading a server's list** (`economy/BankPriceUpgrade`): when the server starts, a list from an older version is brought up to date ONCE: a line still at the old default takes the new price, new items go on the end, and anything the server's admins changed (or already price) stays as it is. Nothing is reset. `bankPricesVersion` records that it's done. Change prices in game with `/admin panel` (Banker tab).
+- **Version 12** (2026-12-10): **crops only x1.25** instead of double (`BankPricesV11.CROP`: wheat, carrots, potatoes,
+  beetroot, melons, pumpkins, sugar cane, cocoa, nether wart, berries, cactus, kelp, apples, mushrooms, and the plain
+  foods made from them, so nothing crafted pays more than its crops): Farmers should sell to Cooks and Bartenders, not
+  the bank (farming ~83 gold an hour if you sold it all, was ~132). **The Banker buys the Farmer's Meat Slabs and raw
+  cuts** (`BankPricesV11.ADDED`): a cut 3 / 5 / 8 nuggets by rarity (under the Butcher's fair 6 / 12 / 18), a whole slab
+  three quarters of the cuts it makes. A server on the first version 11 gets its crops brought down too.
+- **NPC prices x1.75** (`npcPriceMultiplier`, a server setting, 1.75 by default, at least 1): on top of the 50% markup,
+  an NPC now charges 2.625x the fair player price (1.84x at the biggest discount). Everything priced through
+  `NpcPricing.npcPrice` follows it: job and shopkeeper NPCs, the Traveling Merchant, the
+  Fisherman's plaques. Not Grandpa Phoenix's keys (`NpcPricing.keyPrice`: the markup only, no discounts, each 2 gold over what its crate pays on average, so they stay
+  cheap) nor flat prices (insurance, the Bounty fee, the Ol' Mayor's cod).
+- **Version 11: the Banker pays double** (`core/BankPricesV11`, 2026-12-10): every price still at its version 10
+  default doubles, and **what monsters drop triples** (gunpowder, bones, string, ender pearls, blaze rods, slime,
+  heads, Nether Star, Blood Shards... `BankPricesV11.MOB`). A few are set instead so gold can't make gold: Raw Gold 8
+  nuggets (under the ingot it smelts into), Golden Apple 7 gold (under its 8 ingots), Netherite Ingot 116 gold (its 4
+  scrap and 4 gold ingots), the Totem of Undying only doubles. `bankPriceMultiplier` 1.0 now means these prices. On top:
+  - **The Traveling Merchant's own things** are capped like an NPC shop's: never more than he'd sell one for at the
+    biggest discount (a Wishing Star pays at most 735 gold).
+  - **Grandpa Phoenix's keys went up** (`Cases.md`) so every crate still pays ~20% less at the bank than its key.
+  - **The Ol' Mayor's things** pay 0.4 gold per Raw Cod (Ear Trumpet 60): about 56 gold an hour fishing for them,
+    112 from the Shrimp Boat, under mining or farming.
+  - The simulation (50 players, 4 hours): the Banker paid ~9,700 gold in all (was 4,260); a median player 135 gold,
+    about 34 an hour played. Selling everything: mining ~146 gold an hour, farming ~132, Nether ~144, hunting ~87,
+    fishing ~24 (40 from the Shrimp Boat). AFK farms would pay the most (creeper farm ~500): the server rules ban them.
+- **Version 10: the rare NPC things pay real money** (`core/BankPricesV10`):
+  - **Grandpa Phoenix** (`Cases.md`): the **Karambit, Butterfly Knife and Phoenix Wings 120 gold**, the **Firebird
+    Sword and Bow** too (they're a diamond sword and a bow with the Firebird skin: `BankerEvents.priceOf` pays them what the
+    Karambit pays), Phoenix's Headwrap 60, the Grenade Recipe 15, a Skin Kit 10. Every crate still pays less at the
+    bank on average than its key costs at the biggest discount, so keys never print money (the Phoenix's Stash is
+    the tightest: about 19.1 gold a crate against a 19.6 key).
+  - **The Traveling Merchant's own things** (`Town.md`): about half his price: Pirate Hat 150, Feeding Hat 100,
+    Wizard's Hat 75, Welder's Mask 60, Chef's / Farmer's Hat and Traveler's Pipe 50, Snow Globe 40, Traveler's Lantern
+    25, Hand Warmer 20; Return To Fear 45 -> **60**, the Phoenix Feather 60 -> **75**.
+  - **The Ol' Mayor's trunk** (`OlMayor.md`): his things cost Raw Cod and there's no limit, so each pays **0.2 gold per
+    cod** it cost (Ear Trumpet 30, Daylight Lantern 24, Cod Cannon 20, Mayoral Blessing 19, Spectacles 15, Founder's Hat
+    9, Rocking Chair 6.4, Old Faithful 2): fishing cod for his things and selling them makes about 28 gold an hour with
+    Old Faithful and 56 from the Shrimp Boat, the top of what work pays. More per cod would print money.
+- **Version 9: almost everything** (`core/BankPricesV9`, about 1,120 more items, so about 1,500 in all): every wood's
+  slabs, stairs, fences, doors, signs, boats and leaves; every colour's dye, carpet, bed, banner, candle, concrete,
+  terracotta, glass and shulker box; every stone, brick, deepslate, tuff, blackstone, quartz, prismarine, purpur, resin,
+  cinnabar and sulfur block and its slabs, stairs and walls; all the copper blocks (weathered and waxed too); silk-touch
+  ores; corals, plants and mushroom blocks; buckets; soups, cake, pie; workstations, chests, furnaces, anvils, beacons;
+  redstone parts and rails; maps, books, banner patterns; tools, weapons and armour. And the mod's **Compacted Iron
+  (6 nuggets) and Compacted Diamond (108)**: exactly their 2 pieces. How they're priced:
+  - Anything crafted pays **less than what it's made from** (a slab half its block, a door a quarter of its planks...).
+  - Never more than a **villager** sells it for in emeralds (1 nugget each at the bank): bricks 1 nugget for 10,
+    a bookshelf 4, a compass 4, an explorer map 4.
+  - Tools, weapons and armour pay **scrap**: wood and stone 1 for 8, iron 1-2 nuggets, diamond 4 (villagers sell a diamond
+    hoe for 4 emeralds), netherite 30 gold. Good gear sells to players.
+  - A bucket pays 4 nuggets **empty or full** (water is free). A shulker box (100 nuggets) only **empty**: "Empty it first".
+  - Still not bought: **anything gold**, arrows, **potions** (a water bottle is a potion), bundles (none on this server).
 - **Version 7 adds the mod's own rare things** (`CapitalismConfig.BANK_PRICES_ADDED_V7`; none can be crafted, all well under
   the Traveling Merchant's price): Essential Wishing Star **600 gold**, Fun Wishing Star **400**, Bottomless Waterskin
   **300**, Changing Star **180**, Smith's Chisel **75**, Traveler's Bag **75** (version 8: the merchant sells them for 175 now), Molten Socket **120**, Phoenix Feather

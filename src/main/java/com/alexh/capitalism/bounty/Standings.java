@@ -29,7 +29,9 @@ public class Standings extends SavedData {
         // players killed in The Purge, all told (event/Purge, deathtax/DeathTax)
         PURGE_KILLS("purge_kills", "Purge kills", "kills", ""),
         // whole gold paid to them from Purge victims' death tax, all told (deathtax/DeathTax)
-        GOLD_TAKEN("gold_taken", "Gold taken", "gold", "");
+        GOLD_TAKEN("gold_taken", "Gold taken", "gold", ""),
+        // Friendsville orders filled at the Order Board, and the gold they earned (orders/OrderBoard)
+        ORDERS("orders", "Orders filled", "filled", "gold");
 
         public final String id;
         public final String title;

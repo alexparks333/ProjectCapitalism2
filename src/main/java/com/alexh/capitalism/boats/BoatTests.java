@@ -49,8 +49,8 @@ public final class BoatTests {
         }
         List<NpcShops.Offer> all = NpcShops.all(NpcShops.BOAT_MASTER);
         NpcShops.Offer oak = all.stream().filter(o -> o.item().get() == Items.OAK_BOAT).findFirst().orElse(null);
-        c.check(oak != null && NpcPricing.npcPrice(oak.fairNuggets(), player) == 3 && oak.maxStock() == 0,
-            "an oak boat is cheap (3 nuggets at the NPC) and never runs out");
+        c.check(oak != null && NpcPricing.npcPrice(oak.fairNuggets(), player) == 5 && oak.maxStock() == 0,
+            "an oak boat is cheap (5 nuggets at the NPC) and never runs out");
         NpcShops.Offer ship = all.stream().filter(o -> o.item().get() == ModItems.PIRATE_SHIP.get()).findFirst().orElse(null);
         long shipPrice = ship == null ? -1 : NpcPricing.npcPrice(ship.fairNuggets(), player);
         c.check(shipPrice == GoldMoney.fromGold(500), "the Pirate Ship costs 500 gold at the NPC (" + GoldMoney.format(shipPrice) + ")");

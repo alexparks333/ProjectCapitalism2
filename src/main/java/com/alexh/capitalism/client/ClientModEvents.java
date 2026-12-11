@@ -673,6 +673,8 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.JOB_NPC.get(), JobNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.CRIMSON_REVENANT.get(), CrimsonRevenantRenderer::new);
         event.registerEntityRenderer(ModEntities.GOREFANG.get(), c -> new BloodBossRenderer<>(c, new GorefangModel(c.bakeLayer(GorefangModel.LAYER)), "gorefang", 1.3F));
+        event.registerEntityRenderer(ModEntities.SAND_CRAB.get(), SandCrabRenderer::new);
+        event.registerEntityRenderer(ModEntities.MEGALODON.get(), MegalodonRenderer::new);
         event.registerEntityRenderer(ModEntities.SANGUINE_WITCH.get(), c -> new BloodBossRenderer<>(c, new SanguineWitchModel(c.bakeLayer(SanguineWitchModel.LAYER)), "sanguine_witch", 0.9F));
         // Apprentices: the little iron figure in a wizard hat
         event.registerEntityRenderer(ModEntities.APPRENTICE.get(), ApprenticeRenderer::new);
@@ -690,6 +692,7 @@ public class ClientModEvents {
         // the Boat Master looks like the job NPCs (his own skin); the Pirate Ship
         event.registerEntityRenderer(ModEntities.BOAT_MASTER.get(), JobNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.BUTCHER.get(), JobNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.ISLAND_NPC.get(), JobNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.PIRATE_SHIP.get(), c -> new PremiumBoatRenderer(c, "pirate_ship", PirateShipModel.LAYER, PirateShipModel::new, 1.4F, 3.6, 5.3));
         event.registerEntityRenderer(ModEntities.GHOST_SHIP.get(), c -> new PremiumBoatRenderer(c, "ghost_ship", GhostShipModel.LAYER, GhostShipModel::new, 1.4F, 3.6, 5.3));
         event.registerEntityRenderer(ModEntities.SPEEDBOAT.get(), c -> new PremiumBoatRenderer(c, "speedboat", SpeedboatModel.LAYER, SpeedboatModel::new, 1.0F, 1.6, 1.4));
@@ -703,6 +706,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.SUBMERSIBLE.get(), c -> new PremiumBoatRenderer(c, "submersible", SubmersibleModel.LAYER, SubmersibleModel::new, 1.2F, 7.5, 2.6));
         event.registerEntityRenderer(ModEntities.FAIRY_BOAT.get(), c -> new PremiumBoatRenderer(c, "fairy_boat", FairyBoatModel.LAYER, FairyBoatModel::new, 1.1F, 2.2, 3.0));
         event.registerEntityRenderer(ModEntities.CASTAWAY_TUB.get(), c -> new PremiumBoatRenderer(c, "castaway_tub", CastawayTubModel.LAYER, CastawayTubModel::new, 0.8F, 0.6, 1.8));
+        event.registerEntityRenderer(ModEntities.SHRIMP_BOAT.get(), c -> new PremiumBoatRenderer(c, "shrimp_boat", ShrimpBoatModel.LAYER, ShrimpBoatModel::new, 1.4F, 2.4, 3.0));
     }
 
     @SubscribeEvent
@@ -766,6 +770,8 @@ public class ClientModEvents {
         event.registerLayerDefinition(InvestmentChestModel.LAYER, InvestmentChestModel::createLayer);
         event.registerLayerDefinition(CrimsonRevenantModel.LAYER, CrimsonRevenantModel::createLayer);
         event.registerLayerDefinition(GorefangModel.LAYER, GorefangModel::createLayer);
+        event.registerLayerDefinition(SandCrabModel.LAYER, SandCrabModel::createLayer);
+        event.registerLayerDefinition(MegalodonModel.LAYER, MegalodonModel::createLayer);
         event.registerLayerDefinition(SanguineWitchModel.LAYER, SanguineWitchModel::createLayer);
         event.registerLayerDefinition(DecorModels.PresentPile.LAYER, DecorModels.PresentPile::createLayer);
         event.registerLayerDefinition(DecorModels.CandyCanePole.LAYER, DecorModels.CandyCanePole::createLayer);
@@ -787,6 +793,7 @@ public class ClientModEvents {
 
         event.registerLayerDefinition(SubmersibleModel.LAYER, SubmersibleModel::createLayer);
         event.registerLayerDefinition(CastawayTubModel.LAYER, CastawayTubModel::createLayer);
+        event.registerLayerDefinition(ShrimpBoatModel.LAYER, ShrimpBoatModel::createLayer);
         event.registerLayerDefinition(BjornLayer.LAYER, BjornLayer::createLayer);
         event.registerLayerDefinition(BagLayer.LAYER, BagLayer::createLayer);
         event.registerLayerDefinition(WingsLayer.LAYER, WingsLayer::createLayer);

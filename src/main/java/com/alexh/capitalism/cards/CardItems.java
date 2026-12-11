@@ -1,0 +1,124 @@
+package com.alexh.capitalism.cards;
+
+import com.alexh.capitalism.client.CardViewScreen;
+import com.alexh.capitalism.core.ModItems;
+import com.alexh.capitalism.friendsville.IslandNpcs;
+import com.alexh.capitalism.network.CardPackPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+// The trading cards as items (TradingCard): each card its own item (right-click to look at it close up), and the
+// booster packs (right-click to rip one open: the cards are rolled and put in your inventory there and then, and the
+// pack-opening screen shows them, client/PackScreen).
+public final class CardItems {
+
+    private CardItems() {
+    }
+
+    public static class Card extends Item {
+        public final TradingCard card;
+
+        public Card(TradingCard card, Properties properties) {
+            super(properties);
+            this.card = card;
+        }
+
+        // its name in its rarity's colour (a numbered one: in its tier's, with its serial)
+        @Override
+        public Component getName(ItemStack stack) {
+            Serial serial = SerialPool.of(stack);
+            if (serial != null) return super.getName(stack).copy().append(" " + serial.label()).withColor(serial.color());
+            return super.getName(stack).copy().withStyle(this.card.rarity().color);
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (level.isClientSide()) CardViewScreen.open(this.card, SerialPool.of(player.getItemInHand(hand)));
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+            TradingCard c = this.card;
+            if (c.isArt()) {
+                builder.accept(Component.literal("Art Card").withColor(c.kind.color).append(Component.literal("  Â·  to collect, never played").withStyle(ChatFormatting.GRAY)));
+                builder.accept(Component.literal(c.flavor).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY));
+                builder.accept(Component.literal(c.rarity().title).withStyle(c.rarity().color, ChatFormatting.BOLD));
+                Serial s = SerialPool.of(stack);
+                if (s != null) builder.accept(Component.literal(s.name() + " Â· " + (s.tier() == 1 ? "ONE OF ONE" : "No. " + s.number() + " of " + s.tier())).withColor(s.color()).withStyle(ChatFormatting.BOLD));
+                builder.accept(Component.literal(c.set().title + " Â· " + c.number()).withStyle(ChatFormatting.GRAY));
+                builder.accept(Component.literal("Right-click to look at it").withStyle(ChatFormatting.DARK_GRAY));
+                return;
+            }
+            String stats = c.isUnit() ? (c.isPassive() ? "  ·  " + c.hp + " hearts" : "  ·  " + c.power + " attack, " + c.hp + " hearts")
+                : c.isItem() ? "  ·  lasts " + c.turns() + (c.turns() == 1 ? " turn" : " turns") : "";
+            builder.accept(Component.literal(c.kind.label).withColor(c.kind.color)
+                .append(Component.literal("  ·  " + c.cost + " Nether" + stats).withStyle(ChatFormatting.GRAY)));
+            builder.accept(Component.literal(c.move + ": ").withStyle(ChatFormatting.GOLD).append(Component.literal(c.moveText).withStyle(ChatFormatting.GRAY)));
+            builder.accept(Component.literal(this.card.rarity().title).withStyle(this.card.rarity().color, ChatFormatting.BOLD));
+            Serial serial = SerialPool.of(stack);
+            if (serial != null) builder.accept(Component.literal(serial.name() + " Â· " + (serial.tier() == 1 ? "ONE OF ONE" : "No. " + serial.number() + " of " + serial.tier()))
+                .withColor(serial.color()).withStyle(ChatFormatting.BOLD));
+            builder.accept(Component.literal(this.card.set().title + " · " + this.card.number()).withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.literal("Right-click to look at it").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    public static class Pack extends Item {
+        public final TradingCard.CardSet set;
+
+        public Pack(TradingCard.CardSet set, Properties properties) {
+            super(properties);
+            this.set = set;
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+            ItemStack stack = player.getItemInHand(hand);
+            List<TradingCard> pulled = this.set.roll(sp.getRandom());
+            if (!sp.isCreative()) stack.shrink(1);
+            // an Epic may come out numbered (SerialPool): the server hears of a /5 or a 1/1
+            SerialPool pool = SerialPool.get(sp.level().getServer());
+            List<Integer> serials = new java.util.ArrayList<>();
+            for (TradingCard c : pulled) {
+                Serial serial = pool.roll(c, sp.getRandom());
+                serials.add(serial == null ? 0 : serial.pack());
+                IslandNpcs.give(sp, SerialPool.stack(c, serial));
+                if (serial == null && c.rarity() == CardRarity.SECRET) {
+                    sp.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(sp.getName().getString() + " just pulled a SECRET RARE: ")
+                        .append(Component.literal(c.title).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)).append("!"), false);
+                }
+                if (serial != null && (serial.tier() <= 5 || c.rarity() == CardRarity.SECRET)) {
+                    sp.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(sp.getName().getString() + " just pulled ")
+                        .append(Component.literal(c.title + " " + serial.label()).withColor(serial.color()).withStyle(ChatFormatting.BOLD))
+                        .append(serial.tier() == 1 ? "! THE ONE AND ONLY!" : "! (" + serial.name() + ")"), false);
+                }
+            }
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 0.7F);
+            PacketDistributor.sendToPlayer(sp, new CardPackPacket(this.set.id, pulled.stream().map(c -> c.id).toList(), serials));
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+            builder.accept(Component.literal(this.set.perPack + " Friendsville trading cards").withStyle(ChatFormatting.AQUA));
+            builder.accept(Component.literal("Right-click to rip it open").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+}

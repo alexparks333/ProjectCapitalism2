@@ -271,6 +271,24 @@ Every Specialty drink (and Specialty meal, `Cook.md`) has a one-line "what it do
 - **Berserker's Rage** (Drunken Brawler's Stout): you **can't be knocked back**, with **Strength II**, but also **Nausea** (the wobbly screen) for the whole minute.
 - Code: plain potion effects are on the drink items (`ModItems.cocktail`); the custom effects are registered in `core/ModEffects.java` and run in `player/DrinkEffects.java`; the treasure glow is `client/TreasureSightClient.java` (`network/TreasureSightPacket`). Textures: scratchpad `make_cocktails.ps1` and `make_cocktails2.ps1` (drinks + effect icons), `heart.ps1` (Life Siphon icon), `make_nightcap.ps1` (Beet Nightcap).
 
+
+### The tiki drinks (Friendsville: `Friendsville.md`)
+
+Made like every cocktail, but only with things from Friendsville: **Pineapple Juice** (pineapples from the island's
+palms, in a Juicer) and the **Coconut Shack**'s ingredients (Coco sells them to Bartenders only: **Absinthe, Coconut
+Cream, Grenadine, Blue Curaçao**).
+
+| Drink | Ingredients | Effect |
+|---|---|---|
+| **Piña Colada** | Rum, Pineapple Juice, Coconut Cream, Sugar | (a classic: warms you, no effect) |
+| **Mai Tai** | Rum, Pineapple Juice, Grenadine, Syrup | (a classic) |
+| **Blue Hawaiian** | Rum, Blue Curaçao, Pineapple Juice, Coconut Cream | Water Breathing 5:00, Dolphin's Grace 2:00 |
+| **Volcano Bowl** | Rum, Absinthe, Pineapple Juice, Grenadine, Blaze Powder | Fire Resistance 4:00, Strength 2:00 (strong) |
+| **Jungle Bird** | Rum, Pineapple Juice, Grenadine, Bitters | Luck 5:00 |
+| **Green Fairy** | Absinthe, Syrup, Purified Water | Night Vision 5:00 (strong) |
+
+Textures: `tools/make_friendsville_items.ps1`.
+
 ---
 
 ## 4. Golden bars (Cook & Bartender bonus)

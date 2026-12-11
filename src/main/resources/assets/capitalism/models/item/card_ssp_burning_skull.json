@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "capitalism:item/card_ssp_burning_skull"
+  }
+}

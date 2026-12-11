@@ -2226,7 +2226,7 @@ public final class PhotoShoot {
         look(c, yaw, pitch, CameraType.FIRST_PERSON);
     }
 
-    // â”€â”€ the scene â”€â”€
+    // ── the scene ──
 
     private static void build(Ctx c) {
         ServerLevel level = c.level;

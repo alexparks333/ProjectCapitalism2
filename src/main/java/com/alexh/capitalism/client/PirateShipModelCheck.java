@@ -34,6 +34,7 @@ public final class PirateShipModelCheck {
         add(layers, models, "submersible", SubmersibleModel::createLayer, SubmersibleModel::new);
         add(layers, models, "castaway_tub", CastawayTubModel::createLayer, CastawayTubModel::new);
         add(layers, models, "fairy_boat", FairyBoatModel::createLayer, FairyBoatModel::new);
+        add(layers, models, "shrimp_boat", ShrimpBoatModel::createLayer, ShrimpBoatModel::new);
         StringBuilder out = new StringBuilder("ok");
         for (String name : layers.keySet()) {
             ModelPart root = layers.get(name).get().bakeRoot();

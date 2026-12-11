@@ -38,7 +38,7 @@ public class FishermanMenu extends AbstractContainerMenu {
     // where the slots sit in the screen
     public static final int SELL_X = 21;
     public static final int SELL_DX = 24;
-    public static final int SELL_Y = 62;
+    public static final int SELL_Y = 72;
     public static final int MOUNT_X = 52;
     public static final int MOUNT_Y = 86;
     public static final int INV_X = 44;

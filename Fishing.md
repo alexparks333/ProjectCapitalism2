@@ -10,6 +10,9 @@ A cast with a fishing rod enchanted with **Luck of the Sea** can land a rare cat
 modifier on the vanilla fishing table, `data/capitalism/loot_modifiers/rare_catch.json`). Each rare that lives where and
 when the hook lands gets its chance, **rarest first**; the first that hits replaces the cast's whole loot.
 
+**Friendsville** has its own ten (the last ten in `RareCatch`, `island()`): only they bite in Friendsville's sea, none
+of them bite anywhere else, only Salty buys them, and they're not in the Collection (`Friendsville.md` > Island fish).
+
 ### Luck of the Sea
 
 - A rod **without** Luck of the Sea never lands a rare catch, however lucky the angler.
@@ -144,9 +147,14 @@ Luck of the Sea"; a caught one adds how many and the heaviest. "Caught 7 / 15"
 and a bar show your progress.
 - Only catching counts: it's recorded when you land one (`RareCatchModifier.land`, the player holding the rod). Buying,
   being given, picking up or spawning one doesn't; selling or mounting one never takes it off.
-- All 15 caught: a **Claim** button gives one **Essential Wishing Star** (the Blood Merchant's item), once per player
-  ever, separate from the Blood Merchant's star, with a fanfare and a server-wide "🎣 X completed the Fisherman's
-  Collection!". Then it says "Collection complete ✔".
+- All 15 caught: a **Claim** button gives the **Shrimp Boat** (below) and one **Essential Wishing Star** (the Blood
+  Merchant's item), once per player ever, separate from the Blood Merchant's star, with a fanfare and a server-wide
+  "🎣 X completed the Fisherman's Collection!". Until then the tab says "Prize: the Shrimp Boat!"; after, "Collection
+  complete ✔".
+- **The Shrimp Boat** (`boats/ShrimpBoat`, `Boats.md`): a Premium boat only this prize gives (never sold). **Fish
+  caught by anyone riding it come up x2** (`RareCatchModifier.haul`, `ShrimpBoat.CATCH_MULTIPLIER`): only ordinary
+  fish (the `fishes` tag, Old Faithful's too); junk, treasure and rare catches aren't multiplied, and the rare-catch
+  odds don't change.
 - Admins: `/admin npc fisherman collection <player>` shows it, `... reset` wipes it (prize included). Never done
   automatically.
 
@@ -190,6 +198,6 @@ restrict anyone, and only an op can lift it. The player is never told.
 `fishing/FishingTests` ("fishing"): each catch's where/when, the rarest-first roll and Luck (a fixed random), weights in
 range and the tooltip line, the price scaling, refusing cod and unopened chests, Soggy Note values, the plaque price
 going through NpcPricing, uncorking a bottle, the pirate chest's loot, and a plaque's placement (blocked, then 3 wide),
-its block entity, and breaking it into one plaque with its story. `fishing/FishingTests` ("fishing_collection"): landing a catch records it (count, heaviest), being given one doesn't, the prize can't be claimed incomplete and can be claimed once. ("fishwatch"): an inhuman pattern is flagged, a human-like one (varied reactions, looking around) isn't, flagging never restricts, restrict stops rare rolls and unrestrict brings them back, clear wipes the stats. `town/FishermanTests` covers his shop (`Town.md`).
+its block entity, and breaking it into one plaque with its story. `fishing/FishingTests` ("fishing_collection"): landing a catch records it (count, heaviest), being given one doesn't, the prize (the Shrimp Boat and a star) can't be claimed incomplete and can be claimed once; fish caught aboard the Shrimp Boat come up x2 (junk and rare catches don't), ashore x1. ("fishwatch"): an inhuman pattern is flagged, a human-like one (varied reactions, looking around) isn't, flagging never restricts, restrict stops rare rolls and unrestrict brings them back, clear wipes the stats. `town/FishermanTests` covers his shop (`Town.md`).
 `gradlew runPhoto -Pphoto=fish` shows every catch, the opened pirate chest with the hat worn, the Fisherman and the
 plaques.

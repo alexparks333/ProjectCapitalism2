@@ -65,7 +65,9 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue DULL_DAMAGE_MULTIPLIER;
     public static ModConfigSpec.IntValue PICKAXE_BLOCKS_BEFORE_DULL;
     public static ModConfigSpec.IntValue ARMOR_HITS_BEFORE_DENTED;
-    public static ModConfigSpec.DoubleValue BANK_PRICE_MULTIPLIER;
+    public static ModConfigSpec.DoubleValue BANK_PRICE_MULTIPLIER, NPC_PRICE_MULTIPLIER;
+    // the Order Board (OrderBoard.md)
+    public static ModConfigSpec.IntValue ORDER_BOARD_DAYS, ORDER_BOARD_MAX_PER_PLAYER, ORDER_BOARD_BIG_EVERY;
     // what a crafted (or found) sword rolls: weaponsmith/SwordForging
     public static ModConfigSpec.IntValue SWORD_EDGE_MIN, SWORD_EDGE_MAX, SMITH_SWORD_EDGE_MIN, SMITH_SWORD_EDGE_MAX, SWORD_GRAIL_EDGE;
     public static ModConfigSpec.IntValue SWORD_SHARPNESS_MIN, SWORD_SHARPNESS_MAX, SMITH_SWORD_SHARPNESS_MIN, SMITH_SWORD_SHARPNESS_MAX, SWORD_GRAIL_SHARPNESS;
@@ -282,23 +284,48 @@ public class CapitalismConfig {
         "capitalism:smiths_chisel=1350", "capitalism:smiths_chisel=675",
         "capitalism:travelers_bag=1350", "capitalism:travelers_bag=675");
 
-    // the Banker's default prices (a new server's list): version 5 with version 6's changes and additions
+    // version 10's default list, exactly (version 11 doubles the lines still at these: BankPricesV11)
+    private static final java.util.Set<String> V10_DEFAULTS = new java.util.HashSet<>(upgradeToV10(BANK_PRICES_V5));
+
+    // the Banker's default prices (a new server's list): version 5 with every later version's changes and additions
     private static final List<String> DEFAULT_BANK_PRICES = upgradeBankPrices(BANK_PRICES_V5);
 
-    // A price list brought up to version 7: lines still at an old default take the new price; the new items (version 6
-    // and 7) go on the
-    // end, unless the list already prices that item (a server's own price always stays). Lines an admin changed are kept.
+    // A price list brought up to date (version 12): up to version 10, then every line still at its version 10 price
+    // doubles (monster drops triple, crops x1.25, a few set: BankPricesV11); a crop line still at the first version 11's
+    // double goes to x1.25 too. The Meat Slabs and cuts go on the end. A line an admin changed stays as it is.
     public static List<String> upgradeBankPrices(List<? extends String> old) {
+        java.util.Map<String, String> firstV11 = new java.util.HashMap<>();
+        for (String line : V10_DEFAULTS) firstV11.put(BankPricesV11.scale(line, true), BankPricesV11.scale(line));
+        List<String> out = new java.util.ArrayList<>();
+        java.util.Set<String> priced = new java.util.HashSet<>();
+        for (String line : upgradeToV10(old)) {
+            String t = line.trim();
+            String now = V10_DEFAULTS.contains(t) ? BankPricesV11.scale(t) : firstV11.getOrDefault(t, line);
+            out.add(now);
+            int split = now.lastIndexOf('=');
+            if (split > 0) priced.add(now.substring(0, split).trim());
+        }
+        for (String line : BankPricesV11.ADDED) {
+            if (priced.add(line.substring(0, line.lastIndexOf('=')))) out.add(line);
+        }
+        return out;
+    }
+
+    // A price list brought up to version 10: lines still at an old default take the new price; the new items (versions 6, 7
+    // 9: BankPricesV9, almost everything, and 10: BankPricesV10, the rare NPC things) go on the
+    // end, unless the list already prices that item (a server's own price always stays). Lines an admin changed are kept.
+    private static List<String> upgradeToV10(List<? extends String> old) {
         List<String> out = new java.util.ArrayList<>();
         java.util.Set<String> priced = new java.util.HashSet<>();
         for (String line : old) {
             String now = BANK_PRICE_CHANGES_V6.getOrDefault(line.trim(), line);
             now = BANK_PRICE_CHANGES_V8.getOrDefault(now.trim(), now);
+            now = BankPricesV10.CHANGES.getOrDefault(now.trim(), now);
             out.add(now);
             int split = now.lastIndexOf('=');
             if (split > 0) priced.add(now.substring(0, split).trim());
         }
-        for (String line : java.util.stream.Stream.concat(BANK_PRICES_ADDED_V6.stream(), BANK_PRICES_ADDED_V7.stream()).toList()) {
+        for (String line : java.util.stream.Stream.of(BANK_PRICES_ADDED_V6, BANK_PRICES_ADDED_V7, BankPricesV9.ADDED, BankPricesV10.ADDED).flatMap(List::stream).toList()) {
             String id = line.substring(0, line.lastIndexOf('='));
             if (priced.add(id)) out.add(line);
         }
@@ -315,7 +342,7 @@ public class CapitalismConfig {
     }
 
     // the version of the Banker's list a server has (economy/BankPriceUpgrade brings it up to this)
-    public static final int BANK_PRICES_LATEST = 8;
+    public static final int BANK_PRICES_LATEST = 12;
     public static ModConfigSpec.IntValue BANK_PRICES_VERSION;
 
     // the whole spec (the admin panel, core/AdminPanel, walks it to show and change every setting)
@@ -468,6 +495,10 @@ public class CapitalismConfig {
         BANK_PRICES_VERSION = builder.comment("Leave this alone: which version of the Banker's list the server has. When the mod adds new prices it brings the list up to date once (prices you changed are kept) and sets this")
             .defineInRange("bankPricesVersion", 0, 0, 1000);
         BANK_PRICE_MULTIPLIER = builder.comment("Everything the Banker pays, times this (0.5 = half, 2 = double). NPC shop prices and crafting caps still limit it, so buying from an NPC to sell to the bank never makes money").defineInRange("bankPriceMultiplier", 1.0, 0.1, 10.0);
+        NPC_PRICE_MULTIPLIER = builder.comment("Every NPC shop price (and Grandpa Phoenix's keys, the Traveling Merchant), times this on top of the 50% NPC markup: 1.75 = an NPC charges 2.625x the fair player price. At least 1, so crate keys never pay out more than they cost").defineInRange("npcPriceMultiplier", 1.75, 1.0, 10.0);
+        ORDER_BOARD_DAYS = builder.comment("The Order Board: a new batch of Friendsville orders every this many calendar days (1 day = 20 minutes)").defineInRange("orderBoardDays", 2, 1, 30);
+        ORDER_BOARD_MAX_PER_PLAYER = builder.comment("The Order Board: how many orders one player may fill from each batch").defineInRange("orderBoardMaxPerPlayer", 3, 1, 15);
+        ORDER_BOARD_BIG_EVERY = builder.comment("The Order Board: every this many orders filled (all players together), the next batch has a Big Order from a Friendsville shop").defineInRange("orderBoardBigEvery", 25, 1, 1000);
         LEADERBOARD_ENABLED = builder.comment("Show the Gold Leaderboard on the sidebar (gold in inventory + ender chest)").define("leaderboardEnabled", true);
         LEADERBOARD_INTERVAL_TICKS = builder.comment("How often the Gold Leaderboard updates (200 ticks = 10 seconds)").defineInRange("leaderboardIntervalTicks", 200, 20, 72000);
         INVESTMENT_MARKET = builder.comment("The Investment Chest's stock market: its daily rate rerolls every 3 days (usually 4 to 7%, rarely a bull run of 8 or 9%, rarely a crash of 2 or 3%). False: always investmentDailyPercent").define("investmentMarket", true);

@@ -68,8 +68,8 @@ public final class TownTests {
         c.check(daysOk, "he comes back every 8-14 days");
         c.check(sizeOk && uniqueOk, "each visit: 5-8 wares, one of each");
         net.minecraft.server.level.ServerPlayer buyer = c.player();
-        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("molten_socket"), buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(300),
-            "a Molten Socket costs 300 gold from him (NPC price)");
+        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("molten_socket"), buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(525),
+            "a Molten Socket costs 525 gold from him (NPC price)");
 
         // a visit: in town today, buy the first ware, it's gone for everyone
         var server = c.level().getServer();
@@ -94,8 +94,8 @@ public final class TownTests {
         var server = c.level().getServer();
         // two diamonds: one buyer can take both, then they're gone
         c.check(TravelingMerchantShop.stockFor("diamond") == 2 && TravelingMerchantShop.stockFor("molten_socket") == 1, "he brings 2 diamonds, 1 Molten Socket");
-        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("diamond"), c.player()) == com.alexh.capitalism.economy.GoldMoney.fromGold(5),
-            "a diamond: 5 gold");
+        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("diamond"), c.player()) == 79,
+            "a diamond: 79 nuggets (8.8 gold)");
         c.check(!TravelingMerchantShop.stackFor("trim:silence").isEmpty() && TravelingMerchantShop.fairFor("trim:silence") > TravelingMerchantShop.fairFor("trim:coast"),
             "trim templates: a rare one costs more");
         c.check(!TravelingMerchantShop.stackFor("disc:minecraft:music_disc_cat").isEmpty(), "a music disc ware");
