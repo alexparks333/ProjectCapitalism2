@@ -63,6 +63,8 @@ import java.util.Set;
 //      Echo Shard: helmet only: hostile mobs within 24 blocks glow through walls, for you only (mixin/MinecraftMixin).
 //      Ice:        armor only (one piece is enough): you can't get hot, but the cold bites harder (BodyTemperature).
 //      Blaze:      armor only (one piece is enough): the cold can't reach you, but somewhere hot you burn.
+//      Meg Tooth:  sword: every hit bleeds, bleeding things take +20% (SocketEffects); armor +12% swim speed and +5%
+//                  damage in water a piece.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Socketing {
 
@@ -80,6 +82,11 @@ public final class Socketing {
     // Redstone in a sword: recharge time x0.25 (75% less) = attack speed x4
     private static final double SWORD_ATTACK_SPEED_BONUS = 3.0;
     private static final double PRISMARINE_SWIM_BONUS = 0.08;
+    // the Meg Tooth: armor +12% swim speed and +5% damage in water a piece; a sword makes every hit bleed, and hits
+    // what's already bleeding 20% harder (SocketEffects)
+    private static final double MEG_TOOTH_SWIM_BONUS = 0.12;
+    public static final float MEG_TOOTH_WATER_DAMAGE_PER_PIECE = 0.05F, MEG_TOOTH_BLEEDING_HIT = 1.2F;
+    public static final int MEG_TOOTH_BLEED_TICKS = 3 * 20;
     private static final double AMETHYST_KNOCKBACK = 0.05;
     public static final float PRISMARINE_UNDERWATER_HIT = 1.5F, PRISMARINE_UNDERWATER_MINING = 3.0F, QUARTZ_STONE_MINING = 1.25F;
     public static final float GHAST_TEAR_NETHER_DAMAGE = 1.2F, ICE_SLOW_CHANCE = 0.2F, FLINT_BLEED_CHANCE = 0.25F;
@@ -120,10 +127,12 @@ public final class Socketing {
         SLIME("slime", Items.SLIME_BALL, "Slime Ball", BOOTS, ChatFormatting.GREEN, 0xFF7ED46A),
         RABBIT_FOOT("rabbit_foot", Items.RABBIT_FOOT, "Rabbit's Foot", ARMOR, ChatFormatting.GOLD, 0xFFD8B080),
         DIAMOND("diamond", Items.DIAMOND, "Diamond", AXE, ChatFormatting.AQUA, 0xFF5EE8E0),
-        FLINT("flint", Items.FLINT, "Flint", AXE, ChatFormatting.DARK_GRAY, 0xFF4A4A50);
+        FLINT("flint", Items.FLINT, "Flint", AXE, ChatFormatting.DARK_GRAY, 0xFF4A4A50),
+        // the Megalodon's tooth (friendsville/Megalodon, Friendsville.md): a mod item, so looked up when first needed
+        MEG_TOOTH("meg_tooth", () -> com.alexh.capitalism.core.ModItems.MEG_TOOTH.get(), "Meg Tooth", SWORD | ARMOR, ChatFormatting.DARK_AQUA, 0xFFF4EEDC);
 
         public final String id;
-        public final Item item;
+        private final java.util.function.Supplier<Item> item;
         public final String title;
         public final int fits;
         public final ChatFormatting color;
@@ -131,12 +140,21 @@ public final class Socketing {
         public final int iconColor;
 
         Gem(String id, Item item, String title, int fits, ChatFormatting color, int iconColor) {
+            this(id, () -> item, title, fits, color, iconColor);
+        }
+
+        Gem(String id, java.util.function.Supplier<Item> item, String title, int fits, ChatFormatting color, int iconColor) {
             this.id = id;
             this.item = item;
             this.title = title;
             this.fits = fits;
             this.color = color;
             this.iconColor = iconColor;
+        }
+
+        // the item that is this gem
+        public Item item() {
+            return this.item.get();
         }
 
         public boolean fits(ItemStack target) {
@@ -167,7 +185,7 @@ public final class Socketing {
             // any ice fits the Ice socket (it holds as Ice: taking it out gives a plain Ice block back)
             if (stack.is(Items.PACKED_ICE) || stack.is(Items.BLUE_ICE)) return ICE;
             for (Gem gem : values()) {
-                if (stack.is(gem.item)) return gem;
+                if (stack.is(gem.item())) return gem;
             }
             return null;
         }
@@ -300,6 +318,7 @@ public final class Socketing {
             case RABBIT_FOOT -> "+1 Luck: better fishing (rare catches too) and loot";
             case DIAMOND -> "Each log you chop splits into 8 planks";
             case FLINT -> "25% chance to make what you hit bleed";
+            case MEG_TOOTH -> armor ? "+12% swim speed, +5% damage while you're in water" : "Every hit makes them bleed; bleeding things take +20% from you";
         };
     }
 
@@ -319,7 +338,7 @@ public final class Socketing {
             event.cancelWithResult(true);
             target.remove(ModComponents.SOCKET.get());
             event.getCarriedSlotAccess().set(new ItemStack(ModItems.MOLTEN_SOCKET.get()));
-            if (inside != null && !player.getInventory().add(new ItemStack(inside.item))) player.drop(new ItemStack(inside.item), false, net.minecraft.util.Prediction.SERVER_ONLY);
+            if (inside != null && !player.getInventory().add(new ItemStack(inside.item()))) player.drop(new ItemStack(inside.item()), false, net.minecraft.util.Prediction.SERVER_ONLY);
             event.getSlot().setChanged();
             player.playSound(SoundEvents.ANVIL_USE, 0.6F, 1.4F);
             if (player instanceof ServerPlayer serverPlayer) serverPlayer.sendOverlayMessage(Component.literal("The Molten Socket pops free."));
@@ -359,6 +378,8 @@ public final class Socketing {
         } else if (gem == Gem.PRISMARINE) {
             // +8% per piece; each slot has its own modifier, so they add up (4 pieces = +32%)
             addArmorModifier(event, item, NeoForgeMod.SWIM_SPEED, "socket_prismarine_", PRISMARINE_SWIM_BONUS);
+        } else if (gem == Gem.MEG_TOOTH) {
+            addArmorModifier(event, item, NeoForgeMod.SWIM_SPEED, "socket_meg_tooth_", MEG_TOOTH_SWIM_BONUS);
         } else if (gem == Gem.AMETHYST) {
             // +5% knockback resistance per piece (base is 0, so it's added straight on)
             addArmorModifier(event, item, Attributes.KNOCKBACK_RESISTANCE, "socket_amethyst_", AMETHYST_KNOCKBACK, AttributeModifier.Operation.ADD_VALUE);

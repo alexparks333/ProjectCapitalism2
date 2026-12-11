@@ -67,7 +67,7 @@ public enum TradingCard {
     WEEPING_SHRINE("weeping_shrine", "Weeping Shrine", Kind.BLOCK, 6, 0, 4, "Tears of the Mountain", "End of your turn: heal your hero 5 and your units 2. When its time runs out: a flood, 2 damage to every enemy unit.", "Nobody remembers who it mourns."),
     HEROBRINE("herobrine", "Herobrine", Kind.SPELL, 6, 0, 0, "Removed", "Erase an enemy unit: nothing saves it or brings it back. Then heal your hero its Nether cost.", "He was never removed."),
     ENDER_DRAGON("ender_dragon", "Ender Dragon", Kind.HOSTILE, 10, 7, 9, "Dragon's Breath", "Quick. When played: 3 damage to every enemy unit, and 3 to the enemy player.", "The End was only ever the beginning."),
-    BRAWLER("brawler", "Chad-Steve", Kind.NEUTRAL, 6, 4, 8, "Payback", "Guard. Whatever damage he takes, the enemy hero takes too.", "He took the shortcut. Through the wall."),
+    BRAWLER("brawler", "Chad-Steve", Kind.NEUTRAL, 6, 3, 8, "Payback", "Guard. Whatever damage he takes, the enemy hero takes too.", "He took the shortcut. Through the wall."),
     // -- tokens: summoned in the game, never in packs (no set, no item) --
     // -- the Secret Rares (SSPs): art cards, numbered past the set (050/049), collected, never played --
     // Base Set Rares added later (Death Knell): they number after the Epics, before the Secret Rares
@@ -79,9 +79,9 @@ public enum TradingCard {
     SSP_OVERWORLD_SUNSET("ssp_overworld_sunset", "Overworld Sunset", Kind.ART, 0, 0, 0, "", "", "Every adventure should end with a view like this."),
     SSP_THE_MINER("ssp_the_miner", "The Miner", Kind.ART, 0, 0, 0, "", "", "Before the legends, there was a pickaxe."),
     // -- Set 2, Miner Glory: caves, mining, the newer mobs; card draw at every rarity, end-of-turn effects --
-    SILVERFISH("silverfish", "Silverfish", Kind.HOSTILE, 1, 1, 1, "Skitter", "Quick: can attack the turn it's played.", "Lives in the stone. Hates your pickaxe."),
+    SILVERFISH("silverfish", "Silverfish", Kind.HOSTILE, 1, 1, 1, "Infest", "Quick. When played: it chews a random enemy item, 1 turn off it.", "Lives in the stone. Hates your pickaxe."),
     BAT("bat", "Bat", Kind.PASSIVE, 1, 0, 1, "Echolocation", "Passive. When played: draw a card.", "Squeaks in the dark, then flaps off for no reason."),
-    CAVE_SPIDER("cave_spider", "Cave Spider", Kind.HOSTILE, 2, 1, 2, "Venom Bite", "A unit it attacks is Poisoned: 1 damage at the start of each of its turns.", "Smaller, meaner, and it never comes alone."),
+    CAVE_SPIDER("cave_spider", "Cave Spider", Kind.HOSTILE, 2, 1, 2, "Venom Bite", "A unit it attacks is Poisoned: 1 damage at the start of its next 3 turns.", "Smaller, meaner, and it never comes alone."),
     AXOLOTL("axolotl", "Axolotl", Kind.NEUTRAL, 2, 2, 2, "Play Dead", "The first time it would die, it lives on 1 heart instead.", "Cute. Deadly. Mostly cute."),
     GOAT("goat", "Goat", Kind.NEUTRAL, 3, 3, 3, "Ram", "When played: 2 damage to a random enemy unit.", "It saw you on the cliff edge. It's coming."),
     ARMADILLO("armadillo", "Armadillo", Kind.PASSIVE, 3, 0, 6, "Roll Up", "Passive. Guard: enemies must attack it first.", "Its scutes make the best wolf armor."),
@@ -93,7 +93,7 @@ public enum TradingCard {
     RAW_IRON("raw_iron", "Raw Iron", Kind.SPELL, 2, 0, 0, "Iron Up", "A unit of yours gets +1 attack and +1 heart. Draw a card. Drop it on one.", "Smelt it first. Or don't, and hit things with it."),
     TORCH("torch", "Torch", Kind.BLOCK, 1, 0, 3, "Light the Way", "Your Ranged units +1 attack while it stands.", "Spam them. The mobs hate it."),
     RAIL("rail", "Rail", Kind.BLOCK, 1, 0, 2, "Fast Track", "Units you play while it stands are Quick.", "Where does it go? Only one way to find out."),
-    BOGGED("bogged", "Bogged", Kind.HOSTILE, 3, 2, 3, "Poison Arrow", "Ranged. A unit it attacks is Poisoned.", "Grew up in the swamp. Shoots like it."),
+    BOGGED("bogged", "Bogged", Kind.HOSTILE, 3, 2, 3, "Poison Arrow", "Ranged. A unit it attacks is Poisoned for 3 turns.", "Grew up in the swamp. Shoots like it."),
     POLAR_BEAR("polar_bear", "Polar Bear", Kind.NEUTRAL, 6, 5, 7, "Mama Bear", "Guard: enemies must attack it first.", "Leave the cubs alone."),
     SMELT("smelt", "Smelt", Kind.SPELL, 2, 0, 0, "Melt Down", "Destroy an enemy item. Draw a card.", "Everything melts eventually."),
     CAVE_IN("cave_in", "Cave-In", Kind.SPELL, 4, 0, 0, "Collapse", "2 damage to EVERY unit, yours too.", "Should've placed supports."),
@@ -109,7 +109,7 @@ public enum TradingCard {
     BREEZE("breeze", "Breeze", Kind.HOSTILE, 5, 4, 3, "Wind Charge", "Quick. When played: blow a random enemy unit back into its owner's hand.", "Bounces off every wall in the trial chambers."),
     LUCKY_FIND("lucky_find", "Lucky Find", Kind.SPELL, 4, 0, 0, "Fortune III", "Draw 3 cards.", "Three diamonds from one ore. Lucky."),
     DIAMONDS("diamonds", "Diamonds!", Kind.SPELL, 5, 0, 0, "Diamonds!", "Draw 3 cards and heal your hero 3 hearts.", "...found on level eleven, of course."),
-    EFFICIENCY_PICKAXE("efficiency_pickaxe", "Efficiency Pickaxe", Kind.SPELL, 3, 0, 0, "Efficiency V", "A unit of yours gets +3 attack and attacks past Guards. Drop it on one.", "Mines faster than you can think."),
+    EFFICIENCY_PICKAXE("efficiency_pickaxe", "Efficiency Pickaxe", Kind.SPELL, 3, 0, 0, "Efficiency V", "A unit of yours gets +2 attack and Trample: extra damage hits the player. Drop it on one.", "Mines faster than you can think."),
     TRIAL_SPAWNER("trial_spawner", "Trial Spawner", Kind.BLOCK, 5, 0, 3, "Trial Wave", "End of your turn: two 1/1 Quick Silverfish.", "Beat the trial. Get the key. Do it again."),
     HEAVY_CORE("heavy_core", "Heavy Core", Kind.BLOCK, 4, 0, 3, "Mace Core", "Your units +1 attack while it stands. When its time runs out: 3 damage to every enemy unit.", "Heavy enough to fall right through the world."),
     MAGMA_CUBE("magma_cube", "Magma Cube", Kind.HOSTILE, 5, 4, 4, "Split", "Death Knell: it splits into two 1/1 Small Magma Cubes.", "Bounces higher than a slime. Burns hotter too."),
@@ -168,7 +168,7 @@ public enum TradingCard {
     BUSY_BEE("busy_bee", "Busy Bee", Kind.PASSIVE, 4, 0, 5, "Pollinate", "Passive. End of your turn: heal your units 2 and your player 2. Death Knell: its sting does 4 damage to a random enemy unit.", "Painted on a sunny afternoon. Still buzzing."),
     NIGHT_RUNNER("night_runner", "Night Runner", Kind.HOSTILE, 6, 4, 3, "Run!", "Quick. When played: two Creepers chase it onto your side.", "He isn't running from them. He's leading them."),
     END_CITY_LOOTER("end_city_looter", "End City Looter", Kind.HOSTILE, 4, 3, 3, "Loot Run", "When played: a random item from your deck goes into your hand.", "Shulker boxes, elytra, diamond gear. He takes it all."),
-    CHORUS_PLANT("chorus_plant", "Chorus Plant", Kind.BLOCK, 4, 0, 3, "Grow", "Start of your turn: draw a card.", "It grows in every direction at once."),
+    CHORUS_PLANT("chorus_plant", "Chorus Plant", Kind.BLOCK, 4, 0, 3, "Grow", "Start of your turn: draw a card. When its time runs out: 2 Chorus Fruits go into your hand.", "It grows in every direction at once."),
     GRAVITY_FLIP("gravity_flip", "Gravity Flip", Kind.SPELL, 4, 0, 0, "Upside Down", "Every unit swaps its attack and hearts, yours too. A unit with 0 attack falls and dies.", "In the End, down is a suggestion."),
     EXILE("exile", "Exile to the End", Kind.SPELL, 5, 0, 0, "Banish", "Destroy an enemy unit. Its owner draws a card. Drop it on one.", "One way ticket. No return portal."),
     ECHO_SHARD("echo_shard", "Echo Shard", Kind.SPELL, 3, 0, 0, "Echo", "Copy a random card from the enemy's hand into yours.", "It remembers what it heard."),

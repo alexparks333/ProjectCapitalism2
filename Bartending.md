@@ -19,8 +19,9 @@ Type **`/guides`** to open the Guides screen, then click **Bartender's Guide**. 
 - **Blocks:** the Bartender's machines (Juicer, Fermenter, Bartending Table) as **black silhouettes until you've crafted one**. Click one for its **crafting grid** (always shown) and, once unlocked, its name and what it does. Grids are hand-written in `BartendersGuideScreen.buildBlocks`: keep them matching `data/capitalism/recipe/`.
 - **Ingredients:** everything you make to go *into* drinks: juice buckets (Juicer), liquor buckets (Fermenter), shots, juices, Simple Syrup and Bitters (Bartending Table). Click one for how it's made (machine, ingredients, time).
 
-**Recipes** (two tabs)
+**Recipes** (three tabs)
 - **Drinks** (plain drinks: wine glasses, Beet Nightcap, the classic cocktails) and **Specialty Drinks** (cocktails with effects). A drink goes in Specialty Drinks automatically if it gives any effect.
+- **Tiki Drinks** (Friendsville's, with or without effects): blacked out until you've made one, and a tiki drink you haven't made hides its recipe too (see The tiki drinks below).
 - **Click any drink or item** to see its recipe: machine, ingredients, glass bottles, time and water drops. Once made, a Specialty drink also shows what it does in one line (the same line as its tooltip, `client/SpecialtyTips`; no numbers).
 - **Gold-outlined ingredients** can be made too. Click one to jump to its recipe. (e.g. a juice in a drink jumps to Bar > Ingredients.)
 - **Undiscovered recipes (Smash Bros style):** anything you haven't made yet shows as a **black silhouette**, and its page says **"???"** instead of the name, with its drops / drumsticks / effects hidden ("Make it once to unlock its name and info!"). The **recipe itself still shows** (ingredients aren't hidden), so you can work out how to make it. Make it **once** (take it out of the machine's result slot) and the picture, name and info unlock for good. Per player, kept through death.
@@ -68,6 +69,8 @@ A wooden machine with copper corners, spinning gears and a juice window on the f
 | Sweet Berries | Bucket o' Sweet Berry Juice | Berry red |
 | Glow Berries | Bucket o' Glow Berry Juice | Glowing amber |
 | Golden Apple | Bucket o' Golden Apple Juice | Bright gold |
+| Pineapple (Friendsville's palms) | Bucket o' Pineapple Juice | Pineapple yellow |
+| Coconut (the Friendly Mart) | Bucket o' Coconut Water (its glasses: Coconut Water) | Milky white |
 | Sugar Cane | Bucket o' Simple Syrup | Pale gold |
 
 ---
@@ -275,8 +278,17 @@ Every Specialty drink (and Specialty meal, `Cook.md`) has a one-line "what it do
 ### The tiki drinks (Friendsville: `Friendsville.md`)
 
 Made like every cocktail, but only with things from Friendsville: **Pineapple Juice** (pineapples from the island's
-palms, in a Juicer) and the **Coconut Shack**'s ingredients (Coco sells them to Bartenders only: **Absinthe, Coconut
-Cream, Grenadine, Blue Curaçao**).
+palms, in a Juicer), **Coconut Water** (6 **Coconuts** in a Juicer; the Friendly Mart sells 4 coconuts for a Friendship
+Token) and the **Coconut Shack**'s ingredients (Coco sells them to Bartenders only: **Absinthe, Coconut Cream,
+Grenadine, Blue Curaçao**).
+
+- **Coconut Cream** can be made too: Coconut, Coconut, Milk Bucket, Sugar at the Bartending Table = **4** (4 glass
+  bottles; the bucket comes back). Coco still sells it, at NPC prices.
+- **Secret recipes:** in the Bartender's Guide the tiki drinks have their own tab, **Tiki Drinks** (Recipes), and it's
+  blacked out (a silhouette named "???") until you've made any tiki drink. A tiki drink you haven't made shows **nothing**,
+  not even its recipe ("A secret island recipe"): Bartenders have to work them out. Make one once and its page opens
+  for good (`client/BartendersGuideScreen`, `ModItems.TIKI_DRINKS`).
+- Coco (the Coconut Shack) sells just three, in its own **Drinks** tab: Piña Colada, Mai Tai, Bahama Mama (no effects; 12 nuggets fair, through `npcPrice`). Buying one doesn't unlock it in the guide. The mainland Bartender NPC sells none.
 
 | Drink | Ingredients | Effect |
 |---|---|---|
@@ -286,8 +298,37 @@ Cream, Grenadine, Blue Curaçao**).
 | **Volcano Bowl** | Rum, Absinthe, Pineapple Juice, Grenadine, Blaze Powder | Fire Resistance 4:00, Strength 2:00 (strong) |
 | **Jungle Bird** | Rum, Pineapple Juice, Grenadine, Bitters | Luck 5:00 |
 | **Green Fairy** | Absinthe, Syrup, Purified Water | Night Vision 5:00 (strong) |
+| **Bahama Mama** | Rum, Coconut Water, Pineapple Juice, Grenadine, Sweet Berry Juice | (a classic) |
+| **Lava Flow** | Rum, Coconut Cream, Pineapple Juice, Sweet Berry Juice, Sugar | (a classic) |
+| **Blue Lagoon** | Vodka, Blue Curaçao, Syrup, Cactus (the lime), Snowball | (a classic) |
+| **Painkiller** | Rum, Pineapple Juice, Coconut Cream, Coconut Water, Cocoa Beans (the nutmeg) | Resistance 3:00 |
+| **Hurricane** | Rum, Rum, Grenadine, Sweet Berry Juice (the passion fruit), Pineapple Juice | **Gale Force** + Speed 2:00 (2 drinks strong) |
+| **Lava Bowl** | Rum, Absinthe, Pineapple Juice, Grenadine, Coconut Water | Regeneration 0:35 + Luck 5:00, **for everyone within 6 blocks too** (strong) |
+| **Shark Bite** | Rum, Blue Curaçao, Grenadine (the blood), Coconut Water, Prismarine Shard | **Frenzy** 4:00 |
+| **Test Pilot** | Rum, Absinthe, Bitters, Feather, Phantom Membrane | **Test Pilot** + Jump Boost II 2:00 (strong) |
+| **Suffering Bastard** | Whiskey, Bitters, Carrot Juice (the ginger), Cactus, Coconut Water | Sobers you up, then **Clear Head** 5:00 |
+| **Rum Runner** | Rum, Grenadine, Sweet Berry Juice, Blue Curaçao, Sugar | **Smuggler's Wind** 5:00 |
+| **Coco Loco** | Coconut, Rum, Tequila, Vodka, Coconut Cream. **No glass bottle: it's served in the coconut**, and hands nothing back | **Island Time** 5:00 (3 drinks strong) |
+| **Beachcomber's Gold** | Rum, Pineapple Juice, Absinthe, Gold Nugget, Sugar | **Beachcomber** 5:00 (strong) |
+| **Coconut Cooler** | Coconut Water, Pineapple Juice, Snowball, Sugar | Cooled Off 8:00. **No alcohol**: it doesn't warm you or count toward Tipsy |
 
-Textures: `tools/make_friendsville_items.ps1`.
+- **Gale Force** (Hurricane): +1.5 attack knockback, so your melee hits blow mobs away (an attribute on the effect, `ModEffects`).
+- **Lava Bowl**: a party bowl. Everyone (else) within 6 blocks gets the same Regeneration and Luck, and a message
+  saying who shared it (`player/TikiEffects`).
+- **Frenzy** (Shark Bite): +25% damage while you're in water (Drowned, Guardians, the Megalodon; arrows count for whoever shot them).
+- **Test Pilot**: no fall damage.
+- **Clear Head** (Suffering Bastard): drinking it clears Tipsy / Drunk / Hammered and sets the day's drinks back to 0;
+  while it lasts, drinks don't count toward getting tipsy (`player/Intoxication`).
+- **Smuggler's Wind** (Rum Runner): the boat you're steering goes about 30% faster, on water only (`client/TikiClient`:
+  the driver's own game moves a boat).
+- **Island Time** (Coco Loco): you get hungry half as fast (`mixin/PlayerMixin`).
+- **Beachcomber** (Beachcomber's Gold): digging sand (any kind) or gravel has a 1 in 25 chance of a little beach find,
+  **at most one every 20 seconds** (so at most about 15 a drink): Gold Nugget, Bone, Sea Pickle, String, a Coconut,
+  Prismarine Shard, Clay, and now and then a Nautilus Shell (`TikiEffects.FINDS`).
+- Tests: `player/FoodDrinkTests` > `tiki_drinks`.
+
+Textures: `tools/make_friendsville_items.ps1` (the first six, the Coconut Shack's bottles), `tools/make_tiki_drinks.ps1`
+(the Coconut, the second round and their effect icons).
 
 ---
 

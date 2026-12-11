@@ -41,7 +41,12 @@ $jobs = @(
   @('island_fisher','profession\fisherman','straw','swamp'),
   @('island_coral','profession\shepherd','pink','desert'),
   @('island_sandy','profession\farmer','','jungle'),
-  @('island_marlin','profession\fisherman','captain','taiga'))
+  @('island_marlin','profession\fisherman','captain','taiga'),
+  # the card game's challengers in the Card Shop (cards/Challenger): Booster Bobby, Holo Holly, Netdeck Nigel, Grandmaster Sleeves
+  @('island_bobby','profession\nitwit','green','plains'),
+  @('island_holly','profession\shepherd','pink','snow'),
+  @('island_nigel','profession\librarian','smith','desert'),
+  @('island_sleeves','profession\cleric','purple','taiga'))
 foreach($j in $jobs){
   $bmp = New-Object Drawing.Bitmap 64,64,([Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $kind = 'plains'; if ($j.Count -gt 3) { $kind = $j[3] }
@@ -54,6 +59,7 @@ foreach($j in $jobs){
   if($j[2] -eq 'straw'){ Hat $bmp @(120,86,36) @(246,214,130) }
   if($j[2] -eq 'green'){ Hat $bmp @(24,80,30) @(120,210,96) }
   if($j[2] -eq 'blue'){ Hat $bmp @(16,50,110) @(96,176,236) }
+  if($j[2] -eq 'purple'){ Hat $bmp @(40,16,70) @(176,116,236) }
   if($j[2] -eq 'pink'){ Hat $bmp @(130,36,76) @(250,160,200) }
   $bmp.Save("$out\$($j[0]).png",[Drawing.Imaging.ImageFormat]::Png)
   $base.Dispose(); $type.Dispose(); $prof.Dispose(); $bmp.Dispose()

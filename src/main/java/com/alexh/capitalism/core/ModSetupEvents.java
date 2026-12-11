@@ -285,6 +285,12 @@ public class ModSetupEvents {
                 if (context.player() instanceof ServerPlayer player) com.alexh.capitalism.cards.CardGame.act(player, packet);
             })
         );
+        // a player's card collection (cards/CardCollection): its screen
+        registrar.playToClient(
+            com.alexh.capitalism.network.CardCollectionPacket.TYPE,
+            com.alexh.capitalism.network.CardCollectionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardCollectionScreen.receive(packet))
+        );
         // a booster pack opened (cards/CardItems.Pack): the pack-opening screen
         registrar.playToClient(
             com.alexh.capitalism.network.CardPackPacket.TYPE,
@@ -349,6 +355,13 @@ public class ModSetupEvents {
             com.alexh.capitalism.network.CaseSpinPacket.TYPE,
             com.alexh.capitalism.network.CaseSpinPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CaseScreen.spin(packet))
+        );
+        registrar.playToServer(
+            com.alexh.capitalism.network.SharkBitePacket.TYPE,
+            com.alexh.capitalism.network.SharkBitePacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player && player.getVehicle() instanceof com.alexh.capitalism.friendsville.MegalodonPup pup) pup.bite(player);
+            })
         );
         registrar.playToServer(
             com.alexh.capitalism.network.CodCannonPacket.TYPE,

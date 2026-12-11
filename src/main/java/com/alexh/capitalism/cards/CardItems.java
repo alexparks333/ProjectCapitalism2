@@ -93,6 +93,7 @@ public final class CardItems {
             ItemStack stack = player.getItemInHand(hand);
             List<TradingCard> pulled = this.set.roll(sp.getRandom());
             if (!sp.isCreative()) stack.shrink(1);
+            CardCollection.add(sp, pulled);
             // an Epic may come out numbered (SerialPool): the server hears of a /5 or a 1/1
             SerialPool pool = SerialPool.get(sp.level().getServer());
             List<Integer> serials = new java.util.ArrayList<>();
@@ -119,6 +120,44 @@ public final class CardItems {
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
             builder.accept(Component.literal(this.set.perPack + " Friendsville trading cards").withStyle(ChatFormatting.AQUA));
             builder.accept(Component.literal("Right-click to rip it open").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    // A booster box: BOX_PACKS packs of one set (right-click: they go into your inventory). Shellby sells it for what the
+    // packs would cost one by one (NpcShops.ISLAND_CARDS..., through npcPrice like everything he sells).
+    public static final int BOX_PACKS = 12;
+
+    public static class Box extends Item {
+        public final TradingCard.CardSet set;
+
+        public Box(TradingCard.CardSet set, Properties properties) {
+            super(properties);
+            this.set = set;
+        }
+
+        public static Item pack(TradingCard.CardSet set) {
+            return switch (set) {
+                case BASE -> ModItems.CARD_PACK_BASE.get();
+                case MINER_GLORY -> ModItems.CARD_PACK_MINER_GLORY.get();
+                case END_STONE -> ModItems.CARD_PACK_END_STONE.get();
+            };
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+            ItemStack stack = player.getItemInHand(hand);
+            if (!sp.isCreative()) stack.shrink(1);
+            IslandNpcs.give(sp, new ItemStack(pack(this.set), BOX_PACKS));
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 1.0F, 0.9F);
+            sp.sendOverlayMessage(Component.literal(BOX_PACKS + " " + this.set.title + " booster packs!").withStyle(ChatFormatting.AQUA));
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+            builder.accept(Component.literal(BOX_PACKS + " " + this.set.title + " booster packs").withStyle(ChatFormatting.AQUA));
+            builder.accept(Component.literal("Right-click to open the box").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

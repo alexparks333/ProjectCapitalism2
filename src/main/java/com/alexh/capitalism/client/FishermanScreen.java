@@ -236,7 +236,8 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         int t = this.topPos;
         ItemStack fish = this.menu.toMount();
         RareCatch kind = FishMarket.catchOf(fish);
-        int blocks = kind != null && kind.plaque > 0 ? kind.plaque : 1;
+        boolean jaws = FishMarket.isTooth(fish);
+        int blocks = jaws ? 3 : kind != null && kind.plaque > 0 ? kind.plaque : 1;
         // the wooden plaque, as wide as the catch's, with the slot in its middle
         int cx = l + FishermanMenu.MOUNT_X + 8, cy = t + FishermanMenu.MOUNT_Y + 8;
         int half = 14 + 12 * blocks;
@@ -259,7 +260,7 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         int width = W - (rx - l) - 8;
         if (fish.isEmpty()) {
             List<FormattedCharSequence> help = this.font.split(Component.literal(
-                "Lay a big catch there, and I'll mount her on a plaque for yer wall.").withStyle(ChatFormatting.ITALIC), width);
+                "Lay a big catch there, and I'll mount her on a plaque for yer wall. Or bring me five Meg Teeth...").withStyle(ChatFormatting.ITALIC), width);
             int y = t + 42;
             for (FormattedCharSequence line : help) {
                 g.text(this.font, line, rx, y, 0xFF9CC8D0, false);
@@ -279,14 +280,22 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
                 y += 10;
             }
         }
-        g.text(this.font, "Plaque: " + blocks + (blocks == 1 ? " block wide" : " blocks wide"), rx, t + 86, TEXT, false);
+        boolean enough = !jaws || fish.getCount() >= FishMarket.JAW_TEETH;
+        if (jaws) {
+            for (FormattedCharSequence line : this.font.split(Component.literal("The Megalodon Jaws: 3 x 3 blocks, stood on the floor. Walk right through 'em."), width)) {
+                g.text(this.font, line, rx, y, DIM, false);
+                y += 10;
+            }
+            g.text(this.font, "Teeth: " + fish.getCount() + " / " + FishMarket.JAW_TEETH, rx, t + 86, enough ? GOOD : BAD, false);
+        } else g.text(this.font, "Plaque: " + blocks + (blocks == 1 ? " block wide" : " blocks wide"), rx, t + 86, TEXT, false);
         long price = FishMarket.plaquePrice(fish, this.minecraft.player);
         long carried = GoldMoney.carried(this.minecraft.player);
         boolean free = this.minecraft.player.isCreative();
-        boolean can = free || carried >= price;
+        boolean can = enough && (free || carried >= price);
         g.item(new ItemStack(Items.GOLD_INGOT), rx - 2, t + 96);
-        g.text(this.font, GoldMoney.format(price), rx + 16, t + 100, can ? GOOD : BAD, false);
-        if (!can) g.text(this.font, "You're short.", rx + 16, t + 110, BAD, false);
+        g.text(this.font, GoldMoney.format(price), rx + 16, t + 100, free || carried >= price ? GOOD : BAD, false);
+        if (!enough) g.text(this.font, "Needs " + FishMarket.JAW_TEETH + " teeth.", rx + 16, t + 110, BAD, false);
+        else if (!can) g.text(this.font, "You're short.", rx + 16, t + 110, BAD, false);
         this.button(g, mountX(), mountY(), 92, 20, "Mount", can, this.overMount(mouseX, mouseY));
     }
 

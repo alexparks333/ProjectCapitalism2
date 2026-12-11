@@ -122,6 +122,10 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.friendsville.Megalodon>> MEGALODON = ENTITIES.registerEntityType("megalodon",
         com.alexh.capitalism.friendsville.Megalodon::new, MobCategory.MONSTER, builder -> builder.sized(2.2F, 1.2F).eyeHeight(0.6F).clientTrackingRange(20));
 
+    // The Megalodon Pup (friendsville/MegalodonPup): the Shark Whistle's ride, only there while someone's on it
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.friendsville.MegalodonPup>> MEGALODON_PUP = ENTITIES.registerEntityType("megalodon_pup",
+        com.alexh.capitalism.friendsville.MegalodonPup::new, MobCategory.MISC, builder -> builder.sized(1.6F, 0.9F).eyeHeight(0.5F).clientTrackingRange(10).noSummon());
+
     private static <T extends com.alexh.capitalism.boats.PremiumBoat> DeferredHolder<EntityType<?>, EntityType<T>> premiumBoat(
             String name, EntityType.EntityFactory<T> factory) {
         return ENTITIES.registerEntityType(name, factory, MobCategory.MISC,
@@ -153,6 +157,7 @@ public class ModEntities {
         event.put(GOREFANG.get(), com.alexh.capitalism.event.Gorefang.createAttributes().build());
         event.put(SAND_CRAB.get(), com.alexh.capitalism.friendsville.SandCrab.createAttributes().build());
         event.put(MEGALODON.get(), com.alexh.capitalism.friendsville.Megalodon.createAttributes().build());
+        event.put(MEGALODON_PUP.get(), com.alexh.capitalism.friendsville.MegalodonPup.createAttributes().build());
         event.put(SANGUINE_WITCH.get(), com.alexh.capitalism.event.SanguineWitch.createAttributes().build());
     }
 }

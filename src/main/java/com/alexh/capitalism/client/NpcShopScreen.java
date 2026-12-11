@@ -66,6 +66,16 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
             this.buyButtons.add(this.addRenderableWidget(Button.builder(Component.literal("Buy"), b -> this.buy(r))
                 .bounds(this.leftPos + 154, this.topPos + ROW_Y + row * ROW_STEP + 1, 34, 16).build()));
         }
+        if (this.menu.cardShop()) {
+            this.addRenderableWidget(Button.builder(Component.literal("Sell Cards"), b -> {
+                if (this.minecraft.gameMode != null) this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, NpcShopMenu.SELL_CARDS);
+            }).bounds(this.leftPos + this.imageWidth + 4, this.topPos + 35, 70, 20)
+                .tooltip(Tooltip.create(Component.literal("Sell Shellby your cards, as many as you like at once"))).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Collection"), b -> {
+                if (this.minecraft.gameMode != null) this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, NpcShopMenu.COLLECTION);
+            }).bounds(this.leftPos + this.imageWidth + 4, this.topPos + 59, 70, 20)
+                .tooltip(Tooltip.create(Component.literal("Every card of every set: the ones you've pulled, and the ones still to find"))).build());
+        }
         this.refresh();
     }
 
@@ -141,6 +151,12 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
             if (!button.visible) continue;
             long price = this.price(offers.get(row));
             int left = this.menu.left(this.indexOf(row));
+            String locked = this.menu.locked(offers.get(row));
+            if (locked != null) {
+                button.active = false;
+                button.setTooltip(Tooltip.create(Component.literal(locked)));
+                continue;
+            }
             button.active = left > 0 && gold >= price;
             int bulk = Math.min(NpcShopMenu.BULK, left);
             boolean forever = offers.get(row).forever();
@@ -172,6 +188,19 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
             NpcShops.Offer offer = offers.get(row);
             int y = yo + ROW_Y + row * ROW_STEP;
             var stack = offer.stack();
+            String locked = this.menu.locked(offer);
+            if (locked != null) {
+                // not unlocked by this player yet: greyed out, a lock instead of the price
+                graphics.item(stack, xo + 11, y + 1);
+                graphics.fill(xo + 10, y, xo + 28, y + 18, 0xB0302018);
+                String name = this.font.plainSubstrByWidth(stack.getHoverName().getString(), 118);
+                graphics.text(this.font, name, xo + 32, y + 1, 0xFF8A7A66, true);
+                graphics.text(this.font, "LOCKED", xo + 32, y + 10, 0xFF9A8A76, true);
+                if (mouseX >= xo + 10 && mouseX < xo + 150 && mouseY >= y && mouseY < y + 18) {
+                    graphics.setTooltipForNextFrame(this.font, Component.literal(locked), mouseX, mouseY);
+                }
+                continue;
+            }
             graphics.item(stack, xo + 11, y + 1);
             graphics.itemDecorations(this.font, stack, xo + 11, y + 1);
             // name on top; price and how many are left under it

@@ -43,6 +43,22 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
+    // The card game's challengers a player has beaten (cards/CardLadder: a bit for each, 1 to 4). Kept for good.
+    public static final Supplier<AttachmentType<Integer>> CARD_LADDER =
+        ATTACHMENT_TYPES.register("card_ladder", () ->
+            AttachmentType.<Integer>builder(() -> 0)
+                .serialize(Codec.INT.fieldOf("beaten"))
+                .copyOnDeath()
+                .build());
+
+    // Every trading card a player has pulled from a pack (cards/CardCollection, by card id). Kept for good.
+    public static final Supplier<AttachmentType<java.util.List<String>>> CARD_COLLECTION =
+        ATTACHMENT_TYPES.register("card_collection", () ->
+            AttachmentType.<java.util.List<String>>builder(() -> java.util.List.of())
+                .serialize(Codec.STRING.listOf().fieldOf("cards"))
+                .copyOnDeath()
+                .build());
+
     // The jobs a player holds (up to 3). Kept through death.
     public static final Supplier<AttachmentType<JobData>> JOBS =
         ATTACHMENT_TYPES.register("jobs", () ->

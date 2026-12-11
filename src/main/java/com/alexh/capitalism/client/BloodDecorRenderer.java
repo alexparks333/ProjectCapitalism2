@@ -86,6 +86,7 @@ public class BloodDecorRenderer implements BlockEntityRenderer<BloodDecorBlockEn
         def(BloodDecorKind.GRINNING_JACK_O_LANTERN, SpookyDecorModels.JackOLantern.LAYER, SpookyDecorModels.JackOLantern::new);
         def(BloodDecorKind.HAUNTED_TOMBSTONE, SpookyDecorModels.Tombstone.LAYER, SpookyDecorModels.Tombstone::new);
         def(BloodDecorKind.POSSESSED_SCARECROW, SpookyDecorModels.Scarecrow.LAYER, SpookyDecorModels.Scarecrow::new);
+        def(BloodDecorKind.MEGALODON_JAWS, MegalodonJawsModel.LAYER, MegalodonJawsModel::new);
     }
 
     public BloodDecorRenderer(BlockEntityRendererProvider.Context context) {

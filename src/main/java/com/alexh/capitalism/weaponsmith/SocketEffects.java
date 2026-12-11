@@ -42,6 +42,7 @@ import java.util.Set;
 //           Ice         20% chance to slow what you hit (Slowness II, 3 s)
 //           Glowstone   what you hit glows for 10 s
 //           Amethyst    each kill heals half a heart
+//           Meg Tooth   every hit makes them bleed; what's already bleeding takes +20% from you
 //           Blaze       lights up the area around you while held (an invisible light block, player/DrinkEffects)
 //  Pickaxe: Prismarine  mines 3x as fast underwater
 //           Quartz      stone and deepslate break 25% faster
@@ -53,6 +54,7 @@ import java.util.Set;
 //           Amethyst    +5% knockback resistance per piece (attribute, Socketing.onItemAttributes)
 //           Rabbit Foot +1 Luck per piece (attribute: loot and fishing, the rare catches too)
 //           Slime Ball  boots only: no fall damage
+//           Meg Tooth   +12% swim speed (attribute) and +5% damage while you're in water, per piece
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class SocketEffects {
 
@@ -91,6 +93,13 @@ public final class SocketEffects {
             Gem gem = held(attacker);
             if (gem == Gem.PRISMARINE && attacker.isEyeInFluid(FluidTags.WATER)) event.setAmount(event.getAmount() * Socketing.PRISMARINE_UNDERWATER_HIT);
             if (gem == Gem.GHAST_TEAR && NETHER_MOBS.contains(victim.getType())) event.setAmount(event.getAmount() * Socketing.GHAST_TEAR_NETHER_DAMAGE);
+            // the Meg Tooth: blood in the water
+            if (gem == Gem.MEG_TOOTH && victim.hasEffect(ModEffects.BLEEDING)) event.setAmount(event.getAmount() * Socketing.MEG_TOOTH_BLEEDING_HIT);
+        }
+        // Meg Tooth armor: +5% a piece while you're in the water (any hit you make: melee, arrows, tridents)
+        if (source.getEntity() instanceof LivingEntity hunter && hunter != victim && hunter.isInWater()) {
+            int teeth = Socketing.armorWith(hunter, Gem.MEG_TOOTH);
+            if (teeth > 0) event.setAmount(event.getAmount() * (1.0F + Socketing.MEG_TOOTH_WATER_DAMAGE_PER_PIECE * teeth));
         }
         if (source.is(DamageTypeTags.IS_PROJECTILE)) {
             int bone = Socketing.armorWith(victim, Gem.BONE);
@@ -119,6 +128,8 @@ public final class SocketEffects {
             victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Socketing.ICE_SLOW_TICKS, 1), attacker);
         } else if (kind == Socketing.SWORD && gem == Gem.GLOWSTONE) {
             victim.addEffect(new MobEffectInstance(MobEffects.GLOWING, Socketing.GLOWSTONE_GLOW_TICKS, 0), attacker);
+        } else if (kind == Socketing.SWORD && gem == Gem.MEG_TOOTH) {
+            victim.addEffect(new MobEffectInstance(ModEffects.BLEEDING, Socketing.MEG_TOOTH_BLEED_TICKS, 0), attacker);
         } else if (kind == Socketing.AXE && gem == Gem.FLINT && random.nextFloat() < Socketing.FLINT_BLEED_CHANCE) {
             victim.addEffect(new MobEffectInstance(ModEffects.BLEEDING, Socketing.FLINT_BLEED_TICKS, 0), attacker);
         }

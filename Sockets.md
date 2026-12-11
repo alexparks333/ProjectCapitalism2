@@ -49,6 +49,7 @@ Changed 2026-11-19: players used to set their own gems in any inventory, which w
 | **Rabbit's Foot** | - | - | - | **+1 Luck** (4 pieces = +4): better loot and fishing, the rare catches too (`Fishing.md`) |
 | **Diamond** | - | - | **A log splits into 8 planks** of its wood (logs, wood, stems, hyphae, bamboo blocks; stripped too) | - |
 | **Flint** | - | - | **25% chance to make what you hit bleed** (Bleeding: 1 damage a second for 4 s) | - |
+| **Meg Tooth** (the Megalodon's drop, `Friendsville.md`) | **Every hit makes them bleed** (3 s), and what's **already bleeding takes +20%** from you | - | - | **+12% swim speed** and **+5% damage while you're in water** (any hit: melee, arrows, tridents), per piece (4 = +48% swim, +20% damage) |
 
 - Bonuses from armor pieces **add up**: 4 Emerald pieces = 30% off, 4 Prismarine = +32% swim speed. Lapis: a lapis sword in hand (+50%) + 4 lapis armor pieces (+20% each) = **+130%** XP from kills. Redstone movement adds up too (4 pieces = +20%).
 - Redstone's bonuses show in the item's own attribute lines (a sword shows "+300% Attack Speed").

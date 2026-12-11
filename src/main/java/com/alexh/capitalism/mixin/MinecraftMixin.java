@@ -36,6 +36,11 @@ public abstract class MinecraftMixin {
             cir.setReturnValue(true);
             return;
         }
+        // riding a Megalodon Pup: what's in the water round you (client/MegalodonPupClient)
+        if (com.alexh.capitalism.client.MegalodonPupClient.glows(entity)) {
+            cir.setReturnValue(true);
+            return;
+        }
         LocalPlayer self = this.player;
         if (self == null || !(entity instanceof Enemy) || !(entity instanceof LivingEntity living) || !living.isAlive()) return;
         // (the helmet's gem looked at once a tick, not again for every monster every frame)

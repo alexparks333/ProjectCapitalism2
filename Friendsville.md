@@ -52,8 +52,8 @@ foundations only fill in natural ground and skip the rest.
 | Building | Who | What they do |
 |---|---|---|
 | **The Fountain** (the middle) | | The plaza's basin and its column with a spilling bowl. Right-click the basin: the water stops for 5 seconds and you can drop through into the island's core (The Sand Crab, below). |
-| **The Card Shop** (two storeys, display windows, a giant card on the roof) | Shellby | Sells booster packs of trading cards and Card Tables (The Card Shop, The Card Game, below). |
-| **The Coconut Shack** (the bar: open-air under a tall thatch roof, umbrellas and deck chairs out front) | Coco | Sells Bartenders (only) the island's ingredients: **Absinthe**, **Coconut Cream**, **Grenadine**, **Blue Curaçao** (NPC prices: `NpcShops.ISLAND_BAR`). |
+| **The Card Shop** (two storeys, display windows, a giant card on the roof) | Shellby; the four challengers (Booster Bobby, Holo Holly, Netdeck Nigel, Grandmaster Sleeves) | Shellby sells booster packs of trading cards and Card Tables; the challengers play you at the card game, and beating them unlocks more packs (The Card Shop, The Card Game, The Challengers, below). |
+| **The Coconut Shack** (the bar: open-air under a tall thatch roof, umbrellas and deck chairs out front) | Coco | Sells Bartenders (only) the island's ingredients: **Absinthe**, **Coconut Cream**, **Grenadine**, **Blue Curaçao**, and in a Drinks tab three plain tiki drinks: Piña Colada, Mai Tai, Bahama Mama (NPC prices: `NpcShops.ISLAND_BAR`). |
 | **The Lucky Shell** (the casino: art deco, a lit marquee, a great scallop shell on top) | | Ten slot machines, and the jackpot sign over the stage. |
 | **The Friendly Mart** (striped awning, produce crates, aisles of shelves) | Daisy | The Friendship Token shop. |
 | **Three cottages** (Coral, Sandy, Old Marlin: pastel timber frames, gable roofs, shutters, porches, front gardens; Old Marlin's has a smoking chimney) | Coral, Sandy, Old Marlin (on their porches) | Each wants something different every day. |
@@ -62,7 +62,13 @@ foundations only fill in natural ground and skip the rest.
 ## The Card Shop (`cards/`; `client/PackScreen`, `client/CardArt`, `client/CardViewScreen`)
 
 Shellby sells **booster packs** of Friendsville trading cards (right-click him: an NPC shop, `NpcShops.ISLAND_CARDS`,
-priced through `npcPrice`, 2 gold fair). **Right-click a pack to open it:** the cards are rolled there and then and
+priced through `npcPrice`, 2 gold fair). The **Base Set**'s from the start; **Miner Glory**'s and **End Stone**'s once
+you've beaten the challengers: every set's packs and boxes are always listed, greyed out with LOCKED (hover: what
+unlocks it) until THAT player has unlocked them (`NpcShopMenu.locked`; the menu syncs the player's ladder bits as its
+last data slot; the server won't sell a locked one; The Challengers, below). Each set
+also comes as a **booster box** (`CardItems.Box`, `ModItems.CARD_BOX_...`): 12 packs for 12 packs' price (4 a restock);
+right-click it and the 12 packs go in your inventory. Icons by `tools/make_cards.ps1` (`DrawBoxIcon`; `make_cards.ps1 packs`
+redraws just the packs and boxes). **Right-click a pack to open it:** the cards are rolled there and then and
 go straight into your inventory, **each card its own item**; then the pack-opening screen:
 
 1. the sealed foil pack, bobbing: **drag across its crimped top** to tear it open (the tear follows you; Space works too);
@@ -126,8 +132,16 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   /5 or 1/1 pull is announced to the server. Its name and tooltip carry its serial; right-click shows it close up.
   `make_cards.ps1 tiers <id>` draws one card in every tier side by side; the gallery shows each Epic's and Secret
   Rare's numbered versions (click one), animated.
-- **Selling back to Shellby** (`cards/CardSellBack`): hold cards and right-click him for his price; sneak and
-  right-click to sell the whole stack. Common 2 nuggets, Uncommon 3, Rare 2 gold, Epic 30 gold, Secret Rare 50 gold (a pack sells back for about 80% of what it cost, on average);
+- **Your collection** (`cards/CardCollection`, `client/CardCollectionScreen`, `network/CardCollectionPacket`): his shop's
+  **Collection** button (under Sell Cards). A tab per set with how many of it you have (e.g. 23/52); every card of the
+  set in order, **blacked out with a "?" until you've pulled one**, in full once you have (hover: its name and rarity).
+  Each player's own, kept for good (`ModAttachments.CARD_COLLECTION`, card ids): a card counts once it comes out of a
+  pack you open (`CardItems.Pack`, `/admin cards pack`); opening the screen also counts the cards you're carrying.
+  Esc or Back returns to the shop.
+- **Selling back to Shellby** (`cards/CardSellMenu`, `client/CardSellScreen`, prices `cards/CardSellBack`): his shop's
+  **Sell Cards** button (right of the shop) opens a sell screen: 27 sell spots (cards only) over your inventory. Put in
+  (or shift-click in) every card to sell, see the total, press **Sell Cards**: sold in bulk. **Back to Shop** returns;
+  closing hands back what's left in the spots. (Right-clicking him with cards no longer sells.) Common 2 nuggets, Uncommon 3, Rare 2 gold, Epic 30 gold, Secret Rare 50 gold (a pack sells back for about 80% of what it cost, on average);
   numbered (`Serial.sellPrice`): a Secret Rare /25 100 gold, /10 200, /5 400, 1/1 800; an Epic 3/4 of that (/25 75,
   /10 150, /5 300, 1/1 600); and its number goes back in the pool. (Not a shop price: it's what he pays.)
 - **Admin:** `/admin cards pool <card>` (each tier's left and which numbers are out), `/admin cards give <card> <tier>`
@@ -202,7 +216,7 @@ play out one by one, `CardGameActionPacket`).
 | Weeping Shrine | 6 | item, 4 turns | End of your turn: heal your hero 5 and each of your units 2; when its time runs out: a flood, 2 damage to every enemy unit (destroyed first: no flood) |
 | Herobrine | 6 | spell | Erase an enemy unit (no Respawn, Totem or Respawn Anchor saves it; its "when it dies" never happens), then heal your hero that unit's Nether cost |
 | Ender Dragon | 10 | 7/9 | Quick; when played: Dragon's Breath, 3 damage to every enemy unit and 3 to the enemy player |
-| Chad-Steve | 6 | 4/8 | Guard; Payback: whatever damage he takes, the enemy hero takes too |
+| Chad-Steve | 6 | 3/8 | Guard; Payback: whatever damage he takes, the enemy hero takes too |
 | Charged Creeper (a Rare made an Epic; art: its 3D model, `make_cards.ps1 model charged_creeper`, until the user sends art) | 5 | 3/3 | Death Knell: 4 damage to EVERY unit, its own side too, and 3 to both players |
 | **Rares added later** (Death Knell; numbered after the Epics, 050-052, before the Secret Rares) | | | |
 | Phantom | 4 | 3/2 | Quick; Death Knell: heal your player 4 |
@@ -232,7 +246,24 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 
 Its **Secret Rares** (the user's art, 045-048/044): The End Awaits, Into the Deep, Note Block Kid, The Key Keeper (names are Claude's).
 
-Not yet: the rest of Miner Glory's abilities (the other Commons'/Uncommons'/Rares' effects), and a way to get its packs.
+All of Miner Glory's abilities work: Bat and Goat (when played), Cave Spider and Bogged (Poison, 3 turns), Axolotl
+(Play Dead: first death lives on 1 heart, `Unit.respawned`), Hoglin and Zoglin (Trample), Warden (5 to the strongest
+enemy unit), Creaking (spell-proof: `CardGame.casting` while a spell resolves, not its deaths' Death Knells), the spells
+(Strip Mine, Coal, Raw Iron, Smelt, Cave-In, Lucky Find, Diamonds, Efficiency Pickaxe), the items (Torch and Heavy Core
+auras: `Unit.torched`/`cored`, `CardAbilities.auras`; Rail makes played units Quick; Furnace, Campfire and the two
+spawners at the end of your turn; Chest Minecart +1 spot and draws 2 when it runs out; Anvil 5 to the strongest enemy
+unit when it runs out; Heavy Core 3 to every enemy unit when it runs out). No card is just a worse copy of another: the **Silverfish** (1, 1/1 Quick) also chews a random enemy item, 1 turn
+off it (at none it runs out, its time-up effect and all); the **Efficiency Pickaxe** is +2 attack and Trample
+(`Unit.trample`), not the Netherite Sword's +3 and past Guards; the **Chorus Plant** (End Stone) leaves 2 Chorus
+Fruits in your hand when its time runs out, so it's more than an Ender Chest. Freezing goes through `CardGame.freeze`
+(a Piglin Brute can't be; a unit Frozen in its own turn stays Frozen through its next). A unit changing sides (Ender
+Snatch) drops the old side's item bonuses and gets the new side's (`CardAbilities.changeSides`). Its packs: Shellby sells
+them once you've beaten Booster Bobby and Holo Holly (The Challengers, below).
+
+**Testing:** `cards/CardTests` (`card_game_fuzz`) plays 1500 random games with decks from every set, one side at
+random (every card, any target) and Shellby on the other, and fails on a crash or a broken table (`CardGame.broken`:
+a dead unit left standing, more than 10 cards in hand, an item with no turns left...) and if any card never got played. `card_challenger_decks` checks every challenger's deck is legal (32 cards,
+no more than 3 of a card).
 
 **Set 3, End Stone** (`CardSet.END_STONE`, the cards from `ENDERMITE` on in `TradingCard`; set mark an End Stone
 block; 14 Common, 9 Uncommon, 14 Rare, 7 Epic, 3 Secret Rares; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
@@ -281,7 +312,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Ender Snatch | Epic | 8 | spell | Take control of an enemy unit (asleep this turn; can't be cast with a full side; Beacon/Home Sweet Home bonuses stay behind) |
 | Cursed Tome | Epic | 5 | item, 3 turns | Start of your turn: Wither a random enemy unit and draw a card |
 | End City Looter | R | 4 | 3/3 | When played: a random item from your deck into your hand |
-| Chorus Plant | R | 4 | item, 3 turns | Start of your turn: draw a card |
+| Chorus Plant | R | 4 | item, 3 turns | Start of your turn: draw a card. When its time runs out: 2 Chorus Fruits go into your hand |
 | Gravity Flip | R | 4 | spell | Every unit swaps attack and hearts; 0 attack: it dies |
 | Exile to the End | R | 5 | spell | Destroy an enemy unit; its owner draws a card |
 | Echo Shard | R | 3 | spell | Copy a random card from the enemy's hand into yours |
@@ -289,16 +320,19 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 The Epics are the user's art (`tools/epic_art/`). Its **Secret Rares** (the user's art): Technoblade Never Dies,
 The Chicken King, Street Art Jockey.
 
-Not yet: a way to get End Stone packs.
+Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster Sleeves (The Challengers, below).
 
 **A game:**
 - **Your deck** is every trading card in your inventory (at least 25, at most 40: with more, put some away first). Playing never costs you a card.
-  Shellby's deck is eight of his packs (32 cards).
+  **At most 3 of the same card** (`CardGame.MAX_COPIES`): numbered ones (/25, /10, /5, 1/1) count as that card too, so
+  2 Chad-Steves and 2 Chad-Steve /25s is 4, too many. Shellby's deck (and every challenger's) is 32 cards, under the same rule.
 - **An arrow spins** to pick who goes first: pointing up, Shellby; down, you. The first player starts with 3 cards,
   the other with 4.
-- Both start on **25 hearts**. Every turn you **draw a card** (hand of 10 at most: more are lost; deck empty: Fatigue,
-  1 damage, then 2, then 3...) and your **Nether refills**: going first **2, 4, 6, 8, 10**; going second **3, 4, 6,
-  8, 10** (10 at most).
+- Both start on **30 hearts**. Every turn you **draw a card** (hand of 10 at most: more are lost; deck empty: Fatigue,
+  1 damage, then 2, then 3...) and your **Nether refills**: **2** on your first turn, then **1 more each turn** (2, 3,
+  4... 10 at most). Going second, you start with an extra card instead.
+- **A 35-second turn timer** (`CardGame.TURN_SECONDS`): it starts once Shellby's turn has played out on your screen,
+  counts down under End Turn (red for the last 10), and ends your turn at 0 (`client/CardGameScreen.turnFrom`).
 - **The table:** each side has **5 unit spots** (a Chest or Shulker Box adds one while it stands; if one breaks with
   the row full, the units stay but no more fit) and **2 item spots** on the left.
 - **Your turn:** play cards for their Nether by dragging them (or clicking, then where): a unit into your row (where
@@ -322,7 +356,35 @@ Not yet: a way to get End Stone packs.
   glowstone for buffs, a feather for Swiftness, a card for a draw; TNT and a Creeper send out a blast); targets are
   bracketed while it's on its way, a burst where it lands, then the numbers. The caption shows the card doing it (his in
   violet); a banner sweeps across as each turn starts; H opens a list of everything that's happened.
-- **Coming:** player against player, prizes, Rare and Epic cards.
+- The opponent's name and face (Shellby's shell, or a challenger's face) come from the packet's `FOE` (`Challenger`
+  ordinal; their faces `gui/cards/foe_<id>.png`); every caption names them (`CardGame.foe`).
+- **Coming:** player against player, prizes.
+
+## The Challengers (`cards/Challenger`, `cards/CardLadder`)
+
+Four card players (`IslandNpc.Role` BOBBY, HOLLY, NIGEL, SLEEVES; skins by `tools/make_npc_skins.ps1`). **They're nowhere
+until an admin places them** (`Role.placedOnly`): stand where one should stand, look the way they should face,
+`/admin npc challenger <bobby|holly|nigel|sleeves>` (kept for good: `IslandData.placed`); `... <who> remove` takes
+them away (so does `/admin npc removenearest`). **Right-click one to
+play them** (`CardLadder.challenge`: the game is at them, like a Card Table). They're beaten **in order**: the next
+one won't play you until you've beaten the one before. Each is harder than the last (`Challenger.deck`):
+
+| # | Challenger | Their deck |
+|---|---|---|
+| 1 | **Booster Bobby** | Eight random Base Set packs: the deck Shellby's always played. |
+| 2 | **Holo Holly** | Base Set, full of shiny ones: 14 Commons and Uncommons, 14 Rares, 4 Epics, all random. |
+| 3 | **Netdeck Nigel** | A fixed, tuned Base Set + Miner Glory deck: a low curve, Ranged units, Poison, Harming, Blazes and Witches. |
+| 4 | **Grandmaster Sleeves** | A fixed deck of the best of all three sets, mostly **one of each** good card: 10 Rares (Vampire Bat, Evoker, Warden... and 3 Efficiency Pickaxes) and 7 Epics (2 Pigbats, Chad-Steve, The Wither, Herobrine, Steve, the Ender Dragon); the rest a solid curve of Commons and Uncommons. |
+
+**What beating them unlocks** (kept for good: `ModAttachments.CARD_LADDER`, a bit for each; a rematch is always on):
+- Bobby and Holly: Shellby sells **Miner Glory** booster packs (`ModItems.CARD_PACK_MINER_GLORY`, 2 gold fair).
+- Nigel and Sleeves: **End Stone** booster packs (`CARD_PACK_END_STONE`).
+
+A win says so in chat ("You beat Holo Holly! (2 of 4)", who's next, and any unlock with a fanfare). Shellby himself
+still plays you at any Card Table, with the Bobby-style deck, and isn't on the ladder. Admins: `/admin cards ladder
+<player> <0-4>` sets how many they've beaten. Pack art: `tools/make_cards.ps1` (`DrawPack` takes each set's colours
+and heads: Miner Glory stone to copper with a Goat, an Axolotl and the Warden; End Stone the void to purpur with an
+Endermite, a Shulker and the Void Walker).
 
 ## Friendship Tokens
 
@@ -331,7 +393,7 @@ at the Order Board gives a Friendship Token** too (on top of its gold), and ever
 The Sand Crab and the Megalodon drop some. Tokens aren't gold and don't go through `NpcPricing`.
 
 **The Friendly Mart** (`IslandMart`; Daisy, right-click her) sells fun things for tokens only: fireworks, a name tag,
-pineapples, jungle saplings, sea pickles, tube coral, a cake (1 each); a spyglass, a bucket of tropical fish, a
+pineapples, coconuts (4 a token: for the tiki drinks), jungle saplings, sea pickles, tube coral, a cake (1 each); a spyglass, a bucket of tropical fish, a
 jukebox (2); a music disc (3); a bucket of axolotl (4); turtle eggs (5); a parrot spawn egg (6). Its screen
 (`client/MartScreen`) shows each with Daisy's note and a Buy button, lit when you have the tokens.
 
@@ -348,9 +410,13 @@ someone grants a neighbour's wish, it's done for the day.
   the sea breeze may shake one loose (never more than 4 lying about near you), and breaking palm leaves there drops
   one a quarter of the time (`Pineapples`). They're food, too.
 - **Pineapple Juice**: pineapples in a Juicer, like any juice (`JuiceType.PINEAPPLE`).
-- **The tiki cocktails** (Bartenders, `Bartending.md`): Piña Colada, Mai Tai, Blue Hawaiian, Volcano Bowl, Jungle
-  Bird, Green Fairy. They need pineapple juice and/or the Coconut Shack's ingredients, so they're only made with
-  things from the island.
+- **Coconuts**: sold at the Friendly Mart (4 a token). In a Juicer they make **Coconut Water** (`JuiceType.COCONUT`);
+  at the Bartending Table, 2 coconuts + milk + sugar make 4 **Coconut Cream**; a Coco Loco is served in one.
+- **The tiki cocktails** (Bartenders, `Bartending.md`), 19 of them: Piña Colada, Mai Tai, Blue Hawaiian, Volcano Bowl,
+  Jungle Bird, Green Fairy, Bahama Mama, Lava Flow, Blue Lagoon, Painkiller, Hurricane, Lava Bowl (shared with everyone
+  nearby), Shark Bite, Test Pilot, Suffering Bastard, Rum Runner, Coco Loco, Beachcomber's Gold, Coconut Cooler (no
+  alcohol). They need pineapple juice, coconuts and/or the Coconut Shack's ingredients, so they're only made with things
+  from the island. Their recipes are secret: the Bartender's Guide hides each until it's been made once.
 
 ## Island fish (`fishing/RareCatch`, the last ten)
 
@@ -383,8 +449,23 @@ or 10 gold** and spin. The server decides the spin (the screen just rolls to it,
   **Exactly two Shells** pay 1.5x.
 - **The jackpot**: 4% of every bet on every machine goes into it (shared, saved). Three Jackpots win all of it on a
   10-gold bet, half on 5, a tenth on 1; the rest stays. It starts again at 50 gold. Hitting it is told to the server.
-- Over time about 90% of what's bet comes back. One spin every 2.5 seconds at most. It's gambling, not an NPC shop:
-  nothing here goes through `NpcPricing`.
+- Over time about 90% of what's bet comes back. One spin every 2 seconds at most (the screen's shortest spin is about
+  2.6 s, so spinning again as soon as it stops is never refused). A refused spin (too soon, not enough gold, walked
+  away) still gets an answer, so the screen's reels stop. It's gambling, not an NPC shop: nothing here goes through
+  `NpcPricing`.
+
+**The screen** (`client/SlotScreen`): the symbols are drawn by `tools/make_slot_symbols.ps1`
+(`textures/gui/slot_symbols.png`: a scallop shell, a pineapple, a coconut, a clownfish, a tiki mask, a red lucky 7).
+Each reel is an endless strip scrolling down past a red payline, with the symbols above and below the line showing.
+Pick a bet chip (1g / 5g / 10g, remembered), then pull the **lever** (click its red ball), click **SPIN** or press
+Space. All three reels spin up at once, before the server has answered. When the answer comes, each reel cruises,
+then slows at a steady rate and lands **exactly** on its symbol, left to right, with a little bounce and a thunk.
+The square it lands on is set to the server's symbol about 10 squares ahead, so it's never seen early. A tick plays
+as each symbol passes the line, with motion blur while it's fast. If the first two reels match (not Shells), the third
+**teases**: it spins about a second longer, its frame flashing, the ticks rising. Then the winning symbols pulse in
+gold, the payline flashes, and the win counts up with coin sounds. A **big win** (10x the bet or more) rains coins;
+the **jackpot** also turns the marquee's bulbs to rainbow lights. If no answer comes in 4 seconds, the reels stop
+where they are ("The machine jammed").
 
 ## The Sand Crab (`SandCrab`, `SandCrabDen`; `client/SandCrabModel`)
 
@@ -414,22 +495,71 @@ is quiet for **20 minutes** (anyone down there is told how long). `/admin friend
 
 ## The Megalodon (`Megalodon`; `client/MegalodonModel`)
 
-A colossal prehistoric shark, some fourteen blocks long (it glides through anything, kept in the water), patrolling Friendsville's sea in a wide loop round the island.
-**Out on the open water** (in a boat, or swimming, over water at least 7 deep, off the island: the shallows are safe) within 40 blocks of it, you're
-prey:
+A colossal prehistoric shark, some fourteen blocks long (it glides through anything, kept in the water), patrolling
+Friendsville's sea in a loop that wanders in and out just off the reef (1.25 to 1.65 times the island's size, pushed
+out a little where the water's shallow). **Out on the open water** (in a boat, or swimming, over water at least 5 deep,
+off the island) within 56 blocks of it, you're prey:
 
-- **Stalking**: its fin cuts the surface as it circles you, closer and closer, the "dun-dun" quickening.
-- **The dive**: the fin's gone. It's deep under you.
-- **The ram**: it shoots straight up and smashes into you. **A boat is smashed**: it breaks apart and floats there as
-  its item (with anything that was in a chest boat), so nobody loses it, but now you're swimming. You're flung into
-  the air and hurt.
+- **Stalking**: its fin cuts the surface as it circles you, closer and closer, the "dun-dun" quickening. Then, from
+  under you or out of the sky:
+- **The ram**: the fin's gone, it's deep under you, and it shoots straight up and smashes into you. **A boat is
+  smashed**: it breaks apart and floats there as its item (with anything that was in a chest boat), so nobody loses it,
+  but now you're swimming. You're flung into the air and hurt.
+- **The leap**: "the water goes very still": it's sunk away to the side. Then it bursts out of the sea in a huge arc
+  and crashes down where you were: **a red ring marks the spot, get out of it**. Everyone within 9 blocks is hurt and
+  flung; boats within 4 are smashed, further out capsized.
 - **The bites**: while you're in the water it lunges and bites again and again. Get back in a boat and it rams again;
   get out of the water and it gives up.
+- **Dragged under**: a bite can become a grab (30%, 45% in a frenzy; not again for 20 seconds). It death-rolls you
+  down to the sea floor in the dark (Darkness, Slowness, your air draining, bites every half second) for up to 3.5
+  seconds. **Hit it for 30 damage (you or anyone) and it lets go**, stunned.
+- **The shore lunge**: wading in the shallows, in a boat there, or standing on the beach's bare sand with the sea a
+  step or three away (not the dock, not a building) isn't safe either. Its fin comes straight at the beach, then it
+  hurls itself up out of the water at you, bites, and **drags you into the sea**. It's beached a moment after. At most
+  once every 45 seconds (25 in a frenzy). Shooting it from the beach brings it in too.
+- **Stunned**: after a ram, a leap or a lunge (or letting go when hit) it lies rolled half over at the surface for 2.5
+  seconds: **it takes half again the damage**. This is the time to hit it.
+- **Frenzy** (once, at half health): the water round it turns red and its boss bar goes red. It's faster, hits 30%
+  harder, stalks for less time and is stunned for less.
 
-Its boss bar shows while it hunts. After a hunt (or hurt down to a third) it swims off on its loop and leaves you be
-for a while, healing as it goes. Only one is ever in the sea. Killed: **50 gold, 4 Friendship Tokens, prismarine**,
-and maybe a **Heart of the Sea**; the server is told; a new one comes **30 minutes** later.
-`/admin friendsville megalodon` puts it in the water 24 blocks ahead of you, to test it.
+**It only heals when nobody has hurt it for 10 seconds** (a full heal calms the frenzy). Its boss bar shows while it
+hunts or has just been hurt. Hurt while patrolling, it comes for whoever did it. After a hunt (or 70 seconds of one) it
+swims off on its loop and leaves you be for a while. Only one is ever in the sea. Killed: a **Meg Tooth** (its trophy),
+**50 gold, 4 Friendship Tokens, prismarine**, and maybe a **Heart of the Sea**, all dropped where it died (at the surface
+over it if it died beached in the sand); the server is told; a new one comes **30 minutes** later.
+`/admin friendsville megalodon` puts it in the water 24 blocks ahead of you, to test it (ready to lunge at once).
+
+### The Meg Tooth (`ModItems.MEG_TOOTH`)
+
+One drops every time the Megalodon dies (it stacks to 16). Three things to do with them:
+
+- **A socket gem**: a Weaponsmith or Armorsmith sets it in a socketed sword or armour piece (`Sockets.md`): a sword
+  makes every hit bleed and hits what's bleeding harder; armour swims faster and hits harder in the water.
+- **The Megalodon Jaws**: the Fisherman mounts **five** into the whole jaw, a 3 x 3 walk-through decoration
+  (`Fishing.md` > The Megalodon Jaws).
+- **The Shark Whistle**: a Pet Trainer makes one from **two** (below).
+
+### The Shark Whistle and the Megalodon Pup (`SharkWhistleItem`, `MegalodonPup`; `client/MegalodonPupClient`, `MegalodonPupRenderer`)
+
+A **Pet Trainer** makes the Shark Whistle (`shark_whistle.json`, job-only): Prismarine Shard, Meg Tooth, Prismarine
+Shard / Nautilus Shell, Meg Tooth, Nautilus Shell / _, String, _. Never used up. **Blow it in the water** (swimming,
+wading, or in a boat: the boat's left behind) and a **Megalodon Pup** (the Megalodon's model, small, about two blocks
+long) rises under you with you on its back. Anywhere else: "Nothing answers. Blow it in the water." Blow it again while
+riding, or sneak, to get off. 3 seconds between calls.
+
+- **Swimming**: it goes where you look, fast (about 10 blocks a second): look down to dive, up to come back up. It
+  keeps its back at the surface unless you dive. While you ride you have **Conduit Power** (you breathe and see under
+  water). Like a horse, your own game moves it, so it's smooth.
+- **Bite** (left-click): it lunges ahead and bites what's in front of its jaws, **8 damage** (yours: kills count as
+  yours), every 0.7 seconds. Players only where you could hurt them anyway. Left-click never swings or breaks blocks
+  while you ride.
+- **Breach** (hold Jump, the jump bar charges like a horse's): it leaps out of the water with you, 3 to 10 blocks
+  high; where it comes back down the splash **hurts (5) and knocks back** everything within 4.5 blocks.
+- **Hunter**: while you ride, everything alive in the water within 32 blocks **glows** (on your screen only:
+  `mixin/MinecraftMixin`).
+- **Stops at the shore**: ride it out onto land (not mid-breach) and after a moment it drops you off ("Your pup can't
+  leave the water.") and sinks away. Nobody on it, it sinks away too. It's only ever there while ridden; nothing but
+  `/kill` hurts it. The Megalodon still hunts you while you ride one.
 
 ## The sea (`IslandSea`)
 
@@ -444,9 +574,21 @@ And it's alive: round everyone on the island (every 5 seconds, from 16-40 blocks
 fish** (all their patterns), **cod**, **pufferfish**, **squid** and **glow squid** in the deep, **dolphin** pods, and
 **sea turtles**, swimming and up on the beaches.
 
+## The island's land (`IslandLand`)
+
+`/admin friendsville tropics` (ops, in Friendsville) livens up the land, once, after the town's built: over the open
+sand it puts **palms** (some in leaning pairs, ferns at their feet), lush **jungle patches** inland (grass, ferns and tall
+ferns, blue orchids, alliums, tulips, torchflowers, azaleas, a bamboo clump), and by the water **beach hangouts** (a
+striped umbrella on a birch pole, two towels, two deck chairs, sometimes a pot), **beach bonfires** (a campfire with three
+log seats), **tiki torches** (bamboo posts with a torch) and **driftwood**; then a flock of **parrots** (10 on the island,
+kept). Each piece needs open sand with only air and beach plants round it (palms count as taken), so it never touches
+a building, path, garden or anything built. Its 900 spots come from a fixed seed: running it again only fills spots
+that were blocked the first time (and tops the parrots back up to 10).
+
 ## Art
 
 - Items (the drinks, the Coconut Shack's bottles, the pineapple, the token, the ten fish) and the slot machine's block
   textures: `tools/make_friendsville_items.ps1`.
 - The islanders' skins: `tools/make_npc_skins.ps1` (needs the vanilla villager textures unzipped, see there).
-- The Sand Crab and the Megalodon: `tools/make_island_bosses.ps1` (`tools/BoatTex.cs`, BoatKit's layout).
+- The Sand Crab and the Megalodon: `tools/make_island_bosses.ps1` (`tools/BoatTex.cs`, BoatKit's layout); the same
+  script draws the Meg Tooth's item texture.

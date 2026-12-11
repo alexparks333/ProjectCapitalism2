@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 //    Notes, never cod, salmon or junk); SELL pays the whole offer in gold (GoldMoney.give) and takes them.
 //  - Mount: one slot for a catch that can go on a wall plaque (FishMarket.mountable); MOUNT takes the plaque's price
 //    (FishMarket.plaquePrice, through NpcPricing) and gives the plaque (FishMarket.plaqueFor) with the catch's story on it.
+//    Or five Meg Teeth (the slot holds five of those): MOUNT makes them into the Megalodon Jaws.
 // Menu buttons: SELL, MOUNT, and TAB + which tab (the screen tells the server which tab shows, for shift-clicks).
 // Anything left in the slots goes back to you when you close it. Your inventory is along the bottom.
 public class FishermanMenu extends AbstractContainerMenu {
@@ -85,6 +86,12 @@ public class FishermanMenu extends AbstractContainerMenu {
             @Override
             public int getMaxStackSize() {
                 return 1;
+            }
+
+            // one catch; or the Meg Teeth for the Megalodon Jaws (FishMarket.JAW_TEETH)
+            @Override
+            public int getMaxStackSize(ItemStack stack) {
+                return FishMarket.isTooth(stack) ? FishMarket.JAW_TEETH : 1;
             }
 
             @Override
@@ -163,6 +170,11 @@ public class FishermanMenu extends AbstractContainerMenu {
             say(customer, "\"Bring me a catch worth hangin' on a wall.\"", Fisherman.COLOR);
             return false;
         }
+        boolean jaws = FishMarket.isTooth(fish);
+        if (jaws && fish.getCount() < FishMarket.JAW_TEETH) {
+            say(customer, "\"A whole jaw takes " + FishMarket.JAW_TEETH + " Meg Teeth, matey. Ye've brought " + fish.getCount() + ".\"", Fisherman.COLOR);
+            return false;
+        }
         long price = FishMarket.plaquePrice(fish, customer);
         if (!customer.isCreative() && !GoldMoney.take(customer, price)) {
             say(customer, "\"That plaque's " + GoldMoney.format(price) + ", matey. Come back with the gold.\"", 0xFF5050);
@@ -174,7 +186,8 @@ public class FishermanMenu extends AbstractContainerMenu {
         customer.level().playSound(null, customer.blockPosition(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.NEUTRAL, 1.0F, 0.8F);
         customer.level().playSound(null, customer.blockPosition(), SoundEvents.WOOD_PLACE, SoundSource.NEUTRAL, 1.0F, 0.9F);
         customer.level().playSound(null, customer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6F, 0.7F);
-        say(customer, "\"There she is. A beauty for yer wall.\"", Fisherman.COLOR);
+        say(customer, jaws ? "\"Five teeth from the monster itself... There. Walk through that and tell me ye don't shiver.\""
+            : "\"There she is. A beauty for yer wall.\"", Fisherman.COLOR);
         this.broadcastChanges();
         return true;
     }

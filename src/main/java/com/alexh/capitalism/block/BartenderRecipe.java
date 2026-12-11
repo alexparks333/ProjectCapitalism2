@@ -157,6 +157,35 @@ public record BartenderRecipe(Kind kind, Supplier<? extends Item> result, int co
         recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.JUNGLE_BIRD, 1, 1, rum, pineapple, ModItems.GRENADINE, bitters));
         recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.GREEN_FAIRY, 1, 1, ModItems.ABSINTHE, syrup, ModItems.PURIFIED_WATER));
 
+        // The second round of tiki drinks, with Coconut Water (coconuts from the Friendly Mart, in a Juicer) and Coconut
+        // Cream (Coco sells it, or make it here from coconuts)
+        Supplier<? extends Item> coconutWater = ModItems.JUICES.get(JuiceType.COCONUT);
+        Supplier<? extends Item> sweetBerry = ModItems.JUICES.get(JuiceType.SWEET_BERRY);
+        recipes.add(new BartenderRecipe(Kind.INGREDIENT, ModItems.COCONUT_CREAM, 4, 4,
+            ModItems.COCONUT, ModItems.COCONUT, () -> Items.MILK_BUCKET, sugar));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.BAHAMA_MAMA, 1, 1, rum, coconutWater, pineapple, ModItems.GRENADINE, sweetBerry));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.LAVA_FLOW, 1, 1, rum, ModItems.COCONUT_CREAM, pineapple, sweetBerry, sugar));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.BLUE_LAGOON, 1, 1,
+            ModItems.SHOTS.get(LiquorType.VODKA), ModItems.BLUE_CURACAO, syrup, () -> Items.CACTUS, () -> Items.SNOWBALL));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.PAINKILLER, 1, 1, rum, pineapple, ModItems.COCONUT_CREAM, coconutWater,
+            () -> Items.COCOA_BEANS));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.HURRICANE, 1, 1, rum, rum, ModItems.GRENADINE, sweetBerry, pineapple));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.LAVA_BOWL, 1, 1,
+            rum, ModItems.ABSINTHE, pineapple, ModItems.GRENADINE, coconutWater));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.SHARK_BITE, 1, 1, rum, ModItems.BLUE_CURACAO, ModItems.GRENADINE, coconutWater,
+            () -> Items.PRISMARINE_SHARD));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.TEST_PILOT, 1, 1, rum, ModItems.ABSINTHE, bitters, () -> Items.FEATHER,
+            () -> Items.PHANTOM_MEMBRANE));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.SUFFERING_BASTARD, 1, 1,
+            ModItems.SHOTS.get(LiquorType.WHISKEY), bitters, ModItems.JUICES.get(JuiceType.CARROT), () -> Items.CACTUS, coconutWater));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.RUM_RUNNER, 1, 1, rum, ModItems.GRENADINE, sweetBerry, ModItems.BLUE_CURACAO, sugar));
+        // served in the coconut: no glass bottle
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.COCO_LOCO, 1, 0, ModItems.COCONUT, rum,
+            ModItems.SHOTS.get(LiquorType.TEQUILA), ModItems.SHOTS.get(LiquorType.VODKA), ModItems.COCONUT_CREAM));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.BEACHCOMBERS_GOLD, 1, 1, rum, pineapple, ModItems.ABSINTHE,
+            () -> Items.GOLD_NUGGET, sugar));
+        recipes.add(new BartenderRecipe(Kind.DRINK, ModItems.COCONUT_COOLER, 1, 1, coconutWater, pineapple, () -> Items.SNOWBALL, sugar));
+
 
         return List.copyOf(recipes);
     }

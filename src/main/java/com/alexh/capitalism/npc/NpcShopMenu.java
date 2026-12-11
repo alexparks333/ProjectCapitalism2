@@ -29,6 +29,10 @@ public class NpcShopMenu extends AbstractContainerMenu {
     public static final int BULK = 4;
     // Repair tab buttons: REPAIR_BUTTON + the inventory slot of what to repair (NpcRepairs)
     public static final int REPAIR_BUTTON = 1000;
+    // Shellby's card shop: to its sell screen (cards/CardSellMenu)
+    public static final int SELL_CARDS = 999;
+    // Shellby's card shop: your collection (cards/CardCollection)
+    public static final int COLLECTION = 998;
 
     private final String shop;
     // the job, for a job NPC's shop (null for a Shopkeeper: the Boat Master, the Butcher)
@@ -43,10 +47,14 @@ public class NpcShopMenu extends AbstractContainerMenu {
         this.npc = npc;
         int offers = NpcShops.all(shop).size();
         MinecraftServer server = npc == null ? null : npc.level().getServer();
-        this.data = server == null ? new SimpleContainerData(offers + 1) : new ContainerData() {
+        // after the stock and the restock: the challengers this player has beaten (Shellby's shop greys out what they
+        // haven't unlocked: cards/CardLadder)
+        Player viewer = inventory.player;
+        this.data = server == null ? new SimpleContainerData(offers + 2) : new ContainerData() {
             @Override
             public int get(int index) {
                 NpcStock stock = NpcStock.get(server);
+                if (index == offers + 1) return viewer.getData(com.alexh.capitalism.core.ModAttachments.CARD_LADDER);
                 return index < offers ? stock.left(shop, index) : (int) (stock.ticksUntilRestock(server) / 20);
             }
 
@@ -56,7 +64,7 @@ public class NpcShopMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return offers + 1;
+                return offers + 2;
             }
         };
         this.addDataSlots(this.data);
@@ -64,6 +72,11 @@ public class NpcShopMenu extends AbstractContainerMenu {
 
     public String shop() {
         return this.shop;
+    }
+
+    // Shellby's (any of his stock lists: NpcShops.ISLAND_CARDS...): it has a Sell Cards button
+    public boolean cardShop() {
+        return this.shop.startsWith(NpcShops.ISLAND_CARDS);
     }
 
     public @Nullable Job job() {
@@ -83,9 +96,27 @@ public class NpcShopMenu extends AbstractContainerMenu {
         return this.data.get(this.offers().size());
     }
 
+    // Shellby's packs and boxes of a set this player hasn't unlocked yet (cards/CardLadder): shown, greyed, not sold.
+    // Null if it isn't locked; else what unlocks it.
+    public @Nullable String locked(NpcShops.Offer offer) {
+        if (!this.cardShop()) return null;
+        var set = com.alexh.capitalism.cards.CardLadder.setOf(offer.item().get());
+        if (set == null || com.alexh.capitalism.cards.CardLadder.unlocked(this.data.get(this.offers().size() + 1), set)) return null;
+        return com.alexh.capitalism.cards.CardLadder.unlockHint(set);
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= REPAIR_BUTTON) return this.repair(player, id - REPAIR_BUTTON);
+        if (id == COLLECTION) {
+            if (this.cardShop() && player instanceof ServerPlayer sp) com.alexh.capitalism.cards.CardCollection.open(sp);
+            return true;
+        }
+        if (id == SELL_CARDS) {
+            if (this.cardShop() && player instanceof ServerPlayer sp && this.npc instanceof com.alexh.capitalism.friendsville.IslandNpc shellby)
+                com.alexh.capitalism.cards.CardSellMenu.open(sp, shellby);
+            return true;
+        }
         List<NpcShops.Offer> offers = this.offers();
         int index = id / 2;
         if (index < 0 || index >= offers.size()) return false;
@@ -93,6 +124,11 @@ public class NpcShopMenu extends AbstractContainerMenu {
         MinecraftServer server = buyer.level().getServer();
         NpcStock stock = NpcStock.get(server);
         NpcShops.Offer offer = offers.get(index);
+        String locked = this.locked(offer);
+        if (locked != null) {
+            buyer.sendOverlayMessage(Component.literal(locked + "!"));
+            return false;
+        }
         int left = stock.left(this.shop, index);
         if (left <= 0) {
             buyer.sendOverlayMessage(Component.literal(offer.forever() ? "Sold out for good! Only " + offer.maxStock() + " were ever made."

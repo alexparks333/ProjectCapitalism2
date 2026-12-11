@@ -42,6 +42,16 @@ public final class SpecialtyTips {
         TIPS.put(ModItems.VOLCANO_BOWL, "Fireproof, and you hit harder.");
         TIPS.put(ModItems.JUNGLE_BIRD, "Lucky: rare fish bite more often.");
         TIPS.put(ModItems.GREEN_FAIRY, "See in the dark.");
+        TIPS.put(ModItems.PAINKILLER, "Take less damage.");
+        TIPS.put(ModItems.HURRICANE, "Your hits blow mobs away; run faster.");
+        TIPS.put(ModItems.LAVA_BOWL, "Heals and brings luck, to everyone nearby too.");
+        TIPS.put(ModItems.SHARK_BITE, "Hit harder in the water.");
+        TIPS.put(ModItems.TEST_PILOT, "Jump high; falls don't hurt.");
+        TIPS.put(ModItems.SUFFERING_BASTARD, "Sobers you up; drinks don't go to your head.");
+        TIPS.put(ModItems.RUM_RUNNER, "Your boat goes faster.");
+        TIPS.put(ModItems.COCO_LOCO, "You get hungry half as fast.");
+        TIPS.put(ModItems.BEACHCOMBERS_GOLD, "Digging sand turns up beach finds.");
+        TIPS.put(ModItems.COCONUT_COOLER, "Keeps you from overheating. No alcohol.");
         // Cook's Specialty Food / Sushi
         TIPS.put(ModItems.FIERY_MUSHROOM_BOWL, "Fireproof; swim fast through lava.");
         TIPS.put(ModItems.MINERS_CASSEROLE, "See in the dark; mine faster.");

@@ -58,6 +58,11 @@ public class ModMenus {
         MENUS.register("npc_shop", () -> IMenuTypeExtension.create(
             (id, inventory, buf) -> new NpcShopMenu(id, inventory, buf.readUtf(), null)));
 
+    // Selling cards to Shellby in bulk (cards/CardSellMenu)
+    public static final Supplier<MenuType<com.alexh.capitalism.cards.CardSellMenu>> CARD_SELL =
+        MENUS.register("card_sell", () -> IMenuTypeExtension.create(
+            (id, inventory, buf) -> new com.alexh.capitalism.cards.CardSellMenu(id, inventory, null)));
+
     public static final Supplier<MenuType<EnchantersTableMenu>> ENCHANTERS_TABLE =
         MENUS.register("enchanters_table", () -> new MenuType<>(EnchantersTableMenu::new, FeatureFlags.VANILLA_SET));
 

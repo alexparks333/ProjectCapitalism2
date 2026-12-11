@@ -64,6 +64,128 @@ public final class FoodDrinkTests {
         GameTests.register("food_drink_combat", FoodDrinkTests::drinkCombat);
         GameTests.register("food_npc_rule", FoodDrinkTests::npcRule);
         GameTests.register("food_bar_top", FoodDrinkTests::foodBarTop);
+        GameTests.register("tiki_drinks", FoodDrinkTests::tikiDrinks);
+    }
+
+    // The tiki drinks (Bartending.md > The tiki drinks): each has one Bartending Table recipe and no two recipes take
+    // the same things; coconuts (4 a token at the Friendly Mart) juice into Coconut Water and make Coconut Cream; the
+    // Coconut Cooler has no alcohol; the Coco Loco needs no glass and hands nothing back; and the special effects:
+    // Suffering Bastard sobers you up, Lava Bowl is shared, Test Pilot stops fall damage, Shark Bite hits harder in
+    // water, Island Time halves hunger, Beachcomber finds at most one thing at a time
+    private static void tikiDrinks(GameTests.Checks c) {
+        List<com.alexh.capitalism.block.BartenderRecipe> recipes = com.alexh.capitalism.block.BartenderRecipe.RECIPES;
+        for (var tiki : ModItems.TIKI_DRINKS) {
+            long n = recipes.stream().filter(r -> r.result().get() == tiki.get()).count();
+            c.check(n == 1, name(new ItemStack(tiki.get())) + " has one Bartending Table recipe (" + n + ")");
+        }
+        String clash = null;
+        for (int i = 0; i < recipes.size() && clash == null; i++) {
+            for (int j = i + 1; j < recipes.size(); j++) {
+                if (sameIngredients(recipes.get(i), recipes.get(j))) {
+                    clash = name(new ItemStack(recipes.get(i).result().get())) + " / " + name(new ItemStack(recipes.get(j).result().get()));
+                    break;
+                }
+            }
+        }
+        c.check(clash == null, "no two Bartending Table recipes take the same ingredients" + (clash == null ? "" : " (" + clash + ")"));
+        c.check(com.alexh.capitalism.block.JuiceType.COCONUT.fruit() == ModItems.COCONUT.get()
+            && com.alexh.capitalism.block.JuiceType.COCONUT.result() == ModItems.JUICE_BUCKETS.get(com.alexh.capitalism.block.JuiceType.COCONUT).get(),
+            "6 coconuts in a Juicer make a Bucket o' Coconut Water");
+        c.check(recipes.stream().anyMatch(r -> r.result().get() == ModItems.COCONUT_CREAM.get() && r.count() == 4
+            && r.ingredients().stream().filter(s -> s.get() == ModItems.COCONUT.get()).count() == 2), "2 coconuts, milk and sugar make 4 Coconut Cream");
+        c.check(com.alexh.capitalism.friendsville.IslandMart.WARES.stream().anyMatch(w -> w.tokens() == 1
+            && w.stack().get().is(ModItems.COCONUT.get()) && w.stack().get().getCount() == 4), "the Friendly Mart sells 4 coconuts for 1 token");
+        c.check(recipes.stream().anyMatch(r -> r.result().get() == ModItems.COCO_LOCO.get() && r.bottles() == 0), "a Coco Loco needs no glass bottle");
+
+        // the Coconut Cooler: no alcohol, no warmth, nothing toward getting tipsy
+        ItemStack cooler = new ItemStack(ModItems.COCONUT_COOLER.get());
+        c.check(!ModItems.isAlcoholic(cooler) && Intoxication.strength(cooler) == 0, "the Coconut Cooler has no alcohol");
+        c.check(ModItems.isAlcoholic(new ItemStack(ModItems.COCO_LOCO.get())), "the Coco Loco does");
+        ServerPlayer loco = c.player();
+        c.check(c.consume(loco, new ItemStack(ModItems.COCO_LOCO.get())).isEmpty(), "a Coco Loco hands nothing back (the coconut was the cup)");
+
+        // Suffering Bastard: Hammered -> sober, and drinks don't count while Clear Head lasts
+        ServerPlayer drunk = c.player();
+        Intoxication.drink(drunk, Intoxication.HAMMERED_AT);
+        c.check(drunk.hasEffect(ModEffects.HAMMERED), "(set up: hammered)");
+        c.consume(drunk, new ItemStack(ModItems.SUFFERING_BASTARD.get()));
+        c.check(!drunk.hasEffect(ModEffects.HAMMERED) && Intoxication.today(drunk) == 0 && drunk.hasEffect(ModEffects.CLEAR_HEAD),
+            "Suffering Bastard: sobered up, the day's count back to 0, Clear Head");
+        for (int i = 0; i < 4; i++) c.consume(drunk, new ItemStack(ModItems.SHOTS.get(LiquorType.TEQUILA).get()));
+        c.check(Intoxication.today(drunk) == 0 && !drunk.hasEffect(ModEffects.TIPSY), "Clear Head: 4 shots don't count");
+
+        // Lava Bowl: everyone within 6 blocks gets its Regeneration (35 s) and Luck (5 min), not someone far off
+        ServerPlayer host = c.player();
+        ServerPlayer friend = c.player();
+        friend.snapTo(host.getX() + 3, host.getY(), host.getZ(), 0, 0);
+        ServerPlayer faraway = c.player();
+        faraway.snapTo(host.getX() + 20, host.getY(), host.getZ(), 0, 0);
+        c.consume(host, new ItemStack(ModItems.LAVA_BOWL.get()));
+        MobEffectInstance regen = friend.getEffect(MobEffects.REGENERATION);
+        MobEffectInstance luck = friend.getEffect(MobEffects.LUCK);
+        c.check(regen != null && regen.getDuration() == 35 * 20 && luck != null && luck.getDuration() == 5 * 60 * 20,
+            "Lava Bowl: a friend 3 blocks away gets 35 s of Regeneration and 5 min of Luck");
+        c.check(!faraway.hasEffect(MobEffects.REGENERATION) && !faraway.hasEffect(MobEffects.LUCK), "Lava Bowl: someone 20 blocks away doesn't");
+
+        // Test Pilot: no fall damage (other damage still hurts)
+        ServerPlayer pilot = c.player();
+        pilot.addEffect(new MobEffectInstance(ModEffects.TEST_PILOT, 400));
+        pilot.hurtServer(c.level(), c.level().damageSources().fall(), 10.0F);
+        c.check(pilot.getHealth() == pilot.getMaxHealth(), "Test Pilot: a fall doesn't hurt (health " + pilot.getHealth() + ")");
+        pilot.hurtServer(c.level(), c.level().damageSources().generic(), 2.0F);
+        c.check(pilot.getHealth() < pilot.getMaxHealth(), "Test Pilot: other damage still hurts");
+
+        // Shark Bite: +25% damage while you're in water, none on land
+        BlockPos pool = BlockPos.containing(c.at(5, 1, 5));
+        for (boolean wet : new boolean[]{false, true}) {
+            ServerPlayer shark = c.player();
+            shark.addEffect(new MobEffectInstance(ModEffects.FRENZY, 400));
+            c.level().setBlockAndUpdate(pool, wet ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            shark.snapTo(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5, 0, 0);
+            shark.tick();
+            LivingEntity target = EntityTypes.ZOMBIE.create(c.level(), EntitySpawnReason.MOB_SUMMONED);
+            target.snapTo(shark.getX() + 1, shark.getY(), shark.getZ(), 0, 0);
+            c.level().addFreshEntity(target);
+            float before = target.getHealth();
+            target.hurtServer(c.level(), c.level().damageSources().playerAttack(shark), 4.0F);
+            float dealt = before - target.getHealth();
+            c.near(dealt, wet ? 5.0 : 4.0, 0.3, "Shark Bite: " + (wet ? "in water, 4 damage becomes 5" : "on land, 4 stays 4"));
+            target.discard();
+        }
+        c.level().setBlockAndUpdate(pool, Blocks.AIR.defaultBlockState());
+
+        // Island Time: hunger goes down half as fast
+        ServerPlayer islander = c.player();
+        islander.addEffect(new MobEffectInstance(ModEffects.ISLAND_TIME, 400));
+        float hungerBefore = exhaustion(islander);
+        islander.causeFoodExhaustion(1.0F);
+        c.near(exhaustion(islander) - hungerBefore, 0.5, 1e-4, "Island Time: half the hunger");
+
+        // Beachcomber: digging lots of sand at once finds at most one thing (then a cooldown), so it's no money farm
+        ServerPlayer comber = c.player();
+        comber.addEffect(new MobEffectInstance(ModEffects.BEACHCOMBER, 20000));
+        BlockPos sand = BlockPos.containing(c.at(1, 1, 1));
+        int extra = 0;
+        for (int i = 0; i < 300; i++) {
+            c.level().setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
+            comber.gameMode.destroyBlock(sand);
+            for (ItemEntity drop : c.level().getEntitiesOfClass(ItemEntity.class, new AABB(sand).inflate(2))) {
+                if (!drop.getItem().is(Items.SAND)) extra += drop.getItem().getCount() > 0 ? 1 : 0;
+                drop.discard();
+            }
+        }
+        c.check(extra == 1, "Beachcomber: 300 sand dug in one go turns up exactly one find (got " + extra + ")");
+    }
+
+    // the same ingredients, in any order (the table matches either way)
+    private static boolean sameIngredients(com.alexh.capitalism.block.BartenderRecipe a, com.alexh.capitalism.block.BartenderRecipe b) {
+        List<Item> left = new ArrayList<>();
+        for (var s : a.ingredients()) left.add(s.get());
+        if (left.size() != b.ingredients().size()) return false;
+        for (var s : b.ingredients()) {
+            if (!left.remove(s.get())) return false;
+        }
+        return true;
     }
 
     // Ordinary food stops at YOUR food bar's top (mixin/PlayerMixin): a Poor diet's smaller bar is full at 16, not 20
@@ -154,8 +276,9 @@ public final class FoodDrinkTests {
                 c.check(left.is(back), name(stack) + " hands back " + name(new ItemStack(back)) + " (got " + name(left) + ")");
             }
         }
-        // 20 first-round meals and drinks + 8 second-round Specialty drinks + 8 second-round Specialty meals
-        c.check(tested == 40, "found all 40 meals and drinks with effects (got " + tested + ")");
+        // 20 first-round meals and drinks + 8 second-round Specialty drinks + 8 second-round Specialty meals + 4 tiki
+        // drinks + 10 second-round tiki drinks
+        c.check(tested == 50, "found all 50 meals and drinks with effects (got " + tested + ")");
     }
 
     // Overflow: cocktails / shots into gold water, Gourmet food into gold drumsticks (by hand: half)

@@ -31,7 +31,9 @@ import java.util.UUID;
 //   - Your deck: every trading card in your inventory (MIN_DECK to MAX_DECK; playing never costs you a card).
 //     Shellby's: eight of his own packs (32 cards). An arrow spins to pick who goes first: they start with 3 cards, the other 4.
 //   - Both start on START_HP hearts. Every turn you draw a card (none left: Fatigue, 1 damage, then 2...) and your
-//     Nether refills: going first 2, 4, 6, 8, 10; going second 3, 4, 6, 8, 10.
+//     Nether refills: 2 on your first turn, then 1 more each turn, up to 10.
+//   - A deck may hold at most MAX_COPIES of a card (its numbered /25 /10 /5 1/1 ones count as that card too).
+//   - Your turn lasts TURN_SECONDS (the screen counts it down once Shellby's turn has played out, then ends it).
 //   - Each side has BASE_SLOTS unit spots (items can add more: CardAbilities.extraSlots) and ITEM_SLOTS item spots.
 //     Units go in unit spots; items in item spots, where they last their turns (counting down at the start of your
 //     turn) and then break; spells are cast on their target and gone.
@@ -42,7 +44,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class CardGame {
 
-    public static final int BASE_SLOTS = 5, ITEM_SLOTS = 2, START_HP = 25, HAND_MAX = 10, MIN_DECK = 25, MAX_DECK = 40, MAX_NETHER = 10, TURN_LIMIT = 80;
+    public static final int MAX_COPIES = 3, TURN_SECONDS = 35;
+    public static final int BASE_SLOTS = 5, ITEM_SLOTS = 2, START_HP = 30, HAND_MAX = 10, MIN_DECK = 25, MAX_DECK = 40, MAX_NETHER = 10, TURN_LIMIT = 80;
     private static final double REACH = 8;
     private static final Map<UUID, CardGame> GAMES = new HashMap<>();
 
@@ -58,8 +61,14 @@ public final class CardGame {
         // Withered (1 damage each of its turns, for good), Poisoned (that many more of its turns), can attack past
         // Guards (Netherite Sword), has a Beacon's +1 attack, has used its Respawn (Steve)
         boolean withered, pierce, beacon, respawned;
+        // Trample from a card (Efficiency Pickaxe), on top of the Ravager's, Hoglin's and Zoglin's own
+        boolean trample;
         // a Passive unit made a fighter by Home Sweet Home (+2 attack while it stands)
         boolean homed;
+        // +1 attack from a Torch (Ranged units) / a Heavy Core while it stands
+        boolean torched, cored;
+        // Frozen during its own turn (a Death Knell): stays Frozen through its next turn too
+        boolean stayFrozen;
         // erased (Herobrine): nothing saves it, and its "when it dies" doesn't happen
         boolean erased;
         int poison;
@@ -77,6 +86,11 @@ public final class CardGame {
 
         String name() {
             return this.small ? "Small " + this.card.title : this.card.title;
+        }
+
+        // the attack its side's items give it (Beacon, Home Sweet Home, Torch, Heavy Core)
+        int bonus() {
+            return (this.beacon ? 1 : 0) + (this.homed ? 2 : 0) + (this.torched ? 1 : 0) + (this.cored ? 1 : 0);
         }
     }
 
@@ -119,6 +133,10 @@ public final class CardGame {
     }
 
     private final BlockPos table;
+    // who you're playing (Shellby, or a challenger: CardLadder), and its name for the captions; you (null in the self-test)
+    final Challenger challenger;
+    final String foe;
+    private final ServerPlayer player;
     private final ResourceKey<Level> dimension;
     private final RandomSource random = RandomSource.create();
     private final Side[] sides = {new Side(), new Side()};
@@ -129,19 +147,119 @@ public final class CardGame {
     private int atkSide = -1, atkIndex = -1;
     // more for the next event's caption (Payback)
     String note = "";
+    // a spell is being cast (not what its deaths set off): the Creaking can't be hurt
+    private boolean casting;
     // what the next step comes from and how it looks (from, at), for the screen
     private int srcSide = -1, srcIndex = -1, srcCard = -1, fx, tgtSide = -1, tgtIndex = -1;
     private TradingCard played;
     private int playedSide;
     private boolean coin;
 
-    private CardGame(ServerPlayer sp, BlockPos table, List<TradingCard> deck) {
+    private CardGame(ServerPlayer sp, BlockPos table, List<TradingCard> deck, Challenger foe) {
         this.table = table.immutable();
         this.dimension = sp.level().dimension();
+        this.player = sp;
+        this.challenger = foe;
+        this.foe = foe.title;
         this.sides[0].deck.addAll(deck);
-        for (int i = 0; i < 8; i++) for (TradingCard c : TradingCard.CardSet.BASE.roll(this.random)) if (!c.isArt()) this.sides[1].deck.add(c);
+        // theirs (Challenger.deck: 32 cards, no more than MAX_COPIES of a card, the same rule as yours)
+        this.sides[1].deck.addAll(foe.deck(this.random));
         shuffle(this.sides[0].deck, this.random);
         shuffle(this.sides[1].deck, this.random);
+    }
+
+    // â”€â”€ the self-test (cards/CardTests): random games with every card, both sides â”€â”€
+
+    private CardGame(List<TradingCard> you, List<TradingCard> him) {
+        this.player = null;
+        this.challenger = Challenger.SHELLBY;
+        this.foe = Challenger.SHELLBY.title;
+        this.table = BlockPos.ZERO;
+        this.dimension = Level.OVERWORLD;
+        this.sides[0].deck.addAll(you);
+        this.sides[1].deck.addAll(him);
+        shuffle(this.sides[0].deck, this.random);
+        shuffle(this.sides[1].deck, this.random);
+    }
+
+    // Plays `games` games: you at random (every card, every target, attacks, ending turns), Shellby as he plays,
+    // both with decks from every set. Returns what went wrong: a crash, or a broken table after something happened.
+    static List<String> selfTest(int games, Map<TradingCard, Integer> playedCount) {
+        List<String> problems = new ArrayList<>();
+        List<TradingCard> pool = new ArrayList<>();
+        for (TradingCard c : TradingCard.values()) if (!c.isArt() && !c.isToken()) pool.add(c);
+        RandomSource r = RandomSource.create();
+        for (int n = 0; n < games && problems.size() < 30; n++) {
+            List<TradingCard> a = new ArrayList<>(), b = new ArrayList<>();
+            for (int k = 0; k < 30; k++) {
+                a.add(pool.get(r.nextInt(pool.size())));
+                b.add(pool.get(r.nextInt(pool.size())));
+            }
+            CardGame game = new CardGame(a, b);
+            String doing = "starting";
+            try {
+                game.begin();
+                for (int guard = 0; guard < 600 && game.over == 0; guard++) {
+                    Side s = game.sides[0];
+                    int roll = r.nextInt(10);
+                    if (roll < 6 && !s.hand.isEmpty()) {
+                        int h = r.nextInt(s.hand.size());
+                        TradingCard c = s.hand.get(h);
+                        int x, y;
+                        if (c.isUnit()) { x = r.nextInt(s.units.size() + 1); y = 0; }
+                        else if (c.isItem()) { x = r.nextInt(ITEM_SLOTS); y = 0; }
+                        else { x = r.nextInt(3) - 1; y = x < 0 ? -1 : r.nextInt(game.sides[x].units.size() + 1) - 1; if (y < 0 && x >= 0 && !game.sides[x].units.isEmpty()) y = 0; }
+                        doing = "you play " + c + " (" + x + ", " + y + ")";
+                        int before = s.nether;
+                        game.play(0, h, x, y);
+                        if (s.nether != before) playedCount.merge(c, 1, Integer::sum);
+                    } else if (roll < 9 && !s.units.isEmpty()) {
+                        int at = r.nextInt(s.units.size());
+                        doing = "your " + s.units.get(at).name() + " attacks";
+                        game.attack(0, at, r.nextInt(game.sides[1].units.size() + 1) - 1);
+                    } else {
+                        doing = "you end your turn";
+                        game.endTurn(0);
+                        if (game.over == 0) {
+                            doing = "Shellby's turn (hand " + game.sides[1].hand + ")";
+                            game.shellby();
+                        }
+                    }
+                    String bad = game.broken();
+                    if (bad != null) {
+                        problems.add("game " + n + ", after " + doing + ": " + bad);
+                        break;
+                    }
+                    game.steps.clear();
+                    game.marks.clear();
+                }
+            } catch (RuntimeException ex) {
+                StackTraceElement[] st = ex.getStackTrace();
+                problems.add("game " + n + ", " + doing + ": threw " + ex + (st.length > 0 ? " at " + st[0] + (st.length > 1 ? " < " + st[1] : "") : ""));
+            }
+        }
+        return problems;
+    }
+
+    // what's wrong with the table now (nothing should be half done between moves), or null
+    private String broken() {
+        if (this.casting) return "still casting";
+        if (!this.deaths.isEmpty() && this.over == 0) return "deaths waiting";
+        for (int p = 0; p < 2; p++) {
+            Side s = this.sides[p];
+            if (s.hand.size() > HAND_MAX) return "side " + p + " holds " + s.hand.size() + " cards";
+            for (TradingCard c : s.hand) if (c.isArt() || c.isToken()) return "side " + p + " holds " + c;
+            for (Unit u : s.units) {
+                if (this.over == 0 && u.hp <= 0) return u.name() + " on side " + p + " has " + u.hp + " hearts but is still on the table";
+                if (u.atk < 0) return u.name() + " has " + u.atk + " attack";
+                if (u.hp > u.maxHp) return u.name() + " has " + u.hp + "/" + u.maxHp + " hearts";
+                if (u.small && u.card != TradingCard.SLIME && u.card != TradingCard.MAGMA_CUBE && u.card != TradingCard.LLAMA_CARAVAN) return "Small " + u.card;
+            }
+            for (Item i : s.items) if (i != null && i.turns <= 0) return i.card + " has " + i.turns + " turns left";
+            if (s.units.size() > s.slots() + 1) return "side " + p + " has " + s.units.size() + " units in " + s.slots() + " spots";
+        }
+        if (this.over == 0 && this.current != 0) return "it's Shellby's turn after a move";
+        return null;
     }
 
     private static void shuffle(List<TradingCard> list, RandomSource random) {
@@ -165,6 +283,22 @@ public final class CardGame {
 
     boolean isOver() {
         return this.over != 0;
+    }
+
+    // whose turn it is
+    boolean turnOf(int p) {
+        return this.current == p;
+    }
+
+    // Freezes a unit (a Piglin Brute can't be); during its own turn it stays Frozen through its next one too
+    boolean freeze(int side, int index) {
+        if (index < 0 || index >= this.sides[side].units.size()) return false;
+        Unit u = this.sides[side].units.get(index);
+        if (u.card == TradingCard.PIGLIN_BRUTE) return false;
+        u.frozen = true;
+        if (this.current == side) u.stayFrozen = true;
+        this.mark(side, index, 0);
+        return true;
     }
 
     void mark(int side, int index, int amount) {
@@ -195,13 +329,17 @@ public final class CardGame {
         if (index < 0) s.life -= amount;
         else if (index < s.units.size()) {
             Unit u = s.units.get(index);
+            if (this.casting && u.card == TradingCard.CREAKING) {
+                this.note += " The Creaking shrugs off the spell.";
+                return;
+            }
             u.hp -= amount;
             if (u.hp > 0 && CardAbilities.rage(u.card)) u.atk++;
             this.mark(side, index, -amount);
             // Payback (Chad-Steve): the enemy hero takes it too
             if (u.card == TradingCard.BRAWLER) {
                 this.hurt(1 - side, -1, amount);
-                this.note += " Payback: " + amount + " to " + (side == 0 ? "Shellby!" : "you!");
+                this.note += " Payback: " + amount + " to " + (side == 0 ? this.foe + "!" : "you!");
             }
             return;
         } else return;
@@ -261,6 +399,7 @@ public final class CardGame {
             u.atk += 2;
             u.homed = true;
         }
+        CardAbilities.auras(this, side, u);
         int i = Math.max(0, Math.min(at, s.units.size()));
         s.units.add(i, u);
         return i;
@@ -315,10 +454,10 @@ public final class CardGame {
             if (s.deck.isEmpty()) {
                 s.fatigue++;
                 this.hurt(p, -1, s.fatigue);
-                this.event((p == 0 ? "You're" : "Shellby's") + " out of cards! Fatigue: " + s.fatigue + " damage.", -1, -1);
+                this.event((p == 0 ? "You're" : this.foe + "'s") + " out of cards! Fatigue: " + s.fatigue + " damage.", -1, -1);
             } else if (s.hand.size() >= HAND_MAX) {
                 TradingCard burnt = s.deck.removeLast();
-                this.say((p == 0 ? "Your" : "Shellby's") + " hand is full: " + burnt.title + " is lost.");
+                this.say((p == 0 ? "Your" : this.foe + "'s") + " hand is full: " + burnt.title + " is lost.");
             } else {
                 s.hand.add(s.deck.removeLast());
             }
@@ -348,6 +487,13 @@ public final class CardGame {
                     caption += " Steve respawns with " + u.hp + " hearts!";
                     continue;
                 }
+                if (u.hp <= 0 && u.card == TradingCard.AXOLOTL && !u.respawned && !u.erased) {
+                    u.respawned = true;
+                    u.hp = 1;
+                    this.mark(side, i, 1);
+                    caption += " The Axolotl plays dead... and lives on 1 heart!";
+                    continue;
+                }
                 int totem = this.itemSpot(side, TradingCard.TOTEM_OF_UNDYING);
                 if (u.hp <= 0 && totem >= 0 && !u.erased) {
                     u.hp = 1;
@@ -366,6 +512,8 @@ public final class CardGame {
         this.atkSide = -1;
         this.atkIndex = -1;
         if (this.checkOver()) return;
+        boolean wasCasting = this.casting;
+        this.casting = false;
         while (!this.deaths.isEmpty() && this.over == 0) {
             Death d = this.deaths.removeFirst();
             if (!d.small) CardAbilities.died(this, d.side, d.index, d.card);
@@ -387,15 +535,20 @@ public final class CardGame {
                 }
             }
         }
+        this.casting = wasCasting;
     }
 
     // ── starting, and what the screen sends ──
 
     // Right-clicking a Card Table: start a game (or see the one you're in again)
     public static void start(ServerPlayer sp, BlockPos table) {
+        start(sp, table, Challenger.SHELLBY);
+    }
+
+    public static void start(ServerPlayer sp, BlockPos table, Challenger foe) {
         CardGame game = GAMES.get(sp.getUUID());
         if (game != null) {
-            game.step("Your game against Shellby, still going.");
+            game.step("Your game against " + game.foe + ", still going.");
             game.send(sp);
             return;
         }
@@ -412,12 +565,21 @@ public final class CardGame {
                 + "). Shellby sells booster packs at the Card Shop.").withStyle(ChatFormatting.YELLOW));
             return;
         }
+        Map<TradingCard, Integer> copies = new java.util.EnumMap<>(TradingCard.class);
+        for (TradingCard c : deck) copies.merge(c, 1, Integer::sum);
+        List<String> over = new ArrayList<>();
+        for (Map.Entry<TradingCard, Integer> c : copies.entrySet()) if (c.getValue() > MAX_COPIES) over.add(c.getValue() + " " + c.getKey().title);
+        if (!over.isEmpty()) {
+            sp.sendSystemMessage(Component.literal("A deck can only have " + MAX_COPIES + " of the same card (numbered ones count too). You have "
+                + String.join(", ", over) + ". Put the extras away in a chest first.").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
         if (deck.size() > MAX_DECK) {
             sp.sendSystemMessage(Component.literal("You can play with at most " + MAX_DECK + " trading cards in your inventory (you have " + deck.size()
                 + "). Put some away in a chest first.").withStyle(ChatFormatting.YELLOW));
             return;
         }
-        game = new CardGame(sp, table, deck);
+        game = new CardGame(sp, table, deck, foe);
         GAMES.put(sp.getUUID(), game);
         game.begin();
         game.send(sp);
@@ -430,7 +592,7 @@ public final class CardGame {
         for (int i = 0; i < 3 && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
         for (int i = 0; i < 4 && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
         this.coin = true;
-        this.step(this.first == 0 ? "You go first!" : "Shellby goes first! You get 3 Nether on your first turn.");
+        this.step(this.first == 0 ? "You go first!" : this.foe + " goes first! You start with an extra card.");
         this.coin = false;
         this.startTurn(this.first);
         if (this.first == 1) this.shellby();
@@ -441,7 +603,7 @@ public final class CardGame {
         if (game == null) return;
         if (packet.action() == CardGameActionPacket.LEAVE) {
             GAMES.remove(sp.getUUID());
-            if (game.over == 0) sp.sendSystemMessage(Component.literal("You left the card table. Shellby takes this one.").withStyle(ChatFormatting.GRAY));
+            if (game.over == 0) sp.sendSystemMessage(Component.literal("You left the card table. " + game.foe + " takes this one.").withStyle(ChatFormatting.GRAY));
             return;
         }
         if (game.over != 0 || game.current != 0) return;
@@ -469,7 +631,7 @@ public final class CardGame {
         Side s = this.sides[p];
         s.turns++;
         this.totalTurns++;
-        s.maxNether = Math.min(MAX_NETHER, s.first || s.turns > 1 ? 2 * s.turns : 3);
+        s.maxNether = Math.min(MAX_NETHER, 1 + s.turns);
         s.nether = s.maxNether;
         // they wake up (unless Frozen)
         for (Unit u : s.units) {
@@ -477,13 +639,13 @@ public final class CardGame {
             u.asleep = false;
             u.extraAttacks = 0;
         }
-        this.step(p == 0 ? "Your turn! " + s.nether + " Nether." : "Shellby's turn.");
+        this.step(p == 0 ? "Your turn! " + s.nether + " Nether." : this.foe + "'s turn.");
         // the turn's card, shown flying from the deck (else it'd only turn up with the next thing that happens)
         int before = s.hand.size();
         this.draw(p, 1);
         if (this.over == 0 && s.hand.size() > before) {
             this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
-            this.say(p == 0 ? "You draw " + s.hand.getLast().title + "." : "Shellby draws a card.");
+            this.say(p == 0 ? "You draw " + s.hand.getLast().title + "." : this.foe + " draws a card.");
         }
         // the items: their turn's doing, then a turn off; at none left they break
         for (int spot = 0; spot < ITEM_SLOTS && this.over == 0; spot++) {
@@ -496,7 +658,7 @@ public final class CardGame {
                 s.items[spot] = null;
                 this.mark(p, -10 - spot, 0);
                 this.from(p, -10 - spot, item.card, CardGamePacket.FX_NONE);
-                this.event((p == 0 ? "Your " : "Shellby's ") + item.card.title + " breaks.", -1, -1);
+                this.event((p == 0 ? "Your " : this.foe + "'s ") + item.card.title + " breaks.", -1, -1);
                 CardAbilities.itemBroke(this, p, spot, item.card, false);
             }
         }
@@ -510,7 +672,7 @@ public final class CardGame {
                 sick = true;
             }
         }
-        if (sick && this.over == 0) this.event((p == 0 ? "Your" : "Shellby's") + " Withered and Poisoned units take 1 damage.", -1, -1);
+        if (sick && this.over == 0) this.event((p == 0 ? "Your" : this.foe + "'s") + " Withered and Poisoned units take 1 damage.", -1, -1);
         // the units' start of turn
         for (int i = 0; i < s.units.size() && this.over == 0; i++) CardAbilities.unitTurnStart(this, p, i, s.units.get(i).card);
     }
@@ -525,17 +687,18 @@ public final class CardGame {
         for (Unit u : new ArrayList<>(this.sides[p].units)) {
             if (this.over != 0) break;
             int i = this.sides[p].units.indexOf(u);
-            if (i >= 0 && !u.small) CardAbilities.unitTurnEnd(this, p, i, u.card);
+            if (i >= 0 && (!u.small || u.card == TradingCard.LLAMA_CARAVAN)) CardAbilities.unitTurnEnd(this, p, i, u.card);
         }
         if (this.over != 0) return;
         for (Unit u : this.sides[p].units) {
-            u.frozen = false;
+            u.frozen = u.stayFrozen;
+            u.stayFrozen = false;
             u.ready = false;
             u.extraAttacks = 0;
         }
         if (this.totalTurns >= TURN_LIMIT) {
             int you = this.sides[0].life, him = this.sides[1].life;
-            this.finish(you > him ? 1 : you < him ? 2 : 3, "Out of turns! " + (you > him ? "You have more hearts: you win!" : you < him ? "Shellby has more hearts: he wins." : "Level on hearts: a draw."));
+            this.finish(you > him ? 1 : you < him ? 2 : 3, "Out of turns! " + (you > him ? "You have more hearts: you win!" : you < him ? this.foe + " has more hearts and wins." : "Level on hearts: a draw."));
             return;
         }
         this.startTurn(1 - p);
@@ -570,10 +733,10 @@ public final class CardGame {
         s.nether -= card.cost;
         this.played = card;
         this.playedSide = p;
-        String who = p == 0 ? "You " : "Shellby ";
+        String who = p == 0 ? "You " : this.foe + " ";
         if (card.isUnit()) {
             Unit u = new Unit(card);
-            u.ready = CardAbilities.quick(card) && !this.has(1 - p, TradingCard.BED);
+            u.ready = (CardAbilities.quick(card) || this.has(p, TradingCard.RAIL)) && !this.has(1 - p, TradingCard.BED);
             u.asleep = !u.ready;
             int at = Math.max(0, Math.min(a, s.units.size()));
             s.units.add(at, u);
@@ -598,7 +761,9 @@ public final class CardGame {
             if (a >= 0) this.at(a, b);
             this.step(who + (p == 0 ? "cast " : "casts ") + card.title + ".");
             this.played = null;
+            this.casting = true;
             CardAbilities.played(this, p, card, -1, a, b);
+            this.casting = false;
         }
     }
 
@@ -614,7 +779,7 @@ public final class CardGame {
         if (!a.pierce && enemy.hasGuard() && (target < 0 || !CardAbilities.guard(enemy.units.get(target).card))) return;
         if (a.ready) a.ready = false;
         else a.extraAttacks--;
-        String mine = p == 0 ? "Your " : "Shellby's ";
+        String mine = p == 0 ? "Your " : this.foe + "'s ";
         int look = a.card == TradingCard.BLAZE ? CardGamePacket.FX_FIRE : a.card == TradingCard.STRAY ? CardGamePacket.FX_FROST
             : a.card == TradingCard.SNOW_GOLEM ? CardGamePacket.FX_SNOW
             : CardAbilities.ranged(a.card) ? CardGamePacket.FX_ARROW : CardGamePacket.FX_HIT;
@@ -626,7 +791,7 @@ public final class CardGame {
         }
         if (target < 0) {
             this.hurt(e, -1, a.atk);
-            this.event(mine + a.name() + " hits " + (e == 0 ? "you" : "Shellby") + " for " + a.atk + "!", p, attacker);
+            this.event(mine + a.name() + " hits " + (e == 0 ? "you" : this.foe + "") + " for " + a.atk + "!", p, attacker);
             return;
         }
         Unit t = enemy.units.get(target);
@@ -645,6 +810,10 @@ public final class CardGame {
                 extra = " It's Frozen!";
             }
         }
+        if ((a.card == TradingCard.CAVE_SPIDER || a.card == TradingCard.BOGGED) && t.hp > 0) {
+            t.poison = Math.max(t.poison, 3);
+            extra += " It's Poisoned!";
+        }
         if (a.card == TradingCard.WITHER_SKELETON && t.hp > 0 && !t.withered) {
             t.withered = true;
             extra = " It's Withered!";
@@ -658,10 +827,10 @@ public final class CardGame {
             a.hp = 0;
             extra += " Deadly Touch: " + a.name() + " dies!";
         }
-        if (a.card == TradingCard.RAVAGER && t.hp < 0) {
+        if ((a.card == TradingCard.RAVAGER || a.card == TradingCard.HOGLIN || a.card == TradingCard.ZOGLIN || a.trample) && t.hp < 0) {
             int through = -t.hp;
             this.hurt(e, -1, through);
-            extra = " Trample: " + through + " damage goes through to " + (e == 0 ? "you!" : "Shellby!");
+            extra = " Trample: " + through + " damage goes through to " + (e == 0 ? "you!" : this.foe + "!");
         }
         this.event(mine + a.name() + " attacks " + t.name() + "." + extra, p, attacker);
     }
@@ -670,8 +839,8 @@ public final class CardGame {
         if (this.over != 0) return true;
         boolean youDead = this.sides[0].life <= 0, himDead = this.sides[1].life <= 0;
         if (youDead && himDead) this.finish(3, "Both out of hearts: a draw!");
-        else if (himDead) this.finish(1, "Shellby's out of hearts. You win!");
-        else if (youDead) this.finish(2, "You're out of hearts. Shellby wins.");
+        else if (himDead) this.finish(1, this.foe + "'s out of hearts. You win!");
+        else if (youDead) this.finish(2, "You're out of hearts. " + this.foe + " wins.");
         return this.over != 0;
     }
 
@@ -679,6 +848,7 @@ public final class CardGame {
         this.over = result;
         this.deaths.clear();
         this.step(caption);
+        if (result == 1 && this.player != null) CardLadder.won(this.player, this.challenger);
     }
 
     // ── Shellby ──
@@ -780,6 +950,15 @@ public final class CardGame {
                     if (!u.card.isPassive() && (best < 0 || u.atk > me.units.get(best).atk)) best = i;
                 }
                 return best < 0 ? null : new Move(hand, 1, best, 4);
+            }
+            // on his strongest unit that can still attack this turn (and hasn't Trample already)
+            case EFFICIENCY_PICKAXE -> {
+                int best = -1;
+                for (int i = 0; i < me.units.size(); i++) {
+                    Unit u = me.units.get(i);
+                    if (!u.card.isPassive() && !u.trample && u.canAttack() && (best < 0 || u.atk > me.units.get(best).atk)) best = i;
+                }
+                return best < 0 ? null : new Move(hand, 1, best, you.units.isEmpty() ? 3 : 5);
             }
             case ENCHANTED_GOLDEN_APPLE, NETHERITE_SWORD -> {
                 int best = -1;
@@ -889,6 +1068,7 @@ public final class CardGame {
         head[CardGamePacket.FOE_DECK] = him.deck.size();
         head[CardGamePacket.FOE_HAND] = him.hand.size();
         head[CardGamePacket.TURN] = this.current;
+        head[CardGamePacket.FOE] = this.challenger.ordinal();
         head[CardGamePacket.OVER] = this.over;
         head[CardGamePacket.FIRST] = this.first;
         head[CardGamePacket.ATK_SIDE] = this.atkSide;
@@ -955,7 +1135,7 @@ public final class CardGame {
             if (sp == null || !sp.isAlive() || sp.level().dimension() != game.dimension
                 || sp.distanceToSqr(Vec3.atCenterOf(game.table)) > REACH * REACH) {
                 it.remove();
-                if (sp != null) sp.sendSystemMessage(Component.literal("You walked away from the card table. Shellby takes this one.").withStyle(ChatFormatting.GRAY));
+                if (sp != null) sp.sendSystemMessage(Component.literal("You walked away from the card table. " + game.foe + " takes this one.").withStyle(ChatFormatting.GRAY));
             }
         }
     }

@@ -41,20 +41,39 @@ public class IslandNpc extends JobNpc {
         FISHER("island_fisher", "Salty", ChatFormatting.DARK_AQUA, IslandBuildings.Kind.FISH_HUT, () -> new ItemStack(Items.FISHING_ROD)),
         CORAL("island_coral", "Coral", ChatFormatting.LIGHT_PURPLE, IslandBuildings.Kind.HOUSE_CORAL, () -> new ItemStack(Items.POPPY)),
         SANDY("island_sandy", "Sandy", ChatFormatting.YELLOW, IslandBuildings.Kind.HOUSE_SANDY, () -> new ItemStack(Items.BOOK)),
-        MARLIN("island_marlin", "Old Marlin", ChatFormatting.BLUE, IslandBuildings.Kind.HOUSE_MARLIN, () -> new ItemStack(Items.COD));
+        MARLIN("island_marlin", "Old Marlin", ChatFormatting.BLUE, IslandBuildings.Kind.HOUSE_MARLIN, () -> new ItemStack(Items.COD)),
+        // the card game's challengers (cards/Challenger, CardLadder): only where an admin places them (/admin npc challenger)
+        BOBBY("island_bobby", "Booster Bobby", ChatFormatting.GREEN, IslandBuildings.Kind.CARD_SHOP, () -> new ItemStack(ModItems.CARD_PACK_BASE.get()), "challenger", 0),
+        HOLLY("island_holly", "Holo Holly", ChatFormatting.LIGHT_PURPLE, IslandBuildings.Kind.CARD_SHOP, () -> new ItemStack(ModItems.CARD_PACK_BASE.get()), "challenger", 1),
+        NIGEL("island_nigel", "Netdeck Nigel", ChatFormatting.YELLOW, IslandBuildings.Kind.CARD_SHOP, () -> new ItemStack(ModItems.CARD_PACK_MINER_GLORY.get()), "challenger", 2),
+        SLEEVES("island_sleeves", "Grandmaster Sleeves", ChatFormatting.DARK_PURPLE, IslandBuildings.Kind.CARD_SHOP, () -> new ItemStack(ModItems.CARD_PACK_END_STONE.get()), "challenger", 3);
 
         public final String id;
         public final String title;
         public final ChatFormatting color;
         public final IslandBuildings.Kind home;
         final Supplier<ItemStack> held;
+        // where in its building it stands: the mark's name, and which of them
+        public final String mark;
+        public final int seat;
 
         Role(String id, String title, ChatFormatting color, IslandBuildings.Kind home, Supplier<ItemStack> held) {
+            this(id, title, color, home, held, "npc", 0);
+        }
+
+        // stands only where an admin put it (IslandData.placed), never at its building's mark
+        public boolean placedOnly() {
+            return "challenger".equals(this.mark);
+        }
+
+        Role(String id, String title, ChatFormatting color, IslandBuildings.Kind home, Supplier<ItemStack> held, String mark, int seat) {
             this.id = id;
             this.title = title;
             this.color = color;
             this.home = home;
             this.held = held;
+            this.mark = mark;
+            this.seat = seat;
         }
 
         public boolean neighbour() {
@@ -125,12 +144,15 @@ public class IslandNpc extends JobNpc {
             }
             case CLERK -> IslandMart.open(sp);
             case DEALER -> {
-                // holding cards: he buys them back (cards/CardSellBack)
-                if (com.alexh.capitalism.cards.CardSellBack.talk(sp, this)) break;
                 IslandNpc self = this;
-                sp.openMenu(new SimpleMenuProvider((id, inv, who) -> new NpcShopMenu(id, inv, NpcShops.ISLAND_CARDS, self),
-                    Component.literal("Shellby's Card Shop")), buf -> buf.writeUtf(NpcShops.ISLAND_CARDS));
+                String shop = NpcShops.ISLAND_CARDS;
+                sp.openMenu(new SimpleMenuProvider((id, inv, who) -> new NpcShopMenu(id, inv, shop, self),
+                    Component.literal("Shellby's Card Shop")), buf -> buf.writeUtf(shop));
             }
+            case BOBBY -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.BOBBY, this.blockPosition());
+            case HOLLY -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.HOLLY, this.blockPosition());
+            case NIGEL -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.NIGEL, this.blockPosition());
+            case SLEEVES -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.SLEEVES, this.blockPosition());
             case FISHER -> IslandFish.talk(sp, this);
             default -> IslandWishes.talk(sp, this, role, sp.isShiftKeyDown());
         }

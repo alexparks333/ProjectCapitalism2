@@ -41,7 +41,8 @@ public class IslandData extends SavedData {
         Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("wish_done", Map.of()).forGetter(d -> d.wishDone),
         Codec.LONG.optionalFieldOf("crab_down", -1000000L).forGetter(d -> d.crabDown),
         Codec.LONG.optionalFieldOf("shark_down", -1000000L).forGetter(d -> d.sharkDown),
-        Codec.INT.optionalFieldOf("sea_dressed", 0).forGetter(d -> d.seaDone)
+        Codec.INT.optionalFieldOf("sea_dressed", 0).forGetter(d -> d.seaDone),
+        Codec.unboundedMap(Codec.STRING, Built.CODEC).optionalFieldOf("placed", Map.of()).forGetter(d -> d.placed)
     ).apply(i, IslandData::new));
 
     static final SavedDataType<IslandData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "friendsville_island"), IslandData::new, CODEC);
@@ -57,11 +58,15 @@ public class IslandData extends SavedData {
     long sharkDown = -1000000L;
     // how far IslandSea has got dressing the sea floor (chunks, then wrecks)
     int seaDone;
+    // islanders an admin stood somewhere by hand (/admin npc challenger): role id -> the spot and its facing (yaw in
+    // degrees, in Built.facing); over their building's mark
+    final Map<String, Built> placed = new HashMap<>();
 
     public IslandData() {
     }
 
-    private IslandData(Map<String, Built> built, long jackpot, Map<String, Long> wishDone, long crabDown, long sharkDown, int seaDone) {
+    private IslandData(Map<String, Built> built, long jackpot, Map<String, Long> wishDone, long crabDown, long sharkDown, int seaDone, Map<String, Built> placed) {
+        this.placed.putAll(placed);
         this.seaDone = seaDone;
         this.sharkDown = sharkDown;
         this.crabDown = crabDown;
@@ -79,6 +84,17 @@ public class IslandData extends SavedData {
         this.setDirty();
     }
 
+
+    // where an admin placed this islander by hand, or null (then: their building's mark)
+    public @Nullable Built placed(IslandNpc.Role role) {
+        return this.placed.get(role.id);
+    }
+
+    public void place(IslandNpc.Role role, @Nullable BlockPos at, float yaw) {
+        if (at == null) this.placed.remove(role.id);
+        else this.placed.put(role.id, new Built(at.asLong(), Math.round(yaw)));
+        this.setDirty();
+    }
 
     // forgets a building (IslandClear took it down)
     public void forget(IslandBuildings.Kind kind) {

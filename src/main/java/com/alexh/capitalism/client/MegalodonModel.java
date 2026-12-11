@@ -18,7 +18,8 @@ import static com.alexh.capitalism.client.BoatKit.*;
 // A colossal shark (drawn 2.5x by its SCALE attribute: some seven blocks long): a slate-blue back, a pale belly, old
 // scars, a tall dorsal fin (the one you see cutting the water), long pectoral fins, a great crescent tail; a blunt
 // snout and a jaw that drops open on rows of teeth. It swims with its whole body, the tail sweeping; the jaw gapes when
-// it rams and bites (Megalodon.RAM, BITE).
+// it rams, leaps, lunges and bites (Megalodon.RAM, LEAP, LUNGE, BITE); stunned (DAZED) it rolls half over, belly up;
+// dragging someone under (DRAG) it thrashes in a death roll.
 // Model pixels: y down, the belly about 24, facing -z.
 public class MegalodonModel extends EntityModel<MegalodonModel.State> {
 
@@ -26,6 +27,7 @@ public class MegalodonModel extends EntityModel<MegalodonModel.State> {
 
     public static class State extends LivingEntityRenderState {
         public int action;
+        public boolean frenzy;
     }
 
     private final ModelPart body;
@@ -118,15 +120,23 @@ public class MegalodonModel extends EntityModel<MegalodonModel.State> {
     public void setupAnim(State state) {
         super.setupAnim(state);
         float t = state.ageInTicks;
-        boolean fast = state.action == Megalodon.RAM || state.action == Megalodon.DIVE || state.action == Megalodon.BITE;
-        float rate = fast ? 0.55F : 0.22F;
-        float sweep = fast ? 0.35F : 0.22F;
+        int a = state.action;
+        boolean fast = a == Megalodon.RAM || a == Megalodon.DIVE || a == Megalodon.BITE || a == Megalodon.SINK
+            || a == Megalodon.LEAP || a == Megalodon.DRAG || a == Megalodon.LUNGE;
+        float rate = (fast ? 0.55F : a == Megalodon.DAZED ? 0.08F : 0.22F) * (state.frenzy ? 1.3F : 1.0F);
+        float sweep = fast ? 0.35F : a == Megalodon.DAZED ? 0.1F : 0.22F;
         this.body.xRot = -state.xRot * Mth.DEG_TO_RAD;
         this.body.yRot = -0.06F * Mth.sin(t * rate);
+        // stunned: rolled half over, belly showing; the death roll: thrashing side to side
+        this.body.zRot = a == Megalodon.DAZED ? 1.1F + 0.12F * Mth.sin(t * 0.15F)
+            : a == Megalodon.DRAG ? 0.9F * Mth.sin(t * 0.7F) : 0.0F;
         this.tail.yRot = sweep * Mth.sin(t * rate - 0.6F);
         this.tailEnd.yRot = sweep * 1.3F * Mth.sin(t * rate - 1.4F);
-        float gape = state.action == Megalodon.RAM ? 0.75F
-            : state.action == Megalodon.BITE ? 0.35F + 0.35F * Math.max(0.0F, Mth.sin(t * 0.35F))
+        float gape = a == Megalodon.RAM || a == Megalodon.LUNGE ? 0.8F
+            : a == Megalodon.LEAP ? 0.65F
+            : a == Megalodon.BITE ? 0.35F + 0.35F * Math.max(0.0F, Mth.sin(t * 0.35F))
+            : a == Megalodon.DRAG ? 0.12F
+            : a == Megalodon.DAZED ? 0.4F
             : 0.05F + 0.04F * Mth.sin(t * 0.08F);
         this.jaw.xRot = gape;
     }

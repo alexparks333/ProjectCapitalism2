@@ -629,6 +629,13 @@ public class ModItems {
     public static final DeferredItem<BlockItem> GRINNING_JACK_O_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.GRINNING_JACK_O_LANTERN, props -> props.rarity(Rarity.RARE));
     public static final DeferredItem<BlockItem> HAUNTED_TOMBSTONE = ITEMS.registerSimpleBlockItem(ModBlocks.HAUNTED_TOMBSTONE, props -> props.rarity(Rarity.RARE));
     public static final DeferredItem<BlockItem> POSSESSED_SCARECROW = ITEMS.registerSimpleBlockItem(ModBlocks.POSSESSED_SCARECROW, props -> props.rarity(Rarity.RARE));
+    // the Megalodon Jaws: only the Fisherman makes them, from five Meg Teeth (Fishing.md)
+    public static final DeferredItem<BlockItem> MEGALODON_JAWS = ITEMS.registerSimpleBlockItem(ModBlocks.MEGALODON_JAWS, props -> props.rarity(Rarity.EPIC).stacksTo(1)
+        .component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+            net.minecraft.network.chat.Component.literal("Five Meg Teeth, mounted by the Fisherman.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.AQUA).withItalic(false)),
+            net.minecraft.network.chat.Component.literal("3 x 3 blocks: walk right through it.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GRAY).withItalic(false))))));
     // Blood Moon building blocks (the Blood Merchant sells them for 1 Blood Shard each)
     public static final DeferredItem<BlockItem> BLOODSTONE_BRICKS = ITEMS.registerSimpleBlockItem(ModBlocks.BLOODSTONE_BRICKS);
     public static final DeferredItem<BlockItem> BLOOD_CRYSTAL_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.BLOOD_CRYSTAL_BLOCK);
@@ -778,7 +785,8 @@ public class ModItems {
     private static Map<JuiceType, DeferredItem<Item>> registerJuices() {
         Map<JuiceType, DeferredItem<Item>> juices = new EnumMap<>(JuiceType.class);
         for (JuiceType juice : JuiceType.values()) {
-            String id = juice == JuiceType.SIMPLE_SYRUP ? "simple_syrup" : juice.getSerializedName() + "_juice";
+            String id = juice == JuiceType.SIMPLE_SYRUP ? "simple_syrup" : juice == JuiceType.COCONUT ? "coconut_water"
+                : juice.getSerializedName() + "_juice";
             juices.put(juice, ITEMS.registerSimpleItem(id, props -> props.craftRemainder(Items.GLASS_BOTTLE).stacksTo(16)));
         }
         return juices;
@@ -799,9 +807,27 @@ public class ModItems {
     // falls from Friendsville's palms (friendsville/Pineapples); juiced into Pineapple Juice (block/JuiceType.PINEAPPLE)
     public static final DeferredItem<Item> PINEAPPLE = ITEMS.registerSimpleItem("pineapple", props -> props
         .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(0.4F).build()));
+    // sold at the Friendly Mart (friendsville/IslandMart, 4 for a token): juiced into Coconut Water (JuiceType.COCONUT),
+    // made into Coconut Cream at the Bartending Table, and the cup a Coco Loco is served in
+    public static final DeferredItem<Item> COCONUT = ITEMS.registerSimpleItem("coconut", props -> props.stacksTo(64));
     // Friendsville's own money: one for each order filled once the town is Best Friends with it, spent at the Friendly Mart
     public static final DeferredItem<Item> FRIENDSHIP_TOKEN = ITEMS.registerSimpleItem("friendship_token", props -> props
         .rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    // a Pet Trainer makes it from Meg Teeth: calls up a Megalodon Pup to ride (friendsville/SharkWhistleItem, Friendsville.md)
+    public static final DeferredItem<com.alexh.capitalism.friendsville.SharkWhistleItem> SHARK_WHISTLE = ITEMS.registerItem("shark_whistle",
+        com.alexh.capitalism.friendsville.SharkWhistleItem::new, props -> props.stacksTo(1).rarity(Rarity.EPIC)
+            .component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                net.minecraft.network.chat.Component.literal("Blow it in the water: a Megalodon Pup rises under you.")
+                    .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.AQUA).withItalic(false)),
+                net.minecraft.network.chat.Component.literal("Left-click bites · hold Jump to breach · it glimpses all that swims")
+                    .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GRAY).withItalic(false))))));
+    // the Megalodon's trophy (friendsville/Megalodon, Friendsville.md): every one killed drops one
+    public static final DeferredItem<Item> MEG_TOOTH = ITEMS.registerSimpleItem("meg_tooth", props -> props.stacksTo(16).rarity(Rarity.EPIC)
+        .component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+            net.minecraft.network.chat.Component.literal("Pulled from the jaw of the Megalodon.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.AQUA).withItalic(false)),
+            net.minecraft.network.chat.Component.literal("Proof you went into the deep and came back.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.DARK_GRAY).withItalic(true))))));
 
     // Friendsville's trading cards (cards/TradingCard): every card its own item, and the booster packs Shellby sells
     public static final Map<com.alexh.capitalism.cards.TradingCard, DeferredItem<Item>> CARDS = new EnumMap<>(com.alexh.capitalism.cards.TradingCard.class);
@@ -814,6 +840,18 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CARD_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE);
     public static final DeferredItem<Item> CARD_PACK_BASE = ITEMS.registerItem("card_pack_base",
         props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.BASE, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
+    // Sets 2 and 3: Shellby sells them once you've climbed the challengers' ladder (cards/CardLadder)
+    public static final DeferredItem<Item> CARD_PACK_MINER_GLORY = ITEMS.registerItem("card_pack_miner_glory",
+        props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.MINER_GLORY, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
+    // Booster boxes: 12 packs of a set (cards/CardItems.Box)
+    public static final DeferredItem<Item> CARD_BOX_BASE = ITEMS.registerItem("card_box_base",
+        props -> new com.alexh.capitalism.cards.CardItems.Box(com.alexh.capitalism.cards.TradingCard.CardSet.BASE, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> CARD_BOX_MINER_GLORY = ITEMS.registerItem("card_box_miner_glory",
+        props -> new com.alexh.capitalism.cards.CardItems.Box(com.alexh.capitalism.cards.TradingCard.CardSet.MINER_GLORY, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> CARD_BOX_END_STONE = ITEMS.registerItem("card_box_end_stone",
+        props -> new com.alexh.capitalism.cards.CardItems.Box(com.alexh.capitalism.cards.TradingCard.CardSet.END_STONE, props), props -> props.stacksTo(16).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> CARD_PACK_END_STONE = ITEMS.registerItem("card_pack_end_stone",
+        props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.END_STONE, props), props -> props.stacksTo(16).rarity(Rarity.RARE));
 
     // a slot machine, for admins to place more (friendsville/SlotMachineBlock)
     public static final DeferredItem<BlockItem> SLOT_MACHINE = bunkerItem(ModBlocks.SLOT_MACHINE, Rarity.RARE);
@@ -911,14 +949,51 @@ public class ModItems {
         new MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 5 * 60 * 20)));
     public static final DeferredItem<Item> GREEN_FAIRY = cocktail("green_fairy", () -> List.of(
         new MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 5 * 60 * 20)));
+    // The second round of tiki drinks (Bartending.md > The tiki drinks; textures tools/make_tiki_drinks.ps1). The special
+    // parts of their effects are in player/TikiEffects.
+    public static final DeferredItem<Item> BAHAMA_MAMA = cocktail("bahama_mama", List::of);
+    public static final DeferredItem<Item> LAVA_FLOW = cocktail("lava_flow", List::of);
+    public static final DeferredItem<Item> BLUE_LAGOON = cocktail("blue_lagoon", List::of);
+    public static final DeferredItem<Item> PAINKILLER = cocktail("painkiller", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 3 * 60 * 20)));
+    public static final DeferredItem<Item> HURRICANE = cocktail("hurricane", () -> List.of(
+        new MobEffectInstance(ModEffects.GALE_FORCE, 2 * 60 * 20), new MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 2 * 60 * 20)));
+    // the drinker's own share; everyone else within a few blocks gets the same (TikiEffects)
+    public static final DeferredItem<Item> LAVA_BOWL = cocktail("lava_bowl", () -> List.of(
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 35 * 20),
+        new MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, 5 * 60 * 20)));
+    public static final DeferredItem<Item> SHARK_BITE = cocktail("shark_bite", () -> List.of(
+        new MobEffectInstance(ModEffects.FRENZY, 4 * 60 * 20)));
+    public static final DeferredItem<Item> TEST_PILOT = cocktail("test_pilot", () -> List.of(
+        new MobEffectInstance(ModEffects.TEST_PILOT, 2 * 60 * 20), new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP_BOOST, 2 * 60 * 20, 1)));
+    public static final DeferredItem<Item> SUFFERING_BASTARD = cocktail("suffering_bastard", () -> List.of(
+        new MobEffectInstance(ModEffects.CLEAR_HEAD, 5 * 60 * 20)));
+    public static final DeferredItem<Item> RUM_RUNNER = cocktail("rum_runner", () -> List.of(
+        new MobEffectInstance(ModEffects.SMUGGLERS_WIND, 5 * 60 * 20)));
+    // served in the coconut itself: no glass bottle, nothing handed back
+    public static final DeferredItem<Item> COCO_LOCO = ITEMS.registerSimpleItem("coco_loco", props -> props
+        .component(DataComponents.CONSUMABLE, drinkWith(List.of(new MobEffectInstance(ModEffects.ISLAND_TIME, 5 * 60 * 20))))
+        .stacksTo(16));
+    public static final DeferredItem<Item> BEACHCOMBERS_GOLD = cocktail("beachcombers_gold", () -> List.of(
+        new MobEffectInstance(ModEffects.BEACHCOMBER, 5 * 60 * 20)));
+    // no alcohol: it cools you off instead of warming you (isAlcoholic)
+    public static final DeferredItem<Item> COCONUT_COOLER = cocktail("coconut_cooler", () -> List.of(
+        new MobEffectInstance(ModEffects.COOLED_OFF, 8 * 60 * 20)));
 
+    // Every tiki drink: they need Friendsville's things, and the Bartender's Guide keeps them in their own tab, hidden
+    // (recipe and all) until you've made each one (client/BartendersGuideScreen).
+    public static final List<DeferredItem<Item>> TIKI_DRINKS = List.of(PINA_COLADA, MAI_TAI, BLUE_HAWAIIAN, VOLCANO_BOWL,
+        JUNGLE_BIRD, GREEN_FAIRY, BAHAMA_MAMA, LAVA_FLOW, BLUE_LAGOON, PAINKILLER, HURRICANE, LAVA_BOWL, SHARK_BITE,
+        TEST_PILOT, SUFFERING_BASTARD, RUM_RUNNER, COCO_LOCO, BEACHCOMBERS_GOLD, COCONUT_COOLER);
 
     public static final List<DeferredItem<Item>> COCKTAILS = List.of(GLOWBERRY_GOLD_RUSH, NETHER_FIREBALL_SHOT, ENDER_TELE_TINI,
         PIRATES_HIGH_SEAS_GROG, MINERS_MOONSHINE, VAMPIRIC_MULLED_WINE, OVERWORLD_MOJITO, PHANTOMS_NIGHTCAP, ZOMBIES_HANGOVER_CURE, ENDER_TWILIGHT_FIZZ, DRUNKEN_BRAWLERS_STOUT,
         CLASSIC_OLD_FASHIONED, WHISKEY_SOUR, WATERMELON_BREEZE, SANGRIA_PITCHER, WHITE_WINE_SPRITZER, TROPICAL_KELP_COOLER, BEETROOT_VELVET_SOUR,
         MARGARITA, BERRY_DAIQUIRI, COSMOPOLITAN, TEQUILA_SUNRISE, MOSCOW_MULE, RUM_PUNCH, ROSE_SPRITZ, PUMPKIN_SPICE_FLIP,
         FORGEFIRE_OLD_FASHIONED, ANGLERS_SUNRISE, BUTCHERS_BLOODY_MARY, HOT_TODDY, MIDNIGHT_OIL_MARTINI, HAGGLERS_HIGHBALL, DESERT_ROSE,
-        MOONSTALKER_SANGRIA, PINA_COLADA, MAI_TAI, BLUE_HAWAIIAN, VOLCANO_BOWL, JUNGLE_BIRD, GREEN_FAIRY);
+        MOONSTALKER_SANGRIA, PINA_COLADA, MAI_TAI, BLUE_HAWAIIAN, VOLCANO_BOWL, JUNGLE_BIRD, GREEN_FAIRY,
+        BAHAMA_MAMA, LAVA_FLOW, BLUE_LAGOON, PAINKILLER, HURRICANE, LAVA_BOWL, SHARK_BITE, TEST_PILOT, SUFFERING_BASTARD,
+        RUM_RUNNER, COCO_LOCO, BEACHCOMBERS_GOLD, COCONUT_COOLER);
 
     private static Consumable drinkWith(List<MobEffectInstance> effects) {
         Consumable.Builder drink = Consumables.defaultDrink();
@@ -946,6 +1021,7 @@ public class ModItems {
 
     // Liquor shots, wine glasses and cocktails.
     public static boolean isAlcoholic(ItemStack stack) {
+        if (stack.is(COCONUT_COOLER)) return false;   // the one cocktail with no alcohol
         for (DeferredItem<Item> shot : SHOTS.values()) {
             if (stack.is(shot)) return true;
         }
@@ -985,12 +1061,21 @@ public class ModItems {
             event.accept(BITTERS);
             event.accept(ABSINTHE);
             event.accept(COCONUT_CREAM);
+            event.accept(COCONUT);
             event.accept(GRENADINE);
             event.accept(BLUE_CURACAO);
             event.accept(PINEAPPLE);
             event.accept(FRIENDSHIP_TOKEN);
+            event.accept(MEG_TOOTH);
+            event.accept(MEGALODON_JAWS);
+            event.accept(SHARK_WHISTLE);
             event.accept(SLOT_MACHINE);
             event.accept(CARD_PACK_BASE);
+            event.accept(CARD_PACK_MINER_GLORY);
+            event.accept(CARD_PACK_END_STONE);
+            event.accept(CARD_BOX_BASE);
+            event.accept(CARD_BOX_MINER_GLORY);
+            event.accept(CARD_BOX_END_STONE);
             event.accept(CARD_TABLE);
             for (com.alexh.capitalism.cards.TradingCard card : com.alexh.capitalism.cards.TradingCard.values()) if (!card.isToken()) event.accept(CARDS.get(card));
             event.accept(RICE_SEEDS);

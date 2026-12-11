@@ -675,6 +675,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.GOREFANG.get(), c -> new BloodBossRenderer<>(c, new GorefangModel(c.bakeLayer(GorefangModel.LAYER)), "gorefang", 1.3F));
         event.registerEntityRenderer(ModEntities.SAND_CRAB.get(), SandCrabRenderer::new);
         event.registerEntityRenderer(ModEntities.MEGALODON.get(), MegalodonRenderer::new);
+        event.registerEntityRenderer(ModEntities.MEGALODON_PUP.get(), MegalodonPupRenderer::new);
         event.registerEntityRenderer(ModEntities.SANGUINE_WITCH.get(), c -> new BloodBossRenderer<>(c, new SanguineWitchModel(c.bakeLayer(SanguineWitchModel.LAYER)), "sanguine_witch", 0.9F));
         // Apprentices: the little iron figure in a wizard hat
         event.registerEntityRenderer(ModEntities.APPRENTICE.get(), ApprenticeRenderer::new);
@@ -758,6 +759,7 @@ public class ClientModEvents {
         event.registerLayerDefinition(SpookyDecorModels.JackOLantern.LAYER, SpookyDecorModels.JackOLantern::createLayer);
         event.registerLayerDefinition(SpookyDecorModels.Tombstone.LAYER, SpookyDecorModels.Tombstone::createLayer);
         event.registerLayerDefinition(SpookyDecorModels.Scarecrow.LAYER, SpookyDecorModels.Scarecrow::createLayer);
+        event.registerLayerDefinition(MegalodonJawsModel.LAYER, MegalodonJawsModel::createLayer);
         event.registerLayerDefinition(DecorModels.Scarecrow.LAYER, DecorModels.Scarecrow::createLayer);
         event.registerLayerDefinition(DecorModels.WitchsCauldron.LAYER, DecorModels.WitchsCauldron::createLayer);
         event.registerLayerDefinition(DecorModels.PumpkinPile.LAYER, DecorModels.PumpkinPile::createLayer);
@@ -1001,6 +1003,7 @@ public class ClientModEvents {
         event.register(ModMenus.ARMORSMITH_TABLE.get(), SmithTableScreen::new);
         event.register(ModMenus.LAVA_CREATOR.get(), LavaCreatorScreen::new);
         event.register(ModMenus.NPC_SHOP.get(), NpcShopScreen::new);
+        event.register(ModMenus.CARD_SELL.get(), CardSellScreen::new);
         event.register(ModMenus.ENCHANTERS_TABLE.get(), EnchantersTableScreen::new);
         event.register(ModMenus.LAPIS_COMPRESSOR.get(), LapisCompressorScreen::new);
         event.register(ModMenus.STITCHING_TABLE.get(), StitchingTableScreen::new);

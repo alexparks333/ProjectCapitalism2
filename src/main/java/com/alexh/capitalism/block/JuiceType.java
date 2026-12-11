@@ -21,6 +21,8 @@ public enum JuiceType implements StringRepresentable {
     GOLDEN_APPLE("golden_apple", "golden_apple_juice_bucket", 0xFFD83C, () -> Items.GOLDEN_APPLE),
     // from Friendsville's palms (Friendsville.md)
     PINEAPPLE("pineapple", "pineapple_juice_bucket", 0xF5D547, () -> com.alexh.capitalism.core.ModItems.PINEAPPLE.get()),
+    // coconuts from the Friendly Mart (Friendsville.md): its glasses are "Coconut Water", not "Coconut Juice"
+    COCONUT("coconut", "coconut_water_bucket", 0xF2EEDC, () -> com.alexh.capitalism.core.ModItems.COCONUT.get()),
     SIMPLE_SYRUP("simple_syrup", "simple_syrup_bucket", 0xEEDDA8, () -> Items.SUGAR_CANE);
 
     private final String name;

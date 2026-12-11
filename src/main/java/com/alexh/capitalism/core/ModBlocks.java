@@ -537,6 +537,9 @@ public class ModBlocks {
         bloodDecor(com.alexh.capitalism.decor.BloodDecorKind.HAUNTED_TOMBSTONE, SoundType.STONE, MapColor.STONE);
     public static final DeferredBlock<com.alexh.capitalism.decor.BloodDecorBlock> POSSESSED_SCARECROW =
         bloodDecor(com.alexh.capitalism.decor.BloodDecorKind.POSSESSED_SCARECROW, SoundType.WOOD, MapColor.COLOR_PURPLE);
+    // the Megalodon Jaws (the Fisherman mounts them from five Meg Teeth: Fishing.md)
+    public static final DeferredBlock<com.alexh.capitalism.decor.BloodDecorBlock> MEGALODON_JAWS =
+        bloodDecor(com.alexh.capitalism.decor.BloodDecorKind.MEGALODON_JAWS, SoundType.BONE_BLOCK, MapColor.SAND);
     // A mounted rare catch on a wall (fishing/FishPlaqueBlock, Fishing.md > Plaques): 1 to 3 blocks wide
     public static final DeferredBlock<com.alexh.capitalism.fishing.FishPlaqueBlock> FISH_PLAQUE = BLOCKS.registerBlock("fish_plaque",
         com.alexh.capitalism.fishing.FishPlaqueBlock::new, props -> props.mapColor(MapColor.WOOD).strength(1.0F, 3.0F).sound(SoundType.WOOD)

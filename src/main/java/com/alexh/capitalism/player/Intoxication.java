@@ -69,6 +69,17 @@ public final class Intoxication {
         STRENGTH.put(ModItems.DRUNKEN_BRAWLERS_STOUT, 25);    // three shots in it
         STRENGTH.put(ModItems.VOLCANO_BOWL, 15);              // rum and absinthe
         STRENGTH.put(ModItems.GREEN_FAIRY, 15);               // absinthe
+        // the second round of tiki drinks (the Coconut Cooler has no alcohol: not here)
+        for (Supplier<? extends Item> tiki : java.util.List.<Supplier<? extends Item>>of(ModItems.BAHAMA_MAMA, ModItems.LAVA_FLOW,
+                ModItems.BLUE_LAGOON, ModItems.PAINKILLER, ModItems.SHARK_BITE, ModItems.SUFFERING_BASTARD,
+                ModItems.RUM_RUNNER)) {
+            STRENGTH.put(tiki, 10);
+        }
+        STRENGTH.put(ModItems.HURRICANE, 20);                 // two rums
+        STRENGTH.put(ModItems.TEST_PILOT, 15);                // rum and absinthe
+        STRENGTH.put(ModItems.BEACHCOMBERS_GOLD, 15);         // rum and absinthe
+        STRENGTH.put(ModItems.LAVA_BOWL, 15);                 // rum and absinthe
+        STRENGTH.put(ModItems.COCO_LOCO, 25);                 // three shots in it
     }
 
     private Intoxication() {
@@ -90,8 +101,20 @@ public final class Intoxication {
     @SubscribeEvent
     public static void onDrink(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // a Suffering Bastard sobers you right up (TikiEffects gives Clear Head too); then, while Clear Head lasts,
+        // drinks don't go to your head at all
+        if (event.getItem().is(ModItems.SUFFERING_BASTARD.get())) soberUp(player);
+        if (player.hasEffect(ModEffects.CLEAR_HEAD) || event.getItem().is(ModItems.SUFFERING_BASTARD.get())) return;
         int strength = strength(event.getItem());
         if (strength > 0) drink(player, strength);
+    }
+
+    // Today's count back to nothing, and no more Tipsy / Drunk / Hammered.
+    public static void soberUp(ServerPlayer player) {
+        player.setData(ModAttachments.INTOXICATION.get(), new Data());
+        player.removeEffect(ModEffects.TIPSY);
+        player.removeEffect(ModEffects.DRUNK);
+        player.removeEffect(ModEffects.HAMMERED);
     }
 
     // Adds a drink to today's count and makes them Tipsy / Drunk past the lines.

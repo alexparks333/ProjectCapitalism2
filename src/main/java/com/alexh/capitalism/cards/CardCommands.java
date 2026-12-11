@@ -47,7 +47,20 @@ public final class CardCommands {
                 .then(Commands.literal("pack").then(card().executes(c -> pack(c, 0))
                     .then(Commands.argument("tier", IntegerArgumentType.integer(1, 25))
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(List.of("25", "10", "5", "1"), b))
-                        .executes(c -> pack(c, IntegerArgumentType.getInteger(c, "tier"))))))));
+                        .executes(c -> pack(c, IntegerArgumentType.getInteger(c, "tier"))))))
+                .then(Commands.literal("ladder").then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                    .then(Commands.argument("beaten", IntegerArgumentType.integer(0, 4)).executes(CardCommands::ladder))))));
+    }
+
+    // /admin cards ladder <player> <beaten>: how many of the Card Shop's challengers they've beaten, in order (CardLadder)
+    private static int ladder(CommandContext<CommandSourceStack> context) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer target = net.minecraft.commands.arguments.EntityArgument.getPlayer(context, "player");
+        int beaten = IntegerArgumentType.getInteger(context, "beaten");
+        CardLadder.set(target, beaten);
+        context.getSource().sendSuccess(() -> Component.literal(target.getName().getString() + " has beaten " + beaten + " of 4 challengers. Packs: Base Set"
+            + (CardLadder.unlocked(target, TradingCard.CardSet.MINER_GLORY) ? ", Miner Glory" : "")
+            + (CardLadder.unlocked(target, TradingCard.CardSet.END_STONE) ? ", End Stone" : "") + "."), true);
+        return beaten;
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> card() {
@@ -128,6 +141,7 @@ public final class CardCommands {
             serials.add(s == null ? 0 : s.pack());
             IslandNpcs.give(player, SerialPool.stack(cards.get(i), s));
         }
+        CardCollection.add(player, cards);
         PacketDistributor.sendToPlayer(player, new CardPackPacket(set.id, cards.stream().map(c -> c.id).toList(), serials));
         return 1;
     }

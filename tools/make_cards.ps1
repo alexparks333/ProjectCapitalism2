@@ -952,13 +952,14 @@ function DrawBack() {
 }
 
 # â”€â”€ the Base Set booster pack: foil, crimped top and bottom, three heads â”€â”€
-function DrawPack() {
+# a booster pack: its two colours and the three heads on it (left, right, the big one in front)
+function DrawPack($from = '#3A1C6E', $to = '#1C7A8E', $left = 'skeleton', $right = 'zombie', $mid = 'creeper') {
     $bmp = New-Object Drawing.Bitmap 128, 176
     $g = NewGraphics $bmp
     $silver = C '#C9D2DC'; $silverDark = C '#7C8794'
     for ($y = 0; $y -lt 176; $y++) { for ($x = 0; $x -lt 128; $x++) {
         $t = ($x * 0.4 + $y) / 227.0
-        $bmp.SetPixel($x, $y, (Mix (C '#3A1C6E') (C '#1C7A8E') $t))
+        $bmp.SetPixel($x, $y, (Mix (C $from) (C $to) $t))
     } }
     # shine streaks
     $streak = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(34, 255, 255, 255))
@@ -985,22 +986,20 @@ function DrawPack() {
     Rect $g (C '#E3B44C') 0 136 127 136; Rect $g (C '#E3B44C') 0 152 127 152
     # three heads, the creeper in front
     $glowB = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(50, 255, 240, 200)); $g.FillEllipse($glowB, 14, 52, 100, 80); $glowB.Dispose()
-    DrawModel $g $cards['skeleton'].boxes 10 58 50 50 4.0 | Out-Null
-    DrawModel $g $cards['zombie'].boxes 68 58 50 50 4.0 | Out-Null
-    DrawModel $g $cards['creeper'].boxes 34 70 60 62 5.0 | Out-Null
+    DrawModel $g $cards[$left].boxes 10 58 50 50 4.0 | Out-Null
+    DrawModel $g $cards[$right].boxes 68 58 50 50 4.0 | Out-Null
+    DrawModel $g $cards[$mid].boxes 34 70 60 62 5.0 | Out-Null
     Shell $g (C '#F4D58A') (C '#9A6E1C') 64 34 7
     $g.Dispose()
     $bmp
 }
 
-function DrawPackIcon() {
+function DrawPackIcon($pack) {
     $bmp = New-Object Drawing.Bitmap 32, 32
     $g = NewGraphics $bmp
-    $pack = DrawPack
     $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.DrawImage($pack, 5, 1, 22, 30)
-    $pack.Dispose()
     $g.Dispose()
     $bmp
 }
@@ -1067,6 +1066,24 @@ function DrawPlate($tint) {
 }
 
 # Shellby's face for his plate, 32 x 32: his shell on the sea
+# a challenger's portrait at the card table (gui/cards/foe_<id>.png, 32 x 32): their skin's face on a gradient
+function DrawFoe($skin, $top, $bottom) {
+    $bmp = New-Object Drawing.Bitmap 32, 32
+    $g = NewGraphics $bmp
+    for ($y = 0; $y -lt 32; $y++) { Rect $g (Mix (C $top) (C $bottom) ($y / 31.0)) 0 $y 31 $y }
+    $src = [Drawing.Bitmap]::FromFile((Join-Path $PSScriptRoot "..\src\main\resources\assets\capitalism\textures\entity\npc\$skin.png"))
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+    # the villager head's front (8 x 10 at 8,8) and the hat brim over it
+    $g.DrawImage($src, (New-Object Drawing.Rectangle 6, 2, 20, 25), (New-Object Drawing.Rectangle 8, 8, 8, 10), [Drawing.GraphicsUnit]::Pixel)
+    $g.DrawImage($src, (New-Object Drawing.Rectangle 6, 2, 20, 25), (New-Object Drawing.Rectangle 40, 8, 8, 10), [Drawing.GraphicsUnit]::Pixel)
+    # the nose
+    $g.DrawImage($src, (New-Object Drawing.Rectangle 14, 17, 5, 10), (New-Object Drawing.Rectangle 24, 2, 2, 4), [Drawing.GraphicsUnit]::Pixel)
+    $src.Dispose()
+    $g.Dispose()
+    $bmp
+}
+
 function DrawShellby() {
     $bmp = New-Object Drawing.Bitmap 32, 32
     $g = NewGraphics $bmp
@@ -1091,6 +1108,56 @@ function DrawGuard() {
 
 # `make_cards.ps1 model <id>`: that card's 3D model big on a stormy night, as Epic art (tools/epic_art/<id>.png), for an
 # Epic with no painted art yet
+# a booster box's 32 x 32 icon (item/card_box_<set>.png): a box in the set's colours, its pack on the front
+function DrawBoxIcon($pack, $from, $to) {
+    $bmp = New-Object Drawing.Bitmap 32, 32
+    $g = NewGraphics $bmp
+    $a = C $from; $b = C $to
+    $top = Shade (Mix $a $b 0.7) 1.35; $side = Shade (Mix $a $b 0.5) 0.6
+    $g.FillPolygon((New-Object Drawing.SolidBrush $top), [Drawing.Point[]]@((New-Object Drawing.Point 2, 11), (New-Object Drawing.Point 7, 5), (New-Object Drawing.Point 30, 5), (New-Object Drawing.Point 25, 11)))
+    $g.FillPolygon((New-Object Drawing.SolidBrush $side), [Drawing.Point[]]@((New-Object Drawing.Point 25, 11), (New-Object Drawing.Point 30, 5), (New-Object Drawing.Point 30, 25), (New-Object Drawing.Point 25, 30)))
+    for ($y = 11; $y -le 29; $y++) { Rect $g (Mix $a $b (($y - 11) / 18.0)) 2 $y 24 $y }
+    # the lid's edge in gold, and the pack on the front
+    Rect $g (C '#E3B44C') 2 11 24 11; Rect $g (C '#E3B44C') 2 13 24 13
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.DrawImage($pack, 7, 14, 12, 16)
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+    # outline
+    $pen = New-Object Drawing.Pen (C '#140C1C'), 1
+    $g.DrawPolygon($pen, [Drawing.Point[]]@((New-Object Drawing.Point 1, 11), (New-Object Drawing.Point 7, 4), (New-Object Drawing.Point 31, 4), (New-Object Drawing.Point 31, 25), (New-Object Drawing.Point 25, 31), (New-Object Drawing.Point 1, 31)))
+    $g.DrawLine($pen, 25, 11, 25, 31); $g.DrawLine($pen, 1, 11, 25, 11); $g.DrawLine($pen, 25, 11, 31, 4)
+    $pen.Dispose()
+    $g.Dispose()
+    $bmp
+}
+
+# the three sets' packs: Base Set violet to teal; Miner Glory deep stone to copper; End Stone the void to purpur.
+# Each: the pack (gui/cards/pack_<set>.png), its icon (item/card_pack_<set>.png), its booster box (item/card_box_<set>.png)
+function SavePacks($sg, $rows) {
+    $packs = @(
+        @('base', @('#3A1C6E', '#1C7A8E', 'skeleton', 'zombie', 'creeper')),
+        @('miner_glory', @('#2A2622', '#A0601E', 'goat', 'axolotl', 'warden')),
+        @('end_stone', @('#120A22', '#8A4AA0', 'endermite', 'shulker', 'void_walker')))
+    $pk = 1
+    foreach ($p in $packs) {
+        $a = $p[1]
+        $pack = DrawPack $a[0] $a[1] $a[2] $a[3] $a[4]; $pack.Save((Join-Path $guiOut "pack_$($p[0]).png"), [Drawing.Imaging.ImageFormat]::Png)
+        $pi = DrawPackIcon $pack; $pi.Save((Join-Path $itemOut "card_pack_$($p[0]).png"), [Drawing.Imaging.ImageFormat]::Png)
+        $bx = DrawBoxIcon $pack $a[0] $a[1]; $bx.Save((Join-Path $itemOut "card_box_$($p[0]).png"), [Drawing.Imaging.ImageFormat]::Png)
+        if ($sg) {
+            $sg.DrawImage($pack, 4 + $pk * 132, 4 + $rows * 180, 64, 88)
+            $sg.DrawImage($pi, 4 + $pk * 132 + 70, 4 + $rows * 180)
+            $sg.DrawImage($bx, 4 + $pk * 132 + 70, 4 + $rows * 180 + 40)
+        }
+        $pi.Dispose(); $bx.Dispose(); $pack.Dispose()
+        $pk++
+    }
+}
+
+# `make_cards.ps1 packs`: just the packs, their icons and booster boxes
+if ($args[0] -eq 'packs') { SavePacks $null 0; exit }
+
 if ($args[0] -eq 'model') {
     $id = $args[1]
     $W = 330; $H = 460
@@ -1187,10 +1254,11 @@ foreach ($id in $cards.Keys) {
 }
 $back = DrawBack; $back.Save((Join-Path $guiOut 'back.png'), [Drawing.Imaging.ImageFormat]::Png)
 $sg.DrawImage($back, 4 + 0 * 132, 4 + $rows * 180); $back.Dispose()
-$pack = DrawPack; $pack.Save((Join-Path $guiOut 'pack_base.png'), [Drawing.Imaging.ImageFormat]::Png)
-$sg.DrawImage($pack, 4 + 1 * 132, 4 + $rows * 180); $pack.Dispose()
-$pi = DrawPackIcon; $pi.Save((Join-Path $itemOut 'card_pack_base.png'), [Drawing.Imaging.ImageFormat]::Png)
-$sg.DrawImage($pi, 4 + 2 * 132, 4 + $rows * 180); $pi.Dispose()
+# the three sets' packs: Base Set violet to teal; Miner Glory deep stone to copper; End Stone the void to purpur
+SavePacks $sg $rows
+foreach ($f in @(@('bobby', '#3C8A3C', '#16401A'), @('holly', '#D070B0', '#501848'), @('nigel', '#D0A030', '#504010'), @('sleeves', '#7040B0', '#200C40'))) {
+    $fc = DrawFoe "island_$($f[0])" $f[1] $f[2]; $fc.Save((Join-Path $guiOut "foe_$($f[0]).png"), [Drawing.Imaging.ImageFormat]::Png); $fc.Dispose()
+}
 $board = DrawBoard; $board.Save((Join-Path $guiOut 'board.png'), [Drawing.Imaging.ImageFormat]::Png)
 $sg.DrawImage($board, 4, 4 + ($rows + 1) * 180, 240, 135); $board.Dispose()
 $pl = DrawPlate (C '#3A2458'); $pl.Save((Join-Path $guiOut 'plate_foe.png'), [Drawing.Imaging.ImageFormat]::Png); $sg.DrawImage($pl, 260, 4 + ($rows + 1) * 180); $pl.Dispose()

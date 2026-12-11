@@ -111,6 +111,40 @@ public final class ModEffects {
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8A1E3C) {
         });
 
+    // ── The tiki drinks' own effects (Friendsville's Coconut Shack ingredients; Bartending.md > The tiki drinks;
+    // the behaviour is in player/TikiEffects unless said otherwise) ──
+    // Gale Force (Hurricane): your melee hits knock mobs much further.
+    public static final DeferredHolder<MobEffect, MobEffect> GALE_FORCE = MOB_EFFECTS.register("gale_force",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x9ADCE8) {
+        }.addAttributeModifier(Attributes.ATTACK_KNOCKBACK, Identifier.fromNamespaceAndPath(Capitalism.MODID, "gale_force"),
+            1.5, AttributeModifier.Operation.ADD_VALUE));
+    // Frenzy (Shark Bite): +25% damage while you're in water.
+    public static final DeferredHolder<MobEffect, MobEffect> FRENZY = MOB_EFFECTS.register("frenzy",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x3A6A9A) {
+        });
+    // Test Pilot (Test Pilot): no fall damage.
+    public static final DeferredHolder<MobEffect, MobEffect> TEST_PILOT = MOB_EFFECTS.register("test_pilot",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xD8E0E8) {
+        });
+    // Clear Head (Suffering Bastard): sobers you up when drunk, and drinks don't count toward getting tipsy while it
+    // lasts (player/Intoxication).
+    public static final DeferredHolder<MobEffect, MobEffect> CLEAR_HEAD = MOB_EFFECTS.register("clear_head",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE8D8A0) {
+        });
+    // Smuggler's Wind (Rum Runner): your boat goes about 30% faster on water (client/TikiClient: boats are moved by
+    // the rider's own game).
+    public static final DeferredHolder<MobEffect, MobEffect> SMUGGLERS_WIND = MOB_EFFECTS.register("smugglers_wind",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x6A8AB0) {
+        });
+    // Island Time (Coco Loco): you get hungry half as fast (mixin/PlayerMixin).
+    public static final DeferredHolder<MobEffect, MobEffect> ISLAND_TIME = MOB_EFFECTS.register("island_time",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xC89A5A) {
+        });
+    // Beachcomber (Beachcomber's Gold): digging sand or gravel now and then turns up a little beach find.
+    public static final DeferredHolder<MobEffect, MobEffect> BEACHCOMBER = MOB_EFFECTS.register("beachcomber",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE8C878) {
+        });
+
     // ── The second round of Specialty meals (Cook.md > Meal effects; the behaviour is in player/MealEffects unless
     // said otherwise; icons: tools/make_effect_icons.ps1) ──
     // Tempered (Ironworker's Stew): swords, tools and armor wear down half as fast (weaponsmith/Wear, Sharpness).

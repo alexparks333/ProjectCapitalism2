@@ -83,6 +83,8 @@ public final class SocketTests {
         c.check(Gem.SLIME.fits(boots) && !Gem.SLIME.fits(helmet) && !Gem.SLIME.fits(sword), "Slime Ball: boots only");
         c.check(Gem.RABBIT_FOOT.fits(helmet) && Gem.RABBIT_FOOT.fits(boots) && !Gem.RABBIT_FOOT.fits(sword), "Rabbit's Foot: any armor");
         c.check(Gem.BONE.fits(chest) && Gem.BONE.fits(sword) && !Gem.BONE.fits(pick), "Bone: sword and armor");
+        c.check(Gem.MEG_TOOTH.fits(sword) && Gem.MEG_TOOTH.fits(boots) && !Gem.MEG_TOOTH.fits(pick) && !Gem.MEG_TOOTH.fits(axe)
+            && Gem.byItem(new ItemStack(com.alexh.capitalism.core.ModItems.MEG_TOOTH.get())) == Gem.MEG_TOOTH, "Meg Tooth: sword and armor, found by its item");
         c.check(!Gem.LAPIS.fits(axe) && !Gem.REDSTONE.fits(axe) && !Gem.EMERALD.fits(axe), "the old any-item gems don't go in axes");
         c.check(Gem.byItem(new ItemStack(Items.BLUE_ICE)) == Gem.ICE && Gem.byItem(new ItemStack(Items.RABBIT_FOOT)) == Gem.RABBIT_FOOT, "gems are found by their item");
         for (Gem gem : Gem.values()) {

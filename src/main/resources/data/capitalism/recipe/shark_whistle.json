@@ -1,0 +1,19 @@
+{
+  "type": "capitalism:job_shaped",
+  "job": "pet_trainer",
+  "category": "misc",
+  "key": {
+    "T": "capitalism:meg_tooth",
+    "N": "minecraft:nautilus_shell",
+    "P": "minecraft:prismarine_shard",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "PTP",
+    "NTN",
+    " S "
+  ],
+  "result": {
+    "id": "capitalism:shark_whistle"
+  }
+}

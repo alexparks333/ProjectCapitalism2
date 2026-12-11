@@ -27,14 +27,15 @@ public final class SlotMachine {
 
     // the symbols, by index: what the screen draws (client/SlotScreen.ICONS) and their names
     public static final List<String> SYMBOLS = List.of("Shell", "Pineapple", "Coconut", "Fish", "Tiki", "Jackpot");
-    static final int[] WEIGHTS = {14, 10, 7, 4, 3, 2};
-    static final int[] PAYS = {5, 8, 15, 40, 100, 50};
+    public static final int[] WEIGHTS = {14, 10, 7, 4, 3, 2};
+    public static final int[] PAYS = {5, 8, 15, 40, 100, 50};
     public static final int SHELL = 0, JACKPOT = 5;
     public static final List<Integer> BETS = List.of(1, 5, 10);
     static final double TO_JACKPOT = 0.04;
     static final long SEED = GoldMoney.fromGold(50);
-    // a spin takes the screen this long; no spinning faster than that
-    static final int COOLDOWN_TICKS = 50;
+    // no spinning faster than this: 2 seconds, a bit under the screen's shortest spin (about 2.6 s), so a player who
+    // spins again as soon as the reels stop is never refused
+    static final int COOLDOWN_TICKS = 40;
     static final int REACH = 6;
 
     private static final Map<UUID, Long> lastSpin = new HashMap<>();
@@ -78,10 +79,17 @@ public final class SlotMachine {
     }
 
     public static void spin(ServerPlayer player, int bet) {
-        if (!BETS.contains(bet) || !atMachine(player)) return;
+        // a refused spin still answers (an unspun packet), so the screen's reels stop instead of waiting forever
+        if (!BETS.contains(bet) || !atMachine(player)) {
+            open(player);
+            return;
+        }
         long now = player.level().getGameTime();
         Long last = lastSpin.get(player.getUUID());
-        if (last != null && now - last < COOLDOWN_TICKS) return;
+        if (last != null && now - last < COOLDOWN_TICKS) {
+            open(player);
+            return;
+        }
         long stake = GoldMoney.fromGold(bet);
         if (!GoldMoney.take(player, stake)) {
             player.sendSystemMessage(Component.literal("🎰 You need " + bet + " gold on you to spin.").withStyle(ChatFormatting.RED));

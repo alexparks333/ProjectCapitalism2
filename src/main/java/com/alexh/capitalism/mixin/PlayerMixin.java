@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 // Trail Rations (a skill book lesson, librarian/Skill): while sprinting you get hungry 30% slower (level II: 60%).
+// Island Time (Coco Loco): half as hungry, always.
 // And eating with room in a Balanced diet's bonus drumstick (canEat).
 @Mixin(Player.class)
 public abstract class PlayerMixin {
@@ -17,6 +18,8 @@ public abstract class PlayerMixin {
         Player self = (Player) (Object) this;
         // before the game starts (core/WorldStart) food doesn't go down
         if (com.alexh.capitalism.core.WorldStart.needsFrozen(self)) return 0.0F;
+        // Island Time (a Coco Loco): you get hungry half as fast, whatever you're doing
+        if (self.hasEffect(com.alexh.capitalism.core.ModEffects.ISLAND_TIME)) amount *= 0.5F;
         if (!self.isSprinting()) return amount;
         // Second Wind (a Trail Mix Bar): sprinting costs no hunger at all
         if (self.hasEffect(com.alexh.capitalism.core.ModEffects.SECOND_WIND)) return 0.0F;

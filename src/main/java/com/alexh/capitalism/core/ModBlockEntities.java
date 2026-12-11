@@ -180,5 +180,5 @@ public class ModBlockEntities {
                 ModBlocks.GRANDFATHER_CLOCK.get(), ModBlocks.CRIMSON_CHANDELIER.get(), ModBlocks.BLOOD_PIPE_ORGAN.get(), ModBlocks.SECRET_BOOKSHELF_DOOR.get(),
                 ModBlocks.HAUNTED_PORTRAIT.get(), ModBlocks.IRON_MAIDEN.get(), ModBlocks.BLOOD_MOON_ALTAR.get(), ModBlocks.BAT_ROOST.get(),
                 ModBlocks.CRIMSON_CANOPY_BED.get(), ModBlocks.BLOOD_CRYSTAL_FIREPLACE.get(), ModBlocks.GRINNING_JACK_O_LANTERN.get(),
-                ModBlocks.HAUNTED_TOMBSTONE.get(), ModBlocks.POSSESSED_SCARECROW.get()));
+                ModBlocks.HAUNTED_TOMBSTONE.get(), ModBlocks.POSSESSED_SCARECROW.get(), ModBlocks.MEGALODON_JAWS.get()));
 }

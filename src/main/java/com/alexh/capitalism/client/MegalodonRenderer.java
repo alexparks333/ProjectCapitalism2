@@ -25,6 +25,7 @@ public class MegalodonRenderer extends MobRenderer<Megalodon, MegalodonModel.Sta
     public void extractRenderState(Megalodon shark, MegalodonModel.State state, float partialTicks) {
         super.extractRenderState(shark, state, partialTicks);
         state.action = shark.action();
+        state.frenzy = shark.frenzied();
     }
 
     @Override

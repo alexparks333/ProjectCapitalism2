@@ -811,6 +811,25 @@ public static partial class BoatTex
             // BLACK: eyes, gills, the mouth
             Zone(232, 20, 24, 12, (u, v) => Rgb(12, 14, 18), false);
         }
+        if (name == "megalodon_jaws")
+        {
+            // CANVAS: the jaw's cartilage, dried: pale tan, darker at its edges, pitted with pores, a few cracks
+            Zone(0, 84, 64, 32, (u, v) =>
+            {
+                Color c = Mix(Rgb(176, 156, 118), Rgb(222, 206, 168), Fbm(u * 0.4, v * 0.4, 811));
+                c = Mul(c, 0.85 + 0.2 * Fbm(u * 1.6, v * 1.6, 812));
+                if (Hash((int)(u * 4), (int)(v * 4), 813) < 0.05) c = Mul(c, 0.7);
+                if (Fbm(u * 2.2, v * 0.3, 814) > 0.78) c = Rgb(120, 100, 70);
+                return c;
+            }, false);
+            // BONE: the teeth: white enamel, yellowed toward the root, a hint of serration
+            Zone(192, 148, 32, 32, (u, v) =>
+            {
+                Color c = Mix(Rgb(252, 252, 246), Rgb(220, 206, 160), Math.Min(1, (v % 8) / 9.0));
+                if (u % 2 < 0.4) c = Mul(c, 0.9);
+                return c;
+            }, false);
+        }
         if (name == "sanguine_witch")
         {
             // CANVAS: her robe, deep crimson silk, long folds falling, worn and stained darker toward the hem

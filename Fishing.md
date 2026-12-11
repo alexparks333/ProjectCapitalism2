@@ -130,6 +130,17 @@ A **Fish Plaque** (`FishPlaqueBlock`, `FishPlaqueBlockEntity`, item `FishPlaqueI
   texture (`textures/entity/plaque/<id>.png`, 64 x 64). The Ghost Koi is see-through and glows; the anglerfish's lure,
   the eel's sparks and the scale's rune glow.
 
+## The Megalodon Jaws
+
+The Fisherman's **Mount** tab also takes **Meg Teeth** (the Megalodon's drop, `Friendsville.md`): the slot holds up to
+five. With **five** in it, **Mount** makes them into the **Megalodon Jaws** for **12 gold fair** (`FishMarket.JAWS_FAIR`,
+through `NpcPricing.npcPrice` like his plaques); fewer and he says how many it takes. The tab shows "Teeth: n / 5".
+The Jaws (`decor/BloodDecorKind.MEGALODON_JAWS`, model `client/MegalodonJawsModel`, texture by
+`tools/make_island_bosses.ps1`) are a big decoration that stands on the floor, **3 blocks wide and 3 tall**: the
+shark's whole jaw, a rounded ring of pale cartilage with two rows of white teeth all round its inside, on two dark-wood
+feet, a brass plate on the lower jaw. **You walk through it**: it's solid only down its sides and across its top.
+Placed and broken like the Blood Moon decorations (it drops itself; every block of its footprint must be free).
+
 ## Icons
 
 16 x 16 pixel art in the vanilla fish style (`tools/FishTex.cs`, hand-drawn pixel maps, a small palette each): fish

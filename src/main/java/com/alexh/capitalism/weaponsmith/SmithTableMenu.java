@@ -325,7 +325,7 @@ public class SmithTableMenu extends AbstractContainerMenu {
         this.table.burn(Salvaging.SALVAGE_LAVA);
         serverPlayer.getInventory().placeItemBackInInventory(back.copy(), Prediction.SERVER_ONLY);
         // a gem in its socket comes back too
-        if (gemInside != null) serverPlayer.getInventory().placeItemBackInInventory(new ItemStack(gemInside.item), Prediction.SERVER_ONLY);
+        if (gemInside != null) serverPlayer.getInventory().placeItemBackInInventory(new ItemStack(gemInside.item()), Prediction.SERVER_ONLY);
         this.access.execute((level, pos) -> {
             level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.9F, 0.8F);
             if (!hammerLeft) level.playSound(null, pos, SoundEvents.ITEM_BREAK.value(), SoundSource.PLAYERS, 0.8F, 1.0F);

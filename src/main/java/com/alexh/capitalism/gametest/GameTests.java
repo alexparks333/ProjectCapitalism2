@@ -80,6 +80,7 @@ public final class GameTests {
         com.alexh.capitalism.phone.PhoneTests.init();
         com.alexh.capitalism.town.OlMayorTests.init();
         com.alexh.capitalism.cases.PhoenixTests.init();
+        com.alexh.capitalism.cards.CardTests.init();
     }
 
     public static void register(String name, Consumer<Checks> body) {

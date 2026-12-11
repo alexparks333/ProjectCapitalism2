@@ -103,13 +103,28 @@ public final class NpcShops {
         new Offer(ModItems.ABSINTHE, 18, 16),
         new Offer(ModItems.COCONUT_CREAM, 9, 16),
         new Offer(ModItems.GRENADINE, 9, 16),
-        new Offer(ModItems.BLUE_CURACAO, 9, 16)), false));
+        new Offer(ModItems.BLUE_CURACAO, 9, 16)), false),
+        // a few plain tiki drinks (no effects), dearer for the island ingredients. Buying one doesn't unlock it in the
+        // Bartender's Guide (only making it does)
+        new Section("Drinks", List.of(
+            new Offer(ModItems.PINA_COLADA, 12, DRINK_STOCK),
+            new Offer(ModItems.MAI_TAI, 12, DRINK_STOCK),
+            new Offer(ModItems.BAHAMA_MAMA, 12, DRINK_STOCK)), false));
 
     // Shellby's Card Shop in Friendsville (friendsville/IslandNpc; Friendsville.md > The Card Shop): booster packs of
     // trading cards (cards/TradingCard), for anyone
+    // Every set's packs and boxes are listed for everyone; Miner Glory's sell to a player once THEY'VE beaten the first two
+    // challengers, End Stone's the last two (cards/CardLadder; greyed out till then: NpcShopMenu.locked)
     public static final String ISLAND_CARDS = "island_cards";
+    // a booster box: 12 packs, for 12 packs' price (cards/CardItems.Box)
+    private static final long PACK = 18, BOX = PACK * com.alexh.capitalism.cards.CardItems.BOX_PACKS;
     private static final List<Section> ISLAND_CARDS_STOCK = List.of(new Section("Booster Packs", List.of(
-        new Offer(ModItems.CARD_PACK_BASE, 18, 32)), false),
+        new Offer(ModItems.CARD_PACK_BASE, PACK, 32),
+        new Offer(ModItems.CARD_BOX_BASE, BOX, 4),
+        new Offer(ModItems.CARD_PACK_MINER_GLORY, PACK, 32),
+        new Offer(ModItems.CARD_BOX_MINER_GLORY, BOX, 4),
+        new Offer(ModItems.CARD_PACK_END_STONE, PACK, 32),
+        new Offer(ModItems.CARD_BOX_END_STONE, BOX, 4)), false),
         new Section("Tables", List.of(
         new Offer(ModItems.CARD_TABLE, 45, 4)), false));
 

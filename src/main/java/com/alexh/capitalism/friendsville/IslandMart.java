@@ -25,6 +25,7 @@ public final class IslandMart {
         new Ware(() -> new ItemStack(Items.FIREWORK_ROCKET, 16), 1, "For the beach party"),
         new Ware(() -> new ItemStack(Items.NAME_TAG), 1, "Name a friend"),
         new Ware(() -> new ItemStack(ModItems.PINEAPPLE.get(), 8), 1, "Fresh off the palms"),
+        new Ware(() -> new ItemStack(ModItems.COCONUT.get(), 4), 1, "Crack one open"),
         new Ware(() -> new ItemStack(Items.JUNGLE_SAPLING, 8), 1, "Grow your own palms"),
         new Ware(() -> new ItemStack(Items.SEA_PICKLE, 16), 1, "Little lights for your pond"),
         new Ware(() -> new ItemStack(Items.TUBE_CORAL_BLOCK, 16), 1, "Reef in a box"),

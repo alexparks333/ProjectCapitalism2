@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 //  - A Soggy Note: the gold written on it.
 //  - Mounting a catch on a wall plaque: 3 gold a block of its width plus a tenth of what the catch would sell for (the
 //    fair price), and he's an NPC, so it goes through NpcPricing (his markup, Emerald armour, festival sales).
+//  - Mounting five Meg Teeth into the Megalodon Jaws: 12 gold fair, through NpcPricing too.
 // All in gold nuggets (9 to a gold).
 public final class FishMarket {
 
@@ -52,11 +53,21 @@ public final class FishMarket {
 
     public static boolean mountable(ItemStack stack) {
         RareCatch kind = catchOf(stack);
-        return kind != null && kind.plaque > 0;
+        return kind != null && kind.plaque > 0 || isTooth(stack);
+    }
+
+    // ── the Megalodon Jaws: he mounts JAW_TEETH Meg Teeth (friendsville/Megalodon) into the whole jaw, a 3 x 3
+    // walk-through decoration (decor/BloodDecorKind.MEGALODON_JAWS), for JAWS_FAIR through NpcPricing ──
+    public static final int JAW_TEETH = 5;
+    public static final long JAWS_FAIR = 12L * 9;
+
+    public static boolean isTooth(ItemStack stack) {
+        return stack.is(ModItems.MEG_TOOTH.get());
     }
 
     // the plaque's fair price (nuggets), before NpcPricing
     public static long plaqueFair(ItemStack stack) {
+        if (isTooth(stack)) return JAWS_FAIR;
         RareCatch kind = catchOf(stack);
         if (kind == null || kind.plaque <= 0) return 0;
         long catchValue = Math.round(kind.gold * 9.0 * (0.6 + 0.8 * heft(kind, stack)));
@@ -71,6 +82,7 @@ public final class FishMarket {
 
     // the plaque made from a catch: it keeps what the catch was, its weight, catcher and day
     public static ItemStack plaqueFor(ItemStack stack) {
+        if (isTooth(stack)) return stack.getCount() >= JAW_TEETH ? new ItemStack(ModItems.MEGALODON_JAWS.get()) : ItemStack.EMPTY;
         RareCatch kind = catchOf(stack);
         if (kind == null || kind.plaque <= 0) return ItemStack.EMPTY;
         ItemStack plaque = new ItemStack(ModItems.FISH_PLAQUE.get());

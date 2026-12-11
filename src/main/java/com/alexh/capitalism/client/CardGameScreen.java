@@ -44,6 +44,22 @@ import static com.alexh.capitalism.network.CardGamePacket.*;
 // one. Flat text, no shadows.
 public class CardGameScreen extends Screen {
 
+    // who you're playing (cards/Challenger, by the packet's FOE), and their face
+    private com.alexh.capitalism.cards.Challenger foe() {
+        com.alexh.capitalism.cards.Challenger[] all = com.alexh.capitalism.cards.Challenger.values();
+        int i = this.step == null ? 0 : this.step.get(FOE);
+        return all[i >= 0 && i < all.length ? i : 0];
+    }
+
+    private String foeName() {
+        return this.foe().title;
+    }
+
+    private Identifier foeFace() {
+        com.alexh.capitalism.cards.Challenger c = this.foe();
+        return c == com.alexh.capitalism.cards.Challenger.SHELLBY ? SHELLBY : gui("foe_" + c.id);
+    }
+
     private static Identifier gui(String name) {
         return Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/gui/cards/" + name + ".png");
     }
@@ -83,6 +99,9 @@ public class CardGameScreen extends Screen {
     private long stepAt;
     private int selected = -1, aiming = -1;
     private boolean dragging, left;
+    // the turn timer (CardGame.TURN_SECONDS): counting from when your turn could start (Shellby's played out)
+    private long turnFrom;
+    private boolean timedOut;
     private double pressX, pressY;
 
     // the layout, worked out each frame
@@ -676,10 +695,10 @@ public class CardGameScreen extends Screen {
         if (side == 0 && Minecraft.getInstance().player != null) {
             PlayerFaceExtractor.extractRenderState(g, Minecraft.getInstance().player.getSkin(), fx, fy, face);
         } else {
-            tex(g, SHELLBY, fx + face / 2F, fy + face / 2F, face, face, 0, 0, 32, 32, 32, 32, 0xFFFFFFFF);
+            tex(g, this.foeFace(), fx + face / 2F, fy + face / 2F, face, face, 0, 0, 32, 32, 32, 32, 0xFFFFFFFF);
         }
         // the name
-        String name = side == 0 ? "You" : "Shellby";
+        String name = side == 0 ? "You" : this.foeName();
         this.text(g, name, left + 48 * sc, top + 12 * sc, 1.0F * sc + 0.1F, 0xFFF4D58A);
         String sub = side == 0 ? "Deck " + s.get(YOU_DECK) : "Hand " + s.get(FOE_HAND) + "  ·  Deck " + s.get(FOE_DECK);
         this.text(g, sub, left + 48 * sc, top + 31.5F * sc, 0.55F * sc + 0.1F, 0xFFB8C8D8);
@@ -744,6 +763,19 @@ public class CardGameScreen extends Screen {
         this.layout();
         Step s = this.step, b = this.board();
         long ms = now - this.stepAt;
+        if (s.get(TURN) != 0 || s.get(OVER) != 0) {
+            this.turnFrom = 0;
+            this.timedOut = false;
+        } else if (this.turnFrom == 0 && this.myTurn()) {
+            this.turnFrom = now;
+        }
+        if (this.turnFrom > 0 && !this.timedOut && now - this.turnFrom >= CardGame.TURN_SECONDS * 1000L && this.myTurn()) {
+            this.timedOut = true;
+            this.selected = -1;
+            this.aiming = -1;
+            this.dragging = false;
+            this.send(CardGameActionPacket.END_TURN, 0, 0, 0);
+        }
 
         // the play mat
         g.blit(RenderPipelines.GUI_TEXTURED, BOARD, 0, 0, 0.0F, 0.0F, this.width, this.height, 480, 270, 480, 270);
@@ -850,7 +882,13 @@ public class CardGameScreen extends Screen {
             g.fill(ex - 1, ey - 1, ex + 73, ey + 23, ready ? ((int) (120 + 100 * pulse) << 24) | 0xF4D58A : 0x60000000);
             g.fill(ex, ey, ex + 72, ey + 22, ready ? (hover ? 0xFFFFE08A : 0xFFD8A040) : 0xFF404048);
             g.fill(ex + 2, ey + 2, ex + 70, ey + 20, ready ? (hover ? 0xFF9A4A14 : 0xFF6A300C) : 0xFF22222A);
-            this.centered(g, ready ? "END TURN" : "SHELLBY'S TURN", ex + 36, ey + 7, ready ? 0.85F : 0.6F, ready ? 0xFFFFF0C0 : 0xFF9090A0);
+            this.centered(g, ready ? "END TURN" : this.foeName().toUpperCase() + "'S TURN", ex + 36, ey + 7, ready ? 0.85F : 0.6F, ready ? 0xFFFFF0C0 : 0xFF9090A0);
+            if (this.turnFrom > 0) {
+                int secs = (int) Math.max(0, Math.ceil((CardGame.TURN_SECONDS * 1000L - (now - this.turnFrom)) / 1000.0));
+                boolean hurry = secs <= 10;
+                float sc = hurry ? 0.9F + 0.08F * (float) Math.max(0, Math.sin(now / 120.0)) : 0.8F;
+                this.centered(g, "0:" + (secs < 10 ? "0" : "") + secs, ex + 36, ey + 27, sc, hurry ? 0xFFFF6060 : 0xFFE8E0C8);
+            }
         }
 
         // your hand
@@ -1166,7 +1204,7 @@ public class CardGameScreen extends Screen {
         float x = at[0], y = at[1], alpha = 1;
         if (s.get(PLAYED) >= 0) sc *= 0.85F + 0.15F * Math.min(1, ms / 180F);
         // the label above it
-        String label = side == 1 ? (flies ? "SHELLBY PLAYS" : "SHELLBY CASTS") : "YOU CAST";
+        String label = side == 1 ? this.foeName().toUpperCase() + (flies ? " PLAYS" : " CASTS") : "YOU CAST";
         if (flies && ms > dur - 450) {
             float f = Math.min(1, (ms - (dur - 450)) / 450F);
             float[] to = this.pos(side, s.get(SRC_INDEX));
@@ -1202,7 +1240,7 @@ public class CardGameScreen extends Screen {
         g.fill(0, y - 16, this.width, y + 16, his ? 0xE0281040 : 0xE0103830);
         g.fill(0, y - 16, this.width, y - 15, his ? 0xFFB070FF : 0xFF60E0C0);
         g.fill(0, y + 15, this.width, y + 16, his ? 0xFFB070FF : 0xFF60E0C0);
-        this.centered(g, his ? "SHELLBY'S TURN" : "YOUR TURN", this.width / 2F, y - 9, 2.2F, his ? 0xFFE0C0FF : 0xFFF4D58A);
+        this.centered(g, his ? this.foeName().toUpperCase() + "'S TURN" : "YOUR TURN", this.width / 2F, y - 9, 2.2F, his ? 0xFFE0C0FF : 0xFFF4D58A);
         g.pose().popMatrix();
     }
 

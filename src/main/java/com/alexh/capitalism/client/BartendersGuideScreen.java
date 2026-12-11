@@ -95,7 +95,7 @@ public class BartendersGuideScreen extends Screen {
     // buckets, shots, juices, Simple Syrup, Bitters). Recipes: Drinks (plain) and Specialty Drinks (with effects).
     private enum Tab {
         BLOCKS("Blocks", Section.BAR), ACCESSORIES("Ingredients", Section.BAR),
-        DRINKS("Drinks", Section.RECIPES), SPECIALTY("Specialty Drinks", Section.RECIPES),
+        DRINKS("Drinks", Section.RECIPES), SPECIALTY("Specialty Drinks", Section.RECIPES), TIKI("Tiki Drinks", Section.RECIPES),
         TOPICS("Bartending", Section.INFORMATION), DEBUFFS("Player Debuffs", Section.INFORMATION);
 
         final String title;
@@ -116,6 +116,7 @@ public class BartendersGuideScreen extends Screen {
                 case ACCESSORIES -> ModItems.SHOTS.get(LiquorType.TEQUILA).get();
                 case DRINKS -> ModItems.CLASSIC_OLD_FASHIONED.get();
                 case SPECIALTY -> ModItems.GLOWBERRY_GOLD_RUSH.get();
+                case TIKI -> ModItems.PINA_COLADA.get();
                 case TOPICS -> Items.GLASS_BOTTLE;
                 case DEBUFFS -> Items.BARRIER;
             });
@@ -222,12 +223,28 @@ public class BartendersGuideScreen extends Screen {
             ItemStack glass = recipe.bottles() > 0 ? new ItemStack(Items.GLASS_BOTTLE, recipe.bottles()) : null;
             ItemStack result = new ItemStack(recipe.result().get(), recipe.count());
             // Drinks with effects go in Specialty Drinks, plain ones in Drinks
+            // Tiki drinks (Friendsville's) have their own tab, secret until made
             Tab tab = recipe.kind() != BartenderRecipe.Kind.DRINK ? Tab.ACCESSORIES
+                : isTiki(result) ? Tab.TIKI
                 : CooksGuideScreen.hasEffects(result) ? Tab.SPECIALTY : Tab.DRINKS;
             list.add(new Entry(tab, Machine.BARTENDING_TABLE, result, ingredients, glass,
                 glass == null ? null : "Glass Bottles", List.of(), GoldenBonus.of(result)));
         }
         return list;
+    }
+
+    private static boolean isTiki(ItemStack stack) {
+        return ModItems.TIKI_DRINKS.stream().anyMatch(tiki -> stack.is(tiki.get()));
+    }
+
+    // The Tiki Drinks tab is blacked out until you've made any tiki drink.
+    private static boolean tikiFound() {
+        return ModItems.TIKI_DRINKS.stream().anyMatch(tiki -> known(new ItemStack(tiki.get())));
+    }
+
+    // A tiki drink you haven't made yet: its recipe is a secret too, not just its name.
+    private static boolean secret(Entry entry) {
+        return entry.tab() == Tab.TIKI && !known(entry.result());
     }
 
     // The open tab of the open section.
@@ -382,14 +399,19 @@ public class BartendersGuideScreen extends Screen {
             boolean active = tabs.get(i) == tab();
             graphics.fill(x, y, x + 26, y + 22, active ? SELECTED : SLOT_EDGE);
             graphics.fill(x + 1, y + 1, x + 25, y + 21, active ? PANEL_DARK : SLOT);
-            graphics.item(tabs.get(i).icon(), x + 5, y + 3);
+            boolean hidden = tabs.get(i) == Tab.TIKI && !tikiFound();
+            if (hidden) Silhouettes.draw(graphics, tabs.get(i).icon(), x + 5, y + 3);
+            else graphics.item(tabs.get(i).icon(), x + 5, y + 3);
             if (inside(mouseX, mouseY, x, y, 26, 22)) {
-                graphics.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(tabs.get(i).title)), mouseX, mouseY, ItemStack.EMPTY);
+                graphics.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(hidden ? "???" : tabs.get(i).title)), mouseX, mouseY, ItemStack.EMPTY);
             }
         }
         int tx = l + 8 + tabs.size() * 30 + 6;
-        graphics.text(this.font, tab().title, tx, t + MACHINE_TAB_Y + (tab() == Tab.BLOCKS ? 2 : 7), TEXT, false);
+        boolean twoLines = tab() == Tab.BLOCKS || tab() == Tab.TIKI;
+        String title = tab() == Tab.TIKI && !tikiFound() ? "???" : tab().title;
+        graphics.text(this.font, title, tx, t + MACHINE_TAB_Y + (twoLines ? 2 : 7), TEXT, false);
         if (tab() == Tab.BLOCKS) graphics.text(this.font, "Craft one to unlock it!", tx, t + MACHINE_TAB_Y + 12, TEXT_DIM, false);
+        if (tab() == Tab.TIKI) graphics.text(this.font, "Secret recipes!", tx, t + MACHINE_TAB_Y + 12, TEXT_DIM, false);
     }
 
     private void drawRecipes(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -430,6 +452,16 @@ public class BartendersGuideScreen extends Screen {
 
         // Name and machine
         graphics.text(this.font, known(entry.result()) ? shortName(entry.result()) : "???", x, y, GOLD, false);
+        if (secret(entry)) {
+            // a tiki drink you haven't made: nothing about it shows, not even the recipe
+            lockedSlot(graphics, entry.result(), x, y + 14, false, mouseX, mouseY);
+            int ty = y + 40;
+            for (String line : List.of("A secret island recipe.", "Nobody writes these down:", "work it out, and make it", "once to learn it!")) {
+                graphics.text(this.font, line, x, ty, TEXT_DIM, false);
+                ty += 10;
+            }
+            return;
+        }
         graphics.item(entry.machine().icon(), x, y + 10);
         graphics.text(this.font, entry.machine().title, x + 20, y + 14, TEXT_DIM, false);
 
@@ -670,8 +702,8 @@ public class BartendersGuideScreen extends Screen {
             return true;
         }
 
-        // Clicking an ingredient you can make jumps to its recipe
-        if (this.selected != null) {
+        // Clicking an ingredient you can make jumps to its recipe (a secret tiki drink shows none)
+        if (this.selected != null && !secret(this.selected)) {
             int x = l + DETAIL_X + 6;
             int rowY = t + DETAIL_Y + 6 + 42;
             for (int i = 0; i < this.selected.ingredients().size(); i++) {
