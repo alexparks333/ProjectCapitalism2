@@ -142,8 +142,16 @@ public class PackScreen extends Screen {
         return this.height / 2F - 10;
     }
 
+    // The card you're looking at fits between the banner above it (ROW_TOP) and the name line, dots and Done button
+    // below it (ROW_BOTTOM from the bottom), never over them
+    private static final int ROW_TOP = 30, ROW_BOTTOM = 64;
+
     private float bigScale() {
-        return Math.min(1.9F, (this.height - 64) / (float) CardArt.H);
+        return Math.max(0.5F, Math.min(1.9F, (this.height - ROW_TOP - ROW_BOTTOM) / (float) CardArt.H));
+    }
+
+    private float rowCy() {
+        return (ROW_TOP + this.height - ROW_BOTTOM) / 2F;
     }
 
     // ── tearing it ──
@@ -572,7 +580,7 @@ public class PackScreen extends Screen {
     private void drawRow(GuiGraphicsExtractor g, long now, float dt, int mouseX, int mouseY) {
         this.pos += (this.current - this.pos) * Math.min(1F, dt * 9F);
         if (Math.abs(this.current - this.pos) < 0.002F) this.pos = this.current;
-        float big = this.bigScale(), cx = this.width / 2F, cy = this.height / 2F - 12;
+        float big = this.bigScale(), cx = this.width / 2F, cy = this.rowCy();
         float spacing = CardArt.W * big * 0.83F + 10;
         int cur = this.current;
         TradingCard curCard = this.cards.get(cur);
@@ -703,7 +711,8 @@ public class PackScreen extends Screen {
                 String top = cs.tier() == 1 ? "★ ONE OF ONE ★" : "★ " + cs.label() + " " + cs.name().toUpperCase() + " ★";
                 int col = (now / 120) % 2 == 0 ? cs.color() & 0xFFFFFF : 0xFFFFFF;
                 CardArt.outlined(g, this.font, top, cx, by, (cs.tier() == 1 ? 2.8F : 2.4F) * bounce, (a << 24) | col);
-                if (cs.tier() == 1) CardArt.outlined(g, this.font, "THE ONLY ONE THERE IS", cx, cy + CardArt.H * big / 2 + 10, 1.2F, (a << 24) | 0xFFD860);
+                // (above the banner: below the card is the name line)
+                if (cs.tier() == 1) CardArt.outlined(g, this.font, "THE ONLY ONE THERE IS", cx, Math.max(2, by - 12), 1.2F, (a << 24) | 0xFFD860);
             } else if (curCard.rarity() == com.alexh.capitalism.cards.CardRarity.SECRET) {
                 int[] rainbow = {0xFF70C8, 0xFFD860, 0x70FFB0, 0x70C8FF, 0xC080FF};
                 CardArt.outlined(g, this.font, "★ SECRET RARE ★", cx, by, 2.6F * bounce, (a << 24) | rainbow[(int) ((now / 110) % rainbow.length)]);
