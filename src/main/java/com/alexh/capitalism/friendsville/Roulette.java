@@ -314,7 +314,7 @@ public final class Roulette {
             }
             Integer straight = e.getValue().get(n);
             if (straight != null && straight >= ANNOUNCE_GOLD) {
-                server.getPlayerList().broadcastSystemMessage(Component.literal("🎡 " + table.names.getOrDefault(who, "Someone")
+                com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.CASINO, Component.literal("🎡 " + table.names.getOrDefault(who, "Someone")
                     + " hit " + n + " straight up at the Lucky Shell's roulette table for " + GoldMoney.format(won) + "!")
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             }

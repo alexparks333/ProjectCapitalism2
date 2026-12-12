@@ -200,11 +200,6 @@ public class SeasonalDecorBlock extends BaseEntityBlock {
                         pos.getZ() + random.nextDouble(), 0.0, 0.01, 0.0);
                 }
             }
-            case SCARECROW -> {
-                if (random.nextFloat() < 0.05F) {
-                    level.playLocalSound(x, y + 2, z, net.minecraft.sounds.SoundEvents.PARROT_IMITATE_PHANTOM, net.minecraft.sounds.SoundSource.BLOCKS, 0.3F, 0.6F, false);
-                }
-            }
             default -> {
             }
         }

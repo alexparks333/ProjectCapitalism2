@@ -12,10 +12,14 @@ reaching one person (and calling someone for their services).
   blocked, everything on it is in Settings.
 
 ## The apps (`client/PhoneScreen`)
-- **Home:** the time and date, three apps (Messages and Contacts side by side, Yellow Pages under them), and whether
+- **Home:** the **game's** time and date (the calendar's, like the clock top right: "9:40 pm", "Winter 25, Year 1"; not
+  the real world's; text timestamps are still real time), three apps (Messages and Contacts side by side, Yellow Pages under them), and whether
   voice chat is on (top right: "♪ Voice" or "Text only").
 - **Messages:** conversations, newest first, with the last line and unread counts.
-- **Contacts:** everyone who has ever joined, online first (green dot).
+- **Contacts:** **your own list**: only the people you added (online first, green dot), saved with the world
+  (`PhoneData.added`). **+ Add** (top right) lists the players on right now who aren't in it; tap one to add them
+  (`Phone.ADD_CONTACT`: only someone online). The **✕** on a contact takes them off (`REMOVE_CONTACT`). Anyone can still
+  text you, and Messages and the Yellow Pages still show everyone.
 - **Yellow Pages:** the job directory: pick a job with the arrows, see who has it (so you can find a Cook, a
   Weaponsmith...).
 - **A chat:** the conversation (your texts blue on the right), a text box (Enter sends) and a green call button at the
@@ -26,8 +30,8 @@ reaching one person (and calling someone for their services).
 Where players set up and control voice chat: it's the voice chat's whole menu. **Simple Voice Chat's V key opens nothing**: its own little "Voice Chat" panel is blocked
 (`PhoneClient.onScreenOpening`) because everything on that panel is here.
 - **Switches** (each only shown when the voice chat answers for it): **Voice chat** on/off (off: you hear nobody),
-  **Your mic** on/muted, **Voice icons** shown/hidden (over heads and on screen), **Record voice chat** (only when the
-  server allows recording). The voice chat's API can't change these, so they call its own methods by name
+  **Your mic** on/muted, **Voice icons** shown/hidden (over heads and on screen). No **Record voice chat** switch: recording
+  isn't offered (set `allow_recording=false` in the server's `config/voicechat/voicechat-server.properties` too). The voice chat's API can't change these, so they call its own methods by name
   (`ClientManager.getPlayerStateManager().setMuted/setDisabled`, `getClient().toggleRecording()`, the `hideIcons`
   config); if a version renames them, the switch just disappears.
 - **Voice group** (only when the server has groups on): the group you're in, or join / make one.
@@ -43,7 +47,7 @@ Where players set up and control voice chat: it's the voice chat's whole menu. *
     all its settings, mic test included.
   - **People's volumes**: louder or quieter per person.
 - Their Back buttons come back to the phone; Esc does too (`VoiceSettings.tick` reopens the phone at Settings).
-- **Phone** section: the Phone key, changed in Controls.
+- **Phone** section: the Phone key; tapping it opens Minecraft's Controls (Key Binds) to change it, and Back returns to the phone.
 - The Settings app shows a red **!** while voice chat is installed but not set up, the home screen says "Set up voice
   chat in Settings", and once per session a chat line says so too (`PhoneClient`).
 - Without Simple Voice Chat it just says **Not installed** (the rows are hidden).
@@ -88,6 +92,13 @@ There's no command for it any more (removed for launch). What it does:
 - `PhoneDemo.call`: one of them calls you (it rings like a real call).
 - `PhoneDemo.clear`: takes every made-up person and their conversations off all phones; real players' texts
   are untouched. Their ids all start `de30de30-` (`PhoneDemo.isDemo`).
+- **Every server start clears them** (`Phone.onServerStarted`), so a world that was tested with them is clean for
+  real play.
+
+## Admin (`phone/PhoneAdmin`)
+- `/admin phone list`: everyone in the shared phone book.
+- `/admin phone forget <name>`: takes someone out of the phone book with every conversation they're in, e.g. a test
+  account that will never be back. Not someone online.
 
 ## Dev
 - `gradlew runClient` / `runPhoto` load the real Simple Voice Chat (`runtimeOnly`, from Modrinth's maven); add

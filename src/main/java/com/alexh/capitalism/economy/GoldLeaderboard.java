@@ -31,6 +31,8 @@ import java.util.UUID;
 public class GoldLeaderboard {
 
     private static final String OBJECTIVE = "gold_lb";
+    // how many of the richest the sidebar shows
+    public static final int SHOWN = 6;
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -64,11 +66,22 @@ public class GoldLeaderboard {
             scoreboard.setDisplayObjective(DisplaySlot.SIDEBAR, objective);
         }
 
+        // only the richest SHOWN are on the board; anyone who drops out is taken off it
+        java.util.List<java.util.Map.Entry<String, Long>> all = new java.util.ArrayList<>();
         for (UUID id : ledger.knownPlayers()) {
             String name = ledger.nameOf(id);
             if (name == null || name.isEmpty()) continue;
-            long gold = GoldMoney.toGold(ledger.netWorth(id));
-            scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(name), objective).set((int) Math.min(gold, Integer.MAX_VALUE));
+            all.add(java.util.Map.entry(name, GoldMoney.toGold(ledger.netWorth(id))));
+        }
+        all.sort(java.util.Map.Entry.<String, Long>comparingByValue().reversed());
+        java.util.Set<String> top = new java.util.HashSet<>();
+        for (int i = 0; i < Math.min(SHOWN, all.size()); i++) {
+            var e = all.get(i);
+            top.add(e.getKey());
+            scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(e.getKey()), objective).set((int) Math.min(e.getValue(), Integer.MAX_VALUE));
+        }
+        for (net.minecraft.world.scores.PlayerScoreEntry entry : java.util.List.copyOf(scoreboard.listPlayerScores(objective))) {
+            if (!top.contains(entry.owner())) scoreboard.resetSinglePlayerScore(ScoreHolder.forNameOnly(entry.owner()), objective);
         }
     }
 

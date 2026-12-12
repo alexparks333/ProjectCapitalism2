@@ -108,11 +108,11 @@ public final class CardItems {
                 serials.add(serial == null ? 0 : serial.pack());
                 IslandNpcs.give(sp, SerialPool.stack(c, serial));
                 if (serial == null && c.rarity() == CardRarity.SECRET) {
-                    sp.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(sp.getName().getString() + " just pulled a SECRET RARE: ")
+                    com.alexh.capitalism.core.Notices.broadcast(sp.level().getServer(), com.alexh.capitalism.core.Notices.Kind.CARDS, Component.literal(sp.getName().getString() + " just pulled a SECRET RARE: ")
                         .append(Component.literal(c.title).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)).append("!"), false);
                 }
                 if (serial != null && (serial.tier() <= 5 || c.rarity() == CardRarity.SECRET)) {
-                    sp.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(sp.getName().getString() + " just pulled ")
+                    com.alexh.capitalism.core.Notices.broadcast(sp.level().getServer(), com.alexh.capitalism.core.Notices.Kind.CARDS, Component.literal(sp.getName().getString() + " just pulled ")
                         .append(Component.literal(c.title + " " + serial.label()).withColor(serial.color()).withStyle(ChatFormatting.BOLD))
                         .append(serial.tier() == 1 ? "! THE ONE AND ONLY!" : "! (" + serial.name() + ")"), false);
                 }

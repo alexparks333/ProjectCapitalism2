@@ -6,7 +6,6 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -42,6 +41,8 @@ public class GrandpaPhoenix extends PathfinderMob {
     public GrandpaPhoenix(EntityType<? extends GrandpaPhoenix> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        // hidden: he never makes a sound (no voice, steps or hurt sounds) that could give him away
+        this.setSilent(true);
         this.setCustomName(Component.literal("Grandpa Phoenix").withStyle(s -> s.withColor(TextColor.fromRgb(COLOR))));
     }
 
@@ -105,7 +106,6 @@ public class GrandpaPhoenix extends PathfinderMob {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer who) {
             PhoenixQuest.open(who);
-            this.playSound(SoundEvents.VINDICATOR_AMBIENT, 0.5F, 0.7F);
         }
         return InteractionResult.SUCCESS;
     }
@@ -126,10 +126,10 @@ public class GrandpaPhoenix extends PathfinderMob {
         return false;
     }
 
-    // an old soldier's grumbles, now and then
+    // silent: no grumbles (he's hidden)
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.VINDICATOR_AMBIENT;
+        return null;
     }
 
     @Override

@@ -16,7 +16,7 @@ other key is unlocked by **its own mission**. Opening a crate uses up one of its
 - Texture: `textures/entity/grandpa_phoenix.png`, drawn by `tools/make_grandpa_phoenix.ps1`.
 - **Name:** "Grandpa Phoenix" in burnt orange. **Hidden:** like the Ol' Mayor, it shows only up close and **never
   through walls** (`isDiscrete`).
-- Grumbles now and then (no ticking: it was too much).
+- **Makes no sound at all** (no grumbles, no voice: he's hidden; `setSilent`).
 - Can't be hurt or pushed, never despawns, never leaves his spot.
 - Catchphrase: *"Every crate's got a winner in it, kid. Usually not you."*
 

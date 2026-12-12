@@ -264,7 +264,9 @@ offline investors are paid too and find it waiting.
 
 ## Gold Leaderboard (net worth)
 
-The sidebar shows everyone's **total gold**, updated every 10 seconds:
+The sidebar shows the **top 6** players' **total gold** (`GoldLeaderboard.SHOWN`; whoever drops out is taken off),
+updated every 10 seconds, drawn at **75% of vanilla's size** against the right edge (`LeaderboardToggle.SCALE`, client
+only; a Blood Moon's kill board stays full size):
 
 **Net worth = gold on you + gold in your Ender Chest + your Investment Chest vault + gold in every container you own** (Investment returns waiting in Ready count only once collected)
 

@@ -137,11 +137,19 @@ public class Properties extends SavedData {
         p.salePrice = -1;
     }
 
-    // The agent who owns it sells it to a player (they've settled the price between them): null if done, else what's wrong
-    public @Nullable String sell(ServerPlayer agent, Property p, ServerPlayer buyer) {
-        if (!p.ownedBy(agent) || !isAgent(agent)) return "Only the Real Estate Agent who owns " + p.name + " can sell it.";
-        if (buyer == agent) return "You already own it.";
+    // Can this owner sell it to that player? null if so, else what's wrong. Any owner can (an agent, or a player who bought
+    // it and needs the gold fast); only agents lease
+    public @Nullable String canSell(ServerPlayer seller, Property p, ServerPlayer buyer) {
+        if (!p.ownedBy(seller)) return "Only the owner of " + p.name + " can sell it.";
+        if (buyer == seller) return "You already own it.";
         if (p.leased()) return p.name + " is leased to " + p.tenantName + ": end the lease first (/properties " + p.name + " evict).";
+        return null;
+    }
+
+    // Hands it to the buyer (PropertyCommands: once they accept and pay the price): null if done, else what's wrong
+    public @Nullable String sell(ServerPlayer agent, Property p, ServerPlayer buyer) {
+        String wrong = this.canSell(agent, p, buyer);
+        if (wrong != null) return wrong;
         this.giveTo(p, buyer);
         p.rent = -1;
         this.setDirty();

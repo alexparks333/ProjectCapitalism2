@@ -194,12 +194,25 @@ public class ClientModEvents {
         );
     }
 
+    private static boolean scaledSidebar;
+
     // Vanilla draws the air bubbles exactly where our thirst drops are, so lift them one row (10px) above.
     @SubscribeEvent
     public static void onLayerPre(RenderGuiLayerEvent.Pre event) {
         // /toggle leaderboard hides the Gold Leaderboard on this screen only (LeaderboardToggle)
         if (event.getName().equals(VanillaGuiLayers.SCOREBOARD_SIDEBAR) && LeaderboardToggle.shouldHideSidebar()) {
             event.setCanceled(true);
+            return;
+        }
+        // the Gold Leaderboard is drawn a bit smaller, still against the right edge and centred (LeaderboardToggle.SCALE)
+        if (event.getName().equals(VanillaGuiLayers.SCOREBOARD_SIDEBAR) && LeaderboardToggle.goldShown()) {
+            var g = event.getGuiGraphics();
+            float s = LeaderboardToggle.SCALE, w = g.guiWidth(), h = g.guiHeight() / 2.0F;
+            g.pose().pushMatrix();
+            g.pose().translate(w, h);
+            g.pose().scale(s, s);
+            g.pose().translate(-w, -h);
+            scaledSidebar = true;
             return;
         }
         // a drumstick lost to a Poor diet isn't drawn at all: vanilla always draws 10, so draw the shorter bar ourselves
@@ -216,6 +229,10 @@ public class ClientModEvents {
 
     @SubscribeEvent
     public static void onLayerPost(RenderGuiLayerEvent.Post event) {
+        if (scaledSidebar && event.getName().equals(VanillaGuiLayers.SCOREBOARD_SIDEBAR)) {
+            event.getGuiGraphics().pose().popMatrix();
+            scaledSidebar = false;
+        }
         if (event.getName().equals(VanillaGuiLayers.AIR_LEVEL)) event.getGuiGraphics().pose().popMatrix();
     }
 

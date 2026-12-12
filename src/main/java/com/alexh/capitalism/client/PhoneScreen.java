@@ -39,7 +39,10 @@ import java.util.UUID;
 // Everything the server knows comes in through ClientPhoneData; every button sends a PhoneActionPacket.
 public class PhoneScreen extends Screen {
 
-    private enum Page { HOME, MESSAGES, CONTACTS, DIRECTORY, THREAD, SETTINGS }
+    private enum Page { HOME, MESSAGES, CONTACTS, DIRECTORY, THREAD, SETTINGS, ADD_CONTACT }
+
+    // how the people list behaves on this page: Contacts rows get a remove ✕; the Add Contact list adds on a tap
+    private boolean rowsRemovable, rowsAdd;
 
     private static final int W = 150;
     private static final int MAX_H = 250;
@@ -254,7 +257,8 @@ public class PhoneScreen extends Screen {
             switch (this.page) {
                 case HOME -> this.drawHome(g, x0, top, x1, y1);
                 case MESSAGES -> this.drawList(g, x0, top, x1, y1, "Messages", this.conversations(), true);
-                case CONTACTS -> this.drawList(g, x0, top, x1, y1, "Contacts", this.everyone(), false);
+                case CONTACTS -> this.drawContacts(g, x0, top, x1, y1);
+                case ADD_CONTACT -> this.drawAddContact(g, x0, top, x1, y1);
                 case DIRECTORY -> this.drawDirectory(g, x0, top, x1, y1);
                 case SETTINGS -> this.drawSettings(g, x0, top, x1, y1);
                 case THREAD -> this.drawThread(g, x0, top, x1, y1, mouseX, mouseY);
@@ -263,8 +267,18 @@ public class PhoneScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, a);
     }
 
+    // the game's time (the calendar's clock, like the clock top right: "9:40 pm"), not the real world's
     private static String clockNow() {
-        return CLOCK.format(Instant.now().atZone(ZoneId.systemDefault()));
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        return level == null ? "" : com.alexh.capitalism.calendar.Calendar.timeText(com.alexh.capitalism.calendar.Calendar.clock(level));
+    }
+
+    // the game's date: "Winter 25, Year 1"
+    private static String dateNow() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return "";
+        var date = com.alexh.capitalism.calendar.Calendar.date(level);
+        return date.season().title + " " + date.day() + ", Year " + date.year();
     }
 
     // the last new text asked for (whose chat, its time)
@@ -295,7 +309,8 @@ public class PhoneScreen extends Screen {
         g.fill(x0, y, x1, y + 16, 0x60000000);
         if (back) {
             g.text(this.font, "‹", x0 + 4, y + 4, ACCENT, false);
-            this.spots.add(new Spot(x0, y, x0 + 16, y + 16, () -> this.go(this.page == Page.THREAD ? Page.MESSAGES : Page.HOME)));
+            this.spots.add(new Spot(x0, y, x0 + 16, y + 16, () -> this.go(this.page == Page.THREAD ? Page.MESSAGES
+                : this.page == Page.ADD_CONTACT ? Page.CONTACTS : Page.HOME)));
         }
         g.centeredText(this.font, title, (x0 + x1) / 2, y + 4, TEXT);
     }
@@ -303,7 +318,7 @@ public class PhoneScreen extends Screen {
     private void drawHome(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
         int cx = (x0 + x1) / 2;
         g.centeredText(this.font, clockNow(), cx, y0 + 10, TEXT);
-        String date = DAY.format(LocalDate.now());
+        String date = dateNow();
         g.centeredText(this.font, date, cx, y0 + 22, DIM);
         // two by two (the names are too long for three in a row); Settings gets a "!" while voice chat needs setting up
         int iy = y0 + 38;
@@ -400,11 +415,7 @@ public class PhoneScreen extends Screen {
                 y = this.switchRow(g, x0, y, x1, top, y1, "Voice icons", hidden ? "Hidden" : "Shown", !hidden,
                     () -> VoiceSettings.setIconsHidden(!hidden));
             }
-            Boolean recording = VoiceSettings.recording();
-            if (recording != null) {
-                y = this.switchRow(g, x0, y, x1, top, y1, "Record voice chat", recording ? "Recording" : "Off", recording,
-                    VoiceSettings::toggleRecording);
-            }
+            // (no "Record voice chat" row: recording calls isn't offered on the phone, Phone.md)
             y += 4;
             boolean setUp = status != VoiceSettings.Status.NEEDS_SETUP;
             y = this.settingRow(g, x0, y, x1, top, y1, setUp ? "Run the setup again" : "Set up voice chat",
@@ -427,9 +438,10 @@ public class PhoneScreen extends Screen {
         y += 4;
         g.text(this.font, "PHONE", x0 + 5, y, DIM, false);
         y += 12;
-        g.text(this.font, "Phone key: " + PhoneClient.KEY.getTranslatedKeyMessage().getString(), x0 + 8, y + 3, TEXT, false);
-        g.text(this.font, "Change it in Controls", x0 + 8, y + 13, DIM, false);
-        y += ROW;
+        // tapping it opens Minecraft's Controls (Key Binds) to change it; back from there returns to the phone
+        y = this.settingRow(g, x0, y, x1, top, y1, "Phone key: " + PhoneClient.KEY.getTranslatedKeyMessage().getString(),
+            "Tap to change it", TEXT, () -> this.minecraft.gui.setScreen(
+                new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, this.minecraft.options)));
         g.disableScissor();
         this.settingsHeight = y - start + 4;
     }
@@ -485,6 +497,28 @@ public class PhoneScreen extends Screen {
             messages ? "No messages yet. Pick someone in Contacts to text them." : "Nobody else has joined yet.");
     }
 
+    // Contacts: only the people you added (online first), each with a ✕ to take them off; "+ Add" picks someone online
+    private void drawContacts(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        this.header(g, x0, y0, x1, "Contacts", true);
+        g.text(this.font, "+ Add", x1 - 4 - this.font.width("+ Add"), y0 + 4, GREEN, false);
+        this.spots.add(new Spot(x1 - 36, y0, x1, y0 + 16, () -> this.go(Page.ADD_CONTACT)));
+        List<PhoneSyncPacket.Entry> mine = new ArrayList<>();
+        for (PhoneSyncPacket.Entry e : this.everyone()) if (e.added()) mine.add(e);
+        this.rowsRemovable = true;
+        this.people(g, x0, y0 + 16, x1, y1, mine, false, "No contacts yet. Tap + Add to add someone who's on right now.");
+        this.rowsRemovable = false;
+    }
+
+    // Add Contact: the players on right now who aren't in your Contacts yet; tap one to add them
+    private void drawAddContact(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        this.header(g, x0, y0, x1, "Add Contact", true);
+        List<PhoneSyncPacket.Entry> online = new ArrayList<>();
+        for (PhoneSyncPacket.Entry e : this.everyone()) if (e.online() && !e.added()) online.add(e);
+        this.rowsAdd = true;
+        this.people(g, x0, y0 + 16, x1, y1, online, false, "Nobody else is on right now (or you've added everyone who is).");
+        this.rowsAdd = false;
+    }
+
     private void people(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, List<PhoneSyncPacket.Entry> people, boolean messages, String empty) {
         if (people.isEmpty()) {
             int y = y0 + 14;
@@ -521,7 +555,17 @@ public class PhoneScreen extends Screen {
                 int top = Math.max(y, y0);
                 int bottom = Math.min(y + ROW, y1);
                 UUID id = e.id();
-                this.spots.add(new Spot(x0, top, x1, bottom, () -> this.openChat(id)));
+                if (this.rowsRemovable) {
+                    // the ✕ at the end of the name line takes them off your Contacts (checked before the row itself)
+                    g.text(this.font, "✕", x1 - 11, y + 3, 0xFFB0B6C0, false);
+                    if (y + 13 > y0) this.spots.add(new Spot(x1 - 15, Math.max(y, y0), x1, Math.min(y + 13, y1), () -> send(Phone.REMOVE_CONTACT, id, "")));
+                }
+                if (this.rowsAdd) {
+                    g.text(this.font, "+", x1 - 10, y + 7, GREEN, false);
+                    this.spots.add(new Spot(x0, top, x1, bottom, () -> { send(Phone.ADD_CONTACT, id, ""); this.go(Page.CONTACTS); }));
+                } else {
+                    this.spots.add(new Spot(x0, top, x1, bottom, () -> this.openChat(id)));
+                }
             }
             y += ROW;
         }

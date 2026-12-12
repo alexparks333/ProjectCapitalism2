@@ -34,9 +34,10 @@ public final class TownProtection {
         return level.dimension() == com.alexh.capitalism.orders.Friendsville.KEY;
     }
 
-    // An op: builds anywhere
+    // An op in creative: builds anywhere. In survival an op is protected like everyone else (no accidents while playing).
     public static boolean canBuild(Player player) {
-        return player instanceof ServerPlayer serverPlayer && serverPlayer.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        return player instanceof ServerPlayer serverPlayer && serverPlayer.isCreative()
+            && serverPlayer.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     // Can this player build at this spot of the town center: an op, or the owner or tenant of the lot it's on

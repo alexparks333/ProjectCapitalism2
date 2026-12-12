@@ -437,7 +437,7 @@ public final class Crates {
             pending.tier().ordinal() >= Tier.COVERT.ordinal() ? 1.3F : 1.0F);
         if (pending.tier().ordinal() >= Tier.COVERT.ordinal()) {
             Component item = shown.getHoverName().copy().withStyle(s -> s.withColor(TextColor.fromRgb(pending.tier().color)).withBold(true));
-            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("📦 " + player.getGameProfile().name()
+            com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.CRATES, Component.literal("📦 " + player.getGameProfile().name()
                     + " opened a " + pending.kind().label + " and got ").withStyle(ChatFormatting.GOLD)
                 .append(shown.getCount() > 1 ? Component.literal(shown.getCount() + "x ").withStyle(ChatFormatting.GOLD) : Component.empty())
                 .append(item)

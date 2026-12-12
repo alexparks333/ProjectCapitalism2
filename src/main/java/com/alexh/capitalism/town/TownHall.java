@@ -242,7 +242,7 @@ public class TownHall extends SavedData {
             news.append(Component.literal(" (taking over from " + before.name() + ")").withStyle(ChatFormatting.GRAY));
         }
         if (had != null && had != office) news.append(Component.literal(" They leave the office of " + had.title + ".").withStyle(ChatFormatting.GRAY));
-        server.getPlayerList().broadcastSystemMessage(news, false);
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, news, false);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.2F);
         }
@@ -262,7 +262,7 @@ public class TownHall extends SavedData {
             return 0;
         }
         refreshName(server, before.id());
-        server.getPlayerList().broadcastSystemMessage(tag().append(Component.literal(before.name() + " is no longer the town's " + office.title + ".")
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, tag().append(Component.literal(before.name() + " is no longer the town's " + office.title + ".")
             .withStyle(ChatFormatting.YELLOW)), false);
         return 1;
     }
@@ -305,11 +305,11 @@ public class TownHall extends SavedData {
         MutableComponent who = office != null ? title(office).append(Component.literal(caller.getGameProfile().name()).withStyle(ChatFormatting.WHITE))
             : Component.literal(caller != null ? caller.getGameProfile().name() : "The server").withStyle(ChatFormatting.WHITE);
         MutableComponent call = tag().append(who).append(Component.literal(" calls a Town Hall meeting!").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
-        server.getPlayerList().broadcastSystemMessage(call, false);
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, call, false);
         if (!about.isBlank()) {
-            server.getPlayerList().broadcastSystemMessage(Component.literal("  \"" + about + "\"").withStyle(ChatFormatting.ITALIC, ChatFormatting.WHITE), false);
+            com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, Component.literal("  \"" + about + "\"").withStyle(ChatFormatting.ITALIC, ChatFormatting.WHITE), false);
         }
-        server.getPlayerList().broadcastSystemMessage(Component.literal("  Come to the Town Hall.").withStyle(ChatFormatting.GRAY), false);
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, Component.literal("  Come to the Town Hall.").withStyle(ChatFormatting.GRAY), false);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.0F, 1.0F);
         }

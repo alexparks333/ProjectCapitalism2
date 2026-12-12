@@ -34,7 +34,7 @@ public final class BagPanel {
 
     // How tall the pouch is for this bag
     public static int height(Bag bag) {
-        int rows = (liveSlots(bag) + BagSlot.COLUMNS - 1) / BagSlot.COLUMNS;
+        int rows = (liveSlots(bag) + BagSlot.columns(bag) - 1) / BagSlot.columns(bag);
         return BagSlot.FIRST_Y - BagSlot.PANEL_Y + rows * 18 + 6;
     }
 
@@ -45,7 +45,7 @@ public final class BagPanel {
         if (bag == null) return;
         int x0 = leftPos + BagSlot.PANEL_X;
         int y0 = topPos + BagSlot.PANEL_Y;
-        int w = BagSlot.PANEL_WIDTH;
+        int w = BagSlot.panelWidth(bag);
         int h = height(bag);
 
         // the leather: dark edge, the hide with a lighter top and a few grain flecks, a darker band at the bottom
@@ -92,8 +92,8 @@ public final class BagPanel {
             Bag.Holds holds = bag.holds(i);
             ItemStack hint = holds == null ? ItemStack.EMPTY : holds.hint();
             int group = holds == null ? 0 : groupOf(bag, i);
-            int sx = leftPos + BagSlot.FIRST_X + (i % BagSlot.COLUMNS) * 18 - 1;
-            int sy = topPos + BagSlot.FIRST_Y + (i / BagSlot.COLUMNS) * 18 - 1;
+            int sx = leftPos + BagSlot.x(bag, i) - 1;
+            int sy = topPos + BagSlot.y(bag, i) - 1;
             graphics.fill(sx, sy, sx + 18, sy + 18, EDGE);
             graphics.fill(sx + 1, sy + 1, sx + 18, sy + 18, LEATHER_LIGHT);
             int inside = group % 2 == 0 ? 0xFF4A2C18 : 0xFF2E3A2A;
@@ -118,6 +118,7 @@ public final class BagPanel {
     // How far right the potion effects move so they don't sit on the pouch (0 without a bag)
     public static int effectsShift() {
         Player player = Minecraft.getInstance().player;
-        return player != null && Bags.worn(player) != null ? BagSlot.PANEL_WIDTH + 6 : 0;
+        Bag bag = player == null ? null : Bags.worn(player);
+        return bag != null ? BagSlot.panelWidth(bag) + 6 : 0;
     }
 }

@@ -6,8 +6,6 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 // An admin puts him there (/admin npc olmayor: exactly where they stand, facing their way); he never leaves that spot.
 // Right-click him: his story (town/OlMayorQuest), each player on their own chapter, and his Old Trunk once it's done.
 // He's hidden: his name only shows when you look right at him, and never through walls (isDiscrete, like a sneaking
-// player's). Can't be hurt or pushed, never despawns. His chair creaks as he rocks.
+// player's). Can't be hurt or pushed, never despawns. Silent: no voice or chair creaks (he's hidden).
 public class OlMayor extends PathfinderMob {
 
     // his name's colour: old gold
@@ -43,6 +41,8 @@ public class OlMayor extends PathfinderMob {
     public OlMayor(EntityType<? extends OlMayor> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        // hidden: he never makes a sound (no voice, steps, hurt or chair creaks) that could give him away
+        this.setSilent(true);
         this.setCustomName(Component.literal("The Ol' Mayor").withStyle(s -> s.withColor(TextColor.fromRgb(COLOR))));
     }
 
@@ -69,7 +69,6 @@ public class OlMayor extends PathfinderMob {
             // the game turns a mob's body after its head; his chair stays put (only his head follows you)
             this.yBodyRot = this.getYRot();
             this.yBodyRotO = this.getYRot();
-            this.creak();
             return;
         }
         if (this.home == null) {
@@ -79,14 +78,6 @@ public class OlMayor extends PathfinderMob {
         if (this.position().distanceToSqr(this.home) > 0.04) this.teleportTo(this.home.x, this.home.y, this.home.z);
         this.setYRot(this.homeYaw);
         this.yBodyRot = this.homeYaw;
-    }
-
-    // (client) the chair creaks at the back of each rock
-    private void creak() {
-        if (this.tickCount % (int) ROCK_TICKS == (int) (ROCK_TICKS * 0.25F) && this.random.nextInt(3) != 0) {
-            this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), SoundEvents.LADDER_STEP, SoundSource.NEUTRAL,
-                0.25F, 0.6F + this.random.nextFloat() * 0.1F, false);
-        }
     }
 
     // is this player close enough to one of him to use his screen
@@ -115,7 +106,6 @@ public class OlMayor extends PathfinderMob {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer who) {
             OlMayorQuest.open(who);
-            this.playSound(SoundEvents.VILLAGER_AMBIENT, 0.7F, 0.6F);
         }
         return InteractionResult.SUCCESS;
     }
@@ -136,10 +126,10 @@ public class OlMayor extends PathfinderMob {
         return false;
     }
 
-    // an old man's hums and mumbles, now and then
+    // silent: no hums or mumbles (he's hidden)
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.VILLAGER_AMBIENT;
+        return null;
     }
 
     @Override

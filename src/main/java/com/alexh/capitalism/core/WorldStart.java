@@ -357,6 +357,25 @@ public final class WorldStart extends SavedData {
         player.sendOverlayMessage(Component.literal("You can't leave the park yet: wait for the admin to open it.").withStyle(ChatFormatting.GOLD));
     }
 
+    // before the start, players held in the park can't be hurt (a skeleton shooting in at night); /kill and the void still
+    // work. Mobs don't pick them as a target. From /admin world start on it's normal Minecraft.
+    private static boolean safe(ServerPlayer player) {
+        return held(player) && !started(player.level().getServer());
+    }
+
+    @SubscribeEvent
+    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && safe(player)
+            && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && safe(player)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;

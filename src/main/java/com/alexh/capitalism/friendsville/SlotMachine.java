@@ -113,7 +113,7 @@ public final class SlotMachine {
             long share = pot * bet / 10;
             won += share;
             pot -= share;
-            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("🎰 JACKPOT! " + player.getGameProfile().name()
+            com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.CASINO, Component.literal("🎰 JACKPOT! " + player.getGameProfile().name()
                 + " hit the Lucky Shell jackpot in Friendsville for " + GoldMoney.format(won) + "!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         }

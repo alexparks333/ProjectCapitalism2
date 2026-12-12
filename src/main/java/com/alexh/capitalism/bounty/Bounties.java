@@ -352,7 +352,7 @@ public final class Bounties {
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 60, 0.6, 0.8, 0.6, 0.3);
         level.sendParticles(ParticleTypes.FIREWORK, player.getX(), player.getY() + 1.5, player.getZ(), 30, 0.5, 0.6, 0.5, 0.15);
-        server.getPlayerList().broadcastSystemMessage(Component.literal("🏅 " + player.getGameProfile().name() + " is the " + ordinal(place + 1)
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.BOUNTIES, Component.literal("🏅 " + player.getGameProfile().name() + " is the " + ordinal(place + 1)
             + " to complete " + MILESTONE + " bounties and earns a Fun Wishing Star!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
         syncBoard(server);
         return true;

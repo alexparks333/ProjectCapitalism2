@@ -319,7 +319,7 @@ public class OrderBoard extends SavedData {
         if (this.announce) {
             Component line = Component.literal("📮 A new batch of orders from Friendsville is up on the Order Board!"
                 + (bigs > 0 ? " Including " + (bigs == 1 ? "a Big Order" : bigs + " Big Orders") + "!" : "")).withStyle(ChatFormatting.GOLD);
-            server.getPlayerList().broadcastSystemMessage(line, false);
+            com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, line, false);
         }
     }
 
@@ -380,11 +380,11 @@ public class OrderBoard extends SavedData {
             + " is on its way to Friendsville! +" + GoldMoney.format(order.pay) + (token ? " and a Friendship Token" : "")).withStyle(ChatFormatting.GOLD));
         int after = level(this.filledTotal);
         if (after > before) {
-            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("🤝 Friendsville and our town are now "
+            com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, Component.literal("🤝 Friendsville and our town are now "
                 + LEVEL_NAMES[after] + "! (" + this.filledTotal + " orders filled)").withStyle(ChatFormatting.GREEN), false);
         }
         if (this.filledTotal % bigEvery() == 0) {
-            player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("📦 " + this.filledTotal
+            com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, Component.literal("📦 " + this.filledTotal
                 + " orders filled! Friendsville's shops will send a Big Order with the next batch.").withStyle(ChatFormatting.GOLD), false);
         }
         return Result.OK;

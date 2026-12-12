@@ -47,6 +47,9 @@ public final class Phone {
     public static final int DECLINE = 5;
     public static final int HANG_UP = 6;
     public static final int CALL_LINE = 7;
+    // adding someone to your own Contacts (only someone online: picked from the players on now), and taking them off
+    public static final int ADD_CONTACT = 8;
+    public static final int REMOVE_CONTACT = 9;
 
     // call states, as each side sees it
     public static final int NONE = 0;
@@ -109,6 +112,11 @@ public final class Phone {
             case DECLINE -> decline(player);
             case HANG_UP -> hangUp(player);
             case CALL_LINE -> callLine(player, text);
+            case ADD_CONTACT -> addContact(player, target);
+            case REMOVE_CONTACT -> {
+                PhoneData.get(player.level().getServer()).removeContact(player.getUUID(), target);
+                sync(player);
+            }
             default -> {
             }
         }
@@ -305,6 +313,13 @@ public final class Phone {
         return true;
     }
 
+    // Adds someone who is online right now (the phone's Add Contact list) to this player's own Contacts
+    private static void addContact(ServerPlayer player, UUID target) {
+        if (target.equals(player.getUUID()) || player.level().getServer().getPlayerList().getPlayer(target) == null) return;
+        PhoneData.get(player.level().getServer()).addContact(player.getUUID(), target);
+        sync(player);
+    }
+
     // What this player's phone shows right now (PhoneSyncPacket).
     public static void sync(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
@@ -316,7 +331,7 @@ public final class Phone {
             List<PhoneData.Message> thread = data.thread(me, id);
             PhoneData.Message last = thread.isEmpty() ? null : thread.getLast();
             entries.add(new PhoneSyncPacket.Entry(id, c.name(), c.jobs(), online(server, id) != null || PhoneDemo.isDemo(id), data.unread(me, id),
-                last == null ? "" : preview(last, me), last == null ? 0L : last.time()));
+                last == null ? "" : preview(last, me), last == null ? 0L : last.time(), data.hasAdded(me, id)));
         });
         entries.sort(Comparator.comparing(e -> e.name().toLowerCase(java.util.Locale.ROOT)));
         Call call = CALLS.get(me);
@@ -400,6 +415,14 @@ public final class Phone {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         CALLS.clear();
+    }
+
+    // a real server never keeps PhoneDemo's made-up people: any left in a world from testing go on start (the game
+    // tests and the photo shoot fill them in after this)
+    @SubscribeEvent
+    public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        int gone = PhoneDemo.clear(event.getServer());
+        if (gone > 0) Capitalism.LOGGER.info("Phone: took {} made-up demo people out of the phone book", gone);
     }
 
     // (tests) let the ring run out now

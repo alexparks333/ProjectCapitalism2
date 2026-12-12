@@ -9,8 +9,8 @@ cannon, his spectacles and a Molten Socket.
 - An old man with a bald head and a white fringe, bushy white brows, round gold spectacles and a big white beard; a red
   plaid flannel shirt under faded denim overalls (bib, pocket, straps, brass buttons); brown work boots. He sits in an
   oak **rocking chair** (curved rockers, a tall slatted backrest, armrests, a quilted red leather cushion) that's part of
-  his model, and **rocks back and forth** (one rock every 3.5 seconds, `OlMayor.ROCK_TICKS`); the chair creaks at the
-  back of it now and then. His head follows you (up to 70 degrees each way); his chair never turns.
+  his model, and **rocks back and forth** (one rock every 3.5 seconds, `OlMayor.ROCK_TICKS`). He makes **no sound at all**
+  (no voice, no chair creaks: he's hidden). His head follows you (up to 70 degrees each way); his chair never turns.
 - Texture: `textures/entity/ol_mayor.png`, drawn by `tools/make_ol_mayor.ps1`.
 - **Hidden:** his name shows only when you look right at him, and **never through walls** (`isDiscrete`, like a
   sneaking player's).

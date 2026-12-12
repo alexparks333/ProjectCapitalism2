@@ -17,6 +17,7 @@
     "ItemMixin",
     "InventoryMenuMixin",
     "ItemCombinerMenuAccessor",
+    "SlotAccessor",
     "LivingEntityMixin",
     "PlayerMixin",
     "PowderSnowBlockMixin",

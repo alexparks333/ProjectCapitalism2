@@ -41,7 +41,7 @@ up again.
   - **Packing away:** a puff and a rustle.
 - **On Christmas** (Winter 8) right-click the Grand Christmas Tree for a **Christmas Present**, once each (`Calendar.md`).
 - **Up, they have a little life:** snowflakes drift round the tree, leaves fall off the piles, the cauldron bubbles and
-  sparkles (and gurgles), and the scarecrow's crow caws now and then.
+  sparkles (and gurgles). The scarecrow is silent (its phantom-like caw was too much).
 
 ## The decorations (`client/DecorModels`, textures by `tools/BoatTex.cs`)
 - **Grand Christmas Tree** (about 9 blocks tall):

@@ -85,6 +85,8 @@ public final class TravelingMerchantShop {
         new Offer("phoenix_feather", of(ModItems.PHOENIX_FEATHER::get, 1), sells(150), 0.35F),
         new Offer("netherite_ingot", of(() -> Items.NETHERITE_INGOT, 1), sells(150), 0.40F),
         new Offer("travelers_lantern", of(ModItems.TRAVELERS_LANTERN::get, 1), sells(50), 0.30F),
+        // a compass that always points to the town (TownCompass)
+        new Offer("town_compass", TownCompass::make, sells(40), 0.60F, 2),
         new Offer("trim", () -> ItemStack.EMPTY, sells(55), 0.40F),
         new Offer("travelers_snow_globe", of(ModItems.TRAVELERS_SNOW_GLOBE::get, 1), sells(80), 0.30F),
         new Offer("hand_warmer", of(ModItems.HAND_WARMER::get, 1), sells(40), 0.45F),

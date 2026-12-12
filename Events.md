@@ -7,7 +7,6 @@ Big nights that admins start. `/admin event <type> start | end | delay <time>` (
   plain numbers are ticks). Again while one is coming: pushes it back that much more.
 - `/admin event bloodmoon` alone says what's on or coming.
 - (dev) `/admin event bloodmoon tp`: teleports you 6 blocks from tonight's boss, facing it (careful: getting that close counts as finding it). `/admin teleport town` takes you back to the middle of town. Both work from the overworld only.
-- (dev) `/dev kit` (`core/DevCommands`): a kit to practise on the bosses: a Power II + Infinity bow and an arrow, a Sharpness III diamond sword, Protection I diamond armour (put on if the slot is empty), 32 steak and 16 Purified Water.
 
 Events: `bloodmoon`, `purge` (`/admin event purge [start | schedule | end]`, below).
 

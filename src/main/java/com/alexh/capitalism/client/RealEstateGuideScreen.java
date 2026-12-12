@@ -62,7 +62,7 @@ public class RealEstateGuideScreen extends JobGuideScreen {
         list.add(info(DEALS, forSale, "Pricing", List.of(forSale, forLease),
             "/properties <lot> price <gold>,", "/properties <lot> rent <gold> (a day).", "Signs show them."));
         list.add(info(DEALS, forSale, "Selling", List.of(forSale),
-            "Settle the price with the buyer,", "then /properties <lot> sell <player>.", "The lot is theirs to build on."));
+            "/properties <lot> sell <player> <gold>:", "they get [Accept] / [Decline] (2 minutes).", "Accepting pays you and the lot is theirs;", "they can sell it on too."));
         list.add(info(DEALS, forLease, "Leasing", List.of(forLease),
             "/properties <lot> lease <player> lets", "them build. The lot stays yours."));
         list.add(info(DEALS, gold, "Rent", List.of(gold),

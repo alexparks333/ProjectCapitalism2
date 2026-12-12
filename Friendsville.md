@@ -506,7 +506,7 @@ someone grants a neighbour's wish, it's done for the day.
 
 - **Pineapples** grow on Friendsville's palms (jungle leaves there): every 20 seconds, near each player on the island,
   the sea breeze may shake one loose (never more than 4 lying about near you); breaking palm leaves there would drop
-  one a quarter of the time, but only ops can break blocks in Friendsville (Protection, below) (`Pineapples`). They're food, too.
+  one a quarter of the time, but only ops in creative can break blocks in Friendsville (Protection, below) (`Pineapples`). They're food, too.
 - **Pineapple Juice**: pineapples in a Juicer, like any juice (`JuiceType.PINEAPPLE`).
 - **Coconuts**: sold at the Friendly Mart (4 a token). In a Juicer they make **Coconut Water** (`JuiceType.COCONUT`);
   at the Bartending Table, 2 coconuts + milk + sugar make 4 **Coconut Cream**; a Coco Loco is served in one.

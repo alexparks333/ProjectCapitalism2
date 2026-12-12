@@ -167,7 +167,7 @@ public class CatchCollection {
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 60, 0.6, 0.8, 0.6, 0.3);
         level.sendParticles(ParticleTypes.FIREWORK, player.getX(), player.getY() + 1.5, player.getZ(), 30, 0.5, 0.6, 0.5, 0.15);
-        player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("🎣 " + player.getGameProfile().name()
+        com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.FISHING, Component.literal("🎣 " + player.getGameProfile().name()
             + " completed the Fisherman's Collection!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
         return true;
     }
@@ -193,7 +193,7 @@ public class CatchCollection {
         level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.1F);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 60, 0.6, 0.8, 0.6, 0.3);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.5, player.getZ(), 30, 0.6, 0.6, 0.6, 0.1);
-        player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("📖 " + player.getGameProfile().name()
+        com.alexh.capitalism.core.Notices.broadcast(player.level().getServer(), com.alexh.capitalism.core.Notices.Kind.FISHING, Component.literal("📖 " + player.getGameProfile().name()
             + " filled Salty's Logbook in Friendsville!").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
         return true;
     }

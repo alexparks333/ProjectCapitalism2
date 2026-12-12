@@ -43,6 +43,14 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
+    // The kinds of server-wide announcements a player switched off (core/Notices: /notifications). Kept for good.
+    public static final Supplier<AttachmentType<java.util.List<String>>> NOTIFICATIONS_OFF =
+        ATTACHMENT_TYPES.register("notifications_off", () ->
+            AttachmentType.<java.util.List<String>>builder(() -> java.util.List.of())
+                .serialize(Codec.STRING.listOf().fieldOf("off"))
+                .copyOnDeath()
+                .build());
+
     // The card game's challengers a player has beaten (cards/CardLadder: a bit for each, 1 to 4). Kept for good.
     public static final Supplier<AttachmentType<Integer>> CARD_LADDER =
         ATTACHMENT_TYPES.register("card_ladder", () ->

@@ -518,6 +518,9 @@ public class ModItems {
     // Utility patches and bags (designer/Pattern.Tier.UTILITY, Bag.Line.UTILITY)
     public static final DeferredItem<Item> FROZEN_PATCH = ITEMS.registerSimpleItem("frozen_patch", props -> props.rarity(net.minecraft.world.item.Rarity.UNCOMMON));
     public static final DeferredItem<Item> FREEZER_SLING = ITEMS.registerSimpleItem("freezer_sling", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    public static final DeferredItem<Item> CARD_PATCH = ITEMS.registerSimpleItem("card_patch", props -> props.rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    // the Deck Box Bag: 25 trading cards, one a slot (designer/Bag.DECK_BOX_BAG)
+    public static final DeferredItem<Item> DECK_BOX_BAG = ITEMS.registerSimpleItem("deck_box_bag", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     // the Traveler's Bag: only the Traveling Merchant sells it (no Designer can make it); 6 slots, 12 far from town (designer/TravelersBag)
     public static final DeferredItem<Item> TRAVELERS_BAG = ITEMS.registerSimpleItem("travelers_bag", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     // sewing needles: one breaks for every slip in the needle game (Luxury patches need Diamond ones)
@@ -1276,6 +1279,8 @@ public class ModItems {
             event.accept(PRADA_PATCH);
             event.accept(FROZEN_PATCH);
             event.accept(FREEZER_SLING);
+            event.accept(CARD_PATCH);
+            event.accept(DECK_BOX_BAG);
             event.accept(TRAVELERS_BAG);
             event.accept(IRON_SEWING_NEEDLE);
             event.accept(DIAMOND_SEWING_NEEDLE);

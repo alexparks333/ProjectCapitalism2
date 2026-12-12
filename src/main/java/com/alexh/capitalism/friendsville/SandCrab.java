@@ -847,7 +847,7 @@ public class SandCrab extends Monster {
                 }
             }
             String who = source.getEntity() instanceof Player p ? p.getGameProfile().name() : "Someone";
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("🦀 " + who + " and friends beat the Sand Crab under Friendsville's fountain!")
+            com.alexh.capitalism.core.Notices.broadcast(level.getServer(), com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, Component.literal("🦀 " + who + " and friends beat the Sand Crab under Friendsville's fountain!")
                 .withStyle(ChatFormatting.GOLD), false);
         }
     }

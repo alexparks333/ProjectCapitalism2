@@ -136,6 +136,6 @@ public class SerialPool extends SavedData {
         if (server == null) return;
         get(server).release(c.card, serial);
         Component msg = Component.literal("A " + c.card.title + " " + serial.label() + " was destroyed. It's back in the pool...").withStyle(serial.chat());
-        if (serial.tier() <= 5) server.getPlayerList().broadcastSystemMessage(msg, false);
+        if (serial.tier() <= 5) com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.CARDS, msg, false);
     }
 }

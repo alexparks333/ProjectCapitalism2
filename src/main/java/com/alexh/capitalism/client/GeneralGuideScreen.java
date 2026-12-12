@@ -229,7 +229,7 @@ public class GeneralGuideScreen extends Screen {
             "Right-click him holding an item to sell one; shift + right-click sells the stack.",
             "Hold an item and type /price to see what it's worth.")));
         list.add(new Entry(Tab.GOLD, new ItemStack(Items.GOLDEN_HELMET), "Gold Leaderboard", null, List.of(ingot), List.of(
-            "The sidebar ranks everyone's net worth:",
+            "The sidebar ranks the 6 richest players' net worth:",
             "gold on you, your Ender Chest, every container you own and your Shopfront earnings. Raw Gold counts too.",
             "/toggle leaderboard hides it from your screen (type it again to bring it back).")));
         list.add(new Entry(Tab.GOLD, skull, "Death Tax", null, List.of(skull), List.of(
@@ -268,6 +268,10 @@ public class GeneralGuideScreen extends Screen {
             "/insurance guide: the full terms.")));
 
         // ── Wiki: Town ── (Town.md, NPCs.md, RealEstate.md)
+        list.add(new Entry(Tab.TOWN, new ItemStack(Items.BELL), "Notifications", null, List.of(new ItemStack(Items.BELL)), List.of(
+            "Big news goes out in chat: jackpots, rare pulls, Friendsville's orders...",
+            "Type /notifications to see the kinds, and /notifications <kind> off to stop one (on brings it back).",
+            "/notifications all off stops them all.")));
         list.add(new Entry(Tab.TOWN, new ItemStack(Items.SHIELD), "Safe Zone", null, List.of(new ItemStack(Items.SHIELD)), List.of(
             "The protected town center is a safe zone: no player can ever hurt another there.",
             "Nobody builds or breaks blocks there, except on a lot they own or lease.")));

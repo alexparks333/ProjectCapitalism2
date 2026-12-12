@@ -7,6 +7,9 @@ corners are inclusive, either order). Code: `town/` (`Town` = the areas).
 the Butcher and Boat Master, Friendsville's islanders, the Apprentice, and the town's characters (`mixin/EntityRendererMixin`,
 client only). Players' and pets' names are left alone.
 
+**No Minecraft tutorial:** vanilla's beginner hints ("Destroy the tree"...) are switched off for good the moment a player
+joins a world (`client/NoTutorial`, saved in their options.txt): a fresh install would otherwise show them.
+
 | Area | x | z | y |
 |---|---|---|---|
 | **Whisperer's streets** (`walkX1/Z1`, `walkX2/Z2`) | 557828 to 557917 | -849933 to -849826 | (he walks on the ground) |
@@ -24,6 +27,9 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   - **Held in the park:** a player who steps (or pearls, rides, falls) out of it is put back where they last stood
     inside ("You can't leave the park yet: wait for the admin to open it."); one who logs in outside it, or in another
     dimension, goes to a spawn point. Creative and spectator players are free. No park set: nobody is held.
+  - **Safe until the start:** a player held in the park takes no damage (only `/kill` and the void still hurt) and
+    mobs don't target them (`WorldStart.safe`, `onHurt`, `onTarget`), so a skeleton at night can't pick them off
+    where they can't run. From `/admin world start` on it's normal Minecraft, even before the release.
   - **No jobs:** the job screen is locked (`Jobs.md` > Picking jobs).
   - **Food and water don't go down** (the diet doesn't fade and the wellbeing meter stands still either).
   - **No natural Blood Moon or Purge** (`event/EventSchedule` waits).
@@ -47,7 +53,7 @@ How the server's game begins. Saved with the world, so a server restart keeps it
 
 ## Protected town center (`town/TownProtection`)
 - Nobody can **break or place** blocks there (creative players included): "This is the town center: you can only build
-  on a lot you own or lease." **Ops can** (permission level 2), so admins can still build, and so can a **lot's owner
+  on a lot you own or lease." **Ops in creative can** (permission level 2; an op in survival is protected like everyone else), so admins can still build, and so can a **lot's owner
   and tenant** on that lot (`RealEstate.md`: the town is split into lots the Real Estate Agents buy, sell and lease).
 - **Explosions** (creepers, TNT, fireballs, the Wither) don't ruin it: its blocks stay, and so do item frames, paintings
   and armor stands. Mobs and players in the blast still get hurt.
@@ -180,6 +186,7 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   | **Phoenix Feather** (only him) | 150 gold | 35% |
   | Netherite Ingot | 150 gold | 40% |
   | **Traveler's Lantern** (only him) | 50 gold | 30% |
+  | **Town Compass** (only him, up to 2; `town/TownCompass`): a compass that always points to the middle of the town (the protected town center), in the Overworld; spins elsewhere | 40 gold | 60% |
   | An armor trim template (random: rare looks 100, others 55) | 55-100 gold | 40% |
   | **Traveler's Snow Globe** (only him) | 80 gold | 30% |
   | **Hand Warmer** (only him) | 40 gold | 45% |

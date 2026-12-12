@@ -119,7 +119,7 @@ public class BossChart extends SavedData {
         chart.felled.put(boss.id, by);
         chart.setDirty();
         syncAll(server);
-        server.getPlayerList().broadcastSystemMessage(Component.literal("📋 The Boss Chart: " + boss.title + " has been defeated for the first time"
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.BOSSES, Component.literal("📋 The Boss Chart: " + boss.title + " has been defeated for the first time"
             + (by.isEmpty() ? "" : ", by " + by) + "! (" + chart.felled.size() + " / " + Boss.values().length + ")")
             .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
     }

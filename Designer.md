@@ -43,6 +43,7 @@ Three tiers, the machine's **tabs** (sticking up above it): **Generic** (easy, d
 | Luxury | **Louis Vuitton Patch** | Emerald, Brown Wool, Gold Ingot, Emerald |
 | Luxury | **Prada Patch** | Leather, Black Wool, Compacted Iron, Compacted Diamond |
 | Utility | **Frozen Patch** | Blue Wool, Ice (any: Ice, Packed Ice or Blue Ice), Snowball, Iron Ingot |
+| Utility | **Card Patch** | Pineapple (from Friendsville), Diamond, Emerald, Leather |
 
 **Utility** (the 4th tab, `Pattern.Tier.UTILITY`): patches for bags that *do* something. Medium-hard (difficulty .72,
 between Fancy and Luxury; cloth 15% faster, seam 5% wider), Diamond needles.
@@ -98,11 +99,16 @@ needle.** Click to start once the needle is on the seam. Keep it inside the chal
 | **Prada Bag** (Luxury) | 14 | 10 gems or ores (gems, ores, raw ore, ingots, nuggets, coal, redstone, scrap), 2 anything, 2 food | 3 Prada, Gold Trim, Strap, Velvet |
 
 | **Freezer Sling** (Utility) | 14 | food or meat (anything eaten, and Meat Slabs / fine cuts) | Silk, Frozen, Frozen, Silk |
+| **Deck Box Bag** (Utility) | 25 | trading cards only (`Holds.TRADING_CARDS`: no packs or boxes), **one a slot** (`Bag.onePerSlot`) | Silk, 3 Card, Gold Trim |
 
 The **Freezer Sling** keeps what's in it **like a Freezer, no fuel**: meat in it rots **6x slower** (`Bag.slower`,
 `farmer/FreshnessEvents`: its time runs down from when it went in, exact even while you're offline; the tooltip shows
 "❄ Frozen: rotting 6x slower"). Meat in any other worn bag rots as normal. Art: `tools/make_utility_textures.ps1` (the
 Frozen Patch, the sling's icon and the bag on your back, recoloured to ice from the Silk Patch and Fancy Food Satchel).
+
+The **Deck Box Bag** is for card players: 25 cards on your back. With more than 16 slots its pouch lays out in **5
+columns** (`BagSlot.columns`; the slots move to fit the worn bag, `mixin/SlotAccessor`), wider than the others. Art: the
+same script (royal purple with gold specks and a little playing card, from the Silk Patch and the Fancy Backpack).
 
 The first three are the **Standard** tab; **Utility Bags** is the table's 5th tab (`Design.Line.UTILITY`). In the bag pouch each group of slots is shaded differently, empty slots
 show a faint picture of their group, and hovering one names what it takes.

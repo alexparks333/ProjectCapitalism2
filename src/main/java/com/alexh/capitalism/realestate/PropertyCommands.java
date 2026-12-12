@@ -28,7 +28,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 //   <name>                     one lot: its size, owner, tenant, prices
 //   <name> price <gold>        (its owner, an agent) the asking price on its For Sale sign
 //   <name> rent <gold>         (its owner, an agent) the rent a day on its For Lease sign
-//   <name> sell <player>       (its owner, an agent) hand it over: the price is settled between them
+//   <name> sell <player> <gold> (its owner, any owner) an offer: the buyer clicks [Accept] (pays the price) or [Decline]
+//   <name> accept / decline     the buyer's answer to an offer (2 minutes)
 //   <name> lease <player>      (its owner, an agent) let them build on it; they pay the rent every Minecraft day
 //   <name> evict               (its owner) end the lease
 @EventBusSubscriber(modid = Capitalism.MODID)
@@ -62,7 +63,10 @@ public final class PropertyCommands {
                 .executes(PropertyCommands::info)
                 .then(Commands.literal("price").then(Commands.argument("gold", IntegerArgumentType.integer(0)).executes(c -> price(c, Kind.SALE))))
                 .then(Commands.literal("rent").then(Commands.argument("gold", IntegerArgumentType.integer(0)).executes(c -> price(c, Kind.RENT))))
-                .then(Commands.literal("sell").then(Commands.argument("player", EntityArgument.player()).executes(PropertyCommands::sell)))
+                .then(Commands.literal("sell").then(Commands.argument("player", EntityArgument.player())
+                    .then(Commands.argument("gold", IntegerArgumentType.integer(0)).executes(PropertyCommands::sell))))
+                .then(Commands.literal("accept").executes(PropertyCommands::accept))
+                .then(Commands.literal("decline").executes(PropertyCommands::decline))
                 .then(Commands.literal("lease").then(Commands.argument("player", EntityArgument.player()).executes(PropertyCommands::lease)))
                 .then(Commands.literal("evict").executes(PropertyCommands::evict)));
         dispatcher.register(command);
@@ -141,15 +145,89 @@ public final class PropertyCommands {
         return ok(c.getSource(), p.name + " is for lease, asking " + GoldMoney.format(nuggets) + " a day (on its For Lease sign). The rent is your deal with the tenant: collect it yourself.");
     }
 
+    // ── selling: an offer the buyer accepts (paying the price) or declines ──
+
+    // how long a buyer has to answer an offer (2 minutes)
+    public static final long OFFER_TICKS = 2 * 60 * 20;
+
+    // an owner's offer to sell a lot to a player at a price (in nuggets), until a game time
+    private record Offer(String lot, java.util.UUID seller, long nuggets, long until) {
+    }
+
+    // the offers waiting for an answer, by buyer and lot (kept in memory: a restart drops them)
+    private static final java.util.Map<java.util.UUID, java.util.Map<String, Offer>> OFFERS = new java.util.HashMap<>();
+
+    private static MutableComponent button(String text, ChatFormatting color, String command, String hover) {
+        return Component.literal(text).withStyle(s -> s.withColor(color).withBold(true)
+            .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(command))
+            .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal(hover))));
+    }
+
     private static int sell(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer agent = c.getSource().getPlayerOrException();
+        ServerPlayer seller = c.getSource().getPlayerOrException();
         ServerPlayer buyer = EntityArgument.getPlayer(c, "player");
         Property p = data(c).byName(StringArgumentType.getString(c, "name"));
         if (p == null) return no(c.getSource(), "There's no lot called " + StringArgumentType.getString(c, "name") + ".");
-        String wrong = data(c).sell(agent, p, buyer);
+        String wrong = data(c).canSell(seller, p, buyer);
         if (wrong != null) return no(c.getSource(), wrong);
-        buyer.sendSystemMessage(tag().append(Component.literal("You now own " + p.name + ": you can build on it.").withStyle(ChatFormatting.WHITE)));
-        return ok(c.getSource(), "Sold " + p.name + " to " + buyer.getName().getString() + ".");
+        long nuggets = GoldMoney.fromGold(IntegerArgumentType.getInteger(c, "gold"));
+        long now = c.getSource().getServer().overworld().getGameTime();
+        OFFERS.computeIfAbsent(buyer.getUUID(), k -> new java.util.HashMap<>()).put(p.name, new Offer(p.name, seller.getUUID(), nuggets, now + OFFER_TICKS));
+        buyer.sendSystemMessage(tag().append(Component.literal(seller.getName().getString() + " offers to sell you " + p.name
+            + " (" + p.width() + " x " + p.length() + ") for ").withStyle(ChatFormatting.WHITE))
+            .append(Component.literal(GoldMoney.format(nuggets)).withStyle(ChatFormatting.GOLD))
+            .append(Component.literal(". ").withStyle(ChatFormatting.WHITE))
+            .append(button("[Accept]", ChatFormatting.GREEN, "/properties " + p.name + " accept", "Buy it: the gold comes out of your inventory"))
+            .append(Component.literal("  "))
+            .append(button("[Decline]", ChatFormatting.RED, "/properties " + p.name + " decline", "Turn the offer down"))
+            .append(Component.literal("  (2 minutes)").withStyle(ChatFormatting.GRAY)));
+        return ok(c.getSource(), "Offered " + p.name + " to " + buyer.getName().getString() + " for " + GoldMoney.format(nuggets)
+            + ". It's theirs once they accept (they have 2 minutes).");
+    }
+
+    // the buyer's answer: the offer for this lot, if it's still good (null and a message if not)
+    private static @org.jspecify.annotations.Nullable Offer takeOffer(CommandContext<CommandSourceStack> c, ServerPlayer buyer, String lot) {
+        var mine = OFFERS.get(buyer.getUUID());
+        Offer offer = mine == null ? null : mine.remove(lot);
+        if (mine != null && mine.isEmpty()) OFFERS.remove(buyer.getUUID());
+        if (offer == null || c.getSource().getServer().overworld().getGameTime() > offer.until()) {
+            no(c.getSource(), "No one is offering you " + lot + " right now" + (offer != null ? " (the offer ran out)." : "."));
+            return null;
+        }
+        return offer;
+    }
+
+    private static int accept(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer buyer = c.getSource().getPlayerOrException();
+        String lot = StringArgumentType.getString(c, "name");
+        Offer offer = takeOffer(c, buyer, lot);
+        if (offer == null) return 0;
+        Property p = data(c).byName(lot);
+        ServerPlayer seller = c.getSource().getServer().getPlayerList().getPlayer(offer.seller());
+        if (p == null || seller == null) return no(c.getSource(), "The seller has to be online for the sale.");
+        String wrong = data(c).canSell(seller, p, buyer);
+        if (wrong != null) return no(c.getSource(), "The sale is off: " + wrong);
+        if (GoldMoney.carried(buyer) < offer.nuggets()) {
+            seller.sendSystemMessage(tag().append(Component.literal(buyer.getName().getString() + " couldn't pay for " + p.name + ".").withStyle(ChatFormatting.WHITE)));
+            return no(c.getSource(), "You need " + GoldMoney.format(offer.nuggets()) + " on you to buy " + p.name + " (you have "
+                + GoldMoney.format(GoldMoney.carried(buyer)) + "). Ask for a new offer once you have it.");
+        }
+        if (!GoldMoney.take(buyer, offer.nuggets())) return 0;
+        GoldMoney.give(seller, offer.nuggets());
+        data(c).sell(seller, p, buyer);
+        seller.sendSystemMessage(tag().append(Component.literal(buyer.getName().getString() + " bought " + p.name + ": +").withStyle(ChatFormatting.WHITE))
+            .append(Component.literal(GoldMoney.format(offer.nuggets())).withStyle(ChatFormatting.GOLD)));
+        return ok(c.getSource(), "You now own " + p.name + ": you can build on it.");
+    }
+
+    private static int decline(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer buyer = c.getSource().getPlayerOrException();
+        String lot = StringArgumentType.getString(c, "name");
+        Offer offer = takeOffer(c, buyer, lot);
+        if (offer == null) return 0;
+        ServerPlayer seller = c.getSource().getServer().getPlayerList().getPlayer(offer.seller());
+        if (seller != null) seller.sendSystemMessage(tag().append(Component.literal(buyer.getName().getString() + " turned down " + lot + ".").withStyle(ChatFormatting.WHITE)));
+        return ok(c.getSource(), "You turned down " + lot + ".");
     }
 
     private static int lease(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

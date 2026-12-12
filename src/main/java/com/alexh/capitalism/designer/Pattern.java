@@ -30,7 +30,9 @@ public enum Pattern {
     LOUIS_VUITTON_PATCH(Tier.LUXURY, ModItems.LOUIS_VUITTON_PATCH, () -> Items.EMERALD, () -> Items.WOOL.brown(), () -> Items.GOLD_INGOT, () -> Items.EMERALD),
     PRADA_PATCH(Tier.LUXURY, ModItems.PRADA_PATCH, () -> Items.LEATHER, () -> Items.WOOL.black(), () -> ModItems.COMPACTED_IRON.get(), () -> ModItems.COMPACTED_DIAMOND.get()),
     // ── Utility ── (patches that do something: the Utility bags)
-    FROZEN_PATCH(Tier.UTILITY, ModItems.FROZEN_PATCH, () -> Items.WOOL.blue(), () -> Items.ICE, () -> Items.SNOWBALL, () -> Items.IRON_INGOT);
+    FROZEN_PATCH(Tier.UTILITY, ModItems.FROZEN_PATCH, () -> Items.WOOL.blue(), () -> Items.ICE, () -> Items.SNOWBALL, () -> Items.IRON_INGOT),
+    // the Deck Box Bag's patch: hard things (a Pineapple from Friendsville, a Diamond, an Emerald, Leather)
+    CARD_PATCH(Tier.UTILITY, ModItems.CARD_PATCH, () -> ModItems.PINEAPPLE.get(), () -> Items.DIAMOND, () -> Items.EMERALD, () -> Items.LEATHER);
 
     // the most materials a pattern has (the machine's row of material slots)
     public static final int MAX_STITCHES = 4;

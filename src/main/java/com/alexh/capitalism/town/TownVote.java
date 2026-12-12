@@ -94,9 +94,9 @@ public final class TownVote {
         MutableComponent result = y > n ? Component.literal("YES wins").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
             : n > y ? Component.literal("NO wins").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
             : Component.literal("It's a tie").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
-        server.getPlayerList().broadcastSystemMessage(tag().append(Component.literal("The vote is closed: ").withStyle(ChatFormatting.YELLOW))
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, tag().append(Component.literal("The vote is closed: ").withStyle(ChatFormatting.YELLOW))
             .append(Component.literal("\"" + question + "\"").withStyle(ChatFormatting.WHITE, ChatFormatting.ITALIC)), false);
-        server.getPlayerList().broadcastSystemMessage(Component.literal("  ").append(result)
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, Component.literal("  ").append(result)
             .append(Component.literal("  (Yes " + y + ", No " + n + ", " + votes.size() + (votes.size() == 1 ? " vote)" : " votes)")).withStyle(ChatFormatting.GRAY)), false);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.0F);
@@ -198,7 +198,7 @@ public final class TownVote {
         MinecraftServer server = source.getServer();
         ServerPlayer by = source.getPlayer();
         start(server, text, by == null ? null : by.getUUID());
-        server.getPlayerList().broadcastSystemMessage(ask(), false);
+        com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.TOWN, ask(), false);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.level().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.0F, 1.2F);
         }

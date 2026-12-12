@@ -51,6 +51,17 @@ public final class LeaderboardToggle {
         }
     }
 
+    // how big the Gold Leaderboard sidebar is drawn (vanilla's size is 1)
+    public static final float SCALE = 0.75F;
+
+    // the sidebar about to be drawn is the Gold Leaderboard (not a Blood Moon's kill board)
+    public static boolean goldShown() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return false;
+        Objective objective = minecraft.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR);
+        return objective != null && objective.getName().equals(OBJECTIVE);
+    }
+
     // true when the sidebar about to be drawn is the Gold Leaderboard and the player hid it
     public static boolean shouldHideSidebar() {
         if (!hidden()) return false;

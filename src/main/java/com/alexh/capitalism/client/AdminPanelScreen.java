@@ -205,8 +205,9 @@ public class AdminPanelScreen extends Screen {
         {"/admin cravings <player>", "A player's food and drink cravings today (add reroll for new ones)."},
         {"/admin discoveries all <player>", "Unlocks every guide entry for them (reset locks them again)."},
         {"/admin fishlog", "Recent rare catches. Also: <player>, restrict|unrestrict|clear <player>."},
+        {"/admin phone list", "Everyone in the shared phone book."},
+        {"/admin phone forget <name>", "Takes someone (like a test account) out of the phone book, with their texts."},
         {"Testing", null},
-        {"/dev kit", "A kit of the mod's items for testing."},
         {"/admin dmg <amount>", "Takes that much durability off the item in your hand (never breaks it): to try repairs."},
         {"/devpanel", "Debug info on screen."},
     };

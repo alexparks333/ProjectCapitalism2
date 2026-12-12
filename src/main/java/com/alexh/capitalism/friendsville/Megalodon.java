@@ -905,7 +905,7 @@ public class Megalodon extends Monster {
             IslandData.get(level.getServer()).sharkDown(level.getGameTime());
             current = null;
             String who = source.getEntity() instanceof Player p ? p.getGameProfile().name() : "Someone";
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.literal("🦈 " + who + " killed the Megalodon off Friendsville and pulled out a Meg Tooth! The sea's safe... for now.")
+            com.alexh.capitalism.core.Notices.broadcast(level.getServer(), com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, Component.literal("🦈 " + who + " killed the Megalodon off Friendsville and pulled out a Meg Tooth! The sea's safe... for now.")
                 .withStyle(ChatFormatting.AQUA), false);
         }
     }

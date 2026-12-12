@@ -57,7 +57,15 @@ public enum Bag implements Design {
         List.of(ModItems.SILK_PATCH, ModItems.FROZEN_PATCH, ModItems.FROZEN_PATCH, ModItems.SILK_PATCH)),
     // the Traveler's Bag: NOT a Designer's design (only the Traveling Merchant sells it, so it's left out of Design.all):
     // 6 slots of anything, opening out to 12 far from town (designer/TravelersBag)
-    TRAVELERS_BAG("Traveler's Bag", Line.UTILITY, ModItems.TRAVELERS_BAG, List.of(group(TravelersBag.FAR_SLOTS, Holds.ANYTHING)), List.of());
+    TRAVELERS_BAG("Traveler's Bag", Line.UTILITY, ModItems.TRAVELERS_BAG, List.of(group(TravelersBag.FAR_SLOTS, Holds.ANYTHING)), List.of()),
+    // trading cards only, one a slot: 25 of them (cards/CardItems.Card; not packs, boxes or anything else)
+    DECK_BOX_BAG("Deck Box Bag", Line.UTILITY, ModItems.DECK_BOX_BAG, List.of(group(25, Holds.TRADING_CARDS)),
+        List.of(ModItems.SILK_PATCH, ModItems.CARD_PATCH, ModItems.CARD_PATCH, ModItems.CARD_PATCH, ModItems.GOLD_TRIM_PATCH));
+
+    // its slots hold one item each (the Deck Box Bag: one card a slot)
+    public boolean onePerSlot() {
+        return this == DECK_BOX_BAG;
+    }
 
     // How many times slower meat rots in a bag (the Freezer Sling: like a Freezer), 1 for an ordinary bag
     public int slower() {
@@ -65,7 +73,7 @@ public enum Bag implements Design {
     }
 
     // the most slots any bag has (the inventory always has this many bag slots; a bag uses the first `slots` of them)
-    public static final int MAX_SLOTS = 16;
+    public static final int MAX_SLOTS = 25;
     // the most patches a design takes (the Designer Table's row)
     public static final int MAX_PATCHES = 6;
 
@@ -89,7 +97,10 @@ public enum Bag implements Design {
             || stack.is(net.neoforged.neoforge.common.Tags.Items.NUGGETS) || stack.is(Items.COAL) || stack.is(Items.CHARCOAL)
             || stack.is(Items.REDSTONE) || stack.is(Items.NETHERITE_SCRAP), () -> new ItemStack(Items.DIAMOND)),
         // food, and meat that rots (Meat Slabs too: they aren't eaten as they are)
-        FOOD_OR_MEAT("Food or meat", stack -> stack.has(DataComponents.FOOD) || com.alexh.capitalism.farmer.Freshness.rots(stack), () -> new ItemStack(Items.BEEF));
+        FOOD_OR_MEAT("Food or meat", stack -> stack.has(DataComponents.FOOD) || com.alexh.capitalism.farmer.Freshness.rots(stack), () -> new ItemStack(Items.BEEF)),
+        // trading cards (not packs or boxes)
+        TRADING_CARDS("Trading cards", stack -> stack.getItem() instanceof com.alexh.capitalism.cards.CardItems.Card,
+            () -> new ItemStack(ModItems.CARDS.values().iterator().next().get()));
 
         public final String title;
         private final Predicate<ItemStack> test;

@@ -122,6 +122,8 @@ public class DesignersGuideScreen extends JobGuideScreen {
         // the Utility bag that does something
         list.add(info(WEARING, new ItemStack(ModItems.FREEZER_SLING.get()), "The Freezer Sling", List.of(new ItemStack(ModItems.FREEZER_SLING.get())),
             "Holds food and meat, and keeps it", "like a Freezer: meat rots much", "slower in it. No fuel needed."));
+        list.add(info(WEARING, new ItemStack(ModItems.DECK_BOX_BAG.get()), "The Deck Box Bag", List.of(new ItemStack(ModItems.DECK_BOX_BAG.get())),
+            "Holds trading cards only:", "25 of them, one in each slot."));
 
         // ── Information: Player Debuffs (what everyone without the job can't do) ──
         list.add(info(DEBUFFS, machine, "No Sewing", List.of(),

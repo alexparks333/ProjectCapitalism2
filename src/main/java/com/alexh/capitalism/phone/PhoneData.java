@@ -47,14 +47,17 @@ public class PhoneData extends SavedData {
         ).apply(i, Message::new));
     }
 
-    private record Saved(Map<UUID, Contact> contacts, Map<String, List<Message>> threads, Map<UUID, Map<UUID, Long>> read) {
+    private record Saved(Map<UUID, Contact> contacts, Map<String, List<Message>> threads, Map<UUID, Map<UUID, Long>> read,
+                         Map<UUID, List<UUID>> added) {
     }
 
     static final Codec<PhoneData> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
         Codec.unboundedMap(UUIDUtil.STRING_CODEC, Contact.CODEC).optionalFieldOf("contacts", Map.of()).forGetter(Saved::contacts),
         Codec.unboundedMap(Codec.STRING, Message.CODEC.listOf()).optionalFieldOf("threads", Map.of()).forGetter(Saved::threads),
         Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG))
-            .optionalFieldOf("read", Map.of()).forGetter(Saved::read)
+            .optionalFieldOf("read", Map.of()).forGetter(Saved::read),
+        Codec.unboundedMap(UUIDUtil.STRING_CODEC, UUIDUtil.STRING_CODEC.listOf())
+            .optionalFieldOf("added", Map.of()).forGetter(Saved::added)
     ).apply(i, Saved::new)).xmap(PhoneData::new, PhoneData::saved);
 
     static final SavedDataType<PhoneData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "phones"), PhoneData::new, CODEC);
@@ -62,6 +65,8 @@ public class PhoneData extends SavedData {
     private final Map<UUID, Contact> contacts = new HashMap<>();
     private final Map<String, List<Message>> threads = new HashMap<>();
     private final Map<UUID, Map<UUID, Long>> read = new HashMap<>();
+    // each player's own contacts: the people they added (Contacts shows only these)
+    private final Map<UUID, java.util.LinkedHashSet<UUID>> added = new HashMap<>();
 
     public PhoneData() {
     }
@@ -70,10 +75,13 @@ public class PhoneData extends SavedData {
         this.contacts.putAll(saved.contacts());
         saved.threads().forEach((key, list) -> this.threads.put(key, new ArrayList<>(list)));
         saved.read().forEach((id, m) -> this.read.put(id, new HashMap<>(m)));
+        saved.added().forEach((id, list) -> this.added.put(id, new java.util.LinkedHashSet<>(list)));
     }
 
     private Saved saved() {
-        return new Saved(this.contacts, this.threads, this.read);
+        Map<UUID, List<UUID>> added = new HashMap<>();
+        this.added.forEach((id, set) -> added.put(id, List.copyOf(set)));
+        return new Saved(this.contacts, this.threads, this.read, added);
     }
 
     public static PhoneData get(MinecraftServer server) {
@@ -105,6 +113,22 @@ public class PhoneData extends SavedData {
         return c == null ? "Unknown" : c.name();
     }
 
+    // ---- each player's own contacts ----
+
+    public boolean hasAdded(UUID me, UUID other) {
+        var mine = this.added.get(me);
+        return mine != null && mine.contains(other);
+    }
+
+    public void addContact(UUID me, UUID other) {
+        if (this.added.computeIfAbsent(me, k -> new java.util.LinkedHashSet<>()).add(other)) this.setDirty();
+    }
+
+    public void removeContact(UUID me, UUID other) {
+        var mine = this.added.get(me);
+        if (mine != null && mine.remove(other)) this.setDirty();
+    }
+
     // ---- conversations ----
 
     public void add(UUID a, UUID b, Message message) {
@@ -134,6 +158,8 @@ public class PhoneData extends SavedData {
         this.threads.keySet().removeIf(key -> key.startsWith(me + ":") || key.endsWith(":" + me));
         this.read.remove(id);
         this.read.values().forEach(m -> m.remove(id));
+        this.added.remove(id);
+        this.added.values().forEach(s -> s.remove(id));
         this.setDirty();
     }
 

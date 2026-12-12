@@ -409,7 +409,7 @@ public final class FerryBoat {
             data.built(m, box);
             n++;
             BlockPos s = m.sternPos();
-            server.getPlayerList().broadcastSystemMessage(net.minecraft.network.chat.Component.literal("⛵ We're Best Friends with Friendsville! A ferry to the island has docked at "
+            com.alexh.capitalism.core.Notices.broadcast(server, com.alexh.capitalism.core.Notices.Kind.FRIENDSVILLE, net.minecraft.network.chat.Component.literal("⛵ We're Best Friends with Friendsville! A ferry to the island has docked at "
                 + s.getX() + ", " + s.getZ() + ". Right-click it to sail!").withStyle(net.minecraft.ChatFormatting.AQUA, net.minecraft.ChatFormatting.BOLD), false);
         }
         return n;

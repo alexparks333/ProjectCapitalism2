@@ -63,6 +63,7 @@ public final class RealEstateTests {
         // selling
         c.check(lots.sell(stranger, lot, buyer) != null, "only its owner can sell it");
         c.check(lots.sell(agent, lot, buyer) == null && lot.ownedBy(buyer) && !lot.canBuild(agent), "sold: it's the buyer's, the agent can't build on it");
+        c.check(lots.sell(buyer, lot, stranger) == null && lot.ownedBy(stranger) && !lot.canBuild(buyer), "a player who isn't an agent can still sell it on (needs the gold fast)");
         c.check(lots.lease(buyer, lot, stranger, 3) != null, "a player who isn't an agent can't lease it out");
         c.check(lots.delete("Main_Street_1") && lots.byName("Main_Street_1") == null, "an op can delete a lot");
 

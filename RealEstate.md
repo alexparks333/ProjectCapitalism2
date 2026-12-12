@@ -54,9 +54,14 @@ a navy strongbox banded with gold. The city's price for a lot in **things and go
   size and price (or rent) and whom to talk to.
 - **`/properties <name> price <gold>`**: the asking price on its For Sale sign. **`/properties <name> rent <gold>`**:
   the rent a day on its For Lease sign.
-- **`/properties <name> sell <player>`**: the lot becomes the player's (they can build; the agent can't any more). The
-  price is settled between them however they like (`/pay`, trade...). A leased lot can't be sold until its lease ends.
-  A player who owns a lot but isn't an agent can build on it but can't sell or lease it.
+- **`/properties <name> sell <player> <gold>`**: an **offer**. The buyer gets it in chat with clickable **[Accept]** /
+  **[Decline]** (`/properties <name> accept` / `decline`), good for **2 minutes** (`PropertyCommands.OFFER_TICKS`;
+  offers live in memory, a restart drops them). Accepting takes the price from the gold **in the buyer's inventory**
+  (not enough: nothing happens, both are told) and gives it to the seller, who must be online; then the lot is the
+  buyer's (they can build; the seller can't any more). 0 gold gives it away. A leased lot can't be sold until its lease
+  ends. Leasing has no offer: the agent leases it and collects the rent themselves.
+  **Any owner can sell**: a player who bought a lot and isn't an agent can still sell it on with `/properties <name> sell <player> <gold>`
+  (say they need the gold fast), but can't lease it or put up For Sale / For Lease signs (those stay agent-only).
 - **`/properties <name> lease <player>`**: the player can build on and use the lot; the agent keeps it.
 - **Rent is a deal between the agent and the tenant, never charged by the mod:** they agree it (a day, a week, a
   month), the tenant pays by hand (`/pay`), and can fall behind ("give me another week"). The agent decides: **ending

@@ -48,4 +48,44 @@ for($x=0;$x -lt $back.Width;$x++){
   }
 }
 $back.Save((Join-Path $tex 'entity\bag_freezer_sling.png'))
+
+# The Card Patch and the Deck Box Bag (a card player's bag): recoloured to royal purple with gold specks, and a little
+# white playing card with a red pip on the patch and the bag's flap.
+function Royal($src, [double]$seed, [double]$gold){
+  $b = New-Object Drawing.Bitmap $src
+  $out = New-Object Drawing.Bitmap $b.Width, $b.Height
+  for($y=0;$y -lt $b.Height;$y++){ for($x=0;$x -lt $b.Width;$x++){
+    $c = $b.GetPixel($x,$y)
+    if($c.A -lt 8){ continue }
+    $l = ($c.R*0.3 + $c.G*0.59 + $c.B*0.11) / 255
+    $l = [Math]::Pow($l, 1.3)
+    $r = 45 + 150*$l; $g = 18 + 90*$l; $bl = 80 + 160*$l
+    if((Hash $x $y $seed) -lt $gold){ $r = 240; $g = 196; $bl = 70 }
+    $out.SetPixel($x,$y,[Drawing.Color]::FromArgb($c.A,(C $r),(C $g),(C $bl)))
+  } }
+  $b.Dispose()
+  ,$out
+}
+# a 4x5 card (white face, grey edge, red pip) with its top-left at (x, y), only over painted pixels
+function Card($bmp, [int]$x0, [int]$y0){
+  for($y=0;$y -lt 5;$y++){ for($x=0;$x -lt 4;$x++){
+    $px = $x0+$x; $py = $y0+$y
+    if($px -ge $bmp.Width -or $py -ge $bmp.Height -or $bmp.GetPixel($px,$py).A -eq 0){ continue }
+    $edge = ($x -eq 0 -or $x -eq 3 -or $y -eq 0 -or $y -eq 4)
+    $col = if($edge){ [Drawing.Color]::FromArgb(255,190,190,200) } else { [Drawing.Color]::FromArgb(255,250,250,250) }
+    if($x -ge 1 -and $x -le 2 -and $y -eq 2){ $col = [Drawing.Color]::FromArgb(255,210,40,50) }
+    $bmp.SetPixel($px,$py,$col)
+  } }
+}
+
+$cardPatch = Royal (Join-Path $tex 'item\silk_patch.png') 13 0.07
+Card $cardPatch 6 5
+$cardPatch.Save((Join-Path $tex 'item\card_patch.png'))
+
+$deck = Royal (Join-Path $tex 'item\fancy_backpack.png') 17 0.05
+Card $deck 6 7
+$deck.Save((Join-Path $tex 'item\deck_box_bag.png'))
+
+$deckBack = Royal (Join-Path $tex 'entity\bag_fancy_backpack.png') 19 0.04
+$deckBack.Save((Join-Path $tex 'entity\bag_deck_box_bag.png'))
 "made the utility textures"
