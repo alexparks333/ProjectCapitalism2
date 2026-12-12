@@ -30,7 +30,7 @@ public final class TownProtection {
         return friendsville(level) || Town.isProtected(level, pos);
     }
 
-    private static boolean friendsville(Level level) {
+    public static boolean friendsville(Level level) {
         return level.dimension() == com.alexh.capitalism.orders.Friendsville.KEY;
     }
 

@@ -62,7 +62,14 @@ public class ContainerLocks {
         // nor is a City Chest: the city's, opened by any Real Estate Agent (realestate/CityChestBlock). (One put down
         // before this still carries the op's lock: it's ignored, and the leaderboard drops it from their worth.)
         if (blockEntity instanceof com.alexh.capitalism.realestate.CityChestBlockEntity) return null;
+        // nor anything in Friendsville: only ops can put blocks down there, so it's all the island's, for anyone to use
+        // (never locked, in no one's net worth; nobody can break it anyway). Shopfronts keep their owner.
+        if (inFriendsville(blockEntity) && !(blockEntity instanceof ShopfrontBlockEntity)) return null;
         return blockEntity.getExistingDataOrNull(ModAttachments.CONTAINER_OWNER);
+    }
+
+    private static boolean inFriendsville(BlockEntity blockEntity) {
+        return blockEntity.getLevel() != null && com.alexh.capitalism.town.TownProtection.friendsville(blockEntity.getLevel());
     }
 
     public static @Nullable ContainerOwner ownerAt(Level level, BlockPos pos) {
@@ -120,6 +127,8 @@ public class ContainerLocks {
         if (blockEntity instanceof com.alexh.capitalism.town.MayoralChestBlockEntity) return;
         // nor a City Chest (the city's)
         if (blockEntity instanceof com.alexh.capitalism.realestate.CityChestBlockEntity) return;
+        // nor anything put down in Friendsville (the island's)
+        if (inFriendsville(blockEntity) && !(blockEntity instanceof ShopfrontBlockEntity)) return;
 
         // Don't let a chest join onto someone else's chest (a double chest would open both halves).
         BlockPos other = otherChestHalf(event.getPlacedBlock(), pos);

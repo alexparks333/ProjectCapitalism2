@@ -56,7 +56,9 @@ a bucket of fish) and stripping, tilling or path-making tools do nothing to it. 
 used on a block does anything** (bone meal, item frames, paintings, armor stands, spawn eggs...), an **empty bucket
 can't scoop** its water, a player's **arrows, tridents and snowballs bounce off** item frames, paintings and armor
 stands (the town center's too; fishing bobbers are left alone), and nobody tramples farmland. Blocks, doors, chests,
-the tables and the slot machines still work.
+the tables and the slot machines still work. **Nothing on the island is locked to anyone** (`ContainerLocks.ownerOf`):
+only ops can put blocks down there, so a chest, barrel or furnace an op places is the island's, for anyone to use, and
+in no one's net worth (the slot machines, roulette, card tables and Big Wheel hold nothing, so never lock anyway).
 
 **No fighting, ever** (`TownProtection.onIslandDamage`, The Purge too): in Friendsville a player (or their pet, or
 their arrow) only hurts monsters: the Sand Crab, the Megalodon, anything hostile. Never another player, an islander, a
