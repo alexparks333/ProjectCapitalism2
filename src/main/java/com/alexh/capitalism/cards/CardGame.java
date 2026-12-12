@@ -33,7 +33,8 @@ import java.util.UUID;
 //   - Both start on START_HP hearts. Every turn you draw a card (none left: Fatigue, 1 damage, then 2...) and your
 //     Nether refills: 2 on your first turn, then 1 more each turn, up to 10.
 //   - A deck may hold at most MAX_COPIES of a card (its numbered /25 /10 /5 1/1 ones count as that card too).
-//   - Your turn lasts TURN_SECONDS (the screen counts it down once Shellby's turn has played out, then ends it).
+//   - Your turn lasts turnSeconds: 35 s your first, 45 your second, 50 your third, then a minute each (the screen
+//     counts it down once the other's turn has played out, then ends it).
 //   - Each side has BASE_SLOTS unit spots (items can add more: CardAbilities.extraSlots) and ITEM_SLOTS item spots.
 //     Units go in unit spots; items in item spots, where they last their turns (counting down at the start of your
 //     turn) and then break; spells are cast on their target and gone.
@@ -44,7 +45,12 @@ import java.util.UUID;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class CardGame {
 
-    public static final int MAX_COPIES = 3, TURN_SECONDS = 35;
+    public static final int MAX_COPIES = 3;
+
+    // how long a player's turn lasts, by how many turns they've had (this one too): 35, 45, 50, then a minute
+    public static int turnSeconds(int turns) {
+        return turns <= 1 ? 35 : turns == 2 ? 45 : turns == 3 ? 50 : 60;
+    }
     public static final int BASE_SLOTS = 5, ITEM_SLOTS = 2, START_HP = 30, HAND_MAX = 10, MIN_DECK = 25, MAX_DECK = 40, MAX_NETHER = 10, TURN_LIMIT = 80, START_HAND = 4;
     private static final double REACH = 8;
     private static final Map<UUID, CardGame> GAMES = new HashMap<>();
@@ -156,6 +162,8 @@ public final class CardGame {
     private final int mat;
     private final RandomSource random = RandomSource.create();
     private final Side[] sides = {new Side(), new Side()};
+    // the second player's first-turn Nether bonus (firstPlayerOdds tries other rules; always 1 in a real game)
+    private int secondNether = 1;
     private final List<CardGamePacket.Step> steps = new ArrayList<>();
     private final List<Integer> marks = new ArrayList<>();
     private final List<Death> deaths = new ArrayList<>();
@@ -316,6 +324,55 @@ public final class CardGame {
             }
         }
         return problems;
+    }
+
+    // ── who wins more: going first or second (CardTests: card_first_player_odds) ──
+
+    // Plays `games` games, Shellby's way on BOTH sides (each side a random challenger's deck), dealing firstHand and
+    // secondHand cards and giving the second player secondNether more on their first turn: {first wins, second wins, draws}
+    static int[] firstPlayerOdds(int games, int firstHand, int secondHand, int secondNether) {
+        RandomSource r = RandomSource.create();
+        Challenger[] decks = Challenger.values();
+        int[] result = new int[3];
+        for (int n = 0; n < games; n++) {
+            CardGame game = new CardGame(decks[r.nextInt(decks.length)].deck(r), decks[r.nextInt(decks.length)].deck(r));
+            game.secondNether = secondNether;
+            game.first = r.nextInt(2);
+            game.sides[game.first].first = true;
+            Side f = game.sides[game.first], second = game.sides[1 - game.first];
+            for (int i = 0; i < firstHand && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
+            for (int i = 0; i < secondHand && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
+            int realFirst = game.first;
+            try {
+                game.startTurn(game.first);
+                for (int guard = 0; guard < 400 && game.over == 0; guard++) {
+                    // Shellby only plays side 1: for side 0's turn, the sides swap round while he plays it
+                    if (game.current == 1) game.shellby();
+                    else {
+                        game.swapSides();
+                        game.shellby();
+                        game.swapSides();
+                    }
+                    game.steps.clear();
+                    game.marks.clear();
+                }
+            } catch (RuntimeException ex) {
+                continue;
+            }
+            if (game.over == 3 || game.over == 0) result[2]++;
+            else result[(game.over == 1 ? 0 : 1) == realFirst ? 0 : 1]++;
+        }
+        return result;
+    }
+
+    // side 0 and side 1 change places (and so does everything said about them: who's first, whose turn, who won)
+    private void swapSides() {
+        Side t = this.sides[0];
+        this.sides[0] = this.sides[1];
+        this.sides[1] = t;
+        this.first = 1 - this.first;
+        this.current = 1 - this.current;
+        if (this.over == 1 || this.over == 2) this.over = 3 - this.over;
     }
 
     // what's wrong with the table now (nothing should be half done between moves), or null
@@ -750,9 +807,26 @@ public final class CardGame {
 
     private static final Map<Seat, UUID> SEATS = new HashMap<>();
 
+    // Who's waiting at a table, as everyone last heard it (network/CardWaitersPacket: the card over their heads)
+    private static java.util.Set<UUID> toldWaiting = java.util.Set.of();
+
+    private static void syncWaiters(net.minecraft.server.MinecraftServer server) {
+        java.util.Set<UUID> now = java.util.Set.copyOf(SEATS.values());
+        if (now.equals(toldWaiting)) return;
+        toldWaiting = now;
+        PacketDistributor.sendToAllPlayers(new com.alexh.capitalism.network.CardWaitersPacket(List.copyOf(now)));
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp && !toldWaiting.isEmpty())
+            PacketDistributor.sendToPlayer(sp, new com.alexh.capitalism.network.CardWaitersPacket(List.copyOf(toldWaiting)));
+    }
+
     // the waiting screen (client/CardTableWaitScreen): open while sat at a PvP table, closed when they get up
     private static void waitScreen(ServerPlayer sp, boolean open) {
         PacketDistributor.sendToPlayer(sp, new com.alexh.capitalism.network.CardTableWaitPacket(open));
+        syncWaiters(sp.level().getServer());
     }
 
     private static void tell(ServerPlayer sp, String line, ChatFormatting color) {
@@ -859,6 +933,7 @@ public final class CardGame {
         // (Esc on the waiting screen: up from the table; a game that's just started isn't left by it)
         if (packet.action() == CardGameActionPacket.GET_UP) {
             SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+            syncWaiters(sp.level().getServer());
             return;
         }
         CardGame game = GAMES.get(sp.getUUID());
@@ -909,7 +984,7 @@ public final class CardGame {
         s.turns++;
         this.totalTurns++;
         // 2 on the first turn, then +1 a turn; going second, 3 on the first turn (then 3 again, and up with the other)
-        s.maxNether = Math.min(MAX_NETHER, 1 + s.turns + (!s.first && s.turns == 1 ? 1 : 0));
+        s.maxNether = Math.min(MAX_NETHER, 1 + s.turns + (!s.first && s.turns == 1 ? this.secondNether : 0));
         s.nether = s.maxNether;
         // they wake up (unless Frozen)
         for (Unit u : s.units) {
@@ -1383,6 +1458,7 @@ public final class CardGame {
         head[CardGamePacket.FX] = this.fx;
         head[CardGamePacket.TGT_SIDE] = flip(this.tgtSide, v);
         head[CardGamePacket.TGT_INDEX] = this.tgtIndex;
+        head[CardGamePacket.YOU_TURNS] = you.turns;
         int[] items = new int[ITEM_SLOTS * 4];
         for (int k = 0; k < 2; k++) {
             Side side = k == 0 ? you : him;
@@ -1434,11 +1510,14 @@ public final class CardGame {
     }
 
     // Walked away from the table (or died, or left its world): out of the game. A PvP turn whose player's screen has
-    // stopped answering ends on the server (the screen ends its own turn at TURN_SECONDS; this gives it time to
+    // stopped answering ends on the server (the screen ends its own turn at turnSeconds; this gives it time to
     // play out the other's turn first). Someone sat at a PvP table who's walked away gets up.
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        if ((GAMES.isEmpty() && SEATS.isEmpty()) || event.getServer().getTickCount() % 20 != 3) return;
+        if (event.getServer().getTickCount() % 20 != 3) return;
+        // (whoever's sat waiting, sat down or got up or started a game: everyone's told, at most a second late)
+        syncWaiters(event.getServer());
+        if (GAMES.isEmpty() && SEATS.isEmpty()) return;
         for (CardGame game : new ArrayList<>(new java.util.LinkedHashSet<>(GAMES.values()))) {
             for (int v = 0; v < (game.pvp ? 2 : 1); v++) {
                 ServerPlayer sp = event.getServer().getPlayerList().getPlayer(game.players[v].getUUID());
@@ -1453,7 +1532,7 @@ public final class CardGame {
                     game.players[v] = sp;
                 }
             }
-            if (game.pvp && game.over == 0 && GAMES.containsValue(game) && System.currentTimeMillis() - game.turnAt > (TURN_SECONDS + 25) * 1000L) {
+            if (game.pvp && game.over == 0 && GAMES.containsValue(game) && System.currentTimeMillis() - game.turnAt > (turnSeconds(game.sides[game.current].turns) + 25) * 1000L) {
                 int late = game.current;
                 if (++game.timeouts[late] >= MAX_TIMEOUTS) {
                     game.leave(late, "ran out of time " + MAX_TIMEOUTS + " turns in a row", false);

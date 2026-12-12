@@ -119,7 +119,7 @@ public class CardGameScreen extends Screen {
     private boolean epicBurst, epicHit;
     private static final int[] EPIC_COLORS = {0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF, 0xFFFF70C0, 0xFFE3B44C, 0xFF60E0FF};
     private boolean dragging, left;
-    // the turn timer (CardGame.TURN_SECONDS): counting from when your turn could start (Shellby's played out)
+    // the turn timer (CardGame.turnSeconds: longer as the game goes on): counting from when your turn could start (Shellby's played out)
     private long turnFrom;
     private boolean timedOut;
     private double pressX, pressY;
@@ -461,6 +461,11 @@ public class CardGameScreen extends Screen {
     }
 
     // ── input ──
+
+    // how long this turn of yours lasts (CardGame.turnSeconds, by how many turns you've had)
+    private long turnMs() {
+        return CardGame.turnSeconds(this.step == null ? 1 : this.step.get(YOU_TURNS)) * 1000L;
+    }
 
     private void send(int action, int a, int b, int c) {
         ClientPacketDistributor.sendToServer(new CardGameActionPacket(action, a, b, c));
@@ -882,7 +887,7 @@ public class CardGameScreen extends Screen {
         } else if (this.turnFrom == 0 && this.myTurn()) {
             this.turnFrom = now;
         }
-        if (this.turnFrom > 0 && !this.timedOut && now - this.turnFrom >= CardGame.TURN_SECONDS * 1000L && this.myTurn()) {
+        if (this.turnFrom > 0 && !this.timedOut && now - this.turnFrom >= this.turnMs() && this.myTurn()) {
             this.timedOut = true;
             this.selected = -1;
             this.aiming = -1;
@@ -1010,7 +1015,7 @@ public class CardGameScreen extends Screen {
             g.fill(ex + 2, ey + 2, ex + 70, ey + 20, ready ? (hover ? 0xFF9A4A14 : 0xFF6A300C) : 0xFF22222A);
             this.centered(g, ready ? "END TURN" : this.foeName().toUpperCase() + "'S TURN", ex + 36, ey + 7, ready ? 0.85F : 0.6F, ready ? 0xFFFFF0C0 : 0xFF9090A0);
             if (this.turnFrom > 0) {
-                int secs = (int) Math.max(0, Math.ceil((CardGame.TURN_SECONDS * 1000L - (now - this.turnFrom)) / 1000.0));
+                int secs = (int) Math.max(0, Math.ceil((this.turnMs() - (now - this.turnFrom)) / 1000.0));
                 boolean hurry = secs <= 10;
                 float sc = hurry ? 0.9F + 0.08F * (float) Math.max(0, Math.sin(now / 120.0)) : 0.8F;
                 // to the left of End Turn, on a small dark plate

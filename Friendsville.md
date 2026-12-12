@@ -192,12 +192,13 @@ his shop; breaks with an axe and drops itself). Right-click the table. **Who you
   (`CardLadder.challenge`, as right-clicking them does).
 - **Player vs Player:** every other table, any a player bought and put down. The first player to right-click it sits
   down and waits on a small screen (`client/CardTableWaitScreen`: their face, "Waiting for an opponent...", how long; they
-  can't walk while it's open, **Esc gets up**: `CardGameActionPacket.GET_UP`); the next player to right-click it plays them (`CardGame.sit`; a third is told it's taken). Both use
+  can't walk while it's open, **Esc gets up**: `CardGameActionPacket.GET_UP`), and everyone sees a little trading card
+  bobbing over their head with "Waiting..." under it (`client/CardWaitIcon`, `network/CardWaitersPacket`); the next player to right-click it plays them (`CardGame.sit`; a third is told it's taken). Both use
   the cards in their own inventory and Deck Box Bag (the same deck rules). Each sees the table from their own side (every step is made
   twice: `CardGame.view`), the other's name and skin face on their plate (`CardGamePacket.rival`), and the captions
   name them both (`CardGame.mine/name/your`: in an NPC game the player is "you"). Esc, walking away, dying or logging
   out forfeits: the other player wins (the one who walked away or died sees the end on their screen). A turn whose
-  screen stops answering ends on the server after `TURN_SECONDS` + 25 s; **running out of time 2 turns in a row
+  screen stops answering ends on the server after its `turnSeconds` + 25 s; **running out of time 2 turns in a row
   forfeits** (`CardGame.MAX_TIMEOUTS`: the screen's own clock sends END_TURN with c = 1). Breaking the table ends its
   game, a draw (`CardGame.tableGone`). The card screen closes an open chest properly before it opens. No ladder wins or
   prizes from PvP. Walking away from a table you're waiting at gets you up. The self-test (`CardGame.selfTest`) plays
@@ -406,7 +407,8 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
 - Both start on **30 hearts**. Every turn you **draw a card** (hand of 10 at most: more are lost; deck empty: Fatigue,
   1 damage, then 2, then 3...) and your **Nether refills**: **2** on your first turn, then **1 more each turn** (2, 3,
   4... 10 at most). **Going second, you get 3 on your first turn** instead (3, 3, 4, 5...): its only edge.
-- **A 35-second turn timer** (`CardGame.TURN_SECONDS`): it starts once Shellby's turn has played out on your screen,
+- **A turn timer that grows** (`CardGame.turnSeconds`, by how many turns you've had: `CardGamePacket.YOU_TURNS`): **35 s** your
+  first turn, **45** your second, **50** your third, then **1:00** every turn after. It starts once Shellby's turn has played out on your screen,
   counts down just left of End Turn (red for the last 10), and ends your turn at 0 (`client/CardGameScreen.turnFrom`).
 - **The table:** each side has **5 unit spots** (a Chest or Shulker Box adds one while it stands; if one breaks with
   the row full, the units stay but no more fit) and **2 item spots** on the left.

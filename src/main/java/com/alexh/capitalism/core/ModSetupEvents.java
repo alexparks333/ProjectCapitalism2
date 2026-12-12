@@ -71,6 +71,11 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossFxClient.receive(packet))
         );
         registrar.playToClient(
+            com.alexh.capitalism.network.CardWaitersPacket.TYPE,
+            com.alexh.capitalism.network.CardWaitersPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardWaitIcon.receive(packet))
+        );
+        registrar.playToClient(
             com.alexh.capitalism.network.CardTableWaitPacket.TYPE,
             com.alexh.capitalism.network.CardTableWaitPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardTableWaitScreen.receive(packet))

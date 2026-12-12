@@ -900,6 +900,7 @@ public class ClientModEvents {
                 if (avatar instanceof net.minecraft.world.entity.player.Player player) {
                     BjornLayer.extract(player, state, state.partialTick);
                     BagLayer.extract(player, state);
+                    CardWaitIcon.extract(player, state);
                     WingsLayer.extract(player, state);
                     MobHealthBars.extract(player, state, state.partialTick);
                 }

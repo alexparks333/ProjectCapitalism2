@@ -20,7 +20,8 @@ public record CardGamePacket(List<Step> steps, String rival) implements CustomPa
     // head: the numbers
     public static final int YOU_LIFE = 0, YOU_NETHER = 1, YOU_MAX = 2, FOE_LIFE = 3, FOE_NETHER = 4, FOE_MAX = 5, YOU_DECK = 6, FOE_DECK = 7,
         FOE_HAND = 8, TURN = 9, OVER = 10, FIRST = 11, ATK_SIDE = 12, ATK_INDEX = 13, PLAYED = 14, PLAYED_SIDE = 15, COIN = 16, YOU_SLOTS = 17, FOE_SLOTS = 18,
-        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, MAT = 26, HEAD = 27;
+        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, MAT = 26, YOU_TURNS = 27, HEAD = 28;
+    // YOU_TURNS: how many turns you've had (this one too): how long your turn's timer is (CardGame.turnSeconds)
     // MAT: the table's mat (cards/CardTableBlock.MATS; 0 the classic one)
     // What made a step happen, for the screen to show it: SRC_SIDE/SRC_INDEX where it came from (a unit's index, -1
     // the player, -10 - spot an item, CAST a spell being cast, DECK their deck), SRC_CARD its card (-1 none), FX how it looks flying to
