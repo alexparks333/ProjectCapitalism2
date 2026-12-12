@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //    or a lit Blood Crystal Fireplace within 10 (it warms a whole base): back to 70%. A fire never makes you hot on
 //    its own. Leather: each piece keeps a quarter of the cold off (all 4: none gets through), but not when it's wet;
 //    in powder snow each piece softens it by 5%.
-//  - Heat: the Nether (95%), a desert or badlands in the daytime with no rain (88%), lava or open fire within 2 blocks
+//  - Heat: the Nether (95%), a desert or badlands in the daytime with no rain (88%), lava within 4 blocks (3 below, 2 above) or open fire within 2
 //    (90%, anywhere). Water (or being
 //    wet) cools you there (65%). A fire nearby when you're already somewhere hot: burning (100%). Leather there: each
 //    piece adds a quarter of the way to 100% (all 4: burning).
@@ -76,7 +76,11 @@ public final class BodyTemperature {
     public static final float SNOWY_DAY_TARGET = 40f, SNOWY_WATER_DAY_TARGET = 10f, ICE_TARGET = -5f, ICE_CHILL = 2f;
     public static final int HEAT_RANGE = 4;
     // right next to lava or open fire: you heat up (even somewhere cold)
-    public static final int CLOSE_HEAT_RANGE = 2;
+    public static final int CLOSE_HEAT_RANGE = 4;
+    // ...and this far below your feet (a lava lake under the ledge you're on), 2 above
+    public static final int CLOSE_HEAT_BELOW = 3;
+    // open fire (a fire block) counts only this close (1 below to 2 above)
+    public static final int CLOSE_FIRE_RANGE = 2;
     public static final float CLOSE_HEAT_TARGET = 90f;
     public static final int FIREPLACE_RANGE = 10;
     // swimming on a clear day (not snowy): a slow cool-off toward 55 (still Normal), not the cold of night water
@@ -211,7 +215,7 @@ public final class BodyTemperature {
             hot = DESERT_SUN_TARGET;
             reasons |= R_SUN;
         }
-        // right next to lava or open fire (within 2 blocks): that heats you up anywhere
+        // lava within 4 blocks (3 below) or open fire within 2: that heats you up anywhere
         if (!nether && closeToFlames(player)) {
             hot = Math.max(hot, CLOSE_HEAT_TARGET);
             reasons |= R_CLOSE_HEAT;
@@ -312,14 +316,17 @@ public final class BodyTemperature {
 
     // R_FIRE: a fire, lit campfire, lit furnace / smoker / blast furnace, lava or magma within HEAT_RANGE (2 up / down);
     // R_FIREPLACE: a lit Blood Crystal Fireplace within FIREPLACE_RANGE. 0 = neither.
-    // Lava or a fire block (flint and steel, a burning forest...) within CLOSE_HEAT_RANGE blocks
+    // Lava within CLOSE_HEAT_RANGE blocks (CLOSE_HEAT_BELOW below), or a fire block (flint and steel, a burning forest...) within CLOSE_FIRE_RANGE
     public static boolean closeToFlames(ServerPlayer player) {
         Level level = player.level();
         BlockPos pos = player.blockPosition();
         int r = CLOSE_HEAT_RANGE;
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -1, -r), pos.offset(r, 2, r))) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -CLOSE_HEAT_BELOW, -r), pos.offset(r, 2, r))) {
             BlockState state = level.getBlockState(p);
-            if (state.is(BlockTags.FIRE) || state.is(Blocks.LAVA)) return true;
+            if (state.is(Blocks.LAVA)) return true;
+            // a fire block only right beside you (a fireplace in a house shouldn't make you hot across the room)
+            if (state.is(BlockTags.FIRE) && Math.abs(p.getX() - pos.getX()) <= CLOSE_FIRE_RANGE && Math.abs(p.getZ() - pos.getZ()) <= CLOSE_FIRE_RANGE
+                && p.getY() >= pos.getY() - 1) return true;
         }
         return false;
     }

@@ -59,7 +59,7 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
 - **What pulls it** (the target it slides toward; the coldest cold wins):
   - Rain falling on you: 25 (a roof keeps you dry). Water at night: 20. **A swim on a clear day** (not snowy, no rain, not the desert / badlands: there it's 65): **55**, slowly (0.4 a second, about 40 s from
     70; burning hot, the usual pace), a cool-off that stays Normal (`SWIM_COOL_TARGET`, `SWIM_COOL_CHILL`). Water in a snowy place: **-5** at night, **10** in the day (x2 speed). A snowy
-    place at night or while it snows: **-5**, in the daytime: **40**. Standing on any ice with no boots on: **-5** (x2 speed). Powder snow: 0, fast. Lava or open fire within 2 blocks: **90** (anywhere; on top of a desert or the Nether: burning). Never cold in the Nether. Body heat goes from -5 to 100.
+    place at night or while it snows: **-5**, in the daytime: **40**. Standing on any ice with no boots on: **-5** (x2 speed). Powder snow: 0, fast. Lava within **4 blocks** (down to 3 below you, 2 above: a lava lake under your ledge counts) or open fire within 2: **90** (anywhere; on top of a desert or the Nether: burning). Never cold in the Nether. Body heat goes from -5 to 100.
   - **Warmth against the cold:** a fire, lit campfire, lit furnace / smoker / blast furnace, lava or magma within 4
     blocks (2 up/down), or a lit **Blood Crystal Fireplace within 10 blocks** (it warms a 21x21x21 base): back to
     70%. **A fire never makes you hot on its own.** A whole night slept in the **Four-Poster Crimson Bed** (Blood
