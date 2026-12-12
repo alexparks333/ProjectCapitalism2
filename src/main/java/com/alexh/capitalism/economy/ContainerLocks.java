@@ -65,7 +65,18 @@ public class ContainerLocks {
         // nor anything in Friendsville: only ops can put blocks down there, so it's all the island's, for anyone to use
         // (never locked, in no one's net worth; nobody can break it anyway). Shopfronts keep their owner.
         if (inFriendsville(blockEntity) && !(blockEntity instanceof ShopfrontBlockEntity)) return null;
-        return blockEntity.getExistingDataOrNull(ModAttachments.CONTAINER_OWNER);
+        ContainerOwner owner = blockEntity.getExistingDataOrNull(ModAttachments.CONTAINER_OWNER);
+        // nor the town center's, off the lots: only ops build there, so a chest, oven or table an op put down for
+        // everyone is the town's. (On a lot its owner's and tenant's own are theirs, locked as ever.)
+        if (owner != null && townsOwn(blockEntity)) return null;
+        return owner;
+    }
+
+    private static boolean townsOwn(BlockEntity blockEntity) {
+        if (!(blockEntity.getLevel() instanceof ServerLevel level) || blockEntity instanceof ShopfrontBlockEntity
+            || blockEntity instanceof com.alexh.capitalism.mail.MailboxBlockEntity) return false;
+        BlockPos pos = blockEntity.getBlockPos();
+        return com.alexh.capitalism.town.Town.isProtected(level, pos) && com.alexh.capitalism.realestate.Properties.at(level, pos) == null;
     }
 
     private static boolean inFriendsville(BlockEntity blockEntity) {
@@ -129,6 +140,8 @@ public class ContainerLocks {
         if (blockEntity instanceof com.alexh.capitalism.realestate.CityChestBlockEntity) return;
         // nor anything put down in Friendsville (the island's)
         if (inFriendsville(blockEntity) && !(blockEntity instanceof ShopfrontBlockEntity)) return;
+        // nor in the town center off the lots (the town's)
+        if (townsOwn(blockEntity)) return;
 
         // Don't let a chest join onto someone else's chest (a double chest would open both halves).
         BlockPos other = otherChestHalf(event.getPlacedBlock(), pos);
@@ -155,7 +168,7 @@ public class ContainerLocks {
         blockEntity.setData(ModAttachments.CONTAINER_OWNER, new ContainerOwner(player.getUUID(), name, true));
         blockEntity.setChanged();
         GoldLedger.get(level.getServer()).setContainer(GlobalPos.of(level.dimension(), pos), player.getUUID(), GoldMoney.deepCount((Container) blockEntity));
-        player.sendOverlayMessage(Component.literal("Locked to you.").withStyle(ChatFormatting.GOLD));
+        hint(player, "Locked to you.", ChatFormatting.GOLD, 40);
     }
 
     // ── Opening: only the owner (or an admin); owner toggles the lock with shift + empty hand ──
@@ -183,8 +196,7 @@ public class ContainerLocks {
                 otherHalf.setData(ModAttachments.CONTAINER_OWNER, otherOwner.withLocked(flipped.locked()));
                 otherHalf.setChanged();
             }
-            player.sendOverlayMessage(Component.literal(flipped.locked() ? "Locked." : "Unlocked. Anyone can open it now.")
-                .withStyle(flipped.locked() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+            hint(player, flipped.locked() ? "Locked." : "Unlocked. Anyone can open it now.", flipped.locked() ? ChatFormatting.GOLD : ChatFormatting.GREEN, 40);
             level.playSound(null, pos, flipped.locked() ? SoundEvents.CHEST_LOCKED : SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.6F, 1.2F);
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -194,7 +206,7 @@ public class ContainerLocks {
         ContainerOwner lockedBy = lockedAgainst(level, pos, player);
         if (lockedBy == null) return;
         if (isAdmin(player)) {
-            player.sendOverlayMessage(Component.literal("Admin: opening " + lockedBy.name() + "'s container.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            hint(player, "Admin: opening " + lockedBy.name() + "'s container.", ChatFormatting.LIGHT_PURPLE, 40);
             return;
         }
         event.setCanceled(true);
@@ -243,21 +255,25 @@ public class ContainerLocks {
         ContainerOwner owner = ownerAt(player.level(), blockHit.getBlockPos());
         if (owner == null) return;
 
-        Component message;
+        // (small, above the hotbar: client/LookHintHud; sent every 5 ticks while looking, so it lasts a little longer)
         if (player.level().getBlockEntity(containerPos(player.level(), blockHit.getBlockPos())) instanceof ShopfrontBlockEntity) {
-            message = Component.literal(owner.isOwnedBy(player.getUUID()) ? "Your Shopfront" : owner.name() + "'s Shop  |  Right-click to browse").withStyle(ChatFormatting.GREEN);
+            hint(player, owner.isOwnedBy(player.getUUID()) ? "Your Shopfront" : owner.name() + "'s Shop  |  Right-click to browse", ChatFormatting.GREEN, 8);
         } else if (owner.isOwnedBy(player.getUUID())) {
-            message = Component.literal(owner.locked() ? "Locked (shift + right-click to unlock)"
-                : "Unlocked (shift + right-click to lock)").withStyle(ChatFormatting.GOLD);
+            hint(player, owner.locked() ? "Locked (shift + right-click to unlock)" : "Unlocked (shift + right-click to lock)", ChatFormatting.GOLD, 8);
         } else if (owner.locked()) {
-            message = Component.literal("Locked by " + owner.name()).withStyle(ChatFormatting.RED);
+            hint(player, "Locked by " + owner.name(), ChatFormatting.RED, 8);
         } else {
-            message = Component.literal(owner.name() + "'s (unlocked)").withStyle(ChatFormatting.GREEN);
+            hint(player, owner.name() + "'s (unlocked)", ChatFormatting.GREEN, 8);
         }
-        player.sendOverlayMessage(message);
     }
 
     private static void deny(ServerPlayer player, String text) {
-        player.sendOverlayMessage(Component.literal(text).withStyle(ChatFormatting.RED));
+        hint(player, text, ChatFormatting.RED, 40);
+    }
+
+    // a short line, small above the hotbar, for `ticks` ticks (client/LookHintHud)
+    private static void hint(ServerPlayer player, String text, ChatFormatting color, int ticks) {
+        net.minecraft.network.chat.TextColor rgb = net.minecraft.network.chat.TextColor.fromLegacyFormat(color);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.alexh.capitalism.network.LookHintPacket(text, rgb == null ? 0xFFFFFF : rgb.getValue(), ticks));
     }
 }

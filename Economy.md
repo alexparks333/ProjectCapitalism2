@@ -182,7 +182,8 @@ Gold changes hands by `/pay`, Shopfronts and NPC trade, not by being picked up o
 | Other players | **No** | **No** |
 | Admins | Yes | Yes |
 
-- **Looking at a container** shows who owns it.
+- **Looking at a container** shows who owns it, in small text just above the hotbar (`client/LookHintHud`, `network/LookHintPacket`); so do "Locked - owned by ..." and the other lock lines.
+- **Never anyone's** (`ContainerLocks.ownerOf`): the Mayoral Chest and the Town Hall Mailbox (whoever holds office), City Chests (any Real Estate Agent), **everything in Friendsville**, and **everything in the protected town center off the lots** (only ops build there: a public Oven or chest an op put down is the town's, for anyone). On a lot, what its owner or tenant puts down is theirs as usual. Those already placed and locked to an op are freed automatically.
 - **Owner: shift + right-click with an empty hand** to lock/unlock (a double chest locks/unlocks both halves together). Unlocked containers can be opened by anyone but **still belong to you** (and still count for your net worth).
 - **Blocked tricks:**
   - Joining your chest onto someone else's chest to make a double chest.

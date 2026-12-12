@@ -152,6 +152,12 @@ public class ClientModEvents {
             Identifier.fromNamespaceAndPath(Capitalism.MODID, "dev_panel"),
             DevPanel::render
         );
+        // Looking at a chest or table: whose it is, small above the hotbar (economy/ContainerLocks)
+        event.registerAbove(
+            VanillaGuiLayers.CROSSHAIR,
+            Identifier.fromNamespaceAndPath(Capitalism.MODID, "look_hint"),
+            LookHintHud::render
+        );
         // Looking at a claimed animal: whose it is (and a pet's name, hearts, hunger and thirst)
         event.registerAbove(
             VanillaGuiLayers.CROSSHAIR,

@@ -71,6 +71,11 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossFxClient.receive(packet))
         );
         registrar.playToClient(
+            com.alexh.capitalism.network.LookHintPacket.TYPE,
+            com.alexh.capitalism.network.LookHintPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.LookHintHud.receive(packet))
+        );
+        registrar.playToClient(
             QuietHealthPacket.TYPE,
             QuietHealthPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {
