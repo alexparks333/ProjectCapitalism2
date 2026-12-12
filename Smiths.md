@@ -55,7 +55,7 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
   `toolWearStone` 0.5, `toolWearCopper` 0.6, `toolWearGold` 0.35, `toolWearDiamond` 1.5, `toolWearNetherite` 2;
   `armorWearLeather` 0.5, `armorWearGold` 0.6, `armorWearChainmail`/`Copper` 0.75, `armorWearTurtle` 1,
   `armorWearDiamond` 1.5, `armorWearNetherite` 2), `obsidianWear` (100), `stoneWear` (2: stone, cobblestone, granite, diorite, andesite, tuff, calcite, dripstone,
-  netherrack, basalt, blackstone, end stone; so strip-mining dulls a pickaxe faster than mining ores), `deepslateWear` (3:
+  basalt, blackstone, end stone; not netherrack: it's mined so much, 1; so strip-mining dulls a pickaxe faster than mining ores), `deepslateWear` (3:
   deepslate and cobbled deepslate; `Wear.wearFor`), and what worn out does (`dullDamageMultiplier`,
   `dullToolSpeed`, `dentedArmorShare`, all 0.5). **Swords by material:** `swordEdgeWood` ... `swordEdgeNetherite`
   multiply a sword's rolled edge (all 1 by default: a sword's edge doesn't depend on its material unless you set one).

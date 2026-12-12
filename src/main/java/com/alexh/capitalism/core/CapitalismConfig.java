@@ -459,7 +459,7 @@ public class CapitalismConfig {
         TOOL_WEAR_DIAMOND = builder.comment("Diamond tools: blocks before dull, x the iron figure").defineInRange("toolWearDiamond", 1.5, 0.01, 100.0);
         TOOL_WEAR_NETHERITE = builder.comment("Netherite tools: blocks before dull, x the iron figure").defineInRange("toolWearNetherite", 2.0, 0.01, 100.0);
         OBSIDIAN_WEAR = builder.comment("Blocks of a tool's edge one obsidian (or crying obsidian) block uses up").defineInRange("obsidianWear", 100, 1, 100000);
-        STONE_WEAR = builder.comment("Blocks of a tool's edge one plain stone block uses up (stone, cobblestone, granite, diorite, andesite, tuff, netherrack, basalt, blackstone, end stone...): strip-mining wears a pickaxe faster than mining ores (1)").defineInRange("stoneWear", 2, 1, 100000);
+        STONE_WEAR = builder.comment("Blocks of a tool's edge one plain stone block uses up (stone, cobblestone, granite, diorite, andesite, tuff, basalt, blackstone, end stone...; not netherrack): strip-mining wears a pickaxe faster than mining ores (1)").defineInRange("stoneWear", 2, 1, 100000);
         DEEPSLATE_WEAR = builder.comment("Blocks of a tool's edge one deepslate or cobbled deepslate block uses up").defineInRange("deepslateWear", 3, 1, 100000);
         DULL_TOOL_SPEED = builder.comment("Mining speed of a dull tool, as a share of its own (0.5 = half; Efficiency enchantments still add in full)").defineInRange("dullToolSpeed", 0.5, 0.0, 1.0);
         // armor by material: x armorHitsBeforeDented (iron)

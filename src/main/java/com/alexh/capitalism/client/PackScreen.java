@@ -42,7 +42,12 @@ public class PackScreen extends Screen {
     private final List<TradingCard> cards = new ArrayList<>();
     // each card's serial if it came out numbered (cards/Serial), else null
     private final List<Serial> serials = new ArrayList<>();
-    private final long[] revealed;
+    private long[] revealed;
+    // opened from a right-click: the pack isn't used up and its cards aren't known until it's torn (rip asks the
+    // server: network/CardPackRipPacket; the answer fills them in). Which hand it's in; when we asked.
+    private final boolean waiting;
+    private final boolean offhand;
+    private long askedAt = -1;
     private Stage stage = Stage.SEALED;
     private long stageAt = Util.getMillis();
     private long lastFrame = Util.getMillis();
@@ -56,7 +61,7 @@ public class PackScreen extends Screen {
     private float pos;
 
     // the reveal's show: each card's burst (done yet), the sparks flying, a flash, a shake, a banner
-    private final boolean[] burst;
+    private boolean[] burst;
     private final List<Spark> sparks = new ArrayList<>();
     private long flashAt = -1, shakeAt = -1, bannerAt = -1;
     private int flashColor, banner = -1, beats;
@@ -79,12 +84,26 @@ public class PackScreen extends Screen {
         }
     }
 
-    private PackScreen(CardPackPacket packet) {
+    private PackScreen(String setId, boolean waiting, boolean offhand) {
         super(Component.literal("Booster Pack"));
         TradingCard.CardSet s = TradingCard.CardSet.BASE;
-        for (TradingCard.CardSet c : TradingCard.CardSet.values()) if (c.id.equals(packet.set())) s = c;
+        for (TradingCard.CardSet c : TradingCard.CardSet.values()) if (c.id.equals(setId)) s = c;
         this.set = s;
-        this.legendary = com.alexh.capitalism.cards.CardItems.LEGENDARY.equals(packet.set());
+        this.legendary = com.alexh.capitalism.cards.CardItems.LEGENDARY.equals(setId);
+        this.waiting = waiting;
+        this.offhand = offhand;
+        this.revealed = new long[0];
+        this.burst = new boolean[0];
+    }
+
+    private PackScreen(CardPackPacket packet) {
+        this(packet.set(), false, false);
+        this.load(packet);
+    }
+
+    private void load(CardPackPacket packet) {
+        this.cards.clear();
+        this.serials.clear();
         for (int i = 0; i < packet.cards().size(); i++) {
             TradingCard c = TradingCard.byId(packet.cards().get(i));
             if (c == null) continue;
@@ -95,8 +114,27 @@ public class PackScreen extends Screen {
         this.burst = new boolean[this.cards.size()];
     }
 
+    // the server's cards: for the pack torn open on screen, or (an admin's /cards pack) a pack opened straight away.
+    // No cards: the pack wasn't there any more (moved, dropped): the screen just closes.
     public static void receive(CardPackPacket packet) {
-        Minecraft.getInstance().gui.setScreen(new PackScreen(packet));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gui.screen() instanceof PackScreen open && open.waiting && open.cards.isEmpty() && open.askedAt >= 0) {
+            if (packet.cards().isEmpty()) open.onClose();
+            else open.load(packet);
+            return;
+        }
+        if (!packet.cards().isEmpty()) mc.gui.setScreen(new PackScreen(packet));
+    }
+
+    // right-clicked a pack: it on screen, sealed; nothing used up yet
+    public static void sealed(String setId, boolean offhand) {
+        Minecraft.getInstance().gui.setScreen(new PackScreen(setId, true, offhand));
+    }
+
+    // how many cards the pack holds (before they're known)
+    private int cardCount() {
+        if (!this.cards.isEmpty()) return this.cards.size();
+        return this.legendary ? com.alexh.capitalism.cards.CardItems.LEGENDARY_CARDS : this.set.perPack;
     }
 
     @Override
@@ -174,6 +212,11 @@ public class PackScreen extends Screen {
     }
 
     private void rip() {
+        // now the pack's used up and its cards rolled, on the server (they come back in receive)
+        if (this.waiting && this.askedAt < 0) {
+            this.askedAt = Util.getMillis();
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new com.alexh.capitalism.network.CardPackRipPacket(this.offhand));
+        }
         this.tear = 1;
         this.stage = Stage.RIPPING;
         this.stageAt = Util.getMillis();
@@ -338,7 +381,7 @@ public class PackScreen extends Screen {
         this.packText(g, "FRIENDSVILLE", W / 2F, 26, 1.0F, 0xFFF4D58A);
         this.packText(g, "TRADING CARDS", W / 2F, 37, 0.6F, 0xFFFFFFFF);
         this.packText(g, this.legendary ? "LEGENDARY" : this.set.title.toUpperCase(), W / 2F, 139.5F, 0.8F, this.legendary ? 0xFFFFD860 : 0xFFFFFFFF);
-        this.packText(g, this.cards.size() + " CARDS" + (this.legendary ? " · RARE OR BETTER" : ""), W / 2F, 148, 0.5F, 0xFFF4D58A);
+        this.packText(g, this.cardCount() + " CARDS" + (this.legendary ? " · RARE OR BETTER" : ""), W / 2F, 148, 0.5F, 0xFFF4D58A);
         // the untorn part of the top strip stays on the body
         int torn = (int) (this.tear * W);
         if (this.stage == Stage.SEALED && torn < W) g.blit(RenderPipelines.GUI_TEXTURED, tex, torn, 0, torn, 0.0F, W - torn, strip, W - torn, strip, W, H);
@@ -391,7 +434,10 @@ public class PackScreen extends Screen {
                 }
                 float fall = t * t;
                 this.drawPack(g, cx, cy, s, 0, t * 140 * s, -t * 170 * s, t * 1.1F, 1 - t, fall * (this.height * 0.9F));
-                if (t >= 1) {
+                // (the server's cards not here yet: the pack's gone, wait for them; nothing in 5 s: give up)
+                if (t >= 1 && this.cards.isEmpty()) {
+                    if (this.askedAt >= 0 && now - this.askedAt > 5000) this.onClose();
+                } else if (t >= 1) {
                     this.stage = Stage.VIEWING;
                     this.stageAt = now;
                     this.pos = 0;
@@ -414,7 +460,7 @@ public class PackScreen extends Screen {
 
     // each rarity's chance of at least one in a pack (TradingCard.CardSet.packOdds), then how often an Epic or Secret
     // Rare comes numbered (Serial.ODDS, while that card's pool has any left)
-    private static final float ODDS_SCALE = 1F / 3F;
+    private static final float ODDS_SCALE = 1.75F / 3F;
 
     private void drawOdds(GuiGraphicsExtractor g) {
         List<Component> lines = new ArrayList<>();
@@ -445,7 +491,7 @@ public class PackScreen extends Screen {
         }
         int w = 0;
         for (Component c : lines) w = Math.max(w, this.font.width(c));
-        // small, in the corner (a third of normal text size: ODDS_SCALE)
+        // small, in the corner (ODDS_SCALE: 1.75 thirds of normal text size)
         int x = 0, y = 0, h = lines.size() * 10 + 6;
         g.pose().pushMatrix();
         g.pose().translate(3, 3);

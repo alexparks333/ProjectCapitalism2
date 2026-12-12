@@ -319,6 +319,13 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardGameScreen.receive(packet))
         );
         registrar.playToServer(
+            com.alexh.capitalism.network.CardPackRipPacket.TYPE,
+            com.alexh.capitalism.network.CardPackRipPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) com.alexh.capitalism.cards.CardItems.rip(player, packet.offhand());
+            })
+        );
+        registrar.playToServer(
             com.alexh.capitalism.network.CardGameActionPacket.TYPE,
             com.alexh.capitalism.network.CardGameActionPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {

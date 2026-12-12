@@ -88,9 +88,9 @@ public final class CardItems {
         }
 
         @Override
+        // right-click: only the sealed pack on screen (client/PackScreen); it's used up when it's torn open (rip)
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
-            open(sp, player.getItemInHand(hand), this.set.roll(sp.getRandom()), this.set.id);
+            if (level.isClientSide()) com.alexh.capitalism.client.PackScreen.sealed(this.set.id, hand == InteractionHand.OFF_HAND);
             return InteractionResult.SUCCESS;
         }
 
@@ -160,8 +160,7 @@ public final class CardItems {
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
-            Pack.open(sp, player.getItemInHand(hand), rollLegendary(sp.getRandom()), LEGENDARY);
+            if (level.isClientSide()) com.alexh.capitalism.client.PackScreen.sealed(LEGENDARY, hand == InteractionHand.OFF_HAND);
             return InteractionResult.SUCCESS;
         }
 
@@ -172,6 +171,15 @@ public final class CardItems {
             builder.accept(Component.literal("Found in Friendsville's Sunken Tiki Chests").withStyle(ChatFormatting.DARK_AQUA));
             builder.accept(Component.literal("Right-click to rip it open").withStyle(ChatFormatting.DARK_GRAY));
         }
+    }
+
+    // The pack on the opening screen was torn open (network/CardPackRipPacket): if that hand still holds a pack, it's used
+    // up and its cards go in (Pack.open answers with the cards). Anything else (it was moved, dropped...): nothing.
+    public static void rip(ServerPlayer sp, boolean offhand) {
+        ItemStack stack = sp.getItemInHand(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        if (stack.getItem() instanceof Pack pack) Pack.open(sp, stack, pack.set.roll(sp.getRandom()), pack.set.id);
+        else if (stack.getItem() instanceof LegendaryPack) Pack.open(sp, stack, rollLegendary(sp.getRandom()), LEGENDARY);
+        else PacketDistributor.sendToPlayer(sp, new CardPackPacket("", List.of(), List.of()));
     }
 
     // A booster box: BOX_PACKS packs of one set (right-click: they go into your inventory). Shellby sells it for what the

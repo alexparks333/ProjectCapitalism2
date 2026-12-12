@@ -152,9 +152,10 @@ public class WellnessScreen extends Screen {
 
         // Title with an apple
         int titleWidth = this.font.width(this.title) + 20;
-        // (on the right: the page tabs fill the left and would run into it in the middle)
-        graphics.item(new ItemStack(Items.APPLE), l + W - titleWidth - 8, t + 3);
-        graphics.text(this.font, this.title, l + W - titleWidth + 12, t + 8, TEXT, true);
+        // (on the right: the page tabs fill the left and would run into it in the middle; left of the (i) on page 1)
+        int titleEnd = l + W - (this.page == 0 ? 26 : 8);
+        graphics.item(new ItemStack(Items.APPLE), titleEnd - titleWidth, t + 3);
+        graphics.text(this.font, this.title, titleEnd - titleWidth + 20, t + 8, TEXT, true);
 
         drawPageTabs(graphics, mouseX, mouseY);
         if (this.page == 2) {
@@ -327,21 +328,22 @@ public class WellnessScreen extends Screen {
         var bounties = com.alexh.capitalism.bounty.Bounties.of(player);
         var task = bounties.task();
         if (task == null || task.task() == null) {
-            graphics.text(this.font, "No task. Visit the Bounty Clerk in town to take one.", x0 + 8, y0 + 24, TEXT_DIM, false);
+            this.fit(graphics, Component.literal("No task. Visit the Bounty Clerk in town to take one."), x0 + 8, y0 + 24, x1 - x0 - 16, TEXT_DIM, false);
             graphics.text(this.font, "Turned in: " + bounties.completed(), x0 + 8, y0 + 40, TEXT_DIM, false);
         } else {
             var bt = task.task();
             graphics.fill(x0 + 1, y0 + 1, x0 + 4, y1 - 1, 0xFF000000 | bt.tier.color);
-            graphics.text(this.font, task.title(), x0 + 8, y0 + 20, TEXT, false);
             String tier = bt.tier.title;
+            this.fit(graphics, Component.literal(task.title()), x0 + 8, y0 + 20, x1 - x0 - 16, TEXT, false);
             graphics.text(this.font, tier, x1 - 8 - this.font.width(tier), y0 + 6, 0xFF000000 | bt.tier.color, false);
             int p = com.alexh.capitalism.bounty.Bounties.progress(player, task);
             boolean done = p >= task.amount();
             int bx0 = x0 + 8, bx1 = x1 - 8, by = y0 + 34;
             graphics.fill(bx0, by, bx1, by + 8, 0xFF1A2A18);
             graphics.fill(bx0 + 1, by + 1, bx0 + 1 + (int) ((bx1 - bx0 - 2) * Math.min(1.0, p / (double) task.amount())), by + 7, done ? 0xFF6BD06B : 0xFF000000 | bt.tier.color);
-            graphics.text(this.font, p + " / " + task.amount() + (done ? "  Done! Turn it in at the Bounty Clerk." : ""), x0 + 8, y0 + 46, done ? 0xFF8CF08C : TEXT_DIM, false);
             String reward = "Reward: " + com.alexh.capitalism.economy.GoldMoney.format(task.reward());
+            this.fit(graphics, Component.literal(p + " / " + task.amount() + (done ? "  Done! Turn it in at the Bounty Clerk." : "")), x0 + 8, y0 + 46,
+                x1 - x0 - 24 - this.font.width(reward), done ? 0xFF8CF08C : TEXT_DIM, false);
             graphics.text(this.font, reward, x1 - 8 - this.font.width(reward), y0 + 46, 0xFFF0D060, false);
         }
         // today's cravings: two cards
@@ -392,6 +394,28 @@ public class WellnessScreen extends Screen {
             tip.add(Component.literal("Its usual effects still apply.").withStyle(ChatFormatting.GRAY));
             this.hoverTooltip = tip;
         }
+    }
+
+    // Text in a set width: as is if it fits, else shrunk to fit (down to 70%), and only then cut short with "..."
+    private void fit(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxW, int color, boolean shadow) {
+        int w = this.font.width(text);
+        if (maxW <= 0) return;
+        if (w <= maxW) {
+            graphics.text(this.font, text, x, y, color, shadow);
+            return;
+        }
+        float scale = Math.max(0.7F, maxW / (float) w);
+        net.minecraft.network.chat.FormattedText shown = text;
+        int room = (int) (maxW / scale);
+        if (w > room) {
+            shown = net.minecraft.network.chat.FormattedText.composite(this.font.substrByWidth(text, room - this.font.width("...")),
+                net.minecraft.network.chat.FormattedText.of("..."));
+        }
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y + (1 - scale) * 4);
+        graphics.pose().scale(scale, scale);
+        graphics.text(this.font, net.minecraft.locale.Language.getInstance().getVisualOrder(shown), 0, 0, color, shadow);
+        graphics.pose().popMatrix();
     }
 
     // ── Buffs & Debuffs ────────────────────────────────────────────────────
@@ -490,10 +514,20 @@ public class WellnessScreen extends Screen {
         int y0 = this.top + 26;
         int y1 = this.top + H - 8;
         card(graphics, x0, y0, x1, y1);
-        graphics.text(this.font, rows.isEmpty() ? title : title + " (" + rows.size() + ")", x0 + 6, y0 + 6, TEXT, true);
+        this.scroll[card] = Math.max(0, Math.min(this.scroll[card], rows.size() - ROWS));
+        String more = rows.size() > ROWS ? (this.scroll[card] + 1) + "-" + Math.min(rows.size(), this.scroll[card] + ROWS) + " of " + rows.size() : "";
+        this.fit(graphics, Component.literal(rows.isEmpty() ? title : title + " (" + rows.size() + ")"), x0 + 6, y0 + 6,
+            x1 - x0 - 12 - (more.isEmpty() ? 0 : this.font.width(more) + 4), TEXT, true);
         if (rows.isEmpty()) {
-            graphics.text(this.font, empty, x0 + 6, y0 + 22, TEXT_DIM, false);
-            if (!emptyHint.isEmpty()) graphics.text(this.font, this.font.plainSubstrByWidth(emptyHint, x1 - x0 - 10), x0 + 6, y0 + 33, TEXT_DIM, false);
+            int ly = y0 + 22;
+            for (var line : this.font.split(Component.literal(empty), x1 - x0 - 12)) {
+                graphics.text(this.font, line, x0 + 6, ly, TEXT_DIM, false);
+                ly += 10;
+            }
+            if (!emptyHint.isEmpty()) for (var line : this.font.split(Component.literal(emptyHint), x1 - x0 - 12)) {
+                graphics.text(this.font, line, x0 + 6, ly + 1, TEXT_DIM, false);
+                ly += 10;
+            }
             return;
         }
         this.scroll[card] = Math.max(0, Math.min(this.scroll[card], rows.size() - ROWS));
@@ -511,11 +545,10 @@ public class WellnessScreen extends Screen {
             } else if (row.sprite() != null) {
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, row.sprite(), x0 + 4, y, 18, 18);
             }
-            graphics.text(this.font, this.font.plainSubstrByWidth(row.name(), textW), x0 + 25, y + 1, row.color(), false);
-            graphics.text(this.font, this.font.plainSubstrByWidth(row.sub(), textW), x0 + 25, y + 10, TEXT_DIM, false);
+            this.fit(graphics, Component.literal(row.name()), x0 + 25, y + 1, textW, row.color(), false);
+            this.fit(graphics, Component.literal(row.sub()), x0 + 25, y + 10, textW, TEXT_DIM, false);
         }
         if (rows.size() > ROWS) {
-            String more = (this.scroll[card] + 1) + "-" + Math.min(rows.size(), this.scroll[card] + ROWS) + " of " + rows.size();
             graphics.text(this.font, more, x1 - 6 - this.font.width(more), y0 + 6, TEXT_DIM, false);
         }
     }

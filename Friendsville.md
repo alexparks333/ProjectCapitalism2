@@ -91,9 +91,11 @@ unlocks it) until THAT player has unlocked them (`NpcShopMenu.locked`; the menu 
 last data slot; the server won't sell a locked one; The Challengers, below). Each set
 also comes as a **booster box** (`CardItems.Box`, `ModItems.CARD_BOX_...`): 12 packs for 12 packs' price. Shellby restocks ONCE A DAY (at the start of each calendar day; `NpcStock.daily`), for the whole server: 12 packs and 1 box of each set (and his tables) a day;
 right-click it and the 12 packs go in your inventory. Icons by `tools/make_cards.ps1` (`DrawBoxIcon`; `make_cards.ps1 packs`
-redraws just the packs and boxes). **Right-click a pack to open it:** the cards are rolled there and then and
-go straight into your inventory, **each card its own item**; then the pack-opening screen:
-(While the pack is still sealed, its top-left corner shows the **pull rates**, small (a third of text size; gone once it tears open): each rarity's chance of at least one in the pack, worked out
+redraws just the packs and boxes). **Right-click a pack** and it comes up sealed on the pack-opening screen; **nothing is used up until you tear it**
+(Esc before that: the pack stays as it was). Torn open, the screen asks the server (`network/CardPackRipPacket`,
+`CardItems.rip`: the pack must still be in that hand), which uses it up, rolls the cards and puts them in your
+inventory, **each card its own item**, and sends them back to the screen:
+(While the pack is still sealed, its top-left corner shows the **pull rates**, small (1.75 thirds of text size: `PackScreen.ODDS_SCALE`; gone once it tears open): each rarity's chance of at least one in the pack, worked out
 from the real odds by `TradingCard.CardSet.packOdds` (Common 93%, Uncommon 84%, Rare 57%, Epic 5.9%, Secret Rare 1%
 where the set has any), and how often an Epic or Secret Rare comes numbered (`Serial.ODDS`: /25 8%, /10 4%, /5 2%, 1/1 0.5%).)
 
