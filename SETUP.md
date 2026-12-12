@@ -1,6 +1,6 @@
 # Project Capitalism 2 — Dev Setup
 
-**Versions:** Minecraft **26.3**, NeoForge **26.3.0.10-beta**, Java **25** (Temurin). Mod id `capitalism`, version `0.1.0`. (All in `gradle.properties`.)
+**Versions:** Minecraft **26.3**, NeoForge **26.3.0.119**, Java **25** (Temurin). Mod id `capitalism`, version `0.1.0`. (All in `gradle.properties`.)
 
 ## Prerequisites
 1. **Java 25** (Temurin, from adoptium.net). `gradle.properties` points Gradle at `C:/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot`; change `org.gradle.java.home` if yours is somewhere else.
@@ -26,12 +26,12 @@
 - The mod uses a few small mixins (`src/main/resources/capitalism.mixins.json`, classes in `com.alexh.capitalism.mixin`) where NeoForge has no event: telling job recipes who's crafting, and blocking Netherite weapons at the Smithing Table for non-Weaponsmiths.
 
 ## Running the real server (for friends)
-- Put `build/libs/capitalism-0.1.0.jar` in a **NeoForge 26.3.0.10-beta** dedicated server's `mods/` folder.
+- Put `build/libs/capitalism-0.1.0.jar` in a **NeoForge 26.3.0.119** dedicated server's `mods/` folder.
 - A fresh world is best: wild rice only generates in newly explored land.
 
 ## For friends to play
 1. Install **Prism Launcher** (prismlauncher.org, free).
-2. Create an instance: NeoForge, Minecraft **26.3**, NeoForge **26.3.0.10-beta**.
+2. Create an instance: NeoForge, Minecraft **26.3**, NeoForge **26.3.0.119**.
 3. Drop `capitalism-0.1.0.jar` into the instance's `mods` folder.
 4. Connect to the server IP.
 
