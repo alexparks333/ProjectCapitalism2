@@ -81,6 +81,8 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue TOOL_WEAR_WOOD, TOOL_WEAR_STONE, TOOL_WEAR_COPPER, TOOL_WEAR_GOLD, TOOL_WEAR_DIAMOND, TOOL_WEAR_NETHERITE;
     public static ModConfigSpec.DoubleValue ARMOR_WEAR_LEATHER, ARMOR_WEAR_CHAINMAIL, ARMOR_WEAR_COPPER, ARMOR_WEAR_GOLD, ARMOR_WEAR_TURTLE, ARMOR_WEAR_DIAMOND, ARMOR_WEAR_NETHERITE;
     public static ModConfigSpec.IntValue OBSIDIAN_WEAR;
+    public static ModConfigSpec.IntValue STONE_WEAR;
+    public static ModConfigSpec.IntValue DEEPSLATE_WEAR;
     public static ModConfigSpec.DoubleValue DULL_TOOL_SPEED, DENTED_ARMOR_SHARE;
     public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
@@ -457,6 +459,8 @@ public class CapitalismConfig {
         TOOL_WEAR_DIAMOND = builder.comment("Diamond tools: blocks before dull, x the iron figure").defineInRange("toolWearDiamond", 1.5, 0.01, 100.0);
         TOOL_WEAR_NETHERITE = builder.comment("Netherite tools: blocks before dull, x the iron figure").defineInRange("toolWearNetherite", 2.0, 0.01, 100.0);
         OBSIDIAN_WEAR = builder.comment("Blocks of a tool's edge one obsidian (or crying obsidian) block uses up").defineInRange("obsidianWear", 100, 1, 100000);
+        STONE_WEAR = builder.comment("Blocks of a tool's edge one plain stone block uses up (stone, cobblestone, granite, diorite, andesite, tuff, netherrack, basalt, blackstone, end stone...): strip-mining wears a pickaxe faster than mining ores (1)").defineInRange("stoneWear", 2, 1, 100000);
+        DEEPSLATE_WEAR = builder.comment("Blocks of a tool's edge one deepslate or cobbled deepslate block uses up").defineInRange("deepslateWear", 3, 1, 100000);
         DULL_TOOL_SPEED = builder.comment("Mining speed of a dull tool, as a share of its own (0.5 = half; Efficiency enchantments still add in full)").defineInRange("dullToolSpeed", 0.5, 0.0, 1.0);
         // armor by material: x armorHitsBeforeDented (iron)
         ARMOR_WEAR_LEATHER = builder.comment("Leather armor: hits before dented, x the iron figure").defineInRange("armorWearLeather", 0.5, 0.01, 100.0);

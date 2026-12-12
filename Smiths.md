@@ -45,7 +45,7 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 | | Wears by | Lasts | Worn out | Fixed at |
 |---|---|---|---|---|
 | Sword | each hit | its rolled Edge | half its damage | **Sword Whetstone** (Weaponsmith) |
-| Pickaxe, Shovel, Axe | each block (Obsidian = 100) | wood 113, gold 158, stone 225, copper 270, iron 450, diamond 675, netherite 900 | half its mining speed | **Tool Whetstone** (Toolsmith) |
+| Pickaxe, Shovel, Axe | each block: ores and most blocks 1, plain stone / cobblestone 2, deepslate 3, Obsidian 100 | wood 113, gold 158, stone 225, copper 270, iron 450, diamond 675, netherite 900 | half its mining speed | **Tool Whetstone** (Toolsmith) |
 | Armor (each piece) | each hit you take that armor blocks | leather 45, gold 54, chain/copper 68, iron 90, diamond 135, netherite 180 | half its armor & toughness | **Armor Whetstone** (Armorsmith) |
 
 - **All of these numbers are server settings** (`[weaponsmith]` in `capitalism-server.toml`, the admin panel's Wear &
@@ -54,7 +54,9 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
   (`pickaxeBlocksBeforeDull`, `armorHitsBeforeDented`) with each material as a multiplier of iron (`toolWearWood` 0.25,
   `toolWearStone` 0.5, `toolWearCopper` 0.6, `toolWearGold` 0.35, `toolWearDiamond` 1.5, `toolWearNetherite` 2;
   `armorWearLeather` 0.5, `armorWearGold` 0.6, `armorWearChainmail`/`Copper` 0.75, `armorWearTurtle` 1,
-  `armorWearDiamond` 1.5, `armorWearNetherite` 2), `obsidianWear` (100), and what worn out does (`dullDamageMultiplier`,
+  `armorWearDiamond` 1.5, `armorWearNetherite` 2), `obsidianWear` (100), `stoneWear` (2: stone, cobblestone, granite, diorite, andesite, tuff, calcite, dripstone,
+  netherrack, basalt, blackstone, end stone; so strip-mining dulls a pickaxe faster than mining ores), `deepslateWear` (3:
+  deepslate and cobbled deepslate; `Wear.wearFor`), and what worn out does (`dullDamageMultiplier`,
   `dullToolSpeed`, `dentedArmorShare`, all 0.5). **Swords by material:** `swordEdgeWood` ... `swordEdgeNetherite`
   multiply a sword's rolled edge (all 1 by default: a sword's edge doesn't depend on its material unless you set one).
   Material multipliers and the worn-out shares work on gear already out there; roll ranges only on new rolls.

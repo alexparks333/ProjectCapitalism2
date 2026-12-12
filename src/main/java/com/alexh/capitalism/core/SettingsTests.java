@@ -210,6 +210,13 @@ public final class SettingsTests {
             digger.gameMode.destroyBlock(at);
             c.check(Wear.pickaxeUsed(digger.getMainHandItem()) == 7, "obsidianWear 7: mining obsidian uses 7 of the edge (" + Wear.pickaxeUsed(digger.getMainHandItem()) + ")");
         });
+        // stone and deepslate: strip-mining wears faster; an ore 1
+        with(c, CapitalismConfig.STONE_WEAR, 4, () -> c.check(Wear.wearFor(net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()) == 4
+            && Wear.wearFor(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()) == 4
+            && Wear.wearFor(net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState()) == 1, "stoneWear 4: stone and cobblestone use 4 of the edge, iron ore 1"));
+        with(c, CapitalismConfig.DEEPSLATE_WEAR, 6, () -> c.check(Wear.wearFor(net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState()) == 6
+            && Wear.wearFor(net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState()) == 6
+            && Wear.wearFor(net.minecraft.world.level.block.Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState()) == 1, "deepslateWear 6: deepslate uses 6 of the edge, deepslate diamond ore 1"));
         checked(c, "weaponsmith", List.of());
     }
 

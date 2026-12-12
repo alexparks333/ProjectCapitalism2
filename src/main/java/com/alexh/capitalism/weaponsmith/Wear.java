@@ -140,9 +140,19 @@ public final class Wear {
         return setting == null ? 1.0F : (float) CapitalismConfig.get(setting);
     }
 
-    // Obsidian is hard on a pickaxe: obsidianWear (100) blocks of its edge at once
-    private static int wearFor(BlockState state) {
-        return state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) ? CapitalismConfig.get(CapitalismConfig.OBSIDIAN_WEAR) : 1;
+    // How much of the edge a block uses (Smiths.md > Wear): obsidian obsidianWear (100); plain stone stoneWear (2) and
+    // deepslate deepslateWear (3), so strip-mining dulls a pickaxe faster; ores and everything else 1
+    public static int wearFor(BlockState state) {
+        if (state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN)) return CapitalismConfig.get(CapitalismConfig.OBSIDIAN_WEAR);
+        if (state.is(Blocks.DEEPSLATE) || state.is(Blocks.COBBLED_DEEPSLATE)) return CapitalismConfig.get(CapitalismConfig.DEEPSLATE_WEAR);
+        if (isPlainStone(state)) return CapitalismConfig.get(CapitalismConfig.STONE_WEAR);
+        return 1;
+    }
+
+    private static boolean isPlainStone(BlockState state) {
+        return state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || state.is(net.minecraft.tags.BlockTags.BASE_STONE_NETHER)
+            || state.is(Blocks.COBBLESTONE) || state.is(Blocks.MOSSY_COBBLESTONE) || state.is(Blocks.END_STONE)
+            || state.is(Blocks.CALCITE) || state.is(Blocks.DRIPSTONE_BLOCK) || state.is(Blocks.SMOOTH_BASALT);
     }
 
     public static int armorDents(ItemStack stack) {
