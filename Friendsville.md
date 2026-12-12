@@ -190,7 +190,7 @@ his shop; breaks with an axe and drops itself). Right-click the table. **Who you
   (`CardLadder.challenge`, as right-clicking them does).
 - **Player vs Player:** every other table, any a player bought and put down. The first player to right-click it sits
   down and waits; the next player to right-click it plays them (`CardGame.sit`; a third is told it's taken). Both use
-  the cards in their own inventory (the same deck rules). Each sees the table from their own side (every step is made
+  the cards in their own inventory and Deck Box Bag (the same deck rules). Each sees the table from their own side (every step is made
   twice: `CardGame.view`), the other's name and skin face on their plate (`CardGamePacket.rival`), and the captions
   name them both (`CardGame.mine/name/your`: in an NPC game the player is "you"). Esc, walking away, dying or logging
   out forfeits: the other player wins (the one who walked away or died sees the end on their screen). A turn whose
@@ -394,7 +394,7 @@ The Chicken King, Street Art Jockey.
 Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster Sleeves (The Challengers, below).
 
 **A game:**
-- **Your deck** is every trading card in your inventory (at least 25, at most 40: with more, put some away first). Playing never costs you a card.
+- **Your deck** is every trading card in your inventory and in the bag on your back (a Deck Box Bag holds 25: `CardGame.deckOf`) (at least 25, at most 40: with more, put some away first). Playing never costs you a card.
   **At most 3 of the same card** (`CardGame.MAX_COPIES`): numbered ones (/25, /10, /5, 1/1) count as that card too, so
   2 Chad-Steves and 2 Chad-Steve /25s is 4, too many. Shellby's deck (and every challenger's) is 32 cards, under the same rule.
 - **An arrow spins** to pick who goes first: pointing up, Shellby; down, you. The first player starts with 3 cards,

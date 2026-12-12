@@ -699,18 +699,24 @@ public final class CardGame {
         }
     }
 
-    // their deck: every trading card in their inventory, if it's a legal deck (else they're told why, and null)
+    // their deck: every trading card in their inventory and in the bag on their back (the Deck Box Bag), if it's a
+    // legal deck (else they're told why, and null)
     private static java.util.@org.jspecify.annotations.Nullable List<TradingCard> deckOf(ServerPlayer sp) {
         List<TradingCard> deck = new ArrayList<>();
-        for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
-            ItemStack stack = sp.getInventory().getItem(i);
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int i = 0; i < sp.getInventory().getContainerSize(); i++) stacks.add(sp.getInventory().getItem(i));
+        if (com.alexh.capitalism.designer.Bags.worn(sp) != null) {
+            net.minecraft.world.item.component.ItemContainerContents bag = com.alexh.capitalism.back.Back.peek(sp).get(net.minecraft.core.component.DataComponents.CONTAINER);
+            if (bag != null) bag.nonEmptyItemCopyStream().forEach(stacks::add);
+        }
+        for (ItemStack stack : stacks) {
             // (a Secret Rare's art card is never played)
             if (stack.getItem() instanceof CardItems.Card card && !card.card.isArt()) {
                 for (int k = 0; k < stack.getCount(); k++) deck.add(card.card);
             }
         }
         if (deck.size() < MIN_DECK) {
-            sp.sendSystemMessage(Component.literal("You need at least " + MIN_DECK + " trading cards in your inventory to play (you have " + deck.size()
+            sp.sendSystemMessage(Component.literal("You need at least " + MIN_DECK + " trading cards in your inventory or Deck Box Bag to play (you have " + deck.size()
                 + "). Shellby sells booster packs at the Card Shop.").withStyle(ChatFormatting.YELLOW));
             return null;
         }
@@ -724,7 +730,7 @@ public final class CardGame {
             return null;
         }
         if (deck.size() > MAX_DECK) {
-            sp.sendSystemMessage(Component.literal("You can play with at most " + MAX_DECK + " trading cards in your inventory (you have " + deck.size()
+            sp.sendSystemMessage(Component.literal("You can play with at most " + MAX_DECK + " trading cards in your inventory and Deck Box Bag (you have " + deck.size()
                 + "). Put some away in a chest first.").withStyle(ChatFormatting.YELLOW));
             return null;
         }
