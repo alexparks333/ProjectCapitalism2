@@ -123,7 +123,8 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
   purpose: players have to watch their own diet, water and temperature; the guide only says neglect can cost a heart).
   Once nothing drags it any more it says when the heart comes back ("-1 heart, back in 4:10": a point a second up to
   the line, then the grace period), so a fixed diet doesn't look broken while the meter climbs out of the red.
-- The screen's Wellbeing line says what's next: "+1 heart in 6:12" / "+2 hearts in 0:40" (thriving), "+1 heart! Keep it up", "Need Balanced diet" / "Need Good water" / "Need diet & water", "Losing +1 heart in 4:59". While a change is waiting out the hidden grace period it just says what's coming ("+1 heart coming!", "Slipping to +1 heart...", "Losing +1 heart...").
+- The screen's Wellbeing line says what's next: "+1 heart in 6:12" / "+2 hearts in 0:40" (thriving), "+1 heart! Keep it up", "Need Balanced diet" / "Need Good water" / "Need diet & water", "12 more meals for diet" (the diet doesn't count until
+  `dietMealsBeforeEffects` meals, whatever its %), "Diet counts in 0:42" (Balanced, waiting out its grace period), "Losing +1 heart in 4:59". While a change is waiting out the hidden grace period it just says what's coming ("+1 heart coming!", "Slipping to +1 heart...", "Losing +1 heart...").
 - The old diet heart (`capitalism:diet_health`) is removed automatically from anyone who still has it.
 
 ## Grace period & fading (all three)

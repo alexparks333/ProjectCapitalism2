@@ -799,11 +799,22 @@ public class WellnessScreen extends Screen {
             text = nextBonus + " in " + time(buffAt - score + grace);
             color = GOOD;
         } else {
-            // the diet and/or water aren't good enough for a bonus heart
-            text = !dietOk && !waterGood ? "Need diet & water" : !dietOk ? "Need Balanced diet" : "Need Good water";
+            // the diet and/or water aren't good enough for a bonus heart. A diet that's Balanced already but doesn't
+            // count yet says why: not enough meals eaten (dietMealsBeforeEffects), or its grace period running
+            boolean dietBalancedNow = ClientWellnessData.raw[WellbeingData.DIET] == DietData.Tier.BALANCED.ordinal()
+                || (!ClientWellnessData.effectsActive() && DietData.tier(ClientWellnessData.diet) == DietData.Tier.BALANCED);
+            int dietIn = ClientWellnessData.changeIn(WellbeingData.DIET);
+            if (!dietOk && !ClientWellnessData.effectsActive()) {
+                int left = Math.max(1, ClientWellnessData.mealsNeeded - ClientWellnessData.meals);
+                text = left + (left == 1 ? " more meal" : " more meals") + " for diet";
+            } else if (!dietOk && dietBalancedNow && dietIn >= 0) {
+                text = "Diet counts in " + time(dietIn);
+            } else {
+                text = !dietOk && !waterGood ? "Need diet & water" : !dietOk ? "Need Balanced diet" : "Need Good water";
+            }
             color = TEXT_DIM;
         }
-        graphics.text(this.font, text, x0, y, color, true);
+        this.fit(graphics, Component.literal(text), x0, y, x1 - x0, color, true);
 
         // the bar: red (lost heart) | neutral | gold (bonus heart), from the bottom of the score to the top
         int min = Math.min(-1, ClientWellnessData.wellbeingMin);
