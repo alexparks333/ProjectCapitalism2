@@ -40,8 +40,8 @@ import java.util.Optional;
 public class SmithCraftingMenu extends AbstractCraftingMenu {
 
     public static final int RESULT = 0, GRID_START = 1, GRID_END = 10, FUEL = 10, INV_START = 11, HOTBAR_START = 38, END = 47;
-    // lava a piece of cheap gear burns (SmithTableBlockEntity.BUCKET = 1000: a bucket makes 10 iron or 5 diamond pieces)
-    public static final int IRON_LAVA = 100, DIAMOND_LAVA = 200;
+    // lava a piece of cheap gear burns (SmithTableBlockEntity.BUCKET = 1000: half a bucket an iron piece, a bucket a diamond one)
+    public static final int IRON_LAVA = 500, DIAMOND_LAVA = 1000;
 
     public final SmithTable kind;
     private final ContainerLevelAccess access;

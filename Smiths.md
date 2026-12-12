@@ -68,7 +68,7 @@ to the shop for it: a smith can't make it at someone's house or down a mine.
   bottom-right corner.**
 - **Only that smith opens it** (`JobEvents`). It's a full 3x3 crafting table: every ordinary recipe works too.
 - **Runs on lava** like the smith tables: a fuel slot under the result (Lava Bucket = 1 bucket, Refined Bucket of Lava = 2),
-  a tank of 4 buckets shown as the glowing column on the right. **Each piece of cheap gear burns 0.1 bucket (iron) or 0.2
+  a tank of 4 buckets shown as the glowing column on the right. **Each piece of cheap gear burns 0.5 bucket (iron) or 1 bucket
   (diamond)** (`SmithCraftingMenu.IRON_LAVA` / `DIAMOND_LAVA`), taken as it leaves the result slot. Too little lava: no
   result, "Needs Lava" in red under the arrow. Ordinary recipes burn nothing.
 - **Stays where it's placed:** strength 40 (Obsidian is 50), an **iron pickaxe** or better mines it (`needs_iron_tool`), and
