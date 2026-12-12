@@ -66,6 +66,16 @@ Where players set up and control voice chat: it's the voice chat's whole menu. *
 - **Closing the phone doesn't end a call**: mine, build, walk around while you talk. The whole time, a bar at the top
   of the screen says **"On Call: <name>"** and the timer. The call ends only when one of you opens the phone and taps
   Hang up (P opens it straight onto the call), or one of you logs out.
+- **Group calls**: anyone on an answered call can tap **Add** on the call screen and pick someone online (not already
+  on it) to ring in, up to 6 people on a call (`Phone.MAX_ON_CALL`). They hear "X is adding you to a call with ..."
+  and answer or decline as usual. Voice and call lines go to everyone on it. Someone leaving doesn't end it for the
+  rest; it ends when one person is left with nobody being rung in. Each person's time on it is noted in their chat
+  with whoever rang them in (the one who started it has those notes in their chats with everyone they rang). A
+  decline or no answer is noted the same way. The bar at the top shows the first name and "+N" for the rest.
+- **Blocking** (the ✕ next to the call button at the top of a chat; tap it again to unblock, saved in
+  `PhoneData.blocked`): someone you've blocked can't call you or ring you into a call. To them it just "didn't pick
+  up", and you hear nothing, not even a missed call. Their texts still look sent on their side, but you get no alert
+  and they're never unread. You can't text or call them either until you unblock them. Blocking is one way.
 
 ## Voice: Simple Voice Chat (`phone/PhoneVoice`)
 - Voice comes from **Simple Voice Chat** (by henkelmax), installed on the server and on each player's game. It's All
@@ -103,7 +113,7 @@ There's no command for it any more (removed for launch). What it does:
 ## Dev
 - `gradlew runClient` / `runPhoto` load the real Simple Voice Chat (`runtimeOnly`, from Modrinth's maven); add
   `-PnoVoice` to leave it out and see the text-only phone.
-- Tests: `phone/PhoneTests` (`phone_texts`, `phone_calls`, `phone_demo`). Voice itself needs two real clients: try it
+- Tests: `phone/PhoneTests` (`phone_texts`, `phone_calls`, `phone_demo`, `phone_block`, `phone_group_call`). Voice itself needs two real clients: try it
   in game. The photo run does show voice connecting through the tunnel ("successfully connected to voice chat").
 - Photos: `gradlew runPhoto -Pphoto=phone` (the tab, home, Messages, Yellow Pages, a chat, a call ringing in, the call
   card), with the demo people.

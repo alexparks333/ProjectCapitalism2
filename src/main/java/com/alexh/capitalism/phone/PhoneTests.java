@@ -16,6 +16,8 @@ public final class PhoneTests {
         GameTests.register("phone_texts", PhoneTests::texts);
         GameTests.register("phone_calls", PhoneTests::calls);
         GameTests.register("phone_demo", PhoneTests::demo);
+        GameTests.register("phone_block", PhoneTests::block);
+        GameTests.register("phone_group_call", PhoneTests::groupCall);
     }
 
     // PhoneDemo: made-up people with texts (some unread), shown online, a demo call rings and can be answered;
@@ -139,5 +141,77 @@ public final class PhoneTests {
         PhoneData.Message off = last(server, ida, away);
         c.check(off != null && off.kind() == PhoneData.MISSED, "...they get a missed call");
         c.check(Phone.state(ida) == Phone.NONE, "nothing is left ringing");
+    }
+
+    // Blocking: a blocked person's texts don't reach you, their calls and call invites never ring; unblocking undoes it
+    private static void block(GameTests.Checks c) {
+        ServerPlayer me = c.player("block-me", UUID.randomUUID());
+        ServerPlayer pest = c.player("block-pest", UUID.randomUUID());
+        ServerPlayer friend = c.player("block-friend", UUID.randomUUID());
+        MinecraftServer server = c.level().getServer();
+        PhoneData data = PhoneData.get(server);
+        UUID idMe = me.getUUID();
+        UUID idPest = pest.getUUID();
+
+        Phone.handle(me, Phone.BLOCK, idPest, "");
+        c.check(data.isBlocked(idMe, idPest) && !data.isBlocked(idPest, idMe), "blocking is one way");
+        Phone.text(pest, idMe, "buy my stuff");
+        c.check(data.unread(idMe, idPest) == 0, "a blocked person's text never shows as unread");
+        c.check(!Phone.text(me, idPest, "hi"), "you can't text someone you blocked");
+        c.check(!Phone.call(pest, idMe) && Phone.state(idMe) == Phone.NONE, "a blocked person's call never rings");
+        c.check(!Phone.call(me, idPest), "you can't call someone you blocked");
+
+        Phone.call(pest, friend.getUUID());
+        Phone.answer(friend);
+        c.check(!Phone.call(pest, idMe) && Phone.state(idMe) == Phone.NONE, "...nor can they ring you into a call");
+        Phone.hangUp(pest);
+
+        Phone.handle(me, Phone.UNBLOCK, idPest, "");
+        c.check(!data.isBlocked(idMe, idPest), "unblocking");
+        c.check(Phone.call(pest, idMe) && Phone.state(idMe) == Phone.RINGING, "...and their calls ring again");
+        Phone.hangUp(pest);
+    }
+
+    // Group calls: someone on an answered call rings a third in; all hear each other; leaving keeps the rest on
+    private static void groupCall(GameTests.Checks c) {
+        ServerPlayer a = c.player("group-a", UUID.randomUUID());
+        ServerPlayer b = c.player("group-b", UUID.randomUUID());
+        ServerPlayer d = c.player("group-c", UUID.randomUUID());
+        ServerPlayer e = c.player("group-d", UUID.randomUUID());
+        MinecraftServer server = c.level().getServer();
+        UUID ida = a.getUUID(), idb = b.getUUID(), idd = d.getUUID(), ide = e.getUUID();
+
+        Phone.call(a, idb);
+        c.check(!Phone.call(a, idd), "no adding before the call is answered");
+        Phone.answer(b);
+        c.check(Phone.call(b, idd), "anyone on the call can ring someone else in");
+        c.check(Phone.state(idd) == Phone.RINGING && Phone.state(ida) == Phone.ACTIVE, "they ring; the call goes on");
+        c.check(Phone.partners(ida).size() == 1, "...no voice to them before they answer");
+        c.check(!Phone.call(a, idd), "someone already ringing can't be rung again");
+        c.check(Phone.answer(d), "they answer into the call");
+        c.check(Phone.partners(ida).size() == 2 && Phone.partners(idd).containsAll(java.util.List.of(ida, idb)), "all three hear each other");
+        c.check(Phone.callLine(d, "hi all"), "call lines go to everyone");
+
+        Phone.call(a, ide);
+        c.check(Phone.decline(e) && Phone.state(ida) == Phone.ACTIVE, "declining an invite leaves the call on");
+        PhoneData.Message declined = last(server, ida, ide);
+        c.check(declined != null && declined.kind() == PhoneData.DECLINED, "...noted with whoever rang them");
+
+        Phone.hangUp(a);
+        c.check(Phone.state(ida) == Phone.NONE && Phone.state(idb) == Phone.ACTIVE && Phone.state(idd) == Phone.ACTIVE, "the one who started it can leave; the rest stay on");
+        PhoneData.Message noted = last(server, idb, idd);
+        c.check(Phone.hangUp(d) && Phone.state(idb) == Phone.NONE, "down to one person, the call is over");
+        PhoneData.Message ended = last(server, idb, idd);
+        c.check(ended != null && ended.kind() == PhoneData.ENDED && ended != noted, "each one's time on it is noted");
+
+        Phone.call(a, idb);
+        Phone.answer(b);
+        Phone.call(a, idd);
+        Phone.hangUp(a);
+        c.check(Phone.state(idd) == Phone.RINGING, "someone ringing in stays ringing while the call is still on");
+        Phone.hangUp(b);
+        c.check(Phone.state(idd) == Phone.NONE, "...and stops when it's over");
+        PhoneData.Message missed = last(server, ida, idd);
+        c.check(missed != null && missed.kind() == PhoneData.MISSED, "...a missed call from whoever rang them");
     }
 }

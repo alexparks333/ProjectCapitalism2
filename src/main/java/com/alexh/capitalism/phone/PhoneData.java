@@ -19,7 +19,8 @@ import java.util.UUID;
 //  - the phone book: everyone who has ever logged in, their name and jobs (as of their last login / job change), so
 //    offline players can still be texted and found in the job directory;
 //  - every conversation between two players (texts and call notes, the last MAX_PER_THREAD of them);
-//  - when each player last read each conversation (for the unread counts).
+//  - when each player last read each conversation (for the unread counts);
+//  - who each player has blocked (Phone.BLOCK: they can't text, call or ring them into a call).
 public class PhoneData extends SavedData {
 
     public static final int MAX_PER_THREAD = 100;
@@ -48,7 +49,7 @@ public class PhoneData extends SavedData {
     }
 
     private record Saved(Map<UUID, Contact> contacts, Map<String, List<Message>> threads, Map<UUID, Map<UUID, Long>> read,
-                         Map<UUID, List<UUID>> added) {
+                         Map<UUID, List<UUID>> added, Map<UUID, List<UUID>> blocked) {
     }
 
     static final Codec<PhoneData> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
@@ -57,7 +58,9 @@ public class PhoneData extends SavedData {
         Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG))
             .optionalFieldOf("read", Map.of()).forGetter(Saved::read),
         Codec.unboundedMap(UUIDUtil.STRING_CODEC, UUIDUtil.STRING_CODEC.listOf())
-            .optionalFieldOf("added", Map.of()).forGetter(Saved::added)
+            .optionalFieldOf("added", Map.of()).forGetter(Saved::added),
+        Codec.unboundedMap(UUIDUtil.STRING_CODEC, UUIDUtil.STRING_CODEC.listOf())
+            .optionalFieldOf("blocked", Map.of()).forGetter(Saved::blocked)
     ).apply(i, Saved::new)).xmap(PhoneData::new, PhoneData::saved);
 
     static final SavedDataType<PhoneData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "phones"), PhoneData::new, CODEC);
@@ -67,6 +70,8 @@ public class PhoneData extends SavedData {
     private final Map<UUID, Map<UUID, Long>> read = new HashMap<>();
     // each player's own contacts: the people they added (Contacts shows only these)
     private final Map<UUID, java.util.LinkedHashSet<UUID>> added = new HashMap<>();
+    // who each player has blocked
+    private final Map<UUID, java.util.LinkedHashSet<UUID>> blocked = new HashMap<>();
 
     public PhoneData() {
     }
@@ -76,12 +81,15 @@ public class PhoneData extends SavedData {
         saved.threads().forEach((key, list) -> this.threads.put(key, new ArrayList<>(list)));
         saved.read().forEach((id, m) -> this.read.put(id, new HashMap<>(m)));
         saved.added().forEach((id, list) -> this.added.put(id, new java.util.LinkedHashSet<>(list)));
+        saved.blocked().forEach((id, list) -> this.blocked.put(id, new java.util.LinkedHashSet<>(list)));
     }
 
     private Saved saved() {
         Map<UUID, List<UUID>> added = new HashMap<>();
         this.added.forEach((id, set) -> added.put(id, List.copyOf(set)));
-        return new Saved(this.contacts, this.threads, this.read, added);
+        Map<UUID, List<UUID>> blocked = new HashMap<>();
+        this.blocked.forEach((id, set) -> blocked.put(id, List.copyOf(set)));
+        return new Saved(this.contacts, this.threads, this.read, added, blocked);
     }
 
     public static PhoneData get(MinecraftServer server) {
@@ -127,6 +135,20 @@ public class PhoneData extends SavedData {
     public void removeContact(UUID me, UUID other) {
         var mine = this.added.get(me);
         if (mine != null && mine.remove(other)) this.setDirty();
+    }
+
+    // ---- blocking ----
+
+    // has me blocked other?
+    public boolean isBlocked(UUID me, UUID other) {
+        var mine = this.blocked.get(me);
+        return mine != null && mine.contains(other);
+    }
+
+    public void setBlocked(UUID me, UUID other, boolean block) {
+        boolean changed = block ? this.blocked.computeIfAbsent(me, k -> new java.util.LinkedHashSet<>()).add(other)
+            : this.blocked.containsKey(me) && this.blocked.get(me).remove(other);
+        if (changed) this.setDirty();
     }
 
     // ---- conversations ----

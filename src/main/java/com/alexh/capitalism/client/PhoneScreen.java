@@ -43,6 +43,8 @@ public class PhoneScreen extends Screen {
 
     // how the people list behaves on this page: Contacts rows get a remove ✕; the Add Contact list adds on a tap
     private boolean rowsRemovable, rowsAdd;
+    // on a call: picking someone to ring into it (the Add button)
+    private boolean addingToCall;
 
     private static final int W = 150;
     private static final int MAX_H = 250;
@@ -604,17 +606,30 @@ public class PhoneScreen extends Screen {
     private void drawThread(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int mouseX, int mouseY) {
         PhoneSyncPacket.Entry e = ClientPhoneData.contact(this.with);
         String name = e == null ? "?" : e.name();
-        this.header(g, x0, y0, x1, this.font.plainSubstrByWidth(name, x1 - x0 - 44), true);
-        // call button (only someone online can pick up)
-        boolean online = e != null && e.online();
+        this.header(g, x0, y0, x1, this.font.plainSubstrByWidth(name, x1 - x0 - 72), true);
+        // block / unblock (left of the call button): someone blocked can't text you, call you or ring you into a call
+        boolean blocked = e != null && e.blocked();
+        int kx = x1 - 36;
+        round(g, kx, y0 + 2, kx + 14, y0 + 14, blocked ? RED : 0xFF4A505B, 3);
+        g.text(this.font, "✕", kx + 4, y0 + 4, 0xFFFFFFFF, false);
+        if (e != null) this.spots.add(new Spot(kx, y0, kx + 15, y0 + 16, () -> send(blocked ? Phone.UNBLOCK : Phone.BLOCK, this.with, "")));
+        if (mouseX >= kx && mouseX < kx + 15 && mouseY >= y0 && mouseY < y0 + 16) {
+            g.setTooltipForNextFrame(Component.literal(blocked ? "Unblock " + name : "Block " + name + " (no texts, calls or call invites from them)"), mouseX, mouseY);
+        }
+        // call button (only someone online, and not blocked, can pick up)
+        boolean online = e != null && e.online() && !blocked;
         int bx = x1 - 18;
         round(g, bx, y0 + 2, bx + 14, y0 + 14, online ? GREEN : 0xFF4A505B, 3);
         handset(g, bx + 7, y0 + 8, 0xFFFFFFFF);
         if (online) this.spots.add(new Spot(bx, y0, x1, y0 + 16, () -> send(Phone.CALL, this.with, "")));
 
-        // the text box at the bottom
+        // the text box at the bottom (blocked: a note instead)
         int iy = y1 - 17;
-        this.input.visible = true;
+        if (blocked) {
+            g.fill(x0, iy - 2, x1, y1, 0x60000000);
+            g.centeredText(this.font, this.font.plainSubstrByWidth("Blocked · tap ✕ to unblock", x1 - x0 - 6), (x0 + x1) / 2, iy + 3, 0xFFFF9A8A);
+        }
+        this.input.visible = !blocked;
         this.input.setX(x0 + 3);
         this.input.setY(iy);
         this.input.setWidth(x1 - x0 - 6);
@@ -689,13 +704,24 @@ public class PhoneScreen extends Screen {
         g.fillGradient(x0, y0, x1, y1, 0xFF1B4D35, 0xFF0B1A14);
         int cx = (x0 + x1) / 2;
         int state = ClientPhoneData.callState;
+        if (state != Phone.ACTIVE) this.addingToCall = false;
+        if (this.addingToCall) {
+            this.drawAddToCall(g, x0, y0, x1, y1);
+            return;
+        }
         String name = ClientPhoneData.callName;
+        int people = ClientPhoneData.callPeople.size();
         // a round picture with their first letter
         int ay = y0 + 22;
         round(g, cx - 18, ay, cx + 18, ay + 36, 0xFF2E7A53, 12);
-        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
+        // (a group call: how many are on it besides you)
+        String initial = people > 1 ? "+" + people : name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
         g.centeredText(this.font, initial, cx, ay + 14, 0xFFFFFFFF);
-        g.centeredText(this.font, this.font.plainSubstrByWidth(name, x1 - x0 - 8), cx, ay + 44, TEXT);
+        // the names: two lines at most (a group call's list runs long)
+        List<FormattedCharSequence> nameLines = this.font.split(Component.literal(name), x1 - x0 - 8);
+        if (nameLines.size() > 1) ay -= 5;
+        for (int i = 0; i < Math.min(2, nameLines.size()); i++) g.centeredText(this.font, nameLines.get(i), cx, ay + 44 + i * 10, TEXT);
+        if (nameLines.size() > 1) ay += 10;
         String status = switch (state) {
             case Phone.CALLING -> "Calling" + ".".repeat((int) (System.currentTimeMillis() / 400 % 4));
             case Phone.RINGING -> "Incoming call";
@@ -713,6 +739,10 @@ public class PhoneScreen extends Screen {
         if (state == Phone.RINGING) {
             this.callButton(g, cx - 30, by, GREEN, "Answer", () -> send(Phone.ANSWER, Phone.NOBODY, ""));
             this.callButton(g, cx + 30, by, RED, "Decline", () -> send(Phone.DECLINE, Phone.NOBODY, ""));
+        } else if (state == Phone.ACTIVE && people < Phone.MAX_ON_CALL - 1) {
+            // ring someone else into the call
+            this.addButton(g, cx - 30, by, () -> { this.addingToCall = true; this.scroll = 0; });
+            this.callButton(g, cx + 30, by, RED, "Hang up", () -> send(Phone.HANG_UP, Phone.NOBODY, ""));
         } else {
             this.callButton(g, cx, by, RED, "Hang up", () -> send(Phone.HANG_UP, Phone.NOBODY, ""));
         }
@@ -723,6 +753,55 @@ public class PhoneScreen extends Screen {
             this.input.setWidth(x1 - x0 - 6);
             this.input.setHint(Component.literal("Say something"));
         }
+    }
+
+    // the call's Add button: a green circle with a plus
+    private void addButton(GuiGraphicsExtractor g, int cx, int y, Runnable action) {
+        round(g, cx - 11, y, cx + 11, y + 22, GREEN, 8);
+        g.fill(cx - 5, y + 10, cx + 5, y + 12, 0xFFFFFFFF);
+        g.fill(cx - 1, y + 6, cx + 1, y + 16, 0xFFFFFFFF);
+        g.centeredText(this.font, "Add", cx, y + 25, TEXT);
+        this.spots.add(new Spot(cx - 14, y, cx + 14, y + 34, action));
+    }
+
+    // Picking someone to ring into the call: everyone online who isn't on it already (or blocked)
+    private void drawAddToCall(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        g.fill(x0, y0, x1, y0 + 16, 0x60000000);
+        g.text(this.font, "‹", x0 + 4, y0 + 4, ACCENT, false);
+        this.spots.add(new Spot(x0, y0, x0 + 16, y0 + 16, () -> this.addingToCall = false));
+        g.centeredText(this.font, "Add to call", (x0 + x1) / 2, y0 + 4, TEXT);
+        List<PhoneSyncPacket.Entry> free = new ArrayList<>();
+        for (PhoneSyncPacket.Entry e : this.everyone()) {
+            if (e.online() && !e.blocked() && !ClientPhoneData.callPeople.contains(e.id())) free.add(e);
+        }
+        int top = y0 + 17;
+        if (free.isEmpty()) {
+            int y = top + 14;
+            for (FormattedCharSequence line : this.font.split(Component.literal("Nobody else is online to add."), x1 - x0 - 12)) {
+                g.centeredText(this.font, line, (x0 + x1) / 2, y, DIM);
+                y += 10;
+            }
+            return;
+        }
+        this.scroll = Math.min(this.scroll, Math.max(0, free.size() * ROW - (y1 - top)));
+        g.enableScissor(x0, top, x1, y1);
+        int y = top - this.scroll;
+        for (PhoneSyncPacket.Entry e : free) {
+            if (y + ROW > top && y < y1) {
+                g.fill(x0 + 2, y + ROW - 1, x1 - 2, y + ROW, 0x30FFFFFF);
+                g.fill(x0 + 4, y + 5, x0 + 8, y + 9, GREEN);
+                g.text(this.font, this.font.plainSubstrByWidth(e.name(), x1 - x0 - 30), x0 + 11, y + 3, TEXT, false);
+                g.text(this.font, this.font.plainSubstrByWidth(jobs(e.jobs()), x1 - x0 - 30), x0 + 11, y + 13, DIM, false);
+                g.text(this.font, "+", x1 - 10, y + 7, GREEN, false);
+                UUID id = e.id();
+                this.spots.add(new Spot(x0, Math.max(y, top), x1, Math.min(y + ROW, y1), () -> {
+                    send(Phone.CALL, id, "");
+                    this.addingToCall = false;
+                }));
+            }
+            y += ROW;
+        }
+        g.disableScissor();
     }
 
     private void callButton(GuiGraphicsExtractor g, int cx, int y, int color, String label, Runnable action) {

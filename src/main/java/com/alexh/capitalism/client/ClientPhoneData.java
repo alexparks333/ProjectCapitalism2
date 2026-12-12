@@ -15,6 +15,8 @@ public final class ClientPhoneData {
     public static UUID callWith = Phone.NOBODY;
     public static String callName = "";
     public static int callState = Phone.NONE;
+    // everyone else on the call or being rung in
+    public static List<UUID> callPeople = List.of();
     // when the call was answered, by this computer's clock (for the call timer)
     public static long callStartLocal;
 
@@ -29,13 +31,15 @@ public final class ClientPhoneData {
     }
 
     public static void receive(PhoneSyncPacket packet) {
-        boolean newlyActive = packet.callState() == Phone.ACTIVE && (callState != Phone.ACTIVE || !packet.callWith().equals(callWith));
+        // (the timer starts when the call connects, not again when someone joins or leaves a group call)
+        boolean newlyActive = packet.callState() == Phone.ACTIVE && callState != Phone.ACTIVE;
         if (newlyActive) callStartLocal = System.currentTimeMillis();
         contacts = List.copyOf(packet.contacts());
         voice = packet.voice();
         callWith = packet.callWith();
         callName = packet.callName();
         callState = packet.callState();
+        callPeople = List.copyOf(packet.callPeople());
         version++;
     }
 
@@ -63,6 +67,7 @@ public final class ClientPhoneData {
         callWith = Phone.NOBODY;
         callName = "";
         callState = Phone.NONE;
+        callPeople = List.of();
         threadWith = Phone.NOBODY;
         thread = List.of();
         version++;

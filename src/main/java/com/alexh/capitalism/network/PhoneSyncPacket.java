@@ -15,11 +15,13 @@ import java.util.UUID;
 // but them (name, jobs as Job bits, online, unread texts from them, the last line and when, whether they added them to their
 // own Contacts), whether voice works for
 // them (Simple Voice Chat on the server and connected on their side), and their call: who with, its state (Phone.NONE /
-// CALLING / RINGING / ACTIVE) and when it was answered (millis, for the timer).
-public record PhoneSyncPacket(List<Entry> contacts, boolean voice, UUID callWith, String callName, int callState, long callStart)
+// CALLING / RINGING / ACTIVE), when it was answered (millis, for the timer) and everyone else on it or being rung in
+// (callPeople: who can't be added again). Each contact also says whether this player has blocked them.
+public record PhoneSyncPacket(List<Entry> contacts, boolean voice, UUID callWith, String callName, int callState, long callStart,
+                              List<UUID> callPeople)
     implements CustomPacketPayload {
 
-    public record Entry(UUID id, String name, int jobs, boolean online, int unread, String last, long lastTime, boolean added) {
+    public record Entry(UUID id, String name, int jobs, boolean online, int unread, String last, long lastTime, boolean added, boolean blocked) {
         static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, Entry::id,
             ByteBufCodecs.STRING_UTF8, Entry::name,
@@ -29,6 +31,7 @@ public record PhoneSyncPacket(List<Entry> contacts, boolean voice, UUID callWith
             ByteBufCodecs.STRING_UTF8, Entry::last,
             ByteBufCodecs.VAR_LONG, Entry::lastTime,
             ByteBufCodecs.BOOL, Entry::added,
+            ByteBufCodecs.BOOL, Entry::blocked,
             Entry::new
         );
     }
@@ -41,6 +44,7 @@ public record PhoneSyncPacket(List<Entry> contacts, boolean voice, UUID callWith
         ByteBufCodecs.STRING_UTF8, PhoneSyncPacket::callName,
         ByteBufCodecs.VAR_INT, PhoneSyncPacket::callState,
         ByteBufCodecs.VAR_LONG, PhoneSyncPacket::callStart,
+        UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list(com.alexh.capitalism.phone.Phone.MAX_ON_CALL)), PhoneSyncPacket::callPeople,
         PhoneSyncPacket::new
     );
 

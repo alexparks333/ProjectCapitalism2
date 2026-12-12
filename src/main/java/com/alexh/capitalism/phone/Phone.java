@@ -31,6 +31,9 @@ import java.util.function.Predicate;
 // the player stands, so people nearby hear it too), then it's a missed call. While a call is on, Simple Voice Chat (if
 // the server has it: phone/PhoneVoice) carries each side's voice straight to the other, wherever they are; nearby
 // players still hear your side as normal. Without voice, a call is a private line of text (CALL_LINE).
+// Group calls: anyone on an answered call can ring someone else in (CALL while on it), up to MAX_ON_CALL people; voice
+// and call lines go to everyone on it. Blocking (BLOCK / UNBLOCK, PhoneData.blocked): someone you've blocked can't text
+// you, call you or ring you into a call; to them it looks like you just didn't pick up.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Phone {
 
@@ -50,6 +53,11 @@ public final class Phone {
     // adding someone to your own Contacts (only someone online: picked from the players on now), and taking them off
     public static final int ADD_CONTACT = 8;
     public static final int REMOVE_CONTACT = 9;
+    // blocking someone (they can't text, call or add you to a call) and unblocking them
+    public static final int BLOCK = 10;
+    public static final int UNBLOCK = 11;
+    // the most people on one call
+    public static final int MAX_ON_CALL = 6;
 
     // call states, as each side sees it
     public static final int NONE = 0;
@@ -57,14 +65,35 @@ public final class Phone {
     public static final int RINGING = 2;
     public static final int ACTIVE = 3;
 
-    // A call: rings from `startTick` until answered (answeredMillis > 0) or RING_TICKS pass.
-    record Call(UUID caller, UUID callee, long startTick, long answeredMillis) {
-        boolean active() {
-            return this.answeredMillis > 0;
+    // A call: whoever's on it (members, with when each joined and who rang them in) and whoever's being rung into it
+    // (ringing, with the tick it started). It's active once two people are on it: a 1-to-1 call is a call with two
+    // members. Simple Voice Chat's thread reads the members (PhoneVoice): concurrent maps.
+    static final class Call {
+        final UUID host;
+        final Map<UUID, Long> members = new ConcurrentHashMap<>();
+        final Map<UUID, UUID> invitedBy = new ConcurrentHashMap<>();
+        final Map<UUID, Long> ringing = new ConcurrentHashMap<>();
+        volatile long answeredMillis;
+
+        Call(UUID host) {
+            this.host = host;
+            this.members.put(host, now());
         }
 
-        UUID other(UUID id) {
-            return id.equals(this.caller) ? this.callee : this.caller;
+        boolean active() {
+            return this.members.size() >= 2;
+        }
+
+        int size() {
+            return this.members.size() + this.ringing.size();
+        }
+
+        // everyone on it or being rung in, but this one
+        List<UUID> others(UUID me) {
+            List<UUID> out = new ArrayList<>();
+            for (UUID id : this.members.keySet()) if (!id.equals(me)) out.add(id);
+            for (UUID id : this.ringing.keySet()) if (!id.equals(me)) out.add(id);
+            return out;
         }
     }
 
@@ -79,10 +108,19 @@ public final class Phone {
 
     // ---- for PhoneVoice ----
 
-    // who this player is talking to on an answered call (null: not on one)
-    static @Nullable UUID activePartner(UUID id) {
+    // everyone else this player is talking to on an answered call (empty: not on one)
+    static List<UUID> partners(UUID id) {
         Call call = CALLS.get(id);
-        return call != null && call.active() ? call.other(id) : null;
+        if (call == null || !call.active() || !call.members.containsKey(id)) return List.of();
+        List<UUID> out = new ArrayList<>();
+        for (UUID m : call.members.keySet()) if (!m.equals(id)) out.add(m);
+        return out;
+    }
+
+    // (tests) the other person on a 1-to-1 answered call (null: not on one)
+    static @Nullable UUID activePartner(UUID id) {
+        List<UUID> p = partners(id);
+        return p.isEmpty() ? null : p.getFirst();
     }
 
     public static boolean voice(UUID id) {
@@ -113,6 +151,10 @@ public final class Phone {
             case HANG_UP -> hangUp(player);
             case CALL_LINE -> callLine(player, text);
             case ADD_CONTACT -> addContact(player, target);
+            case BLOCK, UNBLOCK -> {
+                if (!target.equals(player.getUUID())) PhoneData.get(player.level().getServer()).setBlocked(player.getUUID(), target, action == BLOCK);
+                sync(player);
+            }
             case REMOVE_CONTACT -> {
                 PhoneData.get(player.level().getServer()).removeContact(player.getUUID(), target);
                 sync(player);
@@ -143,10 +185,17 @@ public final class Phone {
         String text = clean(raw);
         PhoneData data = data(from);
         if (text.isEmpty() || to.equals(from.getUUID()) || !data.contacts().containsKey(to)) return false;
+        if (data.isBlocked(from.getUUID(), to)) {
+            from.sendSystemMessage(Component.literal("✉ You blocked " + data.name(to) + ". Unblock them to text.").withStyle(ChatFormatting.GRAY));
+            return false;
+        }
+        // blocked by them: it shows as sent on your side, but never reaches them (no alert, never unread)
+        boolean blockedByThem = data.isBlocked(to, from.getUUID());
         data.add(from.getUUID(), to, new PhoneData.Message(from.getUUID(), text, now(), PhoneData.TEXT));
+        if (blockedByThem) data.markRead(to, from.getUUID(), now());
         openThread(from, to);
         ServerPlayer receiver = online(from.level().getServer(), to);
-        if (receiver != null) notifyText(receiver, from.getName().getString(), text);
+        if (receiver != null && !blockedByThem) notifyText(receiver, from.getName().getString(), text);
         // a made-up person (PhoneDemo: game tests and the photo shoot) texts back
         if (PhoneDemo.isDemo(to)) PhoneDemo.replyLater(to, from.getUUID());
         return true;
@@ -179,37 +228,68 @@ public final class Phone {
         sync(player);
     }
 
+    // Calls someone, or (already on an answered call) rings them into it.
     public static boolean call(ServerPlayer caller, UUID to) {
         MinecraftServer server = caller.level().getServer();
         PhoneData data = data(caller);
-        if (to.equals(caller.getUUID()) || !data.contacts().containsKey(to) || CALLS.containsKey(caller.getUUID())) return false;
-        String name = data.name(to);
-        ServerPlayer callee = online(server, to);
-        if (callee == null && PhoneDemo.isDemo(to) && !CALLS.containsKey(to)) {
-            // a made-up person (PhoneDemo: game tests and the photo shoot): picks up after a few rings (onServerTick)
-            Call call = new Call(caller.getUUID(), to, server.getTickCount(), 0L);
-            CALLS.put(caller.getUUID(), call);
-            CALLS.put(to, call);
-            sync(caller);
-            return true;
+        UUID me = caller.getUUID();
+        if (to.equals(me) || !data.contacts().containsKey(to)) return false;
+        if (data.isBlocked(me, to)) {
+            caller.sendSystemMessage(Component.literal("☎ You blocked " + data.name(to) + ". Unblock them to call.").withStyle(ChatFormatting.GRAY));
+            return false;
         }
-        if (callee == null || CALLS.containsKey(to)) {
-            // offline or on another call: it goes down as a missed call for them
-            caller.sendSystemMessage(Component.literal("☎ " + name + (callee == null ? "'s phone is off (offline)." : " is on another call."))
-                .withStyle(ChatFormatting.GRAY));
-            data.add(caller.getUUID(), to, new PhoneData.Message(caller.getUUID(), "", now(), PhoneData.MISSED));
-            if (callee != null) sync(callee);
+        Call call = CALLS.get(me);
+        if (call != null) {
+            // adding someone: only from an answered call you're on, while there's room
+            if (!call.active() || !call.members.containsKey(me) || call.members.containsKey(to) || call.ringing.containsKey(to)) return false;
+            if (call.size() >= MAX_ON_CALL) {
+                caller.sendSystemMessage(Component.literal("☎ A call can have " + MAX_ON_CALL + " people at most.").withStyle(ChatFormatting.GRAY));
+                return false;
+            }
+            return invite(server, call, me, to);
+        }
+        call = new Call(me);
+        CALLS.put(me, call);
+        if (!invite(server, call, me, to)) {
+            CALLS.remove(me, call);
             sync(caller);
             return false;
         }
-        Call call = new Call(caller.getUUID(), to, server.getTickCount(), 0L);
-        CALLS.put(caller.getUUID(), call);
+        return true;
+    }
+
+    // Rings someone into the call. Offline or busy: a missed call for them, and false. Blocked by them: it just
+    // rings out on the caller's side and nothing reaches them.
+    private static boolean invite(MinecraftServer server, Call call, UUID from, UUID to) {
+        PhoneData data = PhoneData.get(server);
+        ServerPlayer caller = online(server, from);
+        String name = data.name(to);
+        ServerPlayer callee = online(server, to);
+        boolean demo = callee == null && PhoneDemo.isDemo(to);
+        if (data.isBlocked(to, from)) {
+            if (caller != null) caller.sendSystemMessage(Component.literal("☎ " + name + " didn't pick up.").withStyle(ChatFormatting.GRAY));
+            return false;
+        }
+        if ((callee == null && !demo) || CALLS.containsKey(to)) {
+            if (caller != null) caller.sendSystemMessage(Component.literal("☎ " + name + (callee == null && !demo ? "'s phone is off (offline)." : " is on another call."))
+                .withStyle(ChatFormatting.GRAY));
+            data.add(from, to, new PhoneData.Message(from, "", now(), PhoneData.MISSED));
+            if (callee != null) sync(callee);
+            if (caller != null) sync(caller);
+            return false;
+        }
+        call.ringing.put(to, (long) server.getTickCount());
+        call.invitedBy.put(to, from);
         CALLS.put(to, call);
-        callee.sendSystemMessage(Component.literal("☎ " + caller.getName().getString() + " is calling! Open your phone to answer.")
-            .withStyle(ChatFormatting.GREEN));
-        ring(callee);
-        sync(caller);
-        sync(callee);
+        if (callee != null) {
+            String who = data.name(from);
+            List<String> on = new ArrayList<>();
+            for (UUID m : call.members.keySet()) if (!m.equals(from)) on.add(data.name(m));
+            callee.sendSystemMessage(Component.literal("☎ " + who + (on.isEmpty() ? " is calling!" : " is adding you to a call with " + String.join(", ", on) + "!")
+                + " Open your phone to answer.").withStyle(ChatFormatting.GREEN));
+            ring(callee);
+        }
+        syncAll(server, call);
         return true;
     }
 
@@ -219,36 +299,46 @@ public final class Phone {
 
     public static boolean answer(ServerPlayer player) {
         Call call = CALLS.get(player.getUUID());
-        if (call == null || call.active() || !call.callee().equals(player.getUUID())) return false;
-        connect(player.level().getServer(), call);
+        if (call == null || !call.ringing.containsKey(player.getUUID())) return false;
+        join(player.level().getServer(), call, player.getUUID());
         return true;
     }
 
-    // The call is answered: both sides are on it.
-    private static void connect(MinecraftServer server, Call call) {
-        Call on = new Call(call.caller(), call.callee(), call.startTick(), now());
-        CALLS.put(call.caller(), on);
-        CALLS.put(call.callee(), on);
-        for (UUID id : List.of(call.caller(), call.callee())) {
+    // Someone picks up: they're on the call, and everyone on it hears.
+    private static void join(MinecraftServer server, Call call, UUID who) {
+        PhoneData data = PhoneData.get(server);
+        call.ringing.remove(who);
+        call.members.put(who, now());
+        if (call.answeredMillis == 0) call.answeredMillis = now();
+        for (UUID id : call.members.keySet()) {
             ServerPlayer p = online(server, id);
             if (p == null) continue;
-            String other = PhoneData.get(server).name(on.other(id));
-            p.sendSystemMessage(Component.literal("☎ Connected with " + other
-                + (voice(id) ? ". Just talk!" : ". Voice chat isn't on: type on the call screen.")).withStyle(ChatFormatting.GREEN));
-            if (PhoneDemo.isDemo(on.other(id))) {
+            if (id.equals(who) || call.members.size() == 2) {
+                List<String> on = new ArrayList<>();
+                for (UUID m : call.members.keySet()) if (!m.equals(id)) on.add(data.name(m));
+                p.sendSystemMessage(Component.literal("☎ Connected with " + String.join(", ", on)
+                    + (voice(id) ? ". Just talk!" : ". Voice chat isn't on: type on the call screen.")).withStyle(ChatFormatting.GREEN));
+            } else {
+                p.sendSystemMessage(Component.literal("☎ " + data.name(who) + " joined the call.").withStyle(ChatFormatting.GREEN));
+            }
+            // a made-up person (PhoneDemo) says a line when the call connects
+            UUID demo = PhoneDemo.isDemo(who) ? who : PhoneDemo.isDemo(call.host) && id.equals(who) ? call.host : null;
+            if (demo != null && !id.equals(demo)) {
                 p.sendSystemMessage(Component.literal("☎ ").withStyle(ChatFormatting.GREEN)
-                    .append(Component.literal(other + ": ").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD))
+                    .append(Component.literal(data.name(demo) + ": ").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD))
                     .append(Component.literal(PhoneDemo.CALL_LINE).withStyle(ChatFormatting.WHITE)));
             }
-            sync(p);
         }
+        syncAll(server, call);
     }
 
     // A made-up person (PhoneDemo: game tests and the photo shoot) calls this player.
     static boolean demoIncoming(ServerPlayer callee, UUID from) {
         if (CALLS.containsKey(callee.getUUID()) || CALLS.containsKey(from)) return false;
-        Call call = new Call(from, callee.getUUID(), callee.level().getServer().getTickCount(), 0L);
+        Call call = new Call(from);
         CALLS.put(from, call);
+        call.ringing.put(callee.getUUID(), (long) callee.level().getServer().getTickCount());
+        call.invitedBy.put(callee.getUUID(), from);
         CALLS.put(callee.getUUID(), call);
         callee.sendSystemMessage(Component.literal("☎ " + PhoneData.get(callee.level().getServer()).name(from)
             + " is calling! Open your phone to answer.").withStyle(ChatFormatting.GREEN));
@@ -259,37 +349,125 @@ public final class Phone {
 
     public static boolean decline(ServerPlayer player) {
         Call call = CALLS.get(player.getUUID());
-        if (call == null || call.active() || !call.callee().equals(player.getUUID())) return false;
-        end(player.level().getServer(), call, PhoneData.DECLINED);
+        if (call == null || !call.ringing.containsKey(player.getUUID())) return false;
+        unring(player.level().getServer(), call, player.getUUID(), PhoneData.DECLINED);
         return true;
+    }
+
+    // Someone stops ringing (declined, no answer, or the call ended first): noted in their chat with whoever rang them
+    private static void unring(MinecraftServer server, Call call, UUID who, int kind) {
+        if (call.ringing.remove(who) == null) return;
+        CALLS.remove(who, call);
+        UUID from = call.invitedBy.getOrDefault(who, call.host);
+        PhoneData data = PhoneData.get(server);
+        data.add(from, who, new PhoneData.Message(from, "", now(), kind));
+        ServerPlayer p = online(server, who);
+        ServerPlayer inviter = online(server, from);
+        if (p != null) {
+            p.sendSystemMessage(Component.literal("☎ " + (kind == PhoneData.DECLINED ? "Call declined." : "Missed call from " + data.name(from) + "."))
+                .withStyle(ChatFormatting.GRAY));
+            sync(p);
+        }
+        if (inviter != null && call.members.containsKey(from)) {
+            inviter.sendSystemMessage(Component.literal("☎ " + data.name(who) + (kind == PhoneData.DECLINED ? " declined your call." : " didn't pick up."))
+                .withStyle(ChatFormatting.GRAY));
+        }
+        settle(server, call);
     }
 
     public static boolean hangUp(ServerPlayer player) {
         Call call = CALLS.get(player.getUUID());
         if (call == null) return false;
-        // hanging up before they answer: a missed call for them
-        end(player.level().getServer(), call, call.active() ? PhoneData.ENDED : PhoneData.MISSED);
+        MinecraftServer server = player.level().getServer();
+        if (call.ringing.containsKey(player.getUUID())) unring(server, call, player.getUUID(), PhoneData.DECLINED);
+        else leave(server, call, player.getUUID());
         return true;
     }
 
-    // Ends a call, notes it in their conversation and tells both phones.
-    private static void end(MinecraftServer server, Call call, int kind) {
-        CALLS.remove(call.caller(), call);
-        CALLS.remove(call.callee(), call);
-        long now = now();
-        String text = kind == PhoneData.ENDED ? duration(now - call.answeredMillis()) : "";
-        PhoneData.get(server).add(call.caller(), call.callee(), new PhoneData.Message(call.caller(), text, now, kind));
-        for (UUID id : List.of(call.caller(), call.callee())) {
-            ServerPlayer p = online(server, id);
-            if (p == null) continue;
-            String other = PhoneData.get(server).name(call.other(id));
-            String line = switch (kind) {
-                case PhoneData.ENDED -> "Call with " + other + " ended (" + text + ").";
-                case PhoneData.DECLINED -> id.equals(call.caller()) ? other + " declined your call." : "Call declined.";
-                default -> id.equals(call.caller()) ? other + " didn't pick up." : "Missed call from " + other + ".";
-            };
-            p.sendSystemMessage(Component.literal("☎ " + line).withStyle(ChatFormatting.GRAY));
+    // Someone leaves the call (hangs up, logs out). Before anyone answered: everyone still ringing gets a missed call.
+    private static void leave(MinecraftServer server, Call call, UUID who) {
+        PhoneData data = PhoneData.get(server);
+        Long joined = call.members.remove(who);
+        if (joined == null) return;
+        CALLS.remove(who, call);
+        if (call.answeredMillis > 0) noteCall(data, call, who, joined);
+        ServerPlayer p = online(server, who);
+        if (p != null) {
+            List<String> on = new ArrayList<>();
+            for (UUID m : call.members.keySet()) on.add(data.name(m));
+            p.sendSystemMessage(Component.literal("☎ " + (call.answeredMillis == 0 ? "Call cancelled." : "You left the call"
+                + (on.isEmpty() ? "" : " with " + String.join(", ", on)) + " (" + duration(now() - joined) + ").")).withStyle(ChatFormatting.GRAY));
             sync(p);
+        }
+        if (call.members.size() >= 2) {
+            for (UUID id : call.members.keySet()) {
+                ServerPlayer o = online(server, id);
+                if (o != null) o.sendSystemMessage(Component.literal("☎ " + data.name(who) + " left the call.").withStyle(ChatFormatting.GRAY));
+            }
+        }
+        // whoever was being rung in, with nobody on the call who wanted them any more: missed
+        if (call.members.isEmpty() || call.answeredMillis == 0) {
+            for (UUID r : List.copyOf(call.ringing.keySet())) {
+                call.ringing.remove(r);
+                CALLS.remove(r, call);
+                UUID from = call.invitedBy.getOrDefault(r, call.host);
+                data.add(from, r, new PhoneData.Message(from, "", now(), PhoneData.MISSED));
+                ServerPlayer rp = online(server, r);
+                if (rp != null) {
+                    rp.sendSystemMessage(Component.literal("☎ Missed call from " + data.name(from) + ".").withStyle(ChatFormatting.GRAY));
+                    sync(rp);
+                }
+            }
+        }
+        settle(server, call);
+    }
+
+    // A call note for someone leaving an answered call, in their chat with whoever rang them in ("☎ Call, 3:12"). The
+    // one who started it gets no note of their own: everyone they rang in has one in their chat with them.
+    private static void noteCall(PhoneData data, Call call, UUID who, long joined) {
+        UUID with = call.invitedBy.get(who);
+        if (with == null) return;
+        data.add(with, who, new PhoneData.Message(with, duration(now() - joined), now(), PhoneData.ENDED));
+    }
+
+    // After someone left or stopped ringing: one person alone with nobody being rung in, or nobody at all, is over (one
+    // person still ringing someone in stays on, waiting for them to pick up)
+    private static void settle(MinecraftServer server, Call call) {
+        boolean over = call.members.isEmpty() || (call.members.size() == 1 && call.ringing.isEmpty());
+        if (!over) {
+            syncAll(server, call);
+            return;
+        }
+        PhoneData data = PhoneData.get(server);
+        for (UUID r : List.copyOf(call.ringing.keySet())) {
+            call.ringing.remove(r);
+            CALLS.remove(r, call);
+            UUID from = call.invitedBy.getOrDefault(r, call.host);
+            data.add(from, r, new PhoneData.Message(from, "", now(), PhoneData.MISSED));
+            ServerPlayer p = online(server, r);
+            if (p != null) sync(p);
+        }
+        for (UUID last : List.copyOf(call.members.keySet())) {
+            Long joined = call.members.remove(last);
+            CALLS.remove(last, call);
+            if (joined != null && call.answeredMillis > 0) noteCall(data, call, last, joined);
+            ServerPlayer p = online(server, last);
+            if (p != null) {
+                p.sendSystemMessage(Component.literal("☎ " + (call.answeredMillis > 0 ? "Call ended (" + duration(now() - call.answeredMillis) + ")."
+                    : "Nobody picked up.")).withStyle(ChatFormatting.GRAY));
+                sync(p);
+            }
+        }
+    }
+
+    private static void syncAll(MinecraftServer server, Call call) {
+        for (UUID id : call.members.keySet()) {
+            ServerPlayer p = online(server, id);
+            if (p != null) sync(p);
+        }
+        for (UUID id : call.ringing.keySet()) {
+            ServerPlayer p = online(server, id);
+            if (p != null) sync(p);
         }
     }
 
@@ -298,15 +476,15 @@ public final class Phone {
         return s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
     }
 
-    // a line of text on a call (for when voice chat isn't on): only the two of them see it
+    // a line of text on a call (for when voice chat isn't on): everyone on it sees it
     public static boolean callLine(ServerPlayer player, String raw) {
         String text = clean(raw);
         Call call = CALLS.get(player.getUUID());
-        if (text.isEmpty() || call == null || !call.active()) return false;
+        if (text.isEmpty() || call == null || !call.active() || !call.members.containsKey(player.getUUID())) return false;
         Component line = Component.literal("☎ ").withStyle(ChatFormatting.GREEN)
             .append(Component.literal(player.getName().getString() + ": ").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD))
             .append(Component.literal(text).withStyle(ChatFormatting.WHITE));
-        for (UUID id : List.of(call.caller(), call.callee())) {
+        for (UUID id : call.members.keySet()) {
             ServerPlayer p = online(player.level().getServer(), id);
             if (p != null) p.sendSystemMessage(line);
         }
@@ -331,14 +509,38 @@ public final class Phone {
             List<PhoneData.Message> thread = data.thread(me, id);
             PhoneData.Message last = thread.isEmpty() ? null : thread.getLast();
             entries.add(new PhoneSyncPacket.Entry(id, c.name(), c.jobs(), online(server, id) != null || PhoneDemo.isDemo(id), data.unread(me, id),
-                last == null ? "" : preview(last, me), last == null ? 0L : last.time(), data.hasAdded(me, id)));
+                last == null ? "" : preview(last, me), last == null ? 0L : last.time(), data.hasAdded(me, id), data.isBlocked(me, id)));
         });
         entries.sort(Comparator.comparing(e -> e.name().toLowerCase(java.util.Locale.ROOT)));
         Call call = CALLS.get(me);
-        UUID with = call == null ? NOBODY : call.other(me);
-        int state = call == null ? NONE : call.active() ? ACTIVE : call.caller().equals(me) ? CALLING : RINGING;
-        PacketDistributor.sendToPlayer(player, new PhoneSyncPacket(entries, voice(me), with,
-            call == null ? "" : data.name(with), state, call == null ? 0L : call.answeredMillis()));
+        int state = state(me);
+        // who it's with. Ringing you: whoever's ringing you in, then who's on it. Otherwise: everyone else on it, then
+        // whoever's being rung in ("(ringing)")
+        UUID with = NOBODY;
+        String name = "";
+        List<UUID> people = new ArrayList<>();
+        if (call != null) {
+            List<String> names = new ArrayList<>();
+            if (state == RINGING) {
+                with = call.invitedBy.getOrDefault(me, call.host);
+                names.add(data.name(with));
+                for (UUID m : call.members.keySet()) if (!m.equals(with)) names.add(data.name(m));
+            } else {
+                for (UUID m : call.members.keySet()) {
+                    if (m.equals(me)) continue;
+                    if (with.equals(NOBODY)) with = m;
+                    names.add(data.name(m));
+                }
+                for (UUID r : call.ringing.keySet()) {
+                    if (with.equals(NOBODY)) with = r;
+                    names.add(data.name(r) + (state == ACTIVE ? " (ringing)" : ""));
+                }
+            }
+            name = String.join(", ", names);
+            people = call.others(me);
+        }
+        PacketDistributor.sendToPlayer(player, new PhoneSyncPacket(entries, voice(me), with, name, state,
+            call == null ? 0L : call.answeredMillis, people));
     }
 
     private static String preview(PhoneData.Message m, UUID me) {
@@ -354,7 +556,9 @@ public final class Phone {
     // what state this player's call is in (tests)
     public static int state(UUID id) {
         Call call = CALLS.get(id);
-        return call == null ? NONE : call.active() ? ACTIVE : call.caller().equals(id) ? CALLING : RINGING;
+        if (call == null) return NONE;
+        if (call.ringing.containsKey(id)) return RINGING;
+        return call.active() ? ACTIVE : CALLING;
     }
 
     // ---- events ----
@@ -380,7 +584,8 @@ public final class Phone {
         remember(player);
         Call call = CALLS.get(player.getUUID());
         if (call != null) {
-            end(player.level().getServer(), call, call.active() ? PhoneData.ENDED : PhoneData.MISSED);
+            if (call.ringing.containsKey(player.getUUID())) unring(player.level().getServer(), call, player.getUUID(), PhoneData.MISSED);
+            else leave(player.level().getServer(), call, player.getUUID());
         }
     }
 
@@ -391,18 +596,19 @@ public final class Phone {
         if (tick % 20 != 0) return;
         PhoneDemo.tick(server);
         if (CALLS.isEmpty()) return;
+        // (an answered call stays on until people hang up: closing the phone doesn't end it; only ringing runs out)
         for (Call call : List.copyOf(new java.util.HashSet<>(CALLS.values()))) {
-            // an answered call stays on until one of them hangs up (closing the phone doesn't end it)
-            if (call.active()) continue;
-            long rang = tick - call.startTick();
-            if (rang >= RING_TICKS) {
-                end(server, call, PhoneData.MISSED);
-            } else if (PhoneDemo.isDemo(call.callee()) && rang >= PhoneDemo.PICK_UP_TICKS) {
-                connect(server, call);
-            } else if ((rang / 20) % 2 == 0) {
-                // every 2 seconds (this runs once a second, from whatever tick the call started on)
-                ServerPlayer callee = online(server, call.callee());
-                if (callee != null) ring(callee);
+            for (Map.Entry<UUID, Long> r : List.copyOf(call.ringing.entrySet())) {
+                long rang = tick - r.getValue();
+                if (rang >= RING_TICKS) {
+                    unring(server, call, r.getKey(), PhoneData.MISSED);
+                } else if (PhoneDemo.isDemo(r.getKey()) && rang >= PhoneDemo.PICK_UP_TICKS) {
+                    join(server, call, r.getKey());
+                } else if ((rang / 20) % 2 == 0) {
+                    // every 2 seconds (this runs once a second, from whatever tick the ringing started on)
+                    ServerPlayer callee = online(server, r.getKey());
+                    if (callee != null) ring(callee);
+                }
             }
         }
     }
@@ -428,7 +634,7 @@ public final class Phone {
     // (tests) let the ring run out now
     static void expireRinging(MinecraftServer server) {
         for (Call call : List.copyOf(new java.util.HashSet<>(CALLS.values()))) {
-            if (!call.active()) end(server, call, PhoneData.MISSED);
+            for (UUID r : List.copyOf(call.ringing.keySet())) unring(server, call, r, PhoneData.MISSED);
         }
     }
 

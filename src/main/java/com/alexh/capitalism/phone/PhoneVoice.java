@@ -19,7 +19,7 @@ import java.util.UUID;
 // annotation; nothing else in our mod touches the voice chat API, so the phone works (calls as text) without it.
 // Proximity voice itself (louder up close, quieter far away) is Simple Voice Chat's own; its distance is in the
 // server's config/voicechat/voicechat-server.properties (max_voice_distance).
-// On an answered call, every bit of a player's microphone audio is also sent straight to the other side, at full
+// On an answered call, every bit of a player's microphone audio is also sent straight to everyone else on it, at full
 // volume wherever they are, on its own "Phone calls" volume slider. Nearby players still hear the speaker as normal.
 @ForgeVoicechatPlugin
 public class PhoneVoice implements VoicechatPlugin {
@@ -66,13 +66,15 @@ public class PhoneVoice implements VoicechatPlugin {
         VoicechatConnection sender = event.getSenderConnection();
         if (sender == null) return;
         UUID from = sender.getPlayer().getUuid();
-        UUID to = Phone.activePartner(from);
-        if (to == null) return;
+        java.util.List<UUID> to = Phone.partners(from);
+        if (to.isEmpty()) return;
         VoicechatServerApi api = event.getVoicechat();
-        VoicechatConnection receiver = api.getConnectionOf(to);
-        if (receiver == null || !receiver.isConnected()) return;
-        if (sameLevel(sender, receiver) && distance(sender.getPlayer().getPosition(), receiver.getPlayer().getPosition()) < TOO_CLOSE) return;
-        api.sendStaticSoundPacketTo(receiver, event.getPacket().staticSoundPacketBuilder().category(CATEGORY).build());
+        for (UUID id : to) {
+            VoicechatConnection receiver = api.getConnectionOf(id);
+            if (receiver == null || !receiver.isConnected()) continue;
+            if (sameLevel(sender, receiver) && distance(sender.getPlayer().getPosition(), receiver.getPlayer().getPosition()) < TOO_CLOSE) continue;
+            api.sendStaticSoundPacketTo(receiver, event.getPacket().staticSoundPacketBuilder().category(CATEGORY).build());
+        }
     }
 
     private static boolean sameLevel(VoicechatConnection a, VoicechatConnection b) {

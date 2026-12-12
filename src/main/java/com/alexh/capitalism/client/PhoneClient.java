@@ -105,6 +105,9 @@ public final class PhoneClient {
         int state = ClientPhoneData.callState;
         if (state == Phone.NONE || mc.gui.screen() instanceof PhoneScreen) return;
         String name = ClientPhoneData.callName;
+        // a group call: the first name and how many more (the whole list runs long)
+        int more = name.split(", ").length - 1;
+        if (more > 0) name = name.split(", ")[0] + " +" + more;
         String text = switch (state) {
             case Phone.RINGING -> name + " is calling: press " + KEY.getTranslatedKeyMessage().getString();
             case Phone.CALLING -> "Calling " + name + "...";
