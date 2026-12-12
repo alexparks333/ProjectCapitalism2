@@ -67,6 +67,11 @@ How the server's game begins. Saved with the world, so a server restart keeps it
 - **It's a safe zone, always** (the whole column, any height): no player hurts a player there, nor a player's pet or
   projectile, and nobody in it hurts anyone outside (`event/Purge.onIncomingDamage`; during The Purge too: `Events.md`).
 - Not covered yet: fire a player starts spreading, pistons, water/lava flowing in.
+- **Vanilla spawn protection** (`spawn-protection` in server.properties, kept on) only stops breaking and building near
+  the world spawn: right-clicking a block there works for everyone (doors, chests, mailboxes, job tables, the Wishing
+  Well: `mixin/SpawnProtectionMixin`), the item in hand does nothing there, and flower pots, signs, redstone settings,
+  cakes, lecterns and the like aren't changed by a click (`TownProtection.onSpawnUse`). Its red "... is under spawn
+  protection" line never shows (`mixin/ServerPlayerSpawnMessageMixin`).
 
 ## The Whisperer (`town/Whisperer`, `WhispererManager`, `WhispererStock`, `WhispererMenu`)
 - **Looks:** an old, hunchbacked man in a long hooded grey-brown cloak with a faded violet trim; in the hood's shadow a

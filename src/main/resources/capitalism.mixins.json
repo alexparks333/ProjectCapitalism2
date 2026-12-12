@@ -23,7 +23,9 @@
     "PowderSnowBlockMixin",
     "SmithingMenuMixin",
     "MobPickUpMixin",
-    "HopperItemsMixin"
+    "HopperItemsMixin",
+    "SpawnProtectionMixin",
+    "ServerPlayerSpawnMessageMixin"
   ],
   "client": [
     "SkyRendererMixin",

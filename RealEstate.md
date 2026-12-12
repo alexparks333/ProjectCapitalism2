@@ -42,7 +42,8 @@ a navy strongbox banded with gold. The city's price for a lot in **things and go
 - **What the agent sees:** the top row **ghosted** (slightly dimmed: it shows what's wanted, it isn't really in there)
   and, **right under each wanted thing, its own slot**: **red** until it holds enough, then **green**. A slot only
   takes the thing above it; a **gold slot takes any gold** (nuggets, ingots or blocks: change comes back).
-- **Only a Real Estate Agent can open it** ("Only a Real Estate Agent can open the City Chest."). What they put in
+- **Only a Real Estate Agent can open it** ("Only a Real Estate Agent can open the City Chest."), any agent: it
+  **belongs to no one** (never locked to the op who put it down, never in anyone's net worth: `ContainerLocks.ownerOf`). What they put in
   **stays** (it can take several trips).
 - **The moment every slot is green**, what's wanted is used up (the gold goes to the city), anything else comes
   back to the agent (gold over the price as change), **the chest disappears** (a sparkle and a level-up sound) and **the

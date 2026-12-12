@@ -59,6 +59,9 @@ public class ContainerLocks {
         if (!holdsItems(blockEntity)) return null;
         // the Mayoral Chest is no one's: it counts for no one, whatever it carries
         if (blockEntity instanceof com.alexh.capitalism.town.MayoralChestBlockEntity) return null;
+        // nor is a City Chest: the city's, opened by any Real Estate Agent (realestate/CityChestBlock). (One put down
+        // before this still carries the op's lock: it's ignored, and the leaderboard drops it from their worth.)
+        if (blockEntity instanceof com.alexh.capitalism.realestate.CityChestBlockEntity) return null;
         return blockEntity.getExistingDataOrNull(ModAttachments.CONTAINER_OWNER);
     }
 
@@ -115,6 +118,8 @@ public class ContainerLocks {
         if (blockEntity instanceof com.alexh.capitalism.mail.MailboxBlockEntity mailbox && mailbox.town()) return;
         // nor is the Mayoral Chest (the Mayor's and Vice Mayor's, whoever holds office)
         if (blockEntity instanceof com.alexh.capitalism.town.MayoralChestBlockEntity) return;
+        // nor a City Chest (the city's)
+        if (blockEntity instanceof com.alexh.capitalism.realestate.CityChestBlockEntity) return;
 
         // Don't let a chest join onto someone else's chest (a double chest would open both halves).
         BlockPos other = otherChestHalf(event.getPlacedBlock(), pos);

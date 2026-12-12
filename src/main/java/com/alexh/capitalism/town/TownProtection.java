@@ -142,6 +142,31 @@ public final class TownProtection {
         deny(event.getEntity());
     }
 
+    // Near the world spawn (vanilla spawn protection, which mixin/SpawnProtectionMixin lets right-clicks through): a
+    // player who isn't an op can open doors, chests, the job tables, the Wishing Well... but the item in their hand does
+    // nothing there (no placing, no buckets, no bone meal), and decorations that a click would change stay as they are.
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
+    public static void onSpawnUse(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        if (!level.getServer().isUnderSpawnProtection(level, event.getPos(), event.getEntity())) return;
+        event.setUseItem(net.minecraft.util.TriState.FALSE);
+        if (changedByClick(level.getBlockState(event.getPos()).getBlock())) event.setUseBlock(net.minecraft.util.TriState.FALSE);
+    }
+
+    // blocks a right-click changes or takes something from (flower pots, signs, redstone settings, cakes, berries...)
+    private static boolean changedByClick(net.minecraft.world.level.block.Block b) {
+        return b instanceof net.minecraft.world.level.block.FlowerPotBlock || b instanceof net.minecraft.world.level.block.ChiseledBookShelfBlock
+            || b instanceof net.minecraft.world.level.block.JukeboxBlock || b instanceof net.minecraft.world.level.block.CakeBlock
+            || b instanceof net.minecraft.world.level.block.CandleCakeBlock || b instanceof net.minecraft.world.level.block.ComposterBlock
+            || b instanceof net.minecraft.world.level.block.SignBlock || b instanceof net.minecraft.world.level.block.RepeaterBlock
+            || b instanceof net.minecraft.world.level.block.ComparatorBlock || b instanceof net.minecraft.world.level.block.NoteBlock
+            || b instanceof net.minecraft.world.level.block.DaylightDetectorBlock || b instanceof net.minecraft.world.level.block.CaveVinesBlock
+            || b instanceof net.minecraft.world.level.block.CaveVinesPlantBlock || b instanceof net.minecraft.world.level.block.SweetBerryBushBlock
+            || b instanceof net.minecraft.world.level.block.ShelfBlock || b instanceof net.minecraft.world.level.block.DecoratedPotBlock
+            || b instanceof net.minecraft.world.level.block.LecternBlock || b instanceof net.minecraft.world.level.block.RedstoneWireBlock
+            || b instanceof net.minecraft.world.level.block.RespawnAnchorBlock;
+    }
+
     // a bucket or a fire charge used at the air: where it would land
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
