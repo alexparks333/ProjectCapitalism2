@@ -34,8 +34,9 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   - **Food and water don't go down** (the diet doesn't fade and the wellbeing meter stands still either).
   - **No natural Blood Moon or Purge** (`event/EventSchedule` waits).
   - **No clock or calendar on screen** (`client/ClockHud`, told with the job gate's packet) and no morning card.
-- **`/admin world start`:** the calendar jumps to **Fall 18, 6:00 am** (the next Fall 18: the clock never goes
-  backwards), jobs open and everyone online gets the job screen, everyone's food and water are filled, any Blood Moon /
+- **`/admin world start`:** the calendar jumps to **Fall 18, 6:00 am, Year 1** (the next Fall 18: the clock never goes
+  backwards, so the years are counted from it instead: `WorldStart.yearBase` / `Calendar.yearBase`; a restart and a
+  new start is Year 1 again), jobs open and everyone online gets the job screen, everyone's food and water are filled, any Blood Moon /
   Purge on or coming is called off, the Traveling Merchant books his next visit from the new date, and the natural
   Blood Moon / Purge countdowns start after **5 quiet days** (`WorldStart.EVENT_BUFFER`), and the Lucky Shell's slot
   jackpot goes back to **25 gold** (`SlotMachine.resetJackpot`, `Friendsville.md`), and the **Order Board starts

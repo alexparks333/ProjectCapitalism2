@@ -8,6 +8,8 @@ A full calendar on top of Minecraft's day (`calendar/`). **One Minecraft day (20
 - **Sleeping** moves the clock to the next morning, so it's the next day.
 - **7-day weeks** (Monday to Sunday), **4 seasons of 28 days** (Spring, Summer, Fall, Winter: 4 weeks each),
   **years of 112 days**. Day 0 of a world is **Monday, Spring 1, Year 1**.
+  **`/admin world start` makes its year Year 1** (`Calendar.yearBase`: the years before it are skipped in the count, saved
+  in `WorldStart`, sent to clients by `network/CalendarYearPacket`); days, seasons and weekdays still come from the clock.
 - **The time of day:** clock 0 is 6:00 am, 6000 noon, 12000 6:00 pm, 18000 midnight. It's shown in 10-minute steps
   ("9:40 am").
 - **`/calendar`**: the date, the time and the next festival. **`/calendar festivals`**: the year's festivals.

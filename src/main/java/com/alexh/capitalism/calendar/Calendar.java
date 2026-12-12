@@ -86,9 +86,14 @@ public final class Calendar {
         }
     }
 
+    // Years the count skips, so the game started (/admin world start) in Year 1 though the clock never runs backwards
+    // (core/WorldStart.yearBase, saved; told to clients by network/CalendarYearPacket). Only the year's NUMBER: days,
+    // seasons and weekdays come from the clock as ever.
+    public static volatile int yearBase = 0;
+
     public static Date of(long index) {
         int dayOfYear = (int) Math.floorMod(index, DAYS_PER_YEAR);
-        int year = (int) Math.floorDiv(index, DAYS_PER_YEAR) + 1;
+        int year = (int) Math.floorDiv(index, DAYS_PER_YEAR) + 1 - yearBase;
         Season season = Season.values()[dayOfYear / DAYS_PER_SEASON];
         int day = dayOfYear % DAYS_PER_SEASON + 1;
         Weekday weekday = Weekday.values()[(int) Math.floorMod(index, DAYS_PER_WEEK)];
@@ -116,7 +121,7 @@ public final class Calendar {
 
     // the clock time for the start of a day (6:00 am) of a season and year
     public static long startOf(int year, Season season, int day) {
-        long index = (long) (year - 1) * DAYS_PER_YEAR + (long) season.ordinal() * DAYS_PER_SEASON + (day - 1);
+        long index = (long) (year - 1 + yearBase) * DAYS_PER_YEAR + (long) season.ordinal() * DAYS_PER_SEASON + (day - 1);
         return index * DAY_TICKS;
     }
 

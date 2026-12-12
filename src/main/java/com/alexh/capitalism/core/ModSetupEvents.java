@@ -71,6 +71,11 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossFxClient.receive(packet))
         );
         registrar.playToClient(
+            com.alexh.capitalism.network.CalendarYearPacket.TYPE,
+            com.alexh.capitalism.network.CalendarYearPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.calendar.Calendar.yearBase = packet.yearBase())
+        );
+        registrar.playToClient(
             com.alexh.capitalism.network.CardWaitersPacket.TYPE,
             com.alexh.capitalism.network.CardWaitersPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.CardWaitIcon.receive(packet))

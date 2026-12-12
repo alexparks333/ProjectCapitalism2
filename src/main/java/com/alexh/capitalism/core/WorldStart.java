@@ -67,7 +67,8 @@ public final class WorldStart extends SavedData {
         Codec.BOOL.optionalFieldOf("released", false).forGetter(s -> s.released),
         Codec.INT.listOf().optionalFieldOf("park", List.of()).forGetter(s -> s.park == null ? List.of()
             : List.of(s.park.minX(), s.park.minZ(), s.park.maxX(), s.park.maxZ())),
-        Spawn.CODEC.listOf().optionalFieldOf("spawns", List.of()).forGetter(s -> s.spawns)
+        Spawn.CODEC.listOf().optionalFieldOf("spawns", List.of()).forGetter(s -> s.spawns),
+        Codec.INT.optionalFieldOf("yearBase", 0).forGetter(s -> s.yearBase)
     ).apply(i, WorldStart::new));
     public static final SavedDataType<WorldStart> TYPE = new SavedDataType<>(
         Identifier.fromNamespaceAndPath(Capitalism.MODID, "world_start"), WorldStart::new, CODEC);
@@ -77,6 +78,8 @@ public final class WorldStart extends SavedData {
     // the park (overworld, the whole column), null = not set: then nobody is held anywhere
     Town.Area park;
     final List<Spawn> spawns = new ArrayList<>();
+    // the years the calendar skips so the game began in Year 1 (calendar/Calendar.yearBase), set by start
+    int yearBase;
     // (not saved) a game test / photo server's data was opened: it's put straight into the started, released state
     private boolean checkedBypass;
 
@@ -84,7 +87,8 @@ public final class WorldStart extends SavedData {
         this.park = DEFAULT_PARK;
     }
 
-    private WorldStart(boolean started, boolean released, List<Integer> park, List<Spawn> spawns) {
+    private WorldStart(boolean started, boolean released, List<Integer> park, List<Spawn> spawns, int yearBase) {
+        this.yearBase = yearBase;
         this.started = started;
         this.released = released;
         this.park = park.size() == 4 ? Town.Area.of(park.get(0), park.get(1), park.get(2), park.get(3)) : DEFAULT_PARK;
@@ -95,6 +99,7 @@ public final class WorldStart extends SavedData {
         WorldStart data = server.getDataStorage().computeIfAbsent(TYPE);
         if (!data.checkedBypass) {
             data.checkedBypass = true;
+            com.alexh.capitalism.calendar.Calendar.yearBase = data.yearBase;
             if (bypass(server) && !(data.started && data.released)) {
                 data.started = true;
                 data.released = true;
@@ -158,10 +163,15 @@ public final class WorldStart extends SavedData {
         ServerLevel overworld = server.overworld();
         // the calendar to Fall 18, 6:00 am: this year's if it's still ahead, else next year's (the clock never goes
         // backwards: daily things remember the last day they happened)
+        // (worked out on the clock's own years; then that year is called Year 1: Calendar.yearBase)
+        Calendar.yearBase = 0;
         Calendar.Date now = Calendar.date(overworld);
         int year = now.year();
         if (Calendar.startOf(year, START_SEASON, START_DAY) < Calendar.clock(overworld)) year++;
         Calendar.setClock(overworld, Calendar.startOf(year, START_SEASON, START_DAY));
+        data.yearBase = year - 1;
+        Calendar.yearBase = data.yearBase;
+        net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new com.alexh.capitalism.network.CalendarYearPacket(data.yearBase));
         // no event left over from before, and the countdowns start over from today (EventSchedule: after EVENT_BUFFER days)
         clearEvents(server);
         com.alexh.capitalism.town.TravelingMerchantShop.resetSchedule(server);
@@ -379,6 +389,8 @@ public final class WorldStart extends SavedData {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+            new com.alexh.capitalism.network.CalendarYearPacket(get(player.level().getServer()).yearBase));
         // a brand-new player always arrives at a park spawn point (before or after the start)
         boolean firstTime = !player.getData(ModAttachments.ARRIVED.get());
         if (firstTime) {
@@ -391,6 +403,17 @@ public final class WorldStart extends SavedData {
             player.sendSystemMessage(Component.literal("Welcome! The game hasn't started yet: hang out in the park. Jobs open when it starts.")
                 .withStyle(ChatFormatting.GOLD));
         }
+    }
+
+    // the calendar's Year 1 (Calendar.yearBase) as soon as the world loads; back to none when it closes
+    @SubscribeEvent
+    public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+        get(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        com.alexh.capitalism.calendar.Calendar.yearBase = 0;
     }
 
     @SubscribeEvent
