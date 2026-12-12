@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //  - Hot: you sweat (the water bar drips) and thirst drains x3 to x5, the hotter the faster.
 //
 // What pulls it (the target it slides toward):
-//  - Cold: rain falling on you (25%), water at night (20%), water in a snowy place (-5 at night, 10 in the day), a snowy
+//  - Cold: rain falling on you (25%), water at night (20%), a swim on a clear day (55%, slowly: 0.4 a second), water in a snowy place (-5 at night, 10 in the day), a snowy
 //    place at night or while it snows (-5) and in the daytime (40), standing on ice with no boots (-5), powder snow (0%, fast). Water in
 //    a snowy place and ice chill you twice as fast. Never in the Nether.
 //  - Wet: wearing any leather into water soaks it. Wet counts as still being in that water (cold at night / in snowy
@@ -79,6 +79,8 @@ public final class BodyTemperature {
     public static final int CLOSE_HEAT_RANGE = 2;
     public static final float CLOSE_HEAT_TARGET = 90f;
     public static final int FIREPLACE_RANGE = 10;
+    // swimming on a clear day (not snowy): a slow cool-off toward 55 (still Normal), not the cold of night water
+    public static final float SWIM_COOL_TARGET = 55f, SWIM_COOL_CHILL = 0.3f;
     // wet leather dries after this many seconds by a fire
     public static final int DRY_SECONDS = 5;
 
@@ -171,6 +173,15 @@ public final class BodyTemperature {
                 cold = Math.min(cold, !snowyPlace ? COLD_WATER_TARGET : level.isDarkOutside() ? SNOWY_WATER_TARGET : SNOWY_WATER_DAY_TARGET);
                 if (snowyPlace) chill = SNOWY_WATER_CHILL;
                 reasons |= R_COLD_WATER;
+            }
+            if (wet && !level.isDarkOutside() && !snowyPlace && !level.isRaining()) {
+                // a swim on a clear day: cools you off slowly, to 55
+                if (cold > SWIM_COOL_TARGET) {
+                    cold = SWIM_COOL_TARGET;
+                    // (burning hot: the water still pulls you out of it at the usual pace)
+                    chill = data.bodyHeat > HOT_ABOVE ? 1f : SWIM_COOL_CHILL;
+                }
+                reasons |= R_WATER_COOLING;
             }
             if (snowyPlace) {
                 // a snowy place: -5 at night or while it snows, 40 in the daytime
