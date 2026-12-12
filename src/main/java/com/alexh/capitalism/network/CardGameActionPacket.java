@@ -12,9 +12,10 @@ import net.minecraft.resources.Identifier;
 //         -1 none); `c`: a spell's target unit (-1 the player)
 //   ATTACK: your unit `a` attacks Shellby's unit `b` (or Shellby himself, b = -1)
 //   END_TURN, LEAVE (the table)
+//   GET_UP: Esc on the waiting screen (client/CardTableWaitScreen): up from a PvP table you sat down at
 public record CardGameActionPacket(int action, int a, int b, int c) implements CustomPacketPayload {
 
-    public static final int PLAY = 0, ATTACK = 1, END_TURN = 2, LEAVE = 3;
+    public static final int PLAY = 0, ATTACK = 1, END_TURN = 2, LEAVE = 3, GET_UP = 4;
 
     public static final Type<CardGameActionPacket> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "card_game_action"));
     public static final StreamCodec<ByteBuf, CardGameActionPacket> STREAM_CODEC = StreamCodec.composite(

@@ -191,7 +191,8 @@ his shop; breaks with an axe and drops itself). Right-click the table. **Who you
   ops can place blocks in Friendsville) plays that NPC: Shellby, or the challenger in ladder order
   (`CardLadder.challenge`, as right-clicking them does).
 - **Player vs Player:** every other table, any a player bought and put down. The first player to right-click it sits
-  down and waits; the next player to right-click it plays them (`CardGame.sit`; a third is told it's taken). Both use
+  down and waits on a small screen (`client/CardTableWaitScreen`: their face, "Waiting for an opponent...", how long; they
+  can't walk while it's open, **Esc gets up**: `CardGameActionPacket.GET_UP`); the next player to right-click it plays them (`CardGame.sit`; a third is told it's taken). Both use
   the cards in their own inventory and Deck Box Bag (the same deck rules). Each sees the table from their own side (every step is made
   twice: `CardGame.view`), the other's name and skin face on their plate (`CardGamePacket.rival`), and the captions
   name them both (`CardGame.mine/name/your`: in an NPC game the player is "you"). Esc, walking away, dying or logging
@@ -399,11 +400,12 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
 - **Your deck** is every trading card in your inventory and in the bag on your back (a Deck Box Bag holds 25: `CardGame.deckOf`) (at least 25, at most 40: with more, put some away first). Playing never costs you a card.
   **At most 3 of the same card** (`CardGame.MAX_COPIES`): numbered ones (/25, /10, /5, 1/1) count as that card too, so
   2 Chad-Steves and 2 Chad-Steve /25s is 4, too many. Shellby's deck (and every challenger's) is 32 cards, under the same rule.
-- **An arrow spins** to pick who goes first: pointing up, Shellby; down, you. The first player starts with 3 cards,
-  the other with 4.
+- **First, you VS them** (`CardGameScreen.drawVersus`): both faces and names slide in from the sides, a big "VS"
+  punches in between (your skin's face, theirs or the NPC's). Then **an arrow spins** to pick who goes first: pointing
+  up, them; down, you. **Both start with 4 cards** (`CardGame.START_HAND`), the decks shuffled.
 - Both start on **30 hearts**. Every turn you **draw a card** (hand of 10 at most: more are lost; deck empty: Fatigue,
   1 damage, then 2, then 3...) and your **Nether refills**: **2** on your first turn, then **1 more each turn** (2, 3,
-  4... 10 at most). Going second, you start with an extra card instead.
+  4... 10 at most). **Going second, you get 3 on your first turn** instead (3, 3, 4, 5...): its only edge.
 - **A 35-second turn timer** (`CardGame.TURN_SECONDS`): it starts once Shellby's turn has played out on your screen,
   counts down just left of End Turn (red for the last 10), and ends your turn at 0 (`client/CardGameScreen.turnFrom`).
 - **The table:** each side has **5 unit spots** (a Chest or Shulker Box adds one while it stands; if one breaks with

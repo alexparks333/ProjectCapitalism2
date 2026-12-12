@@ -45,7 +45,7 @@ import java.util.UUID;
 public final class CardGame {
 
     public static final int MAX_COPIES = 3, TURN_SECONDS = 35;
-    public static final int BASE_SLOTS = 5, ITEM_SLOTS = 2, START_HP = 30, HAND_MAX = 10, MIN_DECK = 25, MAX_DECK = 40, MAX_NETHER = 10, TURN_LIMIT = 80;
+    public static final int BASE_SLOTS = 5, ITEM_SLOTS = 2, START_HP = 30, HAND_MAX = 10, MIN_DECK = 25, MAX_DECK = 40, MAX_NETHER = 10, TURN_LIMIT = 80, START_HAND = 4;
     private static final double REACH = 8;
     private static final Map<UUID, CardGame> GAMES = new HashMap<>();
 
@@ -269,8 +269,8 @@ public final class CardGame {
                     // (begin() lets Shellby play if he goes first: not in a both-random game)
                     game.first = r.nextInt(2);
                     game.sides[game.first].first = true;
-                    for (int i = 0; i < 3 && !game.sides[game.first].deck.isEmpty(); i++) game.sides[game.first].hand.add(game.sides[game.first].deck.removeLast());
-                    for (int i = 0; i < 4 && !game.sides[1 - game.first].deck.isEmpty(); i++) game.sides[1 - game.first].hand.add(game.sides[1 - game.first].deck.removeLast());
+                    for (int i = 0; i < START_HAND && !game.sides[game.first].deck.isEmpty(); i++) game.sides[game.first].hand.add(game.sides[game.first].deck.removeLast());
+                    for (int i = 0; i < START_HAND && !game.sides[1 - game.first].deck.isEmpty(); i++) game.sides[1 - game.first].hand.add(game.sides[1 - game.first].deck.removeLast());
                     game.startTurn(game.first);
                 } else {
                     game.begin();
@@ -688,7 +688,12 @@ public final class CardGame {
 
     // A table broken (CardTableBlock): whoever sat at it gets up; a game at it ends, a draw
     public static void tableGone(Level level, BlockPos pos) {
-        SEATS.remove(new Seat(level.dimension(), pos.immutable()));
+        UUID sat = SEATS.remove(new Seat(level.dimension(), pos.immutable()));
+        ServerPlayer up = sat == null || level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(sat);
+        if (up != null) {
+            tell(up, "The card table was broken. You got up.", ChatFormatting.GRAY);
+            waitScreen(up, false);
+        }
         for (CardGame game : new ArrayList<>(new java.util.LinkedHashSet<>(GAMES.values()))) {
             if (game.dimension != level.dimension() || !game.table.equals(pos)) continue;
             if (game.over == 0) {
@@ -745,6 +750,11 @@ public final class CardGame {
 
     private static final Map<Seat, UUID> SEATS = new HashMap<>();
 
+    // the waiting screen (client/CardTableWaitScreen): open while sat at a PvP table, closed when they get up
+    private static void waitScreen(ServerPlayer sp, boolean open) {
+        PacketDistributor.sendToPlayer(sp, new com.alexh.capitalism.network.CardTableWaitPacket(open));
+    }
+
     private static void tell(ServerPlayer sp, String line, ChatFormatting color) {
         sp.sendSystemMessage(Component.literal(line).withStyle(color));
     }
@@ -765,7 +775,7 @@ public final class CardGame {
         }
         UUID waiting = SEATS.get(seat);
         if (sp.getUUID().equals(waiting)) {
-            tell(sp, "Still waiting for someone to play you: another player right-clicks this table. (Walk away to get up.)", ChatFormatting.GRAY);
+            waitScreen(sp, true);
             return;
         }
         List<TradingCard> deck = deckOf(sp);
@@ -774,16 +784,18 @@ public final class CardGame {
         if (other == null || GAMES.containsKey(waiting) || !near(other, seat.dimension(), seat.pos())) {
             SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
             SEATS.put(seat, sp.getUUID());
-            tell(sp, "You sit down at the card table. Waiting for an opponent: another player right-clicks this table to play you. (Walk away to get up.)", ChatFormatting.AQUA);
+            waitScreen(sp, true);
             return;
         }
         SEATS.remove(seat);
         List<TradingCard> theirs = deckOf(other);
         if (theirs == null) {
             tell(other, sp.getName().getString() + " sat down to play you, but your deck isn't ready (see above). You got up from the table.", ChatFormatting.YELLOW);
+            waitScreen(other, false);
             SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
             SEATS.put(seat, sp.getUUID());
             tell(sp, other.getName().getString() + "'s deck isn't ready, so they got up. You sit down and wait for an opponent instead.", ChatFormatting.AQUA);
+            waitScreen(sp, true);
             return;
         }
         SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
@@ -831,17 +843,24 @@ public final class CardGame {
         this.first = this.random.nextInt(2);
         this.sides[this.first].first = true;
         Side f = this.sides[this.first], second = this.sides[1 - this.first];
-        for (int i = 0; i < 3 && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
-        for (int i = 0; i < 4 && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
+        // both start with START_HAND (and draw one at the start of every turn, the first one too); going second
+        // gets +1 Nether on its first turn instead (startTurn)
+        for (int i = 0; i < START_HAND && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
+        for (int i = 0; i < START_HAND && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
         this.coin = true;
-        this.step(this.pvp ? this.names[this.first] + " goes first! " + this.names[1 - this.first] + " starts with an extra card."
-            : this.first == 0 ? "You go first!" : this.foe + " goes first! You start with an extra card.");
+        this.step(this.pvp ? this.names[this.first] + " goes first! " + this.names[1 - this.first] + " gets +1 Nether on their first turn."
+            : this.first == 0 ? "You go first! " + this.foe + " gets +1 Nether on his first turn." : this.foe + " goes first! You get +1 Nether on your first turn.");
         this.coin = false;
         this.startTurn(this.first);
         if (this.first == 1 && !this.pvp) this.shellby();
     }
 
     public static void act(ServerPlayer sp, CardGameActionPacket packet) {
+        // (Esc on the waiting screen: up from the table; a game that's just started isn't left by it)
+        if (packet.action() == CardGameActionPacket.GET_UP) {
+            SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+            return;
+        }
         CardGame game = GAMES.get(sp.getUUID());
         if (game == null) return;
         int me = game.sideOf(sp);
@@ -889,7 +908,8 @@ public final class CardGame {
         Side s = this.sides[p];
         s.turns++;
         this.totalTurns++;
-        s.maxNether = Math.min(MAX_NETHER, 1 + s.turns);
+        // 2 on the first turn, then +1 a turn; going second, 3 on the first turn (then 3 again, and up with the other)
+        s.maxNether = Math.min(MAX_NETHER, 1 + s.turns + (!s.first && s.turns == 1 ? 1 : 0));
         s.nether = s.maxNether;
         // they wake up (unless Frozen)
         for (Unit u : s.units) {
@@ -1450,7 +1470,10 @@ public final class CardGame {
             ServerPlayer sp = event.getServer().getPlayerList().getPlayer(e.getValue());
             if (sp == null || !near(sp, e.getKey().dimension(), e.getKey().pos())) {
                 it.remove();
-                if (sp != null) tell(sp, "You got up from the card table.", ChatFormatting.GRAY);
+                if (sp != null) {
+                    tell(sp, "You got up from the card table.", ChatFormatting.GRAY);
+                    waitScreen(sp, false);
+                }
             }
         }
     }

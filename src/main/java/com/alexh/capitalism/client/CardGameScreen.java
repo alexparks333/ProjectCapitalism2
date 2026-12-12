@@ -218,7 +218,11 @@ public class CardGameScreen extends Screen {
         }
         if (s.get(OVER) == 1) sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F);
         if (s.get(OVER) == 2) sound(SoundEvents.VILLAGER_NO, 0.9F);
-        if (s.get(COIN) == 1) sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F);
+        // (the coin's click waits for the versus intro: drawn at the arrow)
+        if (s.get(COIN) == 1) {
+            this.coinSound = false;
+            sound(SoundEvents.ANVIL_LAND, 0.5F);
+        }
     }
 
     // Shellby's doings play slower than yours: you didn't see them coming
@@ -236,7 +240,7 @@ public class CardGameScreen extends Screen {
     }
 
     private long duration(Step s) {
-        if (s.get(COIN) == 1) return 2400;
+        if (s.get(COIN) == 1) return VERSUS_MS + 2400;
         if (this.epicPlay(s)) return 2600;
         boolean his = his(s);
         if (s.get(PLAYED) >= 0) return his ? 1700 : 600;
@@ -988,7 +992,8 @@ public class CardGameScreen extends Screen {
         }
 
         // the middle: what's happening, with the card doing it (Shellby's in violet, bigger; yours in teal)
-        this.drawCaption(g, s, ms);
+        // (not under the coin: its caption says who goes first, shown when the arrow stops)
+        if (s.get(COIN) != 1) this.drawCaption(g, s, ms);
 
         // the decks and End Turn, on the right
         float deckX = this.width - 44;
@@ -1074,7 +1079,14 @@ public class CardGameScreen extends Screen {
         }
 
         // who goes first: the arrow spins, then points at them (up: Shellby, down: you)
-        if (s.get(COIN) == 1) {
+        if (s.get(COIN) == 1 && ms < VERSUS_MS) {
+            this.drawVersus(g, ms);
+        } else if (s.get(COIN) == 1) {
+            if (!this.coinSound) {
+                this.coinSound = true;
+                sound(SoundEvents.UI_BUTTON_CLICK.value(), 0.6F);
+            }
+            ms -= VERSUS_MS;
             g.fill(0, 0, this.width, this.height, 0xA0000000);
             float f = Math.min(1, ms / 1700F), ease = 1 - (1 - f) * (1 - f) * (1 - f);
             double angle = (s.get(FIRST) == 1 ? 0 : Math.PI) + (1 - ease) * Math.PI * 10;
@@ -1096,6 +1108,50 @@ public class CardGameScreen extends Screen {
             this.centered(g, "Esc to close", this.width / 2F, this.midY + 19, 0.75F, 0xFFB0B0B0);
         } else {
             this.text(g, "Drag cards to play  ·  Spells: cast, then click the target  ·  Drag a green unit to attack  ·  Right-click / Esc: cancel  ·  Space: End Turn  ·  H: what happened  ·  Esc: leave", 6, this.height - 8, 0.5F, 0xC0A8C8B8);
+        }
+    }
+
+    // ── before the coin: you VS them, both faces and names, sliding in from the sides ──
+
+    private static final long VERSUS_MS = 2200;
+    private boolean coinSound;
+
+    private void drawVersus(GuiGraphicsExtractor g, long ms) {
+        g.fill(0, 0, this.width, this.height, 0xC0000000);
+        float in = Math.min(1, ms / 380F), ease = 1 - (1 - in) * (1 - in) * (1 - in);
+        float out = ms > VERSUS_MS - 300 ? (ms - (VERSUS_MS - 300)) / 300F : 0;
+        float cy = this.height / 2F, face = Math.min(64, this.height * 0.16F);
+        float lx = this.width * 0.27F - (1 - ease) * this.width * 0.5F - out * this.width * 0.2F;
+        float rx = this.width * 0.73F + (1 - ease) * this.width * 0.5F + out * this.width * 0.2F;
+        // a gold band behind
+        g.fill(0, (int) (cy - face * 0.9F), this.width, (int) (cy + face * 0.9F + 18), 0x60140C24);
+        g.fill(0, (int) (cy - face * 0.9F), this.width, (int) (cy - face * 0.9F) + 1, 0xFFE3B44C);
+        g.fill(0, (int) (cy + face * 0.9F + 18), this.width, (int) (cy + face * 0.9F + 19), 0xFFE3B44C);
+        this.versusFace(g, 0, lx, cy - 6, face);
+        this.versusFace(g, 1, rx, cy - 6, face);
+        Minecraft mc = Minecraft.getInstance();
+        String me = mc.player == null ? "You" : mc.player.getName().getString();
+        this.centered(g, me, lx, cy + face / 2F + 2, 1.2F, 0xFFF4D58A);
+        this.centered(g, this.foeName(), rx, cy + face / 2F + 2, 1.2F, 0xFFFF9070);
+        // VS punches in after them
+        if (ms > 300) {
+            float p = Math.min(1, (ms - 300) / 220F);
+            float sc = 3.6F - 1.2F * p + 0.15F * (float) Math.sin(ms / 90.0) * (1 - out);
+            this.centered(g, "VS", this.width / 2F, cy - 4 * sc - 4, sc, ((int) (255 * p * (1 - out)) << 24) | ((ms / 140) % 2 == 0 ? 0xFFD860 : 0xFFFFFF));
+        }
+    }
+
+    // a side's face, size x size with its middle at (cx, cy): yours, the other player's, or the NPC's
+    private void versusFace(GuiGraphicsExtractor g, int side, float cx, float cy, float size) {
+        int sz = (int) size, fx = (int) (cx - size / 2), fy = (int) (cy - size / 2);
+        g.fill(fx - 2, fy - 2, fx + sz + 2, fy + sz + 2, side == 0 ? 0xFFE3B44C : 0xFFC04030);
+        Minecraft mc = Minecraft.getInstance();
+        if (side == 0 && mc.player != null) {
+            PlayerFaceExtractor.extractRenderState(g, mc.player.getSkin(), fx, fy, sz);
+        } else if (side == 1 && !this.rival.isEmpty() && mc.getConnection() != null && mc.getConnection().getPlayerInfo(this.rival) != null) {
+            PlayerFaceExtractor.extractRenderState(g, mc.getConnection().getPlayerInfo(this.rival).getSkin(), fx, fy, sz);
+        } else {
+            tex(g, this.foeFace(), cx, cy, size, size, 0, 0, 32, 32, 32, 32, 0xFFFFFFFF);
         }
     }
 
