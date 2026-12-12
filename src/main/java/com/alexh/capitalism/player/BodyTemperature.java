@@ -174,7 +174,8 @@ public final class BodyTemperature {
                 if (snowyPlace) chill = SNOWY_WATER_CHILL;
                 reasons |= R_COLD_WATER;
             }
-            if (wet && !level.isDarkOutside() && !snowyPlace && !level.isRaining()) {
+            if (wet && !level.isDarkOutside() && !snowyPlace && !level.isRaining() && !hotBiome(level, pos)) {
+                // (in the desert sun the water only cools you to 65: WATER_COOLED_TARGET, below)
                 // a swim on a clear day: cools you off slowly, to 55
                 if (cold > SWIM_COOL_TARGET) {
                     cold = SWIM_COOL_TARGET;
