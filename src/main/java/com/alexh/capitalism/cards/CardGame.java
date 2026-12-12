@@ -164,6 +164,8 @@ public final class CardGame {
     private final Side[] sides = {new Side(), new Side()};
     // the second player's first-turn Nether bonus (firstPlayerOdds tries other rules; always 1 in a real game)
     private int secondNether = 1;
+    // ...and draws this many more on their first turn (2 cards, not 1)
+    private int secondDraw = 1;
     private final List<CardGamePacket.Step> steps = new ArrayList<>();
     private final List<Integer> marks = new ArrayList<>();
     private final List<Death> deaths = new ArrayList<>();
@@ -329,14 +331,15 @@ public final class CardGame {
     // ── who wins more: going first or second (CardTests: card_first_player_odds) ──
 
     // Plays `games` games, Shellby's way on BOTH sides (each side a random challenger's deck), dealing firstHand and
-    // secondHand cards and giving the second player secondNether more on their first turn: {first wins, second wins, draws}
-    static int[] firstPlayerOdds(int games, int firstHand, int secondHand, int secondNether) {
+    // secondHand cards and giving the second player secondNether more Nether and secondDraw more cards on their first turn: {first wins, second wins, draws}
+    static int[] firstPlayerOdds(int games, int firstHand, int secondHand, int secondNether, int secondDraw) {
         RandomSource r = RandomSource.create();
         Challenger[] decks = Challenger.values();
         int[] result = new int[3];
         for (int n = 0; n < games; n++) {
             CardGame game = new CardGame(decks[r.nextInt(decks.length)].deck(r), decks[r.nextInt(decks.length)].deck(r));
             game.secondNether = secondNether;
+            game.secondDraw = secondDraw;
             game.first = r.nextInt(2);
             game.sides[game.first].first = true;
             Side f = game.sides[game.first], second = game.sides[1 - game.first];
@@ -918,12 +921,12 @@ public final class CardGame {
         this.sides[this.first].first = true;
         Side f = this.sides[this.first], second = this.sides[1 - this.first];
         // both start with START_HAND (and draw one at the start of every turn, the first one too); going second
-        // gets +1 Nether on its first turn instead (startTurn)
+        // gets +1 Nether and draws an extra card on its first turn instead (startTurn)
         for (int i = 0; i < START_HAND && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
         for (int i = 0; i < START_HAND && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
         this.coin = true;
-        this.step(this.pvp ? this.names[this.first] + " goes first! " + this.names[1 - this.first] + " gets +1 Nether on their first turn."
-            : this.first == 0 ? "You go first! " + this.foe + " gets +1 Nether on his first turn." : this.foe + " goes first! You get +1 Nether on your first turn.");
+        this.step(this.pvp ? this.names[this.first] + " goes first! " + this.names[1 - this.first] + " gets +1 Nether and an extra card on their first turn."
+            : this.first == 0 ? "You go first! " + this.foe + " gets +1 Nether and an extra card on his first turn." : this.foe + " goes first! You get +1 Nether and an extra card on your first turn.");
         this.coin = false;
         this.startTurn(this.first);
         if (this.first == 1 && !this.pvp) this.shellby();
@@ -993,12 +996,16 @@ public final class CardGame {
             u.extraAttacks = 0;
         }
         this.step(this.mine(p) ? "Your turn! " + s.nether + " Nether." : this.name(p) + "'s turn." + (this.pvp ? " " + s.nether + " Nether." : ""));
-        // the turn's card, shown flying from the deck (else it'd only turn up with the next thing that happens)
-        int before = s.hand.size();
-        this.draw(p, 1);
-        if (this.over == 0 && s.hand.size() > before) {
-            this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
-            this.say(this.mine(p) ? "You draw " + s.hand.getLast().title + "." : this.name(p) + " draws a card.");
+        // the turn's card, shown flying from the deck (else it'd only turn up with the next thing that happens);
+        // going second, an extra one on the first turn
+        int cards = 1 + (!s.first && s.turns == 1 ? this.secondDraw : 0);
+        for (int c = 0; c < cards && this.over == 0; c++) {
+            int before = s.hand.size();
+            this.draw(p, 1);
+            if (this.over == 0 && s.hand.size() > before) {
+                this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
+                this.say(this.mine(p) ? "You draw " + s.hand.getLast().title + "." : this.name(p) + " draws a card.");
+            }
         }
         // the items: their turn's doing, then a turn off; at none left they break
         for (int spot = 0; spot < ITEM_SLOTS && this.over == 0; spot++) {

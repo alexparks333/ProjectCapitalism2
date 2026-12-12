@@ -38,13 +38,13 @@ public final class CardTests {
     private static void firstOdds(GameTests.Checks c) {
         int n = 3000;
         Object[][] rules = {
-            {"now: 4 and 4 cards, second +1 Nether turn one", CardGame.START_HAND, CardGame.START_HAND, 1},
-            {"old: 3 and 4 cards, no Nether bonus", 3, 4, 0},
-            {"4 and 5 cards, second +1 Nether turn one", CardGame.START_HAND, CardGame.START_HAND + 1, 1},
-            {"4 and 4 cards, no Nether bonus", CardGame.START_HAND, CardGame.START_HAND, 0},
+            {"now: 4 and 4 cards, second +1 Nether and +1 draw turn one", CardGame.START_HAND, CardGame.START_HAND, 1, 1},
+            {"4 and 4 cards, second +1 Nether turn one (no extra draw)", CardGame.START_HAND, CardGame.START_HAND, 1, 0},
+            {"old: 3 and 4 cards, no bonus", 3, 4, 0, 0},
+            {"4 and 4 cards, no bonus", CardGame.START_HAND, CardGame.START_HAND, 0, 0},
         };
         for (Object[] rule : rules) {
-            int[] w = CardGame.firstPlayerOdds(n, (Integer) rule[1], (Integer) rule[2], (Integer) rule[3]);
+            int[] w = CardGame.firstPlayerOdds(n, (Integer) rule[1], (Integer) rule[2], (Integer) rule[3], (Integer) rule[4]);
             int decided = Math.max(1, w[0] + w[1]);
             String line = String.format("FIRST PLAYER wins %.1f%% (%d first, %d second, %d draws) with %s", 100.0 * w[0] / decided, w[0], w[1], w[2], rule[0]);
             com.alexh.capitalism.Capitalism.LOGGER.info(line);

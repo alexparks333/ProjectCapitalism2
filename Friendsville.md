@@ -406,7 +406,9 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
   up, them; down, you. **Both start with 4 cards** (`CardGame.START_HAND`), the decks shuffled.
 - Both start on **30 hearts**. Every turn you **draw a card** (hand of 10 at most: more are lost; deck empty: Fatigue,
   1 damage, then 2, then 3...) and your **Nether refills**: **2** on your first turn, then **1 more each turn** (2, 3,
-  4... 10 at most). **Going second, you get 3 on your first turn** instead (3, 3, 4, 5...): its only edge.
+  4... 10 at most). **Going second, your first turn gets 3 Nether** (3, 3, 4, 5...) **and an extra card** (2 drawn: `CardGame.secondNether`,
+  `secondDraw`). Shellby vs Shellby (`CardTests` card_first_player_odds, 3000 games) put going first at ~62% with only the
+  Nether; the extra card brings it to ~52%.
 - **A turn timer that grows** (`CardGame.turnSeconds`, by how many turns you've had: `CardGamePacket.YOU_TURNS`): **35 s** your
   first turn, **45** your second, **50** your third, then **1:00** every turn after. It starts once Shellby's turn has played out on your screen,
   counts down just left of End Turn (red for the last 10), and ends your turn at 0 (`client/CardGameScreen.turnFrom`).
