@@ -42,7 +42,8 @@ public class IslandData extends SavedData {
         Codec.LONG.optionalFieldOf("crab_down", -1000000L).forGetter(d -> d.crabDown),
         Codec.LONG.optionalFieldOf("shark_down", -1000000L).forGetter(d -> d.sharkDown),
         Codec.INT.optionalFieldOf("sea_dressed", 0).forGetter(d -> d.seaDone),
-        Codec.unboundedMap(Codec.STRING, Built.CODEC).optionalFieldOf("placed", Map.of()).forGetter(d -> d.placed)
+        Codec.unboundedMap(Codec.STRING, Built.CODEC).optionalFieldOf("placed", Map.of()).forGetter(d -> d.placed),
+        Codec.STRING.listOf().optionalFieldOf("hidden", List.of()).forGetter(d -> List.copyOf(d.hidden))
     ).apply(i, IslandData::new));
 
     static final SavedDataType<IslandData> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "friendsville_island"), IslandData::new, CODEC);
@@ -61,12 +62,15 @@ public class IslandData extends SavedData {
     // islanders an admin stood somewhere by hand (/admin npc challenger): role id -> the spot and its facing (yaw in
     // degrees, in Built.facing); over their building's mark
     final Map<String, Built> placed = new HashMap<>();
+    // islanders an admin took away for good (/admin npc islander <who> remove): role ids
+    final java.util.Set<String> hidden = new java.util.HashSet<>();
 
     public IslandData() {
     }
 
-    private IslandData(Map<String, Built> built, long jackpot, Map<String, Long> wishDone, long crabDown, long sharkDown, int seaDone, Map<String, Built> placed) {
+    private IslandData(Map<String, Built> built, long jackpot, Map<String, Long> wishDone, long crabDown, long sharkDown, int seaDone, Map<String, Built> placed, List<String> hidden) {
         this.placed.putAll(placed);
+        this.hidden.addAll(hidden);
         this.seaDone = seaDone;
         this.sharkDown = sharkDown;
         this.crabDown = crabDown;
@@ -88,6 +92,15 @@ public class IslandData extends SavedData {
     // where an admin placed this islander by hand, or null (then: their building's mark)
     public @Nullable Built placed(IslandNpc.Role role) {
         return this.placed.get(role.id);
+    }
+
+    public boolean hidden(IslandNpc.Role role) {
+        return this.hidden.contains(role.id);
+    }
+
+    // gone for good (true), or back (false)
+    public void hide(IslandNpc.Role role, boolean hide) {
+        if (hide ? this.hidden.add(role.id) : this.hidden.remove(role.id)) this.setDirty();
     }
 
     public void place(IslandNpc.Role role, @Nullable BlockPos at, float yaw) {

@@ -10,8 +10,9 @@ A cast with a fishing rod enchanted with **Luck of the Sea** can land a rare cat
 modifier on the vanilla fishing table, `data/capitalism/loot_modifiers/rare_catch.json`). Each rare that lives where and
 when the hook lands gets its chance, **rarest first**; the first that hits replaces the cast's whole loot.
 
-**Friendsville** has its own ten (the last ten in `RareCatch`, `island()`): only they bite in Friendsville's sea, none
-of them bite anywhere else, only Salty buys them, and they're not in the Collection (`Friendsville.md` > Island fish).
+**Friendsville** has its own twelve (the last twelve in `RareCatch`, `island()`: ten fish, the Postcard in a Bottle and
+the Sunken Tiki Chest): only they bite in Friendsville's sea, none of them bite anywhere else, only Salty buys and
+mounts them, and they're in Salty's Logbook, not the Collection (`Friendsville.md` > Salty's Bait & Tackle).
 
 ### Luck of the Sea
 
@@ -130,15 +131,37 @@ A **Fish Plaque** (`FishPlaqueBlock`, `FishPlaqueBlockEntity`, item `FishPlaqueI
   texture (`textures/entity/plaque/<id>.png`, 64 x 64). The Ghost Koi is see-through and glows; the anglerfish's lure,
   the eel's sparks and the scale's rune glow.
 
+### Island plaques
+
+Friendsville's ten fish (`Friendsville.md` > Island fish) are mounted only by Salty, on **island boards**: the same
+board shapes by tier, island wood instead (`FishPlaqueRenderer.boardTexture`, `kind.island()`): **Uncommon and Rare**
+bamboo culms with a rope rim and a pale driftwood plate; **Epic** polished golden teak, mother-of-pearl plate, pearl
+rosettes; **Legendary** carved tiki wood (zigzag grooves) with gold filigree and gold lettering on dark wood; **Mythic**
+pink coral in a heavy gold frame, branch-coral spikes, pearls for jewels, sea-glow runes, the lettering glowing
+shell-pink and sea-green. Widths: the Friendly Grouper and the Green Fairy Eel 2, the Reef Manta Ray 3, the rest 1.
+The trophies (`client/FishTrophies`): a big grinning grouper with pink lips and rosy cheeks; the Pineapple Parrotfish
+in a pineapple lattice with a white beak and a crown of green leaves; the Sandy Sole lying flat, frilled all round, both
+eyes on the side facing you; the Pen Pal Puffer, small and round, a rolled letter with a red seal in its smile; the
+Twin Seahorses snout to snout, tails curled, little gold crowns; the Tiki Tang, royal blue with a tiki mask carved on its
+flank and a yellow tail; the Green Fairy Eel winding the length of its board with glowing fairy wings and sparkles;
+Jackpot Jack in gleaming gold, a lucky coin with a 7 in its mouth, glints winking off it; the Reef Manta Ray spread
+right across 3 blocks, seen from above, horns curled, white shoulder patches; the Fountain Koi, pearl white with gold
+patches, its fins and the arc of water from its mouth shining. Textures (trophies, boards and the icons of Salty's
+finds): `tools/make_island_fishing.ps1` (`tools/IslandFishTex.cs`), which paints only those.
+
 ## The Megalodon Jaws
 
 The Fisherman's **Mount** tab also takes **Meg Teeth** (the Megalodon's drop, `Friendsville.md`): the slot holds up to
 five. With **five** in it, **Mount** makes them into the **Megalodon Jaws** for **12 gold fair** (`FishMarket.JAWS_FAIR`,
 through `NpcPricing.npcPrice` like his plaques); fewer and he says how many it takes. The tab shows "Teeth: n / 5".
 The Jaws (`decor/BloodDecorKind.MEGALODON_JAWS`, model `client/MegalodonJawsModel`, texture by
-`tools/make_island_bosses.ps1`) are a big decoration that stands on the floor, **3 blocks wide and 3 tall**: the
-shark's whole jaw, a rounded ring of pale cartilage with two rows of white teeth all round its inside, on two dark-wood
-feet, a brass plate on the lower jaw. **You walk through it**: it's solid only down its sides and across its top.
+`tools/make_island_bosses.ps1`) are a **trophy plaque for a wall, 3 blocks wide and 3 tall** (click the face of a
+wall: the block you click is its bottom left, seen from the front; it needs a sturdy wall there). A rough board of old
+weathered driftwood planks (gaps between them, rusty nails, hung from a rope), and on it the jaw as a shark's really
+is: much wider than tall, the upper jaw a low flattened arch, the lower a deeper U, meeting at knotted hinges at the
+corners; old yellowed cartilage (thicker along the lower jaw), wet dark gums, and **three rows of teeth**: broad flat
+triangles like the Meg Tooth, raking inward, the front row biggest at the front and smaller toward the corners, the
+rows behind smaller and the spares folded back flat; crooked, the lower ones bloodied, old blood run down the board.
 Placed and broken like the Blood Moon decorations (it drops itself; every block of its footprint must be free).
 
 ## Icons
@@ -166,7 +189,7 @@ and a bar show your progress.
   caught by anyone riding it come up x2** (`RareCatchModifier.haul`, `ShrimpBoat.CATCH_MULTIPLIER`): only ordinary
   fish (the `fishes` tag, Old Faithful's too); junk, treasure and rare catches aren't multiplied, and the rare-catch
   odds don't change.
-- Admins: `/admin npc fisherman collection <player>` shows it, `... reset` wipes it (prize included). Never done
+- Admins: `/admin npc fisherman collection <player>` shows it, `... reset` wipes it (prize included; Salty's Logbook, `Friendsville.md`, is kept). Never done
   automatically.
 
 ## AFK fishing (FishWatch)

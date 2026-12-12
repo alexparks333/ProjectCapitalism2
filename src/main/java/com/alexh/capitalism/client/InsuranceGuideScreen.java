@@ -16,7 +16,7 @@ import java.util.List;
 // /insurance guide: Not-A-Scam Insurance's Terms of Service (Insurance.md), a legal document on cream paper: the
 // company letterhead, numbered clauses, the fine print at the bottom. Scrolls with the mouse wheel. The numbers come
 // from the server (network/OpenInsuranceGuidePacket): each plan's price and rate, the uninsured rate, Blood Moon
-// Insurance's price. Keep the clauses matching Insurance.md and the code.
+// Insurance's price, the cap, the pity line, Instant Boss Insurance's price. Keep the clauses matching Insurance.md and the code.
 public class InsuranceGuideScreen extends Screen {
 
     private static final int W = 300;
@@ -85,7 +85,7 @@ public class InsuranceGuideScreen extends Screen {
             + "unloaded places: then it takes what it can and tells you what's left. /pay death <gold> pays part. Paid in full, you're free. "
             + "What the bank is owed leaves the world for good: Death doesn't spend. (To pay a player named Death, type /pay Death <gold>.)", wrap);
         clause(4, "Our Plans", plans + ". Uninsured: " + base + "%. /insurance quotes shows today's prices; /insurance buy <plan> signs you up.", wrap);
-        clause(5, "When Cover Starts", "A plan starts at the next day start (the next morning), never the day you buy it. Switching plans happens the next "
+        clause(5, "When Cover Starts", "A plan (not Instant Boss Insurance) starts at the next day start (the next morning), never the day you buy it. Switching plans happens the next "
             + "morning too, and your old plan covers you until then. /insurance cancel ends your plan the next morning; you're covered until then.", wrap);
         clause(6, "Premiums", "Each morning (or when you first log on that day) the day's premium is taken from the gold you carry. Days you aren't on "
             + "aren't charged. Can't pay? Your plan lapses: it ends, and you have no cover that day. No debt: we aren't monsters. Buy again "
@@ -95,10 +95,13 @@ public class InsuranceGuideScreen extends Screen {
         clause(8, "Blood Moon Insurance", bm + " gold, once (/insurance buy BloodMoonInsurance). Every death during the next Blood Moon that starts "
             + "after you buy it costs 0%. Bought during a Blood Moon, it covers the next one, not this one. One at a time; it's used up when "
             + "that Blood Moon ends. We announce every Blood Moon we hear of.", wrap);
-        clause(9, "The Purge", "On a Purge night (dusk to dawn, announced a day ahead) PvP is on everywhere but the town, which is a safe zone. "
+        clause(9, "Instant Boss Insurance", value(12) + " gold, once (/insurance buy InstantBossInsurance). Off to fight a dragon or "
+            + "something worse? Every death from the moment you buy it until the next morning costs 0%. It starts right away, no waiting. "
+            + "The Blood Moon Exclusion still applies: our staff are in the cellar.", wrap);
+        clause(10, "The Purge", "On a Purge night (dusk to dawn, announced a day ahead) PvP is on everywhere but the town, which is a safe zone. "
             + "If another player kills you outside the town, your death tax (after your plan's discount) is owed to them, and what you pay goes "
             + "to them, even if they're away. Killed by a monster, or in the town, it's the bank's as usual. Our plans do cover Purge deaths. The killer gets only the tax: the gold you drop stays yours. On any other night, a death at another player's hands is none of Death's business: no tax, no Purgatory.", wrap);
-        clause(10, "Your Account", "/insurance status shows your plan, tomorrow's change, your Blood Moon cover, the tax if you died now, and what you owe.", wrap);
+        clause(11, "Your Account", "/insurance status shows your plan, tomorrow's change, your Blood Moon and Boss cover, the tax if you died now, and what you owe.", wrap);
         this.lines.add(new Line(FormattedCharSequence.EMPTY, INK, 8, false));
         for (FormattedCharSequence f : this.font.split(Component.literal("Not-A-Scam Insurance is not a scam. Cover void where prohibited by dragons. "
             + "Premiums are non-refundable, non-negotiable and nonsense. Our cellar is not available for public use. Reading these terms may cause "

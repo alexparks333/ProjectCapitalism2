@@ -22,6 +22,21 @@ A full calendar on top of Minecraft's day (`calendar/`). **One Minecraft day (20
   weather, so snow doesn't pile up across the world, fire is still put out, crops and fishing work as in rain.
 - **It snows often in Winter:** each minute of clear weather there's a 15% chance it starts snowing for 3 to 8 minutes
   (`CalendarEvents`, while the weather is left to run, `advance_weather`).
+- **The world is frosted in Winter:** grass blocks get snow drawn over them (on top, the green peeking through,
+  and a snowy lip down the sides) and every kind of leaves gets frosted tips (`client/WinterFrost`: a see-through layer
+  added to their models; textures and models by `tools/make_frost.ps1`, in `textures/` and `models/block/frost`). It's
+  not one repeating tile: **snow drifts** (how deep the snow is follows smooth noise across the land, light dustings
+  next to deep white drifts, more higher up; grass has 4 depths, leaves 3), two drawings of each depth, each block's
+  turned one of four ways, and the snow **twinkles** (a few pixels glint: animated textures). Grass,
+  leaves and water also get a slight chill in their colour (`mixin/ClientLevelFrostMixin`; spruce and birch in
+  `ClientModEvents`). Only drawing on each player's own game: no block changes. When the season turns, the world you
+  can see is redrawn once (`client/WinterWeather`).
+- **Frosty breath and wind in Winter** (`client/WinterAmbience`, each player's own game): every 2 to 3 seconds
+  people out in the open (players, villagers, the town's NPCs) within 16 blocks breathe out a small white puff (not
+  your own in first person; none with particles on Minimal). Outdoors, a quiet gust of wind every 20 to 50 seconds,
+  louder while it snows (vanilla's desert wind sounds pitched down; the Ambient volume slider).
+  **Floating sparkles:** now and then a soft glowing mote rises slowly off the snow within 14 blocks of you, about one
+  a second by day and three at night (none with particles on Minimal).
 
 ## The clock (`client/ClockHud`)
 Top right of the screen, at 85% size. It moves down below the status effect icons when there are any. It's a wooden panel:

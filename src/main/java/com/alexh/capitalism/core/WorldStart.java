@@ -165,6 +165,12 @@ public final class WorldStart extends SavedData {
         // no event left over from before, and the countdowns start over from today (EventSchedule: after EVENT_BUFFER days)
         clearEvents(server);
         com.alexh.capitalism.town.TravelingMerchantShop.resetSchedule(server);
+        // the Lucky Shell's slot jackpot starts fresh at 25 gold (Friendsville.md)
+        com.alexh.capitalism.friendsville.SlotMachine.resetJackpot(server);
+        // the Order Board from scratch: the Friendship back to Strangers, standings cleared, a fresh batch (OrderBoard.md)
+        com.alexh.capitalism.orders.OrderBoard.resetForStart(server);
+        // the Boss Chart wiped: every boss back to a silhouette (Town.md > The Boss Chart)
+        com.alexh.capitalism.town.BossChart.resetForStart(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             topUp(p);
             p.sendSystemMessage(Component.literal("The game has begun! It's Fall 18. Pick your jobs: type /pick.")

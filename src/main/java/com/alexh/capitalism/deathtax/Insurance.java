@@ -39,6 +39,8 @@ import java.util.function.Supplier;
 //    lapses (ends, no cover that day, no debt). Only days they're on are charged (nobody dies offline).
 //  - During a Blood Moon nobody is insured (the insurers hide), except with Blood Moon Insurance: a one-time buy that
 //    covers every death (0%) during the next Blood Moon that STARTS after it's bought, used up when that one ends.
+//  - Instant Boss Insurance: a one-time buy, 0% from buying it until the next morning (for a Megalodon or a dragon);
+//    Blood Moons still excepted.
 //  - "[Not-A-Scam Insurance]" tells everyone when a Blood Moon is coming and when it begins.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class Insurance {
@@ -82,6 +84,8 @@ public final class Insurance {
     }
 
     public static final String BLOOD_MOON_PLAN = "BloodMoonInsurance";
+    public static final String BOSS_PLAN = "InstantBossInsurance";
+    public static final int BOSS_COLOR = 0xFF9A30;
 
     private Insurance() {
     }
@@ -92,6 +96,15 @@ public final class Insurance {
 
     public static int bloodMoonPrice() {
         return CapitalismConfig.BLOOD_MOON_INSURANCE_PRICE.get();
+    }
+
+    public static int bossPrice() {
+        return CapitalismConfig.BOSS_INSURANCE_PRICE.get();
+    }
+
+    // Instant Boss Insurance covering them now: bought today (it lasts until the next morning)
+    public static boolean bossCovered(ServerPlayer player) {
+        return DeathTax.data(player).bossCoverDay == today(player.level().getServer());
     }
 
     static long today(MinecraftServer server) {
@@ -164,6 +177,7 @@ public final class Insurance {
             if (d.bloodMoonCover >= 0 && d.bloodMoonCover == DeathTaxLedger.get(server).moonsStarted) return new Rate(0, "Blood Moon Insurance");
             return new Rate(baseRate(), "Blood Moon, no insurers");
         }
+        if (bossCovered(player)) return new Rate(0, "Instant Boss Insurance");
         Tier tier = coveredBy(player);
         if (tier != null) return new Rate(tier.rate(), tier.title + " plan");
         return new Rate(baseRate(), "uninsured");
@@ -222,7 +236,7 @@ public final class Insurance {
             .then(Commands.literal("cancel").executes(c -> cancel(c.getSource().getPlayerOrException())))
             .then(Commands.literal("guide").executes(c -> guide(c.getSource().getPlayerOrException())))
             .then(Commands.literal("buy").then(Commands.argument("plan", StringArgumentType.word())
-                .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"bronze", "silver", "gold", "premium", BLOOD_MOON_PLAN}, b))
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"bronze", "silver", "gold", "premium", BLOOD_MOON_PLAN, BOSS_PLAN}, b))
                 .executes(Insurance::buy))));
     }
 
@@ -235,6 +249,8 @@ public final class Insurance {
         text.append(Component.literal("\n  No plan: death tax " + baseRate() + "%").withStyle(ChatFormatting.DARK_GRAY));
         text.append(Component.literal("\n  Blood Moon Insurance").withStyle(s -> s.withColor(TextColor.fromRgb(0xFF5050)).withBold(true)))
             .append(Component.literal("  " + bloodMoonPrice() + " gold once: 0% for deaths during the next Blood Moon (plans don't cover Blood Moons)").withStyle(ChatFormatting.GRAY));
+        text.append(Component.literal("\n  Instant Boss Insurance").withStyle(s -> s.withColor(TextColor.fromRgb(BOSS_COLOR)).withBold(true)))
+            .append(Component.literal("  " + bossPrice() + " gold once: 0% from now until tomorrow morning (not during a Blood Moon)").withStyle(ChatFormatting.GRAY));
         text.append(Component.literal("\n  /insurance buy <plan>, /insurance guide for the fine print").withStyle(ChatFormatting.DARK_AQUA));
         player.sendSystemMessage(text);
         return 1;
@@ -248,9 +264,10 @@ public final class Insurance {
         process(player);
         String what = plan.toLowerCase(Locale.ROOT);
         if (what.equals(BLOOD_MOON_PLAN.toLowerCase(Locale.ROOT))) return buyBloodMoon(player);
+        if (what.equals(BOSS_PLAN.toLowerCase(Locale.ROOT))) return buyBoss(player);
         Tier tier = Tier.byId(what);
         if (tier == null) {
-            tellBad(player, "We don't sell \"" + plan + "\". Plans: bronze, silver, gold, premium, " + BLOOD_MOON_PLAN + ".");
+            tellBad(player, "We don't sell \"" + plan + "\". Plans: bronze, silver, gold, premium, " + BLOOD_MOON_PLAN + ", " + BOSS_PLAN + ".");
             return 0;
         }
         DeathTaxData d = DeathTax.data(player);
@@ -300,6 +317,28 @@ public final class Insurance {
         return 1;
     }
 
+    // Instant Boss Insurance: paid now, covers every death (0%) from now until the next morning. Not during a Blood Moon
+    // (the insurers hide; that's Blood Moon Insurance's job).
+    private static int buyBoss(ServerPlayer player) {
+        DeathTaxData d = DeathTax.data(player);
+        if (bossCovered(player)) {
+            tellBad(player, "You already have Instant Boss Insurance until tomorrow morning. Go get 'em.");
+            return 0;
+        }
+        long cost = GoldMoney.fromGold(bossPrice());
+        long carried = GoldMoney.carried(player);
+        if (carried < cost || !GoldMoney.take(player, cost)) {
+            tellBad(player, "Instant Boss Insurance costs " + GoldMoney.format(cost) + "; you have " + GoldMoney.format(carried) + ".");
+            return 0;
+        }
+        d.bossCoverDay = today(player.level().getServer());
+        DeathTax.save(player, d);
+        tell(player, Component.literal("Instant Boss Insurance bought (" + GoldMoney.format(cost) + "): no death tax from now until tomorrow morning. "
+            + (BloodMoon.isActive() ? "Except during this Blood Moon: our staff are in the cellar." : "Blood Moons excepted.")));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 0.8F, 1.3F);
+        return 1;
+    }
+
     public static int cancel(ServerPlayer player) {
         process(player);
         DeathTaxData d = DeathTax.data(player);
@@ -341,6 +380,7 @@ public final class Insurance {
         boolean bm = d.bloodMoonCover >= 0 && bloodMoonCoverUnused(server, d.bloodMoonCover);
         text.append(line("Blood Moon Insurance: " + (!bm ? "none (plans don't cover Blood Moons)"
             : d.bloodMoonCover == DeathTaxLedger.get(server).moonsStarted ? "covering this Blood Moon" : "covers the next Blood Moon")));
+        text.append(line("Instant Boss Insurance: " + (bossCovered(player) ? "covering you until tomorrow morning" : "none")));
         Rate rate = rateFor(player);
         text.append(line("If you died now: " + rate.percent() + "% death tax (" + rate.why() + ")"));
         player.sendSystemMessage(text);
@@ -348,7 +388,7 @@ public final class Insurance {
     }
 
     static int guide(ServerPlayer player) {
-        int[] values = new int[Tier.values().length * 2 + 4];
+        int[] values = new int[Tier.values().length * 2 + 5];
         int i = 0;
         for (Tier t : Tier.values()) {
             values[i++] = t.price();
@@ -357,7 +397,8 @@ public final class Insurance {
         values[i++] = baseRate();
         values[i++] = bloodMoonPrice();
         values[i++] = (int) (DeathTax.maxTaxNuggets() / com.alexh.capitalism.economy.GoldMoney.INGOT);
-        values[i] = (int) (DeathTax.PITY_NUGGETS / com.alexh.capitalism.economy.GoldMoney.INGOT);
+        values[i++] = (int) (DeathTax.PITY_NUGGETS / com.alexh.capitalism.economy.GoldMoney.INGOT);
+        values[i] = bossPrice();
         PacketDistributor.sendToPlayer(player, new OpenInsuranceGuidePacket(java.util.Arrays.stream(values).boxed().toList()));
         return 1;
     }

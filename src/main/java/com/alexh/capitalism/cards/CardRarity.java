@@ -10,7 +10,7 @@ public enum CardRarity {
     UNCOMMON("Uncommon", ChatFormatting.GREEN, 0xFF4FB35A),
     RARE("Rare", ChatFormatting.BLUE, 0xFF3E7FD9),
     EPIC("Epic", ChatFormatting.LIGHT_PURPLE, 0xFF9A4FD6),
-    // the SSPs: art cards, numbered past the set, one pack in 400, never played (TradingCard.isArt)
+    // the SSPs: art cards, numbered past the set, one pack in 100 (the last card), never played (TradingCard.isArt)
     SECRET("Secret Rare", ChatFormatting.YELLOW, 0xFFFF70C8);
 
     public final String title;

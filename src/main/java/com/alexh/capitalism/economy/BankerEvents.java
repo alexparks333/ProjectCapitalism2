@@ -174,7 +174,7 @@ public class BankerEvents {
             if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(com.alexh.capitalism.Capitalism.MODID)) continue;
             Price price = prices.get(stack.getItem());
             if (price == null) continue;
-            long lowest = NpcPricing.lowestNpcPrice(offer.fair());
+            long lowest = NpcPricing.lowestSpecialNpcPrice(offer.fair());
             int per = Math.max(1, stack.getCount());
             if ((long) price.nuggets() * per > lowest * price.per()) prices.put(stack.getItem(), new Price((int) lowest, per));
         }

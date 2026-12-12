@@ -42,11 +42,25 @@ public class SandCrabRenderer extends MobRenderer<SandCrab, SandCrabRenderer.Sta
 
     @Override
     public void extractRenderState(SandCrab crab, State state, float partialTicks) {
-        super.extractRenderState(crab, state, partialTicks);
+        // (set first: the shadow, worked out in super, reads them)
         state.action = crab.action();
         state.actionTicks = crab.actionTicks() + partialTicks;
+        // digging down to heal looks like a burrow: the same dig, out of sight a while, the same burst back up
+        if (state.action == SandCrab.MEND) {
+            state.action = SandCrab.BURROW;
+            if (state.actionTicks >= SandCrab.MEND_UP) state.actionTicks += SandCrab.BURROW_UP - SandCrab.MEND_UP;
+            else if (state.actionTicks >= SandCrab.MEND_DOWN) state.actionTicks = SandCrab.BURROW_DOWN + 1;
+        }
         state.flinch = crab.hurtTime > 0 ? Math.max(0.0F, (crab.hurtTime - partialTicks) / 10.0F) : 0.0F;
         state.enraged = crab.enraged();
+        super.extractRenderState(crab, state, partialTicks);
+    }
+
+    // dug into the sand: no shadow (just its eyes are up)
+    @Override
+    protected float getShadowRadius(State state) {
+        if (state.action == SandCrab.BURROW && state.actionTicks >= SandCrab.BURROW_DOWN - 4 && state.actionTicks < SandCrab.BURROW_UP) return 0.0F;
+        return super.getShadowRadius(state);
     }
 
     @Override

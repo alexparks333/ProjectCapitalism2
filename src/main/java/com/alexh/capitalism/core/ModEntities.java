@@ -101,6 +101,9 @@ public class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.boats.CastawayTub>> CASTAWAY_TUB =
         premiumBoat("castaway_tub", com.alexh.capitalism.boats.CastawayTub::new);
     // the Shrimp Boat (boats/ShrimpBoat): the Fisherman's Collection prize
+    // the Outrigger Canoe (boats/OutriggerCanoe): Salty's Logbook prize
+    public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.boats.OutriggerCanoe>> OUTRIGGER_CANOE =
+        premiumBoat("outrigger_canoe", com.alexh.capitalism.boats.OutriggerCanoe::new);
     public static final DeferredHolder<EntityType<?>, EntityType<com.alexh.capitalism.boats.ShrimpBoat>> SHRIMP_BOAT =
         premiumBoat("shrimp_boat", com.alexh.capitalism.boats.ShrimpBoat::new);
 

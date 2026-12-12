@@ -153,6 +153,11 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.DayNoticeHud.show(packet))
         );
         registrar.playToClient(
+            com.alexh.capitalism.network.BossChartPacket.TYPE,
+            com.alexh.capitalism.network.BossChartPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.BossChartRenderer.receive(packet))
+        );
+        registrar.playToClient(
             com.alexh.capitalism.network.DraftStatePacket.TYPE,
             com.alexh.capitalism.network.DraftStatePacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {
@@ -253,7 +258,7 @@ public class ModSetupEvents {
             com.alexh.capitalism.network.MartActionPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) {
-                    com.alexh.capitalism.friendsville.IslandMart.handle(player, packet.index());
+                    com.alexh.capitalism.friendsville.IslandMart.handle(player, packet.index(), packet.day());
                 }
             })
         );
@@ -269,6 +274,21 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(() -> {
                 if (context.player() instanceof ServerPlayer player) {
                     com.alexh.capitalism.friendsville.SlotMachine.spin(player, packet.bet());
+                }
+            })
+        );
+        // the Lucky Shell's roulette tables (Friendsville.md): Roulette.spin checks they're at one
+        registrar.playToClient(
+            com.alexh.capitalism.network.RoulettePacket.TYPE,
+            com.alexh.capitalism.network.RoulettePacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.RouletteScreen.receive(packet))
+        );
+        registrar.playToServer(
+            com.alexh.capitalism.network.RouletteActionPacket.TYPE,
+            com.alexh.capitalism.network.RouletteActionPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) {
+                    com.alexh.capitalism.friendsville.Roulette.act(player, packet);
                 }
             })
         );

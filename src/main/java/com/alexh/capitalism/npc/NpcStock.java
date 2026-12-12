@@ -18,6 +18,8 @@ import java.util.Map;
 // (20 minutes of game time, so a server restart doesn't refill it early). Offers with no limit always show as plenty.
 // Offers that never restock (Offer.forever: the Legendary boats) keep a tally of how many have ever been sold (sold,
 // by shop and item), which the restock doesn't clear: once maxStock are sold, they're gone for good.
+// DAILY shops (daily: Shellby's Card Shop, NpcShops.ISLAND_CARDS...) don't take the 20-minute restock: they refill
+// once a calendar day, at its start (dailyDay: the day each last refilled, saved, so a restart doesn't refill early).
 public class NpcStock extends SavedData {
 
     public static final int RESTOCK_TICKS = 20 * 60 * 20;
@@ -26,7 +28,8 @@ public class NpcStock extends SavedData {
     private static final Codec<NpcStock> CODEC = RecordCodecBuilder.create(inst -> inst.group(
         Codec.unboundedMap(Codec.STRING, Codec.INT.listOf()).fieldOf("left").forGetter(stock -> stock.left),
         Codec.LONG.fieldOf("restocked").forGetter(stock -> stock.restockedAt),
-        Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("sold", Map.of()).forGetter(stock -> stock.sold)
+        Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("sold", Map.of()).forGetter(stock -> stock.sold),
+        Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("daily", Map.of()).forGetter(stock -> stock.dailyDay)
     ).apply(inst, NpcStock::new));
 
     public static final SavedDataType<NpcStock> TYPE = new SavedDataType<>(
@@ -37,12 +40,17 @@ public class NpcStock extends SavedData {
     private long restockedAt = -1;
     // "shop|item" -> how many of a never-restocking offer have ever been sold
     private final Map<String, Integer> sold = new HashMap<>();
+    // a daily shop -> the calendar day it last refilled
+    private final Map<String, Long> dailyDay = new HashMap<>();
+    // the calendar day now (set on each get: counts() has no server)
+    private long today = -1;
 
     public NpcStock() {
     }
 
-    private NpcStock(Map<String, List<Integer>> left, long restockedAt, Map<String, Integer> sold) {
+    private NpcStock(Map<String, List<Integer>> left, long restockedAt, Map<String, Integer> sold, Map<String, Long> daily) {
         this.sold.putAll(sold);
+        this.dailyDay.putAll(daily);
         left.forEach((job, counts) -> this.left.put(job, new ArrayList<>(counts)));
         this.restockedAt = restockedAt;
     }
@@ -59,16 +67,31 @@ public class NpcStock extends SavedData {
 
     private void restockIfDue(MinecraftServer server) {
         long now = now(server);
+        this.today = Math.floorDiv(com.alexh.capitalism.calendar.Calendar.clock(server.overworld()), com.alexh.capitalism.calendar.Calendar.DAY_TICKS);
         if (this.restockedAt < 0 || now - this.restockedAt >= RESTOCK_TICKS || now < this.restockedAt) {
-            this.left.clear();
+            // (the daily shops keep theirs: they refill on their own day)
+            this.left.keySet().removeIf(shop -> !daily(shop));
             this.restockedAt = now;
             this.setDirty();
         }
     }
 
+    // Shellby's Card Shop (all his lists) restocks once a day, not every 20 minutes
+    public static boolean daily(String shop) {
+        return shop.startsWith(NpcShops.ISLAND_CARDS);
+    }
+
+    // ticks until this shop next restocks: for a daily one, until the next calendar day starts
+    public long ticksUntilRestock(MinecraftServer server, String shop) {
+        if (!daily(shop)) return this.ticksUntilRestock(server);
+        long day = com.alexh.capitalism.calendar.Calendar.DAY_TICKS;
+        return day - Math.floorMod(com.alexh.capitalism.calendar.Calendar.clock(server.overworld()), day);
+    }
+
     // restocks now (the tests)
     public void restockNow() {
         this.left.clear();
+        this.dailyDay.clear();
         this.setDirty();
     }
 
@@ -79,6 +102,12 @@ public class NpcStock extends SavedData {
     // This job's counts, starting full (and starting over if its offers changed)
     private List<Integer> counts(String shop) {
         List<NpcShops.Offer> offers = NpcShops.all(shop);
+        // a daily shop on a new day: full again
+        if (daily(shop) && this.today >= 0 && !Long.valueOf(this.today).equals(this.dailyDay.get(shop))) {
+            this.left.remove(shop);
+            this.dailyDay.put(shop, this.today);
+            this.setDirty();
+        }
         List<Integer> counts = this.left.get(shop);
         if (counts == null || counts.size() != offers.size()) {
             counts = new ArrayList<>();

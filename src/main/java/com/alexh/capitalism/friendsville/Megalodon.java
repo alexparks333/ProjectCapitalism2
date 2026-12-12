@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -67,7 +68,8 @@ import java.util.UUID;
 //   DAZED   - after a ram, a leap or a lunge it lies stunned at the surface a moment: it takes half again the damage
 // Hurt to half it goes into a FRENZY (once): the water round it turns red, it's faster, hits harder, rests less.
 // It only heals once nobody's hurt it for 10 seconds. Only one ever: onServerTick keeps it (a new one half an hour
-// after it's killed). It drops a Meg Tooth, 50 gold, 4 Friendship Tokens, prismarine and, sometimes, a Heart of the Sea.
+// after it's killed). It drops a Meg Tooth, 50 gold, 4 Friendship Tokens, prismarine and, sometimes, a Heart of the Sea (35%)
+// or a Legendary Pack (10%).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public class Megalodon extends Monster {
 
@@ -104,6 +106,22 @@ public class Megalodon extends Monster {
     private int stalkFor = 130;
     private float stalkAngle;
     private int lastHit = -100000;
+    // the Outrigger Canoe (boats/OutriggerCanoe, Salty's Logbook prize) is safe from it: someone riding one is left
+    // alone, unless THEY hurt it: then it's fair game for ANGER_TICKS after their last hit (by player)
+    static final int ANGER_TICKS = 20 * 60 * 3;
+    private final java.util.Map<java.util.UUID, Integer> angeredBy = new java.util.HashMap<>();
+
+    // riding the Outrigger Canoe, and hasn't hurt it lately: not prey
+    private boolean canoeSafe(Player p) {
+        if (!(p.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe)) return false;
+        Integer hit = this.angeredBy.get(p.getUUID());
+        return hit == null || this.tickCount - hit > ANGER_TICKS;
+    }
+    // shot from dry land: it charges that beach whoever's on it (hurtServer), and beaches itself if it misses
+    private boolean provoked;
+    // ticks left hauling a snatched shooter out to sea (DRAG), before the death roll
+    private int haul;
+    static final int HAUL_TICKS = 50, SNATCH_REACH = 14;
     private float dragTaken;
     private Vec3 leapFrom = Vec3.ZERO, leapTo = Vec3.ZERO;
     private Vec3 stage;
@@ -197,11 +215,12 @@ public class Megalodon extends Monster {
         Player victim = this.victim(level);
         if (this.lungeRest > 0) this.lungeRest--;
         // it only heals when nobody's hurt it for 10 seconds (and a full heal calms the frenzy)
-        if (this.tickCount - this.lastHit > HEAL_AFTER && this.getHealth() < this.getMaxHealth() && this.tickCount % 10 == 0) {
-            this.heal(2.0F);
+        if (this.tickCount - this.lastHit > HEAL_AFTER && this.getHealth() < this.getMaxHealth() && this.tickCount % 20 == 0) {
+            this.heal(1.0F);
             if (this.getHealth() >= this.getMaxHealth()) this.entityData.set(FRENZY, false);
         }
-        if (this.hunting() && ++this.hunt > 1400 && this.action() != DRAG && this.action() != LEAP) {
+        // (never while it's still being hit: it only gives up once nobody's hurt it for 10 seconds)
+        if (this.hunting() && ++this.hunt > 1400 && this.tickCount - this.lastHit > HEAL_AFTER && this.action() != DRAG && this.action() != LEAP) {
             // it's had enough of this one for now
             this.breakOff(600);
             return;
@@ -322,7 +341,18 @@ public class Megalodon extends Monster {
                     return;
                 }
                 if (this.dragTaken >= DRAG_BREAK) {
+                    this.haul = 0;
                     this.letGo(level, victim, true);
+                    return;
+                }
+                if (this.haul > 0) {
+                    // snatched off the beach: hauled out to deep water at the surface, thrashing, then the roll
+                    Vec3 out = seaward(this).scale(0.75 * this.mult());
+                    this.setDeltaMovement(out.x, (this.finY() - this.getY()) * 0.3, out.z);
+                    this.faceAlong(out);
+                    this.hold(victim);
+                    if (t % 3 == 0) level.sendParticles(ParticleTypes.SPLASH, this.getX(), Friendsville.SEA + 0.4, this.getZ(), 30, 1.5, 0.3, 1.5, 0.3);
+                    if (--this.haul == 0) this.setAction(DRAG);
                     return;
                 }
                 if (t > 70) {
@@ -348,7 +378,7 @@ public class Megalodon extends Monster {
                 }
             }
             case SHORE -> {
-                if (victim == null || !this.edgePrey(level, victim) || t > 200) {
+                if (victim == null || !(this.provoked ? this.shooter(victim) : this.edgePrey(level, victim)) || t > 200) {
                     this.breakOff(200);
                     return;
                 }
@@ -385,8 +415,20 @@ public class Megalodon extends Monster {
                 this.setDeltaMovement(v);
                 this.faceAlong(v);
                 level.sendParticles(ParticleTypes.SPLASH, this.getX() + dir.x * 4, Friendsville.SEA + 0.6, this.getZ() + dir.z * 4, 20, 1.5, 0.4, 1.5, 0.3);
-                if (victim != null && this.touching(victim, 1.5)) this.shoreBite(level, victim);
-                else if (t > 26) {
+                if (victim != null && this.touching(victim, 1.5)) {
+                    if (this.provoked) this.snatch(level, victim);
+                    else this.shoreBite(level, victim);
+                } else if (t > 6 && !level.getFluidState(BlockPos.containing(this.getX(), Friendsville.SEA, this.getZ())).is(FluidTags.WATER)) {
+                    this.setDeltaMovement(Vec3.ZERO);
+                    // up on the sand: whoever shot it, if they're in reach, is snatched off the beach
+                    if (this.provoked && victim != null && victim.distanceTo(this) < SNATCH_REACH) {
+                        this.snatch(level, victim);
+                        return;
+                    }
+                    // missed: beached, thrashing, wide open
+                    this.tellNear(level, 64, Component.literal("🦈 The Megalodon BEACHED itself!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+                    this.surface(level);
+                } else if (t > 26) {
                     this.sound(SoundEvents.GENERIC_SPLASH, 2.5F, 0.5F);
                     this.breakOff(300);
                 }
@@ -398,7 +440,7 @@ public class Megalodon extends Monster {
                 this.setDeltaMovement(v.x, (y - this.getY()) * 0.2, v.z);
                 if (t == 1) this.tellNear(level, 48, Component.literal("🦈 The Megalodon is stunned: HIT IT NOW!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
                 if (t % 5 == 0) level.sendParticles(ParticleTypes.CRIT, this.getX(), this.getY() + this.getBbHeight() + 0.5, this.getZ(), 10, 1.5, 0.3, 1.5, 0.05);
-                if (t > (this.frenzied() ? 30 : 50)) this.recover(victim);
+                if (t > (this.frenzied() ? 50 : 80)) this.recover(victim);
             }
             case RETREAT -> {
                 this.patrol(0.4);
@@ -418,7 +460,7 @@ public class Megalodon extends Monster {
 
     // a point on its loop: wandering in and out just off the reef, pushed out a little where the water's shallow
     private Vec3 loopPoint(double a) {
-        double f = 1.45 + 0.2 * Math.sin(a * 3 + 1.0);
+        double f = 1.6 + 0.2 * Math.sin(a * 3 + 1.0);
         for (int i = 0; i < 8; i++) {
             int d = this.depthAt(Math.cos(a) * RX * f, Math.sin(a) * RZ * f);
             if (d < 0 || d >= 8) break;
@@ -523,7 +565,7 @@ public class Megalodon extends Monster {
         double bestD = HUNT_RANGE * HUNT_RANGE;
         for (Player p : level.players()) {
             double d = p.distanceToSqr(this);
-            if (d < bestD && atSea(p)) {
+            if (d < bestD && atSea(p) && !this.canoeSafe(p)) {
                 best = p;
                 bestD = d;
             }
@@ -532,7 +574,7 @@ public class Megalodon extends Monster {
     }
 
     private boolean stillPrey(Player p) {
-        return p != null && p.distanceTo(this) < HUNT_RANGE * 1.5 && (atSea(p) || p.isInWater() && !p.isCreative() && !p.isSpectator());
+        return p != null && !this.canoeSafe(p) && p.distanceTo(this) < HUNT_RANGE * 1.5 && (atSea(p) || p.isInWater() && !p.isCreative() && !p.isSpectator());
     }
 
     // out from the island's middle, flat
@@ -560,7 +602,7 @@ public class Megalodon extends Monster {
     // the deep water out from them it charges in from, or null if there's none near
     private Vec3 shoreStage(ServerLevel level, Player p) {
         Vec3 u = seaward(p);
-        for (int s = 6; s <= 34; s += 2) {
+        for (int s = 6; s <= 48; s += 2) {
             if (depthAt(level, p.getX() + u.x * s, p.getZ() + u.z * s) >= 6) return new Vec3(p.getX() + u.x * (s + 5), 0, p.getZ() + u.z * (s + 5));
         }
         return null;
@@ -571,7 +613,7 @@ public class Megalodon extends Monster {
         double bestD = SHORE_RANGE * SHORE_RANGE;
         for (Player p : level.players()) {
             double d = p.distanceToSqr(this);
-            if (d < bestD && this.edgePrey(level, p) && this.shoreStage(level, p) != null) {
+            if (d < bestD && !this.canoeSafe(p) && this.edgePrey(level, p) && this.shoreStage(level, p) != null) {
                 best = p;
                 bestD = d;
             }
@@ -583,7 +625,15 @@ public class Megalodon extends Monster {
         this.stage = this.shoreStage((ServerLevel) this.level(), p);
         if (this.stage == null) return;
         this.startHunt(p);
+        this.provoked = false;
         this.setAction(SHORE);
+    }
+
+    // someone on dry land who shot it: still on the island's edge, near enough, not in creative
+    private boolean shooter(Player p) {
+        if (p.isCreative() || p.isSpectator() || !p.isAlive() || p.distanceTo(this) > SHORE_RANGE * 1.3) return false;
+        double ex = p.getX() / RX, ez = p.getZ() / RZ;
+        return ex * ex + ez * ez > 0.5 * 0.5;
     }
 
     // ── its attacks ──
@@ -661,7 +711,7 @@ public class Megalodon extends Monster {
         this.sound(SoundEvents.GENERIC_SPLASH, 5.0F, 0.35F);
         this.sound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.5F);
         for (Player p : level.players()) {
-            if (p.isCreative() || p.isSpectator() || !p.isAlive() || Math.abs(p.getY() - c.y) > 8) continue;
+            if (p.isCreative() || p.isSpectator() || !p.isAlive() || Math.abs(p.getY() - c.y) > 8 || this.canoeSafe(p)) continue;
             double dx = p.getX() - c.x, dz = p.getZ() - c.z, d = Math.sqrt(dx * dx + dz * dz);
             if (d > 9) continue;
             if (p.getVehicle() instanceof AbstractBoat boat) {
@@ -730,6 +780,18 @@ public class Megalodon extends Monster {
         this.setAction(DAZED);
     }
 
+    // whoever shot it from the beach: jaws shut on them and they're hauled out to sea (DRAG, `haul` first)
+    private void snatch(ServerLevel level, Player victim) {
+        victim.hurtServer(level, this.damageSources().mobAttack(this), 6.0F * this.mult());
+        this.sound(SoundEvents.EVOKER_FANGS_ATTACK, 2.5F, 0.4F);
+        this.sound(SoundEvents.GENERIC_SPLASH, 3.0F, 0.5F);
+        level.sendParticles(ParticleTypes.SPLASH, victim.getX(), victim.getY() + 0.5, victim.getZ(), 100, 1.5, 0.5, 1.5, 0.4);
+        this.tellNear(level, 64, Component.literal("🦈 It came out of the water for " + victim.getGameProfile().name() + "!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
+        this.provoked = false;
+        this.grab(level, victim);
+        this.haul = HAUL_TICKS;
+    }
+
     private void dunDun(ServerLevel level, Player victim) {
         level.playSound(null, victim.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 2.0F, 0.5F);
         level.playSound(null, victim.blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 2.0F, 0.53F);
@@ -737,6 +799,7 @@ public class Megalodon extends Monster {
 
     private void breakOff(int restTicks) {
         this.prey = null;
+        this.provoked = false;
         this.rest = restTicks;
         this.setXRot(0.0F);
         // back on its loop from where it is (not across the island)
@@ -769,17 +832,26 @@ public class Megalodon extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         // stunned, it's wide open
         if (this.action() == DAZED) damage *= 1.5F;
+        // arrows crawl through water and would barely scratch it: a hit counts for at least 6 (tridents fly true anyway)
+        if (source.is(DamageTypeTags.IS_PROJECTILE) && source.getEntity() instanceof Player) damage = Math.max(damage, 6.0F);
         boolean hurt = super.hurtServer(level, source, damage);
         if (!hurt || !this.isAlive()) return hurt;
         this.lastHit = this.tickCount;
         if (this.action() == DRAG) this.dragTaken += damage;
         if (!this.frenzied() && this.getHealth() < this.getMaxHealth() * 0.5F) this.frenzy(level);
+        // whoever hurt it loses the canoe's protection for a while
+        if (source.getEntity() instanceof Player hitter) this.angeredBy.put(hitter.getUUID(), this.tickCount);
         // hurt while it's minding its own business: it comes for whoever did it (out at sea, or at the water's edge)
         if (source.getEntity() instanceof Player p && !this.hunting()) {
             if (atSea(p) || p.isInWater()) {
                 this.startHunt(p);
                 this.setAction(DIVE);
             } else if (this.edgePrey(level, p)) this.goForShore(p);
+            else if (this.shooter(p)) {
+                // shot from the beach or a cliff: it charges in at them, and if they're out of reach it beaches itself
+                this.goForShore(p);
+                if (this.action() == SHORE) this.provoked = true;
+            }
         }
         return hurt;
     }
@@ -814,7 +886,7 @@ public class Megalodon extends Monster {
         // a new one, out on its loop, where someone's chunks are loaded
         for (ServerPlayer p : level.players()) {
             double a = Math.atan2(p.getZ() / RZ, p.getX() / RX);
-            BlockPos at = BlockPos.containing(Math.cos(a) * RX * 1.55, Friendsville.SEA - 7, Math.sin(a) * RZ * 1.55);
+            BlockPos at = BlockPos.containing(Math.cos(a) * RX * 1.7, Friendsville.SEA - 7, Math.sin(a) * RZ * 1.7);
             if (!level.isLoaded(at) || !level.getFluidState(at).is(FluidTags.WATER)) continue;
             Megalodon shark = ModEntities.MEGALODON.get().create(level, EntitySpawnReason.EVENT);
             if (shark == null) return;
@@ -852,6 +924,7 @@ public class Megalodon extends Monster {
         this.drop(level, at, new ItemStack(Items.PRISMARINE_SHARD, 8 + this.random.nextInt(9)));
         this.drop(level, at, new ItemStack(Items.PRISMARINE_CRYSTALS, 4 + this.random.nextInt(5)));
         if (this.random.nextFloat() < 0.35F) this.drop(level, at, new ItemStack(Items.HEART_OF_THE_SEA));
+        if (this.random.nextFloat() < 0.10F) this.drop(level, at, new ItemStack(ModItems.CARD_PACK_LEGENDARY.get()));
     }
 
     private void drop(ServerLevel level, Vec3 at, ItemStack stack) {

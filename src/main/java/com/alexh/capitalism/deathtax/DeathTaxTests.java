@@ -41,6 +41,7 @@ public final class DeathTaxTests {
         register("pay_death", DeathTaxTests::payDeath);
         register("insurance", DeathTaxTests::insurance);
         register("blood_moon_insurance", DeathTaxTests::bloodMoonInsurance);
+        register("boss_insurance", DeathTaxTests::bossInsurance);
         register("purge", DeathTaxTests::purge);
         register("death_tax_collect", DeathTaxTests::collect);
         register("double_chest_gold", DeathTaxTests::doubleChest);
@@ -310,9 +311,9 @@ public final class DeathTaxTests {
             "bought today: not covered until tomorrow, nothing charged");
         day(level, d0 + 1);
         Insurance.process(p);
-        c.check(Insurance.rateFor(p).percent() == 15 && GoldMoney.carried(p) == GoldMoney.fromGold(47), "the next morning: Silver, 3 gold charged, 15%");
+        c.check(Insurance.rateFor(p).percent() == 15 && GoldMoney.carried(p) == GoldMoney.fromGold(48), "the next morning: Silver, 2 gold charged, 15%");
         Insurance.process(p);
-        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(47), "charged once a day");
+        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(48), "charged once a day");
         // a death with Silver
         setGold(p, GoldMoney.fromGold(40), 0);
         kill(p, level.damageSources().fellOutOfWorld());
@@ -328,14 +329,14 @@ public final class DeathTaxTests {
         c.check(Insurance.rateFor(s).percent() == 15, "switching to Gold: still Silver today");
         day(level, d0 + 2);
         Insurance.process(s);
-        c.check(Insurance.rateFor(s).percent() == 10 && GoldMoney.carried(s) == GoldMoney.fromGold(43), "the next morning: Gold, 7 gold charged, 10%");
+        c.check(Insurance.rateFor(s).percent() == 10 && GoldMoney.carried(s) == GoldMoney.fromGold(46), "the next morning: Gold, 4 gold charged, 10%");
 
         // cancelling: covered until tomorrow
         Insurance.cancel(s);
         c.check(Insurance.rateFor(s).percent() == 10 && DeathTax.data(s).pending().equals("cancel"), "cancelled: still covered today");
         day(level, d0 + 3);
         Insurance.process(s);
-        c.check(Insurance.rateFor(s).percent() == 25 && GoldMoney.carried(s) == GoldMoney.fromGold(43) && DeathTax.data(s).tier().isEmpty(),
+        c.check(Insurance.rateFor(s).percent() == 25 && GoldMoney.carried(s) == GoldMoney.fromGold(46) && DeathTax.data(s).tier().isEmpty(),
             "the next morning: no plan, nothing charged");
 
         // lapsing: can't pay, no cover, no debt
@@ -355,9 +356,40 @@ public final class DeathTaxTests {
         c.check(DeathTax.data(s).tier().isEmpty() && GoldMoney.carried(s) == GoldMoney.fromGold(30), "cancelling before it starts: it never starts, nothing charged");
         c.check(Insurance.buy(s, "platinum") == 0, "no such plan: refused");
         // the quotes come from the config
-        c.check(Insurance.Tier.BRONZE.price() == 1 && Insurance.Tier.BRONZE.rate() == 20 && Insurance.Tier.SILVER.price() == 3 && Insurance.Tier.SILVER.rate() == 15
-            && Insurance.Tier.GOLD.price() == 7 && Insurance.Tier.GOLD.rate() == 10 && Insurance.Tier.PREMIUM.price() == 20 && Insurance.Tier.PREMIUM.rate() == 5
-            && Insurance.bloodMoonPrice() == 30 && Insurance.baseRate() == 25, "the default quotes: 1/20%, 3/15%, 7/10%, 20/5%, Blood Moon 30, uninsured 25%");
+        c.check(Insurance.Tier.BRONZE.price() == 1 && Insurance.Tier.BRONZE.rate() == 20 && Insurance.Tier.SILVER.price() == 2 && Insurance.Tier.SILVER.rate() == 15
+            && Insurance.Tier.GOLD.price() == 4 && Insurance.Tier.GOLD.rate() == 10 && Insurance.Tier.PREMIUM.price() == 7 && Insurance.Tier.PREMIUM.rate() == 5
+            && Insurance.bloodMoonPrice() == 15 && Insurance.bossPrice() == 15 && Insurance.baseRate() == 25,
+            "the default quotes: 1/20%, 2/15%, 4/10%, 7/5%, Blood Moon 15, Instant Boss 15, uninsured 25%");
+    }
+
+    // ── Instant Boss Insurance: paid now, 0% from now until the next morning, not during a Blood Moon ──
+
+    private static void bossInsurance(GameTests.Checks c) {
+        ServerLevel level = c.level();
+        MinecraftServer server = level.getServer();
+        BloodMoon.testSetActive(server, false);
+        long d0 = Calendar.date(level).index();
+        ServerPlayer p = c.player();
+        setGold(p, GoldMoney.fromGold(40), 0);
+        Insurance.process(p);
+        Insurance.buy(p, "instantbossinsurance");
+        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(25) && Insurance.rateFor(p).percent() == 0, "bought: 15 gold now, covered at once: 0%");
+        Insurance.buy(p, "InstantBossInsurance");
+        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(25), "one a day: a second is refused, nothing taken");
+        BloodMoon.testSetActive(server, true);
+        c.check(Insurance.rateFor(p).percent() == 25, "a Blood Moon: not covered");
+        BloodMoon.testSetActive(server, false);
+        kill(p, level.damageSources().fellOutOfWorld());
+        c.check(DeathTax.owed(p) == 0, "dying with it costs nothing");
+        clearDrops(level, p);
+        ServerPlayer back = respawn(p);
+        c.check(Insurance.rateFor(back).percent() == 0, "...every death that day");
+        day(level, d0 + 1);
+        Insurance.process(back);
+        c.check(Insurance.rateFor(back).percent() == 25, "the next morning: it's over");
+        setGold(back, GoldMoney.fromGold(10), 0);
+        c.check(Insurance.buy(back, "InstantBossInsurance") == 0 && GoldMoney.carried(back) == GoldMoney.fromGold(10), "can't afford it: refused, nothing taken");
+        clearDebt(back);
     }
 
     // ── Blood Moons: plans don't cover; Blood Moon Insurance covers the next one to start ──
@@ -378,7 +410,7 @@ public final class DeathTaxTests {
         // bought during a Blood Moon: it's for the next one
         Insurance.buy(p, "bloodmooninsurance");
         long carried = GoldMoney.carried(p);
-        c.check(carried == GoldMoney.fromGold(100 - 20 - 30) && Insurance.rateFor(p).percent() == 25, "bought during a Blood Moon (30 gold): this one still costs 25%");
+        c.check(carried == GoldMoney.fromGold(100 - 7 - 15) && Insurance.rateFor(p).percent() == 25, "bought during a Blood Moon (15 gold): this one still costs 25%");
         Insurance.buy(p, "BloodMoonInsurance");
         c.check(GoldMoney.carried(p) == carried, "one at a time: a second is refused, nothing taken");
         BloodMoon.testSetActive(server, false);
@@ -398,7 +430,7 @@ public final class DeathTaxTests {
         // bought before one: covers it
         setGold(back, GoldMoney.fromGold(40), 0);
         Insurance.buy(back, "BloodMoonInsurance");
-        c.check(GoldMoney.carried(back) == GoldMoney.fromGold(10), "a new one can be bought once the old is used");
+        c.check(GoldMoney.carried(back) == GoldMoney.fromGold(25), "a new one can be bought once the old is used");
         BloodMoon.testSetActive(server, true);
         c.check(Insurance.rateFor(back).percent() == 0, "bought before a Blood Moon: covers it");
         BloodMoon.testSetActive(server, false);

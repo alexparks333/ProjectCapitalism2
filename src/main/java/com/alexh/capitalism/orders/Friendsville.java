@@ -194,6 +194,14 @@ public class Friendsville extends SavedData {
         this.setDirty();
     }
 
+    // a docked mainland ferry hidden again (its blocks taken away by FerryBoat.hide): back to a mooring only
+    public void unbuilt(Mooring m) {
+        m.built = false;
+        m.lo = 0L;
+        m.hi = 0L;
+        this.setDirty();
+    }
+
     public void built(Mooring m, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
         m.built = true;
         m.lo = new BlockPos(box.minX(), box.minY(), box.minZ()).asLong();

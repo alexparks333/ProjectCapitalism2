@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "capitalism:block/card_table_cathedral"
+    },
+    "facing=east": {
+      "model": "capitalism:block/card_table_cathedral",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "capitalism:block/card_table_cathedral",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "capitalism:block/card_table_cathedral",
+      "y": 270
+    }
+  }
+}

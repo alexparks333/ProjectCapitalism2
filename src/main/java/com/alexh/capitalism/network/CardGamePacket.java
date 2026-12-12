@@ -14,12 +14,14 @@ import java.util.List;
 // (client/CardGameScreen). Each step is the whole table as it is AFTER it, from the player's side (side 0 = you,
 // 1 = Shellby), and what happened in it: an attack (who attacked), damage and healing (marks), a card played. Marks
 // and the attacker point at units as they stood BEFORE the step (the step before's board).
-public record CardGamePacket(List<Step> steps) implements CustomPacketPayload {
+// rival: in a Player vs Player game, the other player's name (their face is their skin); empty against an NPC
+public record CardGamePacket(List<Step> steps, String rival) implements CustomPacketPayload {
 
     // head: the numbers
     public static final int YOU_LIFE = 0, YOU_NETHER = 1, YOU_MAX = 2, FOE_LIFE = 3, FOE_NETHER = 4, FOE_MAX = 5, YOU_DECK = 6, FOE_DECK = 7,
         FOE_HAND = 8, TURN = 9, OVER = 10, FIRST = 11, ATK_SIDE = 12, ATK_INDEX = 13, PLAYED = 14, PLAYED_SIDE = 15, COIN = 16, YOU_SLOTS = 17, FOE_SLOTS = 18,
-        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, HEAD = 26;
+        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, MAT = 26, HEAD = 27;
+    // MAT: the table's mat (cards/CardTableBlock.MATS; 0 the classic one)
     // What made a step happen, for the screen to show it: SRC_SIDE/SRC_INDEX where it came from (a unit's index, -1
     // the player, -10 - spot an item, CAST a spell being cast, DECK their deck), SRC_CARD its card (-1 none), FX how it looks flying to
     // what it hits (its marks; TGT_SIDE/TGT_INDEX when it hits nothing that shows a number, like Swiftness).
@@ -72,6 +74,7 @@ public record CardGamePacket(List<Step> steps) implements CustomPacketPayload {
     }
 
     private static void write(ByteBuf buf, CardGamePacket p) {
+        ByteBufCodecs.STRING_UTF8.encode(buf, p.rival);
         ByteBufCodecs.VAR_INT.encode(buf, p.steps.size());
         for (Step s : p.steps) {
             ByteBufCodecs.STRING_UTF8.encode(buf, s.caption);
@@ -85,6 +88,7 @@ public record CardGamePacket(List<Step> steps) implements CustomPacketPayload {
     }
 
     private static CardGamePacket read(ByteBuf buf) {
+        String rival = ByteBufCodecs.STRING_UTF8.decode(buf);
         int n = Math.min(400, ByteBufCodecs.VAR_INT.decode(buf));
         List<Step> steps = new ArrayList<>();
         for (int k = 0; k < n; k++) {
@@ -95,7 +99,7 @@ public record CardGamePacket(List<Step> steps) implements CustomPacketPayload {
             if (items.length < 8) items = new int[]{-1, 0, -1, 0, -1, 0, -1, 0};
             steps.add(new Step(caption, head, you, foe, hand, items, marks));
         }
-        return new CardGamePacket(steps);
+        return new CardGamePacket(steps, rival);
     }
 
     @Override

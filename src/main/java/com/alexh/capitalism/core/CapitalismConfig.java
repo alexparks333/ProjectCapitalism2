@@ -98,7 +98,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue DEATH_TAX_PERCENT;
     public static ModConfigSpec.IntValue INSURANCE_BRONZE_PRICE, INSURANCE_BRONZE_RATE, INSURANCE_SILVER_PRICE, INSURANCE_SILVER_RATE;
     public static ModConfigSpec.IntValue INSURANCE_GOLD_PRICE, INSURANCE_GOLD_RATE, INSURANCE_PREMIUM_PRICE, INSURANCE_PREMIUM_RATE;
-    public static ModConfigSpec.IntValue BLOOD_MOON_INSURANCE_PRICE, DEATH_TAX_CAP;
+    public static ModConfigSpec.IntValue BLOOD_MOON_INSURANCE_PRICE, BOSS_INSURANCE_PRICE, DEATH_TAX_CAP;
 
     // Banker prices (Economy.md), in gold NUGGETS (9 = 1 gold): "N" a piece, or "N/M" for N nuggets per M pieces.
     // Priced by the time it takes to get one and how farmable it is, aiming at about 25 to 60 gold an hour for steady
@@ -342,7 +342,7 @@ public class CapitalismConfig {
     }
 
     // the version of the Banker's list a server has (economy/BankPriceUpgrade brings it up to this)
-    public static final int BANK_PRICES_LATEST = 12;
+    public static final int BANK_PRICES_LATEST = 13;
     public static ModConfigSpec.IntValue BANK_PRICES_VERSION;
 
     // the whole spec (the admin panel, core/AdminPanel, walks it to show and change every setting)
@@ -495,7 +495,7 @@ public class CapitalismConfig {
         BANK_PRICES_VERSION = builder.comment("Leave this alone: which version of the Banker's list the server has. When the mod adds new prices it brings the list up to date once (prices you changed are kept) and sets this")
             .defineInRange("bankPricesVersion", 0, 0, 1000);
         BANK_PRICE_MULTIPLIER = builder.comment("Everything the Banker pays, times this (0.5 = half, 2 = double). NPC shop prices and crafting caps still limit it, so buying from an NPC to sell to the bank never makes money").defineInRange("bankPriceMultiplier", 1.0, 0.1, 10.0);
-        NPC_PRICE_MULTIPLIER = builder.comment("Every NPC shop price (and Grandpa Phoenix's keys, the Traveling Merchant), times this on top of the 50% NPC markup: 1.75 = an NPC charges 2.625x the fair player price. At least 1, so crate keys never pay out more than they cost").defineInRange("npcPriceMultiplier", 1.75, 1.0, 10.0);
+        NPC_PRICE_MULTIPLIER = builder.comment("The regular town NPCs' prices (job NPCs, the Butcher, the Boat Master, the Enchanter's table, the Fisherman's plaques), times this. At 1 they charge 2.625x the fair player price. Not the Traveling Merchant, Friendsville's shops or Grandpa Phoenix's keys (those keep the 50% NPC markup). At least 1, so buying from an NPC to sell to the Banker never makes money").defineInRange("townNpcPriceMultiplier", 1.0, 1.0, 10.0);
         ORDER_BOARD_DAYS = builder.comment("The Order Board: a new batch of Friendsville orders every this many calendar days (1 day = 20 minutes)").defineInRange("orderBoardDays", 2, 1, 30);
         ORDER_BOARD_MAX_PER_PLAYER = builder.comment("The Order Board: how many orders one player may fill from each batch").defineInRange("orderBoardMaxPerPlayer", 3, 1, 15);
         ORDER_BOARD_BIG_EVERY = builder.comment("The Order Board: every this many orders filled (all players together), the next batch has a Big Order from a Friendsville shop").defineInRange("orderBoardBigEvery", 25, 1, 1000);
@@ -544,13 +544,14 @@ public class CapitalismConfig {
         DEATH_TAX_PERCENT = builder.comment("Death tax without insurance (and during a Blood Moon without Blood Moon Insurance), percent").defineInRange("deathTaxPercent", 25, 0, 100);
         INSURANCE_BRONZE_PRICE = builder.comment("Bronze plan: gold a day").defineInRange("bronzePrice", 1, 0, 100000);
         INSURANCE_BRONZE_RATE = builder.comment("Bronze plan: death tax percent").defineInRange("bronzeRate", 20, 0, 100);
-        INSURANCE_SILVER_PRICE = builder.comment("Silver plan: gold a day").defineInRange("silverPrice", 3, 0, 100000);
+        INSURANCE_SILVER_PRICE = builder.comment("Silver plan: gold a day").defineInRange("silverPrice", 2, 0, 100000);
         INSURANCE_SILVER_RATE = builder.comment("Silver plan: death tax percent").defineInRange("silverRate", 15, 0, 100);
-        INSURANCE_GOLD_PRICE = builder.comment("Gold plan: gold a day").defineInRange("goldPrice", 7, 0, 100000);
+        INSURANCE_GOLD_PRICE = builder.comment("Gold plan: gold a day").defineInRange("goldPrice", 4, 0, 100000);
         INSURANCE_GOLD_RATE = builder.comment("Gold plan: death tax percent").defineInRange("goldRate", 10, 0, 100);
-        INSURANCE_PREMIUM_PRICE = builder.comment("Premium plan: gold a day").defineInRange("premiumPrice", 10, 0, 100000);
+        INSURANCE_PREMIUM_PRICE = builder.comment("Premium plan: gold a day").defineInRange("premiumPrice", 7, 0, 100000);
         INSURANCE_PREMIUM_RATE = builder.comment("Premium plan: death tax percent").defineInRange("premiumRate", 5, 0, 100);
         BLOOD_MOON_INSURANCE_PRICE = builder.comment("Blood Moon Insurance: one-time gold, covers every death during the next Blood Moon that starts after buying it").defineInRange("bloodMoonInsurancePrice", 15, 0, 100000);
+        BOSS_INSURANCE_PRICE = builder.comment("Instant Boss Insurance: one-time gold, covers every death (0%) from buying it until the next morning (not during a Blood Moon)").defineInRange("bossInsurancePrice", 15, 0, 100000);
         DEATH_TAX_CAP = builder.comment("The most gold one death can ever cost (the death tax is capped here, whatever the plan)").defineInRange("deathTaxCap", 90, 0, 100000);
         builder.pop();
 
@@ -558,6 +559,6 @@ public class CapitalismConfig {
     }
 
     public static void register(ModContainer container) {
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, SPEC, "capitalism-server.toml");
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SYNCED, SPEC, "capitalism-server.toml");
     }
 }

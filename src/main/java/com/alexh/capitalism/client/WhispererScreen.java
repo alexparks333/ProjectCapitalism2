@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 // Talking to the Whisperer (town/WhispererMenu), drawn in code: a dark cloak-colored panel with two tabs.
-//  - Piece of Advice (first): his last tip on a strip of parchment, and an "Ask" button (1 gold).
+//  - Piece of Advice (first): his last tip on a strip of parchment, and an "Ask" button (3 gold nuggets).
 //  - Knowledge: his Knowledge Pieces on a dark velvet cloth, each on a mat in its quality's color with its price in
 //    emeralds (sold ones crossed out). Click one to buy it.
 // The bottom line shows what you have to pay with (gold or emeralds) and, on Knowledge, a countdown to his restock.
@@ -136,7 +136,7 @@ public class WhispererScreen extends AbstractContainerScreen<WhispererMenu> {
         graphics.fill(askX(), askY(), askX() + 100, askY() + 18, hover ? 0xFFF2D27A : 0xFF8A6A2A);
         graphics.fill(askX() + 1, askY() + 1, askX() + 99, askY() + 17, hover ? 0xFF4A3466 : 0xFF2E1F3E);
         graphics.item(new ItemStack(Items.GOLD_INGOT), askX() + 3, askY() + 1);
-        graphics.text(this.font, advice == null ? "Ask: 1 gold" : "Ask again: 1 gold", askX() + 22, askY() + 5, canPay ? 0xFFF2D27A : 0xFFFF8078, false);
+        graphics.text(this.font, advice == null ? "Ask: 3 nuggets" : "Ask again: 3 nuggets", askX() + 22, askY() + 5, canPay ? 0xFFF2D27A : 0xFFFF8078, false);
 
         String have = "You have " + GoldMoney.format(gold);
         graphics.text(this.font, have, l + 10, t + H - 16, DIM, false);

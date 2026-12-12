@@ -49,8 +49,10 @@ public final class WaterDrinking {
         return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH);
     }
 
-    // The water source the player is looking at, within reach, or null.
+    // The water source the player is looking at, within reach, or null. Never with their head underwater: then the
+    // water's all round them, and a right-click is for the chest or door they're looking at.
     public static @Nullable BlockPos lookedAtWater(Player player) {
+        if (player.isEyeInFluid(FluidTags.WATER)) return null;
         double reach = player.blockInteractionRange();
         Vec3 from = player.getEyePosition();
         Vec3 to = from.add(player.getViewVector(1f).scale(reach));

@@ -17,10 +17,21 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 // The protected town center (Town.isProtected): nobody can break or place blocks there (creative players included),
 // except ops, and on a lot of town land its owner and its tenant (realestate/Properties, RealEstate.md). Explosions
 // leave its blocks alone. Below TOWN_PROTECT_MIN_Y it's ordinary ground.
+// All of Friendsville (orders/Friendsville.KEY: the island, its sea, everything) is protected the same way, fully:
+// only ops build there (Friendsville.md > Protection).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class TownProtection {
 
     private TownProtection() {
+    }
+
+    // protected: the town center, or anywhere in Friendsville
+    public static boolean isProtected(Level level, BlockPos pos) {
+        return friendsville(level) || Town.isProtected(level, pos);
+    }
+
+    private static boolean friendsville(Level level) {
+        return level.dimension() == com.alexh.capitalism.orders.Friendsville.KEY;
     }
 
     // An op: builds anywhere
@@ -30,27 +41,27 @@ public final class TownProtection {
 
     // Can this player build at this spot of the town center: an op, or the owner or tenant of the lot it's on
     public static boolean canBuildAt(Player player, Level level, BlockPos pos) {
-        return canBuild(player) || com.alexh.capitalism.realestate.Properties.canBuild(player, level, pos);
+        return canBuild(player) || (!friendsville(level) && com.alexh.capitalism.realestate.Properties.canBuild(player, level, pos));
     }
 
     @SubscribeEvent
     public static void onBreak(BreakBlockEvent event) {
-        if (!(event.getLevel() instanceof Level level) || !Town.isProtected(level, event.getPos())) return;
+        if (!(event.getLevel() instanceof Level level) || !isProtected(level, event.getPos())) return;
         Player player = event.getPlayer();
         if (canBuildAt(player, level, event.getPos())) return;
         event.setCanceled(true);
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendOverlayMessage(Component.literal("This is the town center: you can only build on a lot you own or lease."));
+            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease."));
         }
     }
 
     @SubscribeEvent
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (!(event.getLevel() instanceof Level level) || !Town.isProtected(level, event.getPos())) return;
+        if (!(event.getLevel() instanceof Level level) || !isProtected(level, event.getPos())) return;
         if (!(event.getEntity() instanceof Player player) || canBuildAt(player, level, event.getPos())) return;
         event.setCanceled(true);
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendOverlayMessage(Component.literal("This is the town center: you can only build on a lot you own or lease."));
+            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease."));
         }
     }
 
@@ -58,9 +69,9 @@ public final class TownProtection {
     // stood about in it (item frames, paintings, armor stands). Mobs and players in the blast still get hurt.
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        event.getAffectedBlocks().removeIf(pos -> Town.isProtected(event.getLevel(), pos));
+        event.getAffectedBlocks().removeIf(pos -> isProtected(event.getLevel(), pos));
         event.getAffectedEntities().removeIf(e -> (e instanceof net.minecraft.world.entity.decoration.HangingEntity
-            || e instanceof net.minecraft.world.entity.decoration.ArmorStand) && Town.isProtected(event.getLevel(), e.blockPosition()));
+            || e instanceof net.minecraft.world.entity.decoration.ArmorStand) && isProtected(event.getLevel(), e.blockPosition()));
     }
 
     // And hostile mobs don't grief in it: no Enderman takes a block, no zombie breaks a door, no Ravager tramples, no
@@ -68,7 +79,7 @@ public final class TownProtection {
     // still eat grass.)
     @SubscribeEvent
     public static void onMobGriefing(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent event) {
-        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy && Town.isProtected(event.getEntity().level(), event.getEntity().blockPosition())) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy && isProtected(event.getEntity().level(), event.getEntity().blockPosition())) {
             event.setCanGrief(false);
         }
     }
@@ -78,7 +89,7 @@ public final class TownProtection {
     // it's your own lot (or you're an op) ──
 
     private static void deny(Player player) {
-        if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal("This is the town center: you can only do that on a lot you own or lease."));
+        if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(friendsville(sp.level()) ? "Friendsville is protected: you can't do that here." : "This is the town center: you can only do that on a lot you own or lease."));
     }
 
     // a town decoration: item frames, paintings, armor stands, leash knots...
@@ -89,7 +100,7 @@ public final class TownProtection {
     @SubscribeEvent
     public static void onHitThing(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
         var target = event.getTarget();
-        if (!townThing(target) || !Town.isProtected(target.level(), target.blockPosition())) return;
+        if (!townThing(target) || !isProtected(target.level(), target.blockPosition())) return;
         if (canBuildAt(event.getEntity(), target.level(), target.blockPosition())) return;
         event.setCanceled(true);
         deny(event.getEntity());
@@ -98,7 +109,7 @@ public final class TownProtection {
     @SubscribeEvent
     public static void onUseThing(PlayerInteractEvent.EntityInteract event) {
         var target = event.getTarget();
-        if (!townThing(target) || !Town.isProtected(target.level(), target.blockPosition())) return;
+        if (!townThing(target) || !isProtected(target.level(), target.blockPosition())) return;
         if (canBuildAt(event.getEntity(), target.level(), target.blockPosition())) return;
         event.setCanceled(true);
         deny(event.getEntity());
@@ -113,12 +124,18 @@ public final class TownProtection {
     }
 
     // on a block: the item does nothing there (the block itself still works: doors, chests, buttons)
+    // In Friendsville every item used on a block does nothing for non-ops (bone meal, item frames, paintings, armor
+    // stands, spawn eggs...); blocks themselves still work (doors, chests, card tables, slot machines)
     @SubscribeEvent
     public static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (friendsville(event.getLevel()) && !event.getItemStack().isEmpty() && !canBuild(event.getEntity())) {
+            event.setUseItem(net.minecraft.util.TriState.FALSE);
+            return;
+        }
         if (!changesTown(event.getItemStack())) return;
         Level level = event.getLevel();
         BlockPos at = event.getPos().relative(event.getFace() == null ? net.minecraft.core.Direction.UP : event.getFace());
-        if (!Town.isProtected(level, event.getPos()) && !Town.isProtected(level, at)) return;
+        if (!isProtected(level, event.getPos()) && !isProtected(level, at)) return;
         if (canBuildAt(event.getEntity(), level, event.getPos()) && canBuildAt(event.getEntity(), level, at)) return;
         event.setUseItem(net.minecraft.util.TriState.FALSE);
         deny(event.getEntity());
@@ -127,13 +144,58 @@ public final class TownProtection {
     // a bucket or a fire charge used at the air: where it would land
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
-        if (!changesTown(event.getItemStack())) return;
         Player player = event.getEntity();
         Level level = event.getLevel();
+        // (in Friendsville an empty bucket can't scoop the island's water either)
+        if (friendsville(level) && event.getItemStack().is(net.minecraft.world.item.Items.BUCKET) && !canBuild(player)) {
+            event.setCanceled(true);
+            deny(player);
+            return;
+        }
+        if (!changesTown(event.getItemStack())) return;
         var hit = player.pick(player.blockInteractionRange(), 0.0F, true);
         BlockPos at = hit instanceof net.minecraft.world.phys.BlockHitResult b ? b.getBlockPos().relative(b.getDirection()) : player.blockPosition();
-        if (!Town.isProtected(level, at) || canBuildAt(player, level, at)) return;
+        if (!isProtected(level, at) || canBuildAt(player, level, at)) return;
         event.setCanceled(true);
         deny(player);
+    }
+
+    // A player's arrow, trident or snowball doesn't knock down the town's (or Friendsville's) item frames, paintings or
+    // armor stands: it bounces off them (a trident comes back down, never lost). Fishing bobbers are left alone.
+    @SubscribeEvent
+    public static void onProjectileHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        var projectile = event.getProjectile();
+        if (projectile instanceof net.minecraft.world.entity.projectile.FishingHook) return;
+        if (!(projectile.getOwner() instanceof Player shooter) || canBuild(shooter)) return;
+        Level level = projectile.level();
+        var hit = event.getRayTraceResult();
+        boolean stop = hit instanceof net.minecraft.world.phys.EntityHitResult e && townThing(e.getEntity()) && isProtected(level, e.getEntity().blockPosition())
+            && !canBuildAt(shooter, level, e.getEntity().blockPosition());
+        if (!stop) return;
+        event.setCanceled(true);
+        projectile.setDeltaMovement(projectile.getDeltaMovement().scale(-0.1));
+    }
+
+    // Nobody tramples the farmland in town or in Friendsville (unless it's their own lot)
+    @SubscribeEvent
+    public static void onTrample(BlockEvent.FarmlandTrampleEvent event) {
+        if (!(event.getLevel() instanceof Level level) || !isProtected(level, event.getPos())) return;
+        if (event.getEntity() instanceof Player player && canBuildAt(player, level, event.getPos())) return;
+        event.setCanceled(true);
+    }
+
+    // No fighting in Friendsville, ever (The Purge too): a player (or their pet, or their arrow) only hurts monsters
+    // there: the Sand Crab, the Megalodon, anything hostile. Never another player, an islander, a pet or an animal.
+    // (Monsters and the bosses still hurt players.)
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGH)
+    public static void onIslandDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        var victim = event.getEntity();
+        if (!friendsville(victim.level()) || victim instanceof net.minecraft.world.entity.monster.Enemy) return;
+        var attacker = event.getSource().getEntity();
+        Player behind = attacker instanceof Player p ? p
+            : attacker instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwner() instanceof Player owner ? owner : null;
+        if (behind == null || behind == victim) return;
+        event.setCanceled(true);
+        if (behind instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal("Friendsville is a friendly place: no fighting here.").withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 }

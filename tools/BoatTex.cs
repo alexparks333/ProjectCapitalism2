@@ -813,13 +813,21 @@ public static partial class BoatTex
         }
         if (name == "megalodon_jaws")
         {
-            // CANVAS: the jaw's cartilage, dried: pale tan, darker at its edges, pitted with pores, a few cracks
+            // CANVAS: the jaw's cartilage, old and dried: yellowed bone-tan, stained brown in its pits, cracked
             Zone(0, 84, 64, 32, (u, v) =>
             {
-                Color c = Mix(Rgb(176, 156, 118), Rgb(222, 206, 168), Fbm(u * 0.4, v * 0.4, 811));
-                c = Mul(c, 0.85 + 0.2 * Fbm(u * 1.6, v * 1.6, 812));
-                if (Hash((int)(u * 4), (int)(v * 4), 813) < 0.05) c = Mul(c, 0.7);
-                if (Fbm(u * 2.2, v * 0.3, 814) > 0.78) c = Rgb(120, 100, 70);
+                Color c = Mix(Rgb(150, 126, 84), Rgb(206, 186, 138), Fbm(u * 0.4, v * 0.4, 811));
+                c = Mul(c, 0.78 + 0.25 * Fbm(u * 1.6, v * 1.6, 812));
+                if (Hash((int)(u * 4), (int)(v * 4), 813) < 0.08) c = Mul(c, 0.6);
+                if (Fbm(u * 2.2, v * 0.3, 814) > 0.74) c = Rgb(92, 70, 42);
+                if (Fbm(u * 0.7, v * 0.7, 815) > 0.8) c = Mix(c, Rgb(110, 30, 24), 0.45);
+                return c;
+            }, false);
+            // RED: wet dark gums and old blood: deep crimson, near-black in places, a few glossy highlights
+            Zone(192, 32, 32, 12, (u, v) =>
+            {
+                Color c = Mix(Rgb(70, 8, 12), Rgb(150, 24, 30), Fbm(u * 0.6, v * 0.6, 816));
+                if (Hash((int)u, (int)v, 817) < 0.06) c = Rgb(210, 90, 90);
                 return c;
             }, false);
             // BONE: the teeth: white enamel, yellowed toward the root, a hint of serration
@@ -827,6 +835,24 @@ public static partial class BoatTex
             {
                 Color c = Mix(Rgb(252, 252, 246), Rgb(220, 206, 160), Math.Min(1, (v % 8) / 9.0));
                 if (u % 2 < 0.4) c = Mul(c, 0.9);
+                return c;
+            }, false);
+            // OLDWOOD: the board: old driftwood planks, sun-bleached grey-brown, deep grain running across, cracks, a few
+            // knots, salt-stained and darker toward their ends
+            Zone(128, 148, 64, 32, (u, v) =>
+            {
+                double grain = Fbm(u * 0.08, v * 0.9, 821);
+                Color c = Mix(Rgb(92, 78, 62), Rgb(150, 136, 114), grain);
+                c = Mul(c, 0.86 + 0.18 * Fbm(u * 0.5, v * 0.5, 822));
+                if (Fbm(u * 0.04, v * 1.6, 823) > 0.7) c = Rgb(52, 42, 34);
+                if (Hash((int)(u / 6), (int)(v / 4), 824) < 0.04) c = Mix(c, Rgb(60, 46, 34), 0.7);
+                if (Fbm(u * 0.2, v * 0.2, 825) > 0.76) c = Mix(c, Rgb(196, 194, 182), 0.35);
+                return c;
+            }, false);
+            // GREY: rusty nails and the hook: dark iron gone orange
+            Zone(208, 44, 48, 40, (u, v) =>
+            {
+                Color c = Mix(Rgb(70, 52, 40), Rgb(150, 78, 36), Fbm(u * 0.7, v * 0.7, 826));
                 return c;
             }, false);
         }

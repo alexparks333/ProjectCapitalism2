@@ -129,15 +129,31 @@ public final class CardGame {
         }
     }
 
-    private record Death(int side, int index, TradingCard card, boolean small) {
+    private record Death(int side, int index, TradingCard card, boolean small, boolean respawned) {
     }
 
     private final BlockPos table;
     // who you're playing (Shellby, or a challenger: CardLadder), and its name for the captions; you (null in the self-test)
     final Challenger challenger;
     final String foe;
-    private final ServerPlayer player;
+    private ServerPlayer player;
+    // A game between two players (a Player vs Player table: see table) has no AI: side 0 is who sat down first, side 1
+    // who joined them. Each sees the table from their own side (every step is made twice: view), and the captions
+    // name them both ("Alex plays Zombie"). In an NPC game side 0 is "you" and side 1 the NPC.
+    final boolean pvp;
+    private final ServerPlayer[] players = new ServerPlayer[2];
+    private final String[] names = {"You", ""};
+    // the steps for side 1's player (a PvP game); a player who's left gets nothing more
+    private final List<CardGamePacket.Step> steps1 = new ArrayList<>();
+    private final boolean[] gone = new boolean[2];
+    // PvP: each player's turns in a row that ran out of time (MAX_TIMEOUTS: they've gone, the other wins)
+    private final int[] timeouts = new int[2];
+    static final int MAX_TIMEOUTS = 2, MAX_SEND = 350;
+    // when the turn started: a PvP turn whose screen has stopped answering ends on the server (onServerTick)
+    private long turnAt = System.currentTimeMillis();
     private final ResourceKey<Level> dimension;
+    // the mat it's played on (the table's: CardTableBlock.MATS)
+    private final int mat;
     private final RandomSource random = RandomSource.create();
     private final Side[] sides = {new Side(), new Side()};
     private final List<CardGamePacket.Step> steps = new ArrayList<>();
@@ -158,9 +174,13 @@ public final class CardGame {
     private CardGame(ServerPlayer sp, BlockPos table, List<TradingCard> deck, Challenger foe) {
         this.table = table.immutable();
         this.dimension = sp.level().dimension();
+        this.mat = CardTableBlock.matAt(sp.level(), table);
         this.player = sp;
+        this.pvp = false;
+        this.players[0] = sp;
         this.challenger = foe;
         this.foe = foe.title;
+        this.names[1] = foe.title;
         this.sides[0].deck.addAll(deck);
         // theirs (Challenger.deck: 32 cards, no more than MAX_COPIES of a card, the same rule as yours)
         this.sides[1].deck.addAll(foe.deck(this.random));
@@ -168,13 +188,58 @@ public final class CardGame {
         shuffle(this.sides[1].deck, this.random);
     }
 
+    // a Player vs Player game: a (who sat down first, side 0) against b (who joined, side 1)
+    private CardGame(ServerPlayer a, ServerPlayer b, BlockPos table, List<TradingCard> deckA, List<TradingCard> deckB) {
+        this.table = table.immutable();
+        this.dimension = a.level().dimension();
+        this.mat = CardTableBlock.matAt(a.level(), table);
+        this.player = a;
+        this.pvp = true;
+        this.players[0] = a;
+        this.players[1] = b;
+        this.names[0] = a.getName().getString();
+        this.names[1] = b.getName().getString();
+        this.challenger = Challenger.SHELLBY;
+        this.foe = this.names[1];
+        this.sides[0].deck.addAll(deckA);
+        this.sides[1].deck.addAll(deckB);
+        shuffle(this.sides[0].deck, this.random);
+        shuffle(this.sides[1].deck, this.random);
+    }
+
+    // ── the captions' words for a side: an NPC game's player is "you"; everyone else (the NPC, both players in a PvP
+    // game) by name ──
+
+    boolean mine(int side) {
+        return !this.pvp && side == 0;
+    }
+
+    String name(int side) {
+        return this.pvp ? this.names[side] : side == 0 ? "You" : this.foe;
+    }
+
+    String your(int side) {
+        return this.mine(side) ? "your" : this.name(side) + "'s";
+    }
+
+    String obj(int side) {
+        return this.mine(side) ? "you" : this.name(side);
+    }
+
+    String both() {
+        return this.pvp ? this.names[0] + " and " + this.names[1] : "you and " + this.foe;
+    }
+
     // â”€â”€ the self-test (cards/CardTests): random games with every card, both sides â”€â”€
 
     private CardGame(List<TradingCard> you, List<TradingCard> him) {
         this.player = null;
+        this.pvp = false;
         this.challenger = Challenger.SHELLBY;
         this.foe = Challenger.SHELLBY.title;
+        this.names[1] = this.foe;
         this.table = BlockPos.ZERO;
+        this.mat = 0;
         this.dimension = Level.OVERWORLD;
         this.sides[0].deck.addAll(you);
         this.sides[1].deck.addAll(him);
@@ -182,8 +247,9 @@ public final class CardGame {
         shuffle(this.sides[1].deck, this.random);
     }
 
-    // Plays `games` games: you at random (every card, every target, attacks, ending turns), Shellby as he plays,
-    // both with decks from every set. Returns what went wrong: a crash, or a broken table after something happened.
+    // Plays `games` games, decks from every set: half of them you at random (every card, every target, attacks,
+    // ending turns) against Shellby as he plays; the other half BOTH sides at random (as in Player vs Player: side 1
+    // casts everything too). Returns what went wrong: a crash, or a broken table after something happened.
     static List<String> selfTest(int games, Map<TradingCard, Integer> playedCount) {
         List<String> problems = new ArrayList<>();
         List<TradingCard> pool = new ArrayList<>();
@@ -197,10 +263,21 @@ public final class CardGame {
             }
             CardGame game = new CardGame(a, b);
             String doing = "starting";
+            boolean both = n % 2 == 1;
             try {
-                game.begin();
+                if (both) {
+                    // (begin() lets Shellby play if he goes first: not in a both-random game)
+                    game.first = r.nextInt(2);
+                    game.sides[game.first].first = true;
+                    for (int i = 0; i < 3 && !game.sides[game.first].deck.isEmpty(); i++) game.sides[game.first].hand.add(game.sides[game.first].deck.removeLast());
+                    for (int i = 0; i < 4 && !game.sides[1 - game.first].deck.isEmpty(); i++) game.sides[1 - game.first].hand.add(game.sides[1 - game.first].deck.removeLast());
+                    game.startTurn(game.first);
+                } else {
+                    game.begin();
+                }
                 for (int guard = 0; guard < 600 && game.over == 0; guard++) {
-                    Side s = game.sides[0];
+                    int me = both ? game.current : 0;
+                    Side s = game.sides[me];
                     int roll = r.nextInt(10);
                     if (roll < 6 && !s.hand.isEmpty()) {
                         int h = r.nextInt(s.hand.size());
@@ -209,23 +286,23 @@ public final class CardGame {
                         if (c.isUnit()) { x = r.nextInt(s.units.size() + 1); y = 0; }
                         else if (c.isItem()) { x = r.nextInt(ITEM_SLOTS); y = 0; }
                         else { x = r.nextInt(3) - 1; y = x < 0 ? -1 : r.nextInt(game.sides[x].units.size() + 1) - 1; if (y < 0 && x >= 0 && !game.sides[x].units.isEmpty()) y = 0; }
-                        doing = "you play " + c + " (" + x + ", " + y + ")";
+                        doing = "side " + me + " plays " + c + " (" + x + ", " + y + ")";
                         int before = s.nether;
-                        game.play(0, h, x, y);
+                        game.play(me, h, x, y);
                         if (s.nether != before) playedCount.merge(c, 1, Integer::sum);
                     } else if (roll < 9 && !s.units.isEmpty()) {
                         int at = r.nextInt(s.units.size());
-                        doing = "your " + s.units.get(at).name() + " attacks";
-                        game.attack(0, at, r.nextInt(game.sides[1].units.size() + 1) - 1);
+                        doing = "side " + me + "'s " + s.units.get(at).name() + " attacks";
+                        game.attack(me, at, r.nextInt(game.sides[1 - me].units.size() + 1) - 1);
                     } else {
-                        doing = "you end your turn";
-                        game.endTurn(0);
-                        if (game.over == 0) {
+                        doing = "side " + me + " ends the turn";
+                        game.endTurn(me);
+                        if (game.over == 0 && !both) {
                             doing = "Shellby's turn (hand " + game.sides[1].hand + ")";
                             game.shellby();
                         }
                     }
-                    String bad = game.broken();
+                    String bad = game.broken(both);
                     if (bad != null) {
                         problems.add("game " + n + ", after " + doing + ": " + bad);
                         break;
@@ -242,7 +319,7 @@ public final class CardGame {
     }
 
     // what's wrong with the table now (nothing should be half done between moves), or null
-    private String broken() {
+    private String broken(boolean both) {
         if (this.casting) return "still casting";
         if (!this.deaths.isEmpty() && this.over == 0) return "deaths waiting";
         for (int p = 0; p < 2; p++) {
@@ -258,7 +335,7 @@ public final class CardGame {
             for (Item i : s.items) if (i != null && i.turns <= 0) return i.card + " has " + i.turns + " turns left";
             if (s.units.size() > s.slots() + 1) return "side " + p + " has " + s.units.size() + " units in " + s.slots() + " spots";
         }
-        if (this.over == 0 && this.current != 0) return "it's Shellby's turn after a move";
+        if (this.over == 0 && this.current != 0 && !both) return "it's Shellby's turn after a move";
         return null;
     }
 
@@ -339,7 +416,7 @@ public final class CardGame {
             // Payback (Chad-Steve): the enemy hero takes it too
             if (u.card == TradingCard.BRAWLER) {
                 this.hurt(1 - side, -1, amount);
-                this.note += " Payback: " + amount + " to " + (side == 0 ? this.foe + "!" : "you!");
+                this.note += " Payback: " + amount + " to " + this.obj(1 - side) + "!";
             }
             return;
         } else return;
@@ -454,10 +531,10 @@ public final class CardGame {
             if (s.deck.isEmpty()) {
                 s.fatigue++;
                 this.hurt(p, -1, s.fatigue);
-                this.event((p == 0 ? "You're" : this.foe + "'s") + " out of cards! Fatigue: " + s.fatigue + " damage.", -1, -1);
+                this.event((this.mine(p) ? "You're" : this.name(p) + "'s") + " out of cards! Fatigue: " + s.fatigue + " damage.", -1, -1);
             } else if (s.hand.size() >= HAND_MAX) {
                 TradingCard burnt = s.deck.removeLast();
-                this.say((p == 0 ? "Your" : this.foe + "'s") + " hand is full: " + burnt.title + " is lost.");
+                this.say((this.mine(p) ? "Your" : this.name(p) + "'s") + " hand is full: " + burnt.title + " is lost.");
             } else {
                 s.hand.add(s.deck.removeLast());
             }
@@ -503,7 +580,7 @@ public final class CardGame {
                 }
                 if (u.hp <= 0) {
                     units.remove(i);
-                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased));
+                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased, u.respawned));
                     caption += " " + u.name() + " is knocked out!";
                 }
             }
@@ -518,7 +595,7 @@ public final class CardGame {
             Death d = this.deaths.removeFirst();
             if (!d.small) CardAbilities.died(this, d.side, d.index, d.card);
             // the Sculk Horror: its side's Death Knells happen twice
-            if (!d.small && this.over == 0 && d.card.moveText.contains("Death Knell") && this.hasUnit(d.side, TradingCard.SCULK_HORROR)) {
+            if (!d.small && this.over == 0 && d.card.moveText.contains("Death Knell") && d.card != TradingCard.UNDYING_CAPTAIN && this.hasUnit(d.side, TradingCard.SCULK_HORROR)) {
                 this.say("The Sculk Horror shrieks: " + d.card.title + "'s Death Knell happens again!");
                 CardAbilities.died(this, d.side, Math.min(d.index, this.sides[d.side].units.size()), d.card);
             }
@@ -528,6 +605,8 @@ public final class CardGame {
                 if (at >= 0) {
                     Unit back = this.sides[d.side].units.get(at);
                     back.hp = 1;
+                    // (Steve's Respawn and the Axolotl's Play Dead stay used up)
+                    back.respawned = d.respawned();
                     this.useUp(d.side, anchor);
                     this.from(d.side, -10 - anchor, TradingCard.RESPAWN_ANCHOR, CardGamePacket.FX_HEAL);
                     this.at(d.side, at);
@@ -540,18 +619,88 @@ public final class CardGame {
 
     // ── starting, and what the screen sends ──
 
-    // Right-clicking a Card Table: start a game (or see the one you're in again)
-    public static void start(ServerPlayer sp, BlockPos table) {
-        start(sp, table, Challenger.SHELLBY);
+    // How near Shellby or a challenger a table has to be to be theirs (an admin's table in the Card Shop)
+    private static final double NPC_TABLE = 4;
+
+    // Right-clicking a Card Table (CardTableBlock): back to the game you're in; else a table an admin put by Shellby or
+    // a challenger in the Card Shop (one of them within NPC_TABLE blocks) plays them (a challenger only in ladder
+    // order: CardLadder.challenge); every other table, any a player put down, is Player vs Player (sit)
+    public static void table(ServerPlayer sp, BlockPos pos) {
+        CardGame game = GAMES.get(sp.getUUID());
+        if (game != null) {
+            game.reopen(sp);
+            return;
+        }
+        com.alexh.capitalism.friendsville.IslandNpc npc = dealerNear(sp.level(), pos);
+        if (npc == null) {
+            sit(sp, pos);
+            return;
+        }
+        Challenger c = npc.role() == com.alexh.capitalism.friendsville.IslandNpc.Role.DEALER ? Challenger.SHELLBY : Challenger.valueOf(npc.role().name());
+        if (c == Challenger.SHELLBY) start(sp, pos, c);
+        else CardLadder.challenge(sp, c, pos);
     }
 
+    // the nearest of Shellby and the challengers to a table (null: it's a PvP table)
+    private static com.alexh.capitalism.friendsville.@org.jspecify.annotations.Nullable IslandNpc dealerNear(Level level, BlockPos pos) {
+        com.alexh.capitalism.friendsville.IslandNpc best = null;
+        double bestD = Double.MAX_VALUE;
+        for (com.alexh.capitalism.friendsville.IslandNpc n : level.getEntitiesOfClass(com.alexh.capitalism.friendsville.IslandNpc.class,
+            new net.minecraft.world.phys.AABB(pos).inflate(NPC_TABLE))) {
+            var role = n.role();
+            if (role == null || (role != com.alexh.capitalism.friendsville.IslandNpc.Role.DEALER && !"challenger".equals(role.mark))) continue;
+            double d = n.distanceToSqr(Vec3.atCenterOf(pos));
+            if (d < bestD) {
+                bestD = d;
+                best = n;
+            }
+        }
+        return best;
+    }
+
+    // a game against Shellby or a challenger (CardLadder.challenge: right-clicking one, or their table)
     public static void start(ServerPlayer sp, BlockPos table, Challenger foe) {
         CardGame game = GAMES.get(sp.getUUID());
         if (game != null) {
-            game.step("Your game against " + game.foe + ", still going.");
-            game.send(sp);
+            game.reopen(sp);
             return;
         }
+        List<TradingCard> deck = deckOf(sp);
+        if (deck == null) return;
+        SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+        game = new CardGame(sp, table, deck, foe);
+        GAMES.put(sp.getUUID(), game);
+        game.begin();
+        game.send();
+    }
+
+    // see the game you're in again (your turn's clock starts over: the screen counts from when it opens)
+    private void reopen(ServerPlayer sp) {
+        if (this.current == this.sideOf(sp)) this.turnAt = System.currentTimeMillis();
+        this.step(this.pvp ? "" : "Your game against " + this.foe + ", still going.");
+        this.send();
+    }
+
+    // (CardLadder: right-clicking a challenger while you're in a game takes you back to it, no chat)
+    public static boolean inGame(ServerPlayer sp) {
+        return GAMES.containsKey(sp.getUUID());
+    }
+
+    // A table broken (CardTableBlock): whoever sat at it gets up; a game at it ends, a draw
+    public static void tableGone(Level level, BlockPos pos) {
+        SEATS.remove(new Seat(level.dimension(), pos.immutable()));
+        for (CardGame game : new ArrayList<>(new java.util.LinkedHashSet<>(GAMES.values()))) {
+            if (game.dimension != level.dimension() || !game.table.equals(pos)) continue;
+            if (game.over == 0) {
+                game.finish(3, "The card table was broken. Nobody wins.");
+                game.send();
+            }
+            game.end();
+        }
+    }
+
+    // their deck: every trading card in their inventory, if it's a legal deck (else they're told why, and null)
+    private static java.util.@org.jspecify.annotations.Nullable List<TradingCard> deckOf(ServerPlayer sp) {
         List<TradingCard> deck = new ArrayList<>();
         for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
             ItemStack stack = sp.getInventory().getItem(i);
@@ -563,7 +712,7 @@ public final class CardGame {
         if (deck.size() < MIN_DECK) {
             sp.sendSystemMessage(Component.literal("You need at least " + MIN_DECK + " trading cards in your inventory to play (you have " + deck.size()
                 + "). Shellby sells booster packs at the Card Shop.").withStyle(ChatFormatting.YELLOW));
-            return;
+            return null;
         }
         Map<TradingCard, Integer> copies = new java.util.EnumMap<>(TradingCard.class);
         for (TradingCard c : deck) copies.merge(c, 1, Integer::sum);
@@ -572,17 +721,104 @@ public final class CardGame {
         if (!over.isEmpty()) {
             sp.sendSystemMessage(Component.literal("A deck can only have " + MAX_COPIES + " of the same card (numbered ones count too). You have "
                 + String.join(", ", over) + ". Put the extras away in a chest first.").withStyle(ChatFormatting.YELLOW));
-            return;
+            return null;
         }
         if (deck.size() > MAX_DECK) {
             sp.sendSystemMessage(Component.literal("You can play with at most " + MAX_DECK + " trading cards in your inventory (you have " + deck.size()
                 + "). Put some away in a chest first.").withStyle(ChatFormatting.YELLOW));
+            return null;
+        }
+        return deck;
+    }
+
+    // ── Player vs Player: sitting down at a table, someone joining ──
+
+    // a PvP table someone's sat down at, waiting for an opponent: the table -> who
+    private record Seat(ResourceKey<Level> dimension, BlockPos pos) {
+    }
+
+    private static final Map<Seat, UUID> SEATS = new HashMap<>();
+
+    private static void tell(ServerPlayer sp, String line, ChatFormatting color) {
+        sp.sendSystemMessage(Component.literal(line).withStyle(color));
+    }
+
+    // still at the table (alive, in its world, within reach)
+    private static boolean near(ServerPlayer sp, ResourceKey<Level> dimension, BlockPos table) {
+        return sp.isAlive() && sp.level().dimension() == dimension && sp.distanceToSqr(Vec3.atCenterOf(table)) <= REACH * REACH;
+    }
+
+    // The first to right-click a free PvP table sits down and waits; the next player to right-click it plays them
+    private static void sit(ServerPlayer sp, BlockPos pos) {
+        Seat seat = new Seat(sp.level().dimension(), pos.immutable());
+        for (CardGame g : GAMES.values()) {
+            if (g.pvp && g.over == 0 && g.dimension == seat.dimension() && g.table.equals(seat.pos())) {
+                tell(sp, "This table's taken: " + g.names[0] + " and " + g.names[1] + " are playing. Find another table, or wait.", ChatFormatting.YELLOW);
+                return;
+            }
+        }
+        UUID waiting = SEATS.get(seat);
+        if (sp.getUUID().equals(waiting)) {
+            tell(sp, "Still waiting for someone to play you: another player right-clicks this table. (Walk away to get up.)", ChatFormatting.GRAY);
             return;
         }
-        game = new CardGame(sp, table, deck, foe);
+        List<TradingCard> deck = deckOf(sp);
+        if (deck == null) return;
+        ServerPlayer other = waiting == null ? null : sp.level().getServer().getPlayerList().getPlayer(waiting);
+        if (other == null || GAMES.containsKey(waiting) || !near(other, seat.dimension(), seat.pos())) {
+            SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+            SEATS.put(seat, sp.getUUID());
+            tell(sp, "You sit down at the card table. Waiting for an opponent: another player right-clicks this table to play you. (Walk away to get up.)", ChatFormatting.AQUA);
+            return;
+        }
+        SEATS.remove(seat);
+        List<TradingCard> theirs = deckOf(other);
+        if (theirs == null) {
+            tell(other, sp.getName().getString() + " sat down to play you, but your deck isn't ready (see above). You got up from the table.", ChatFormatting.YELLOW);
+            SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+            SEATS.put(seat, sp.getUUID());
+            tell(sp, other.getName().getString() + "'s deck isn't ready, so they got up. You sit down and wait for an opponent instead.", ChatFormatting.AQUA);
+            return;
+        }
+        SEATS.values().removeIf(u -> u.equals(sp.getUUID()));
+        CardGame game = new CardGame(other, sp, pos, theirs, deck);
+        GAMES.put(other.getUUID(), game);
         GAMES.put(sp.getUUID(), game);
         game.begin();
-        game.send(sp);
+        game.send();
+    }
+
+    // A player leaves the game (Esc, walking away, logging out, dying). An NPC game just ends (the NPC takes it); a PvP
+    // game goes to the other player, who's told.
+    // `closed`: they closed their screen (Esc) themselves, so it isn't sent to them; anything else (walking away,
+    // dying, running out of time) shows them the end on the screen they've still got open.
+    private void leave(int me, String why, boolean closed) {
+        ServerPlayer sp = this.players[me];
+        if (this.over == 0) {
+            if (sp != null && !this.gone[me]) tell(sp, "You " + why + ". " + (this.pvp ? this.names[1 - me] : this.foe) + " takes this one.", ChatFormatting.GRAY);
+            boolean quiet = this.gone[me] || closed;
+            this.gone[me] = quiet;
+            if (this.pvp) {
+                this.finish(me == 0 ? 2 : 1, this.names[me] + " " + why + ". " + this.names[1 - me] + " wins!");
+                this.send();
+            } else if (!quiet) {
+                // (an NPC game: no ladder either way; just the end on their screen)
+                this.over = 2;
+                this.step("You " + why + ". " + this.foe + " takes this one.");
+                this.send();
+            }
+        }
+        this.end();
+    }
+
+    // the game's done: nobody's in it any more
+    private void end() {
+        for (ServerPlayer sp : this.players) if (sp != null && GAMES.get(sp.getUUID()) == this) GAMES.remove(sp.getUUID());
+    }
+
+    // which side this player's on
+    private int sideOf(ServerPlayer sp) {
+        return this.pvp && this.players[1] != null && this.players[1].getUUID().equals(sp.getUUID()) ? 1 : 0;
     }
 
     private void begin() {
@@ -592,35 +828,50 @@ public final class CardGame {
         for (int i = 0; i < 3 && !f.deck.isEmpty(); i++) f.hand.add(f.deck.removeLast());
         for (int i = 0; i < 4 && !second.deck.isEmpty(); i++) second.hand.add(second.deck.removeLast());
         this.coin = true;
-        this.step(this.first == 0 ? "You go first!" : this.foe + " goes first! You start with an extra card.");
+        this.step(this.pvp ? this.names[this.first] + " goes first! " + this.names[1 - this.first] + " starts with an extra card."
+            : this.first == 0 ? "You go first!" : this.foe + " goes first! You start with an extra card.");
         this.coin = false;
         this.startTurn(this.first);
-        if (this.first == 1) this.shellby();
+        if (this.first == 1 && !this.pvp) this.shellby();
     }
 
     public static void act(ServerPlayer sp, CardGameActionPacket packet) {
         CardGame game = GAMES.get(sp.getUUID());
         if (game == null) return;
+        int me = game.sideOf(sp);
         if (packet.action() == CardGameActionPacket.LEAVE) {
-            GAMES.remove(sp.getUUID());
-            if (game.over == 0) sp.sendSystemMessage(Component.literal("You left the card table. " + game.foe + " takes this one.").withStyle(ChatFormatting.GRAY));
+            game.leave(me, "left the card table", true);
             return;
         }
-        if (game.over != 0 || game.current != 0) return;
+        if (game.over != 0 || game.current != me) return;
         switch (packet.action()) {
-            case CardGameActionPacket.PLAY -> game.play(0, packet.a(), packet.b(), packet.c());
-            case CardGameActionPacket.ATTACK -> game.attack(0, packet.a(), packet.b());
+            case CardGameActionPacket.PLAY -> {
+                game.timeouts[me] = 0;
+                // side 1 sees the table mirrored (view): a spell's target side comes in as theirs, so flip it back
+                int targetSide = packet.b();
+                Side s = game.sides[me];
+                boolean spell = packet.a() >= 0 && packet.a() < s.hand.size() && !s.hand.get(packet.a()).isUnit() && !s.hand.get(packet.a()).isItem();
+                if (me == 1 && spell && (targetSide == 0 || targetSide == 1)) targetSide = 1 - targetSide;
+                game.play(me, packet.a(), targetSide, packet.c());
+            }
+            case CardGameActionPacket.ATTACK -> game.attack(me, packet.a(), packet.b());
             case CardGameActionPacket.END_TURN -> {
-                game.endTurn(0);
-                if (game.over == 0) game.shellby();
+                // (c = 1: the screen's clock ran out, not a click) two in a row in PvP: they've gone
+                if (game.pvp && packet.c() == 1 && ++game.timeouts[me] >= MAX_TIMEOUTS) {
+                    game.leave(me, "ran out of time " + MAX_TIMEOUTS + " turns in a row", false);
+                    return;
+                }
+                if (packet.c() != 1) game.timeouts[me] = 0;
+                game.endTurn(me);
+                if (game.over == 0 && !game.pvp) game.shellby();
             }
             default -> {
             }
         }
         // (nothing happened: the screen still wants to hear back)
         if (game.steps.isEmpty()) game.step("");
-        game.send(sp);
-        if (game.over != 0) GAMES.remove(sp.getUUID());
+        game.send();
+        if (game.over != 0) game.end();
     }
 
     // ── turns ──
@@ -628,6 +879,7 @@ public final class CardGame {
     private void startTurn(int p) {
         if (this.over != 0) return;
         this.current = p;
+        this.turnAt = System.currentTimeMillis();
         Side s = this.sides[p];
         s.turns++;
         this.totalTurns++;
@@ -639,13 +891,13 @@ public final class CardGame {
             u.asleep = false;
             u.extraAttacks = 0;
         }
-        this.step(p == 0 ? "Your turn! " + s.nether + " Nether." : this.foe + "'s turn.");
+        this.step(this.mine(p) ? "Your turn! " + s.nether + " Nether." : this.name(p) + "'s turn." + (this.pvp ? " " + s.nether + " Nether." : ""));
         // the turn's card, shown flying from the deck (else it'd only turn up with the next thing that happens)
         int before = s.hand.size();
         this.draw(p, 1);
         if (this.over == 0 && s.hand.size() > before) {
             this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
-            this.say(p == 0 ? "You draw " + s.hand.getLast().title + "." : this.foe + " draws a card.");
+            this.say(this.mine(p) ? "You draw " + s.hand.getLast().title + "." : this.name(p) + " draws a card.");
         }
         // the items: their turn's doing, then a turn off; at none left they break
         for (int spot = 0; spot < ITEM_SLOTS && this.over == 0; spot++) {
@@ -658,7 +910,7 @@ public final class CardGame {
                 s.items[spot] = null;
                 this.mark(p, -10 - spot, 0);
                 this.from(p, -10 - spot, item.card, CardGamePacket.FX_NONE);
-                this.event((p == 0 ? "Your " : this.foe + "'s ") + item.card.title + " breaks.", -1, -1);
+                this.event((this.mine(p) ? "Your " : this.name(p) + "'s ") + item.card.title + " breaks.", -1, -1);
                 CardAbilities.itemBroke(this, p, spot, item.card, false);
             }
         }
@@ -672,9 +924,14 @@ public final class CardGame {
                 sick = true;
             }
         }
-        if (sick && this.over == 0) this.event((p == 0 ? "Your" : this.foe + "'s") + " Withered and Poisoned units take 1 damage.", -1, -1);
+        if (sick && this.over == 0) this.event((this.mine(p) ? "Your" : this.name(p) + "'s") + " Withered and Poisoned units take 1 damage.", -1, -1);
         // the units' start of turn
-        for (int i = 0; i < s.units.size() && this.over == 0; i++) CardAbilities.unitTurnStart(this, p, i, s.units.get(i).card);
+        // (a copy: one may die or be added while they go; each looked up where it is now)
+        for (Unit u : new ArrayList<>(s.units)) {
+            if (this.over != 0) break;
+            int i = s.units.indexOf(u);
+            if (i >= 0) CardAbilities.unitTurnStart(this, p, i, u.card);
+        }
     }
 
     private void endTurn(int p) {
@@ -698,7 +955,8 @@ public final class CardGame {
         }
         if (this.totalTurns >= TURN_LIMIT) {
             int you = this.sides[0].life, him = this.sides[1].life;
-            this.finish(you > him ? 1 : you < him ? 2 : 3, "Out of turns! " + (you > him ? "You have more hearts: you win!" : you < him ? this.foe + " has more hearts and wins." : "Level on hearts: a draw."));
+            this.finish(you > him ? 1 : you < him ? 2 : 3, "Out of turns! " + (you > him ? (this.pvp ? this.names[0] + " has more hearts and wins!" : "You have more hearts: you win!")
+                : you < him ? this.name(1) + " has more hearts and wins." : "Level on hearts: a draw."));
             return;
         }
         this.startTurn(1 - p);
@@ -733,7 +991,7 @@ public final class CardGame {
         s.nether -= card.cost;
         this.played = card;
         this.playedSide = p;
-        String who = p == 0 ? "You " : this.foe + " ";
+        String who = this.mine(p) ? "You " : this.name(p) + " ";
         if (card.isUnit()) {
             Unit u = new Unit(card);
             u.ready = (CardAbilities.quick(card) || this.has(p, TradingCard.RAIL)) && !this.has(1 - p, TradingCard.BED);
@@ -741,7 +999,7 @@ public final class CardGame {
             int at = Math.max(0, Math.min(a, s.units.size()));
             s.units.add(at, u);
             this.from(p, at, card, CardGamePacket.FX_NONE);
-            this.step(who + (p == 0 ? "play " : "plays ") + card.title + (u.ready ? ". It's Quick!" : ". It's asleep this turn."));
+            this.step(who + (this.mine(p) ? "play " : "plays ") + card.title + (u.ready ? ". It's Quick!" : ". It's asleep this turn."));
             this.played = null;
             CardAbilities.unitPlayed(this, p, at);
             if (this.over == 0) CardAbilities.played(this, p, card, s.units.indexOf(u), -1, -1);
@@ -753,13 +1011,13 @@ public final class CardGame {
         } else if (card.isItem()) {
             s.items[a] = new Item(card);
             this.from(p, -10 - a, card, CardGamePacket.FX_NONE);
-            this.step(who + (p == 0 ? "place " : "places ") + card.title + ". It lasts " + card.turns() + (card.turns() == 1 ? " turn." : " turns."));
+            this.step(who + (this.mine(p) ? "place " : "places ") + card.title + ". It lasts " + card.turns() + (card.turns() == 1 ? " turn." : " turns."));
             this.played = null;
             CardAbilities.played(this, p, card, a, -1, -1);
         } else {
             this.from(p, CardGamePacket.CAST, card, CardGamePacket.FX_NONE);
             if (a >= 0) this.at(a, b);
-            this.step(who + (p == 0 ? "cast " : "casts ") + card.title + ".");
+            this.step(who + (this.mine(p) ? "cast " : "casts ") + card.title + ".");
             this.played = null;
             this.casting = true;
             CardAbilities.played(this, p, card, -1, a, b);
@@ -779,7 +1037,7 @@ public final class CardGame {
         if (!a.pierce && enemy.hasGuard() && (target < 0 || !CardAbilities.guard(enemy.units.get(target).card))) return;
         if (a.ready) a.ready = false;
         else a.extraAttacks--;
-        String mine = p == 0 ? "Your " : this.foe + "'s ";
+        String mine = this.mine(p) ? "Your " : this.name(p) + "'s ";
         int look = a.card == TradingCard.BLAZE ? CardGamePacket.FX_FIRE : a.card == TradingCard.STRAY ? CardGamePacket.FX_FROST
             : a.card == TradingCard.SNOW_GOLEM ? CardGamePacket.FX_SNOW
             : CardAbilities.ranged(a.card) ? CardGamePacket.FX_ARROW : CardGamePacket.FX_HIT;
@@ -791,7 +1049,7 @@ public final class CardGame {
         }
         if (target < 0) {
             this.hurt(e, -1, a.atk);
-            this.event(mine + a.name() + " hits " + (e == 0 ? "you" : this.foe + "") + " for " + a.atk + "!", p, attacker);
+            this.event(mine + a.name() + " hits " + (this.mine(e) ? "you" : this.name(e) + "") + " for " + a.atk + "!", p, attacker);
             return;
         }
         Unit t = enemy.units.get(target);
@@ -816,7 +1074,7 @@ public final class CardGame {
         }
         if (a.card == TradingCard.WITHER_SKELETON && t.hp > 0 && !t.withered) {
             t.withered = true;
-            extra = " It's Withered!";
+            extra += " It's Withered!";
         }
         // Deadly (the Old Creeper): whatever it hits dies, and so does whatever hits it up close
         if (a.card == TradingCard.OLD_CREEPER && t.hp > 0) {
@@ -830,7 +1088,7 @@ public final class CardGame {
         if ((a.card == TradingCard.RAVAGER || a.card == TradingCard.HOGLIN || a.card == TradingCard.ZOGLIN || a.trample) && t.hp < 0) {
             int through = -t.hp;
             this.hurt(e, -1, through);
-            extra = " Trample: " + through + " damage goes through to " + (e == 0 ? "you!" : this.foe + "!");
+            extra += " Trample: " + through + " damage goes through to " + (this.mine(e) ? "you!" : this.name(e) + "!");
         }
         this.event(mine + a.name() + " attacks " + t.name() + "." + extra, p, attacker);
     }
@@ -839,8 +1097,8 @@ public final class CardGame {
         if (this.over != 0) return true;
         boolean youDead = this.sides[0].life <= 0, himDead = this.sides[1].life <= 0;
         if (youDead && himDead) this.finish(3, "Both out of hearts: a draw!");
-        else if (himDead) this.finish(1, this.foe + "'s out of hearts. You win!");
-        else if (youDead) this.finish(2, "You're out of hearts. " + this.foe + " wins.");
+        else if (himDead) this.finish(1, this.name(1) + "'s out of hearts. " + (this.pvp ? this.names[0] + " wins!" : "You win!"));
+        else if (youDead) this.finish(2, this.pvp ? this.names[0] + "'s out of hearts. " + this.names[1] + " wins!" : "You're out of hearts. " + this.foe + " wins.");
         return this.over != 0;
     }
 
@@ -848,7 +1106,7 @@ public final class CardGame {
         this.over = result;
         this.deaths.clear();
         this.step(caption);
-        if (result == 1 && this.player != null) CardLadder.won(this.player, this.challenger);
+        if (result == 1 && this.player != null && !this.pvp) CardLadder.won(this.player, this.challenger);
     }
 
     // ── Shellby ──
@@ -1056,8 +1314,22 @@ public final class CardGame {
     // ── what the screen sees ──
 
     private void step(String caption) {
+        this.steps.add(this.view(caption, 0));
+        if (this.pvp) this.steps1.add(this.view(caption, 1));
+        this.srcSide = this.srcIndex = this.srcCard = this.tgtSide = this.tgtIndex = -1;
+        this.fx = 0;
+        this.marks.clear();
+    }
+
+    // a side number as side v's player sees it (they're always the packet's side 0)
+    private static int flip(int side, int v) {
+        return v == 0 || side < 0 ? side : 1 - side;
+    }
+
+    // the table as side v's player sees it: their side is "you" (side 0), their hand, the other side's hidden
+    private CardGamePacket.Step view(String caption, int v) {
         int[] head = new int[CardGamePacket.HEAD];
-        Side you = this.sides[0], him = this.sides[1];
+        Side you = this.sides[v], him = this.sides[1 - v];
         head[CardGamePacket.YOU_LIFE] = you.life;
         head[CardGamePacket.YOU_NETHER] = you.nether;
         head[CardGamePacket.YOU_MAX] = you.maxNether;
@@ -1067,35 +1339,37 @@ public final class CardGame {
         head[CardGamePacket.YOU_DECK] = you.deck.size();
         head[CardGamePacket.FOE_DECK] = him.deck.size();
         head[CardGamePacket.FOE_HAND] = him.hand.size();
-        head[CardGamePacket.TURN] = this.current;
+        head[CardGamePacket.TURN] = flip(this.current, v);
         head[CardGamePacket.FOE] = this.challenger.ordinal();
-        head[CardGamePacket.OVER] = this.over;
-        head[CardGamePacket.FIRST] = this.first;
-        head[CardGamePacket.ATK_SIDE] = this.atkSide;
+        head[CardGamePacket.MAT] = this.mat;
+        head[CardGamePacket.OVER] = v == 0 || this.over == 0 || this.over == 3 ? this.over : 3 - this.over;
+        head[CardGamePacket.FIRST] = flip(this.first, v);
+        head[CardGamePacket.ATK_SIDE] = flip(this.atkSide, v);
         head[CardGamePacket.ATK_INDEX] = this.atkIndex;
         head[CardGamePacket.PLAYED] = this.played == null ? -1 : this.played.ordinal();
-        head[CardGamePacket.PLAYED_SIDE] = this.playedSide;
+        head[CardGamePacket.PLAYED_SIDE] = flip(this.playedSide, v);
         head[CardGamePacket.COIN] = this.coin ? 1 : 0;
         head[CardGamePacket.YOU_SLOTS] = you.slots();
         head[CardGamePacket.FOE_SLOTS] = him.slots();
-        head[CardGamePacket.SRC_SIDE] = this.srcSide;
+        head[CardGamePacket.SRC_SIDE] = flip(this.srcSide, v);
         head[CardGamePacket.SRC_INDEX] = this.srcIndex;
         head[CardGamePacket.SRC_CARD] = this.srcCard;
         head[CardGamePacket.FX] = this.fx;
-        head[CardGamePacket.TGT_SIDE] = this.tgtSide;
+        head[CardGamePacket.TGT_SIDE] = flip(this.tgtSide, v);
         head[CardGamePacket.TGT_INDEX] = this.tgtIndex;
-        this.srcSide = this.srcIndex = this.srcCard = this.tgtSide = this.tgtIndex = -1;
-        this.fx = 0;
         int[] items = new int[ITEM_SLOTS * 4];
-        for (int side = 0; side < 2; side++) for (int i = 0; i < ITEM_SLOTS; i++) {
-            Item it = this.sides[side].items[i];
-            items[(side * ITEM_SLOTS + i) * 2] = it == null ? -1 : it.card.ordinal();
-            items[(side * ITEM_SLOTS + i) * 2 + 1] = it == null ? 0 : it.turns;
+        for (int k = 0; k < 2; k++) {
+            Side side = k == 0 ? you : him;
+            for (int i = 0; i < ITEM_SLOTS; i++) {
+                Item it = side.items[i];
+                items[(k * ITEM_SLOTS + i) * 2] = it == null ? -1 : it.card.ordinal();
+                items[(k * ITEM_SLOTS + i) * 2 + 1] = it == null ? 0 : it.turns;
+            }
         }
+        // marks: (side, unit, amount) triples
         int[] marks = this.marks.stream().mapToInt(Integer::intValue).toArray();
-        this.marks.clear();
-        this.steps.add(new CardGamePacket.Step(caption, head, units(you), units(him),
-            you.hand.stream().mapToInt(Enum::ordinal).toArray(), items, marks));
+        for (int i = 0; i + 2 < marks.length; i += 3) marks[i] = flip(marks[i], v);
+        return new CardGamePacket.Step(caption, head, units(you), units(him), you.hand.stream().mapToInt(Enum::ordinal).toArray(), items, marks);
     }
 
     private static int[] units(Side s) {
@@ -1118,30 +1392,70 @@ public final class CardGame {
         return out;
     }
 
-    private void send(ServerPlayer sp) {
-        if (this.steps.isEmpty()) return;
-        PacketDistributor.sendToPlayer(sp, new CardGamePacket(List.copyOf(this.steps)));
+    // the steps so far to the players (each their own view; not to one who's left)
+    private void send() {
+        // (a very long chain: only its last MAX_SEND steps play out, so the packet stays a sensible size)
+        if (this.steps.size() > MAX_SEND) this.steps.subList(0, this.steps.size() - MAX_SEND).clear();
+        if (this.steps1.size() > MAX_SEND) this.steps1.subList(0, this.steps1.size() - MAX_SEND).clear();
+        if (!this.steps.isEmpty() && this.players[0] != null && !this.gone[0]) {
+            PacketDistributor.sendToPlayer(this.players[0], new CardGamePacket(List.copyOf(this.steps), this.pvp ? this.names[1] : ""));
+        }
+        if (this.pvp && !this.steps1.isEmpty() && this.players[1] != null && !this.gone[1]) {
+            PacketDistributor.sendToPlayer(this.players[1], new CardGamePacket(List.copyOf(this.steps1), this.names[0]));
+        }
         this.steps.clear();
+        this.steps1.clear();
     }
 
-    // walked away from the table: the game's over
+    // Walked away from the table (or died, or left its world): out of the game. A PvP turn whose player's screen has
+    // stopped answering ends on the server (the screen ends its own turn at TURN_SECONDS; this gives it time to
+    // play out the other's turn first). Someone sat at a PvP table who's walked away gets up.
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (GAMES.isEmpty() || event.getServer().getTickCount() % 20 != 3) return;
-        for (Iterator<Map.Entry<UUID, CardGame>> it = GAMES.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<UUID, CardGame> e = it.next();
-            ServerPlayer sp = event.getServer().getPlayerList().getPlayer(e.getKey());
-            CardGame game = e.getValue();
-            if (sp == null || !sp.isAlive() || sp.level().dimension() != game.dimension
-                || sp.distanceToSqr(Vec3.atCenterOf(game.table)) > REACH * REACH) {
+        if ((GAMES.isEmpty() && SEATS.isEmpty()) || event.getServer().getTickCount() % 20 != 3) return;
+        for (CardGame game : new ArrayList<>(new java.util.LinkedHashSet<>(GAMES.values()))) {
+            for (int v = 0; v < (game.pvp ? 2 : 1); v++) {
+                ServerPlayer sp = event.getServer().getPlayerList().getPlayer(game.players[v].getUUID());
+                if (sp == null || !near(sp, game.dimension, game.table)) {
+                    String why = sp == null ? "left" : !sp.isAlive() ? "died" : sp.level().dimension() != game.dimension ? "left for another world" : "walked away from the card table";
+                    game.leave(v, why, sp == null);
+                    break;
+                }
+                // (a respawn makes a new player object: keep the live one)
+                if (game.players[v] != sp) {
+                    if (game.player == game.players[v]) game.player = sp;
+                    game.players[v] = sp;
+                }
+            }
+            if (game.pvp && game.over == 0 && GAMES.containsValue(game) && System.currentTimeMillis() - game.turnAt > (TURN_SECONDS + 25) * 1000L) {
+                int late = game.current;
+                if (++game.timeouts[late] >= MAX_TIMEOUTS) {
+                    game.leave(late, "ran out of time " + MAX_TIMEOUTS + " turns in a row", false);
+                    continue;
+                }
+                game.say(game.names[late] + " ran out of time.");
+                game.endTurn(late);
+                game.send();
+                if (game.over != 0) game.end();
+            }
+        }
+        for (Iterator<Map.Entry<Seat, UUID>> it = SEATS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Seat, UUID> e = it.next();
+            ServerPlayer sp = event.getServer().getPlayerList().getPlayer(e.getValue());
+            if (sp == null || !near(sp, e.getKey().dimension(), e.getKey().pos())) {
                 it.remove();
-                if (sp != null) sp.sendSystemMessage(Component.literal("You walked away from the card table. " + game.foe + " takes this one.").withStyle(ChatFormatting.GRAY));
+                if (sp != null) tell(sp, "You got up from the card table.", ChatFormatting.GRAY);
             }
         }
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        GAMES.remove(event.getEntity().getUUID());
+        UUID id = event.getEntity().getUUID();
+        SEATS.values().removeIf(u -> u.equals(id));
+        CardGame game = GAMES.get(id);
+        if (game == null) return;
+        game.gone[game.sideOf((ServerPlayer) event.getEntity())] = true;
+        game.leave(game.sideOf((ServerPlayer) event.getEntity()), "logged out", true);
     }
 }

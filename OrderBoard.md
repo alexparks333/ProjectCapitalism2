@@ -91,7 +91,7 @@ one list in code, like the Bounty Clerk's, so adding an order is one line.
 - Filled notes get a red **FILLED** stamp and the filler's name.
 - Tabs: **Orders** and **Ledger** (your orders filled, gold earned, favorite customer, ranking and the top 5 fillers;
   the town's Friendship level with a bar to the next, orders filled by everyone, orders to go till the next Big Order).
-  Along the top a countdown to the next batch; along the bottom "Filled this batch: 1 / 3" and the Friendship level.
+  Along the top a countdown to the next batch; along the bottom "Filled this batch: 1 / 3" and the Friendship level, with a bar and the count to the next standing under it ("12 / 15").
 - The Bounty Clerk's Ledger shows the **Orders filled** standings too (`bounty/Standings`).
 - No text on the screen has a drop shadow (dark ink on parchment, flat light text on the frame).
 
@@ -125,16 +125,32 @@ sail there, and it never shows up on a map.
   water's edge looking out over open water). It's **hidden**: only its mooring is kept until the town is **Best
   Friends** with Friendsville (300 orders filled). Then the ship appears there (as soon as that spot is loaded) and
   the whole server's told where it's docked. **Right-click any block of it to sail to Friendsville.** It remembers
-  where you left from. `/admin npc ferry show` makes the hidden ones appear now (to see it); `/admin npc ferry remove`
+  where you left from. Every 5 seconds the mainland ferries are matched to the Friendship
+  (`FerryBoat.onServerTick`): docked at Best Friends, hidden again below it however the count got there.
+  `/admin npc ferry show` makes the hidden ones appear now (to see it; they stay up till a restart or the Friendship
+  is set, `FerryBoat.previewing`); `/admin npc ferry remove`
   shows the nearest one and `remove confirm` takes it away (its blocks go back to water and air) and forgets it. The mainland's Order Board no longer sails anyone: its Ledger points
   best friends to the ferry at the harbor.
 - **Home:** on Friendsville's dock board the button is **⛵ Ferry home**, and it brings you back where you left from
   (to the overworld's spawn if that place is gone).
 - **Ops** go any time with `/admin friendsville` (and `/admin friendsville home`), to build it.
+- **The Friendship by hand:** `/admin friendsville friendship` shows the town's orders filled, its level and how
+  far to the next; `add <n>`, `remove <n>` and `set <n>` move it (no level-up messages, no Big Orders; reaching Best
+  Friends docks the hidden mainland ferries, as filling orders would; dropping below it hides docked ones again (`FerryBoat.hide`: their blocks go, the mooring stays, it comes back at
+  Best Friends). **`/admin world start` resets the board** (`OrderBoard.resetForStart`): the Friendship back to 0 (Strangers),
+  no Big Orders due, everyone's standings cleared, docked mainland ferries hidden again, the playtest batch taken down (a fresh one goes up within 5
+  seconds); where boards stand is kept.
+- **DEV: `/admin friendsville complete`** (`friendsville/IslandLand`) sets the town's orders filled straight to 300
+  (Best Friends: no level-up messages, no Big Orders) and docks every hidden mainland ferry now (one whose spot isn't
+  loaded docks as soon as it is; with none moored yet, the next `/admin npc ferry` docks at once). It says what the
+  count was; **`/admin friendsville complete undo`** puts it back (plain `undo` remembers the count from the last `complete` until the server restarts; `undo <orders>` sets any count), hiding the docked ferries again.
 - **The ferry home** (`orders/FerryBoat`): a big wooden sailing ship moored in Friendsville, built from blocks by
   `/admin npc ferry` (stand at the water's edge looking out to sea; its stern goes 2 blocks ahead of you). It's
-  23 blocks long and 9 wide: a dark oak hull with a spruce stripe, a planked deck with rails, a stern cabin with
-  windows and lanterns, a ship's wheel, two masts with white sails and red pennants, a bowsprit, barrels and an anchor.
+  a little galleon, 26 blocks long with its bowsprit, 9 wide and about 24 tall: a dark oak hull with a pale stripe, a flared
+  wale and gunport lids, a raised sterncastle over the captain's cabin (stern window gallery, door, stairs, the wheel,
+  lanterns), a forecastle, three masts with bellied sails (red bands on the big ones), a crow's nest, red pennants,
+  chain shrouds, a jib and bowsprit with a hanging lantern, barrels, a hatch and an anchor (no chest). Ferries built
+  before this redesign are still recognised by `remove`: take one away and place it again to get the new ship.
   It's only built in open air and water and never replaces anything. **Right-click any block of it to sail home.**
   `/admin npc ferry remove confirm` takes the nearest one away. **Placing it by a dock:** it looks for the first open
   water ahead (up to 16 blocks, so you can stand on the dock), then slides the ship out and sideways as little as it

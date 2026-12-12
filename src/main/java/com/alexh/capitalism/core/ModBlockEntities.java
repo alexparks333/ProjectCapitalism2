@@ -145,6 +145,10 @@ public class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.alexh.capitalism.casino.WheelBlockEntity>> BIG_WHEEL =
         BLOCK_ENTITIES.register("big_wheel", () ->
             new BlockEntityType<>(com.alexh.capitalism.casino.WheelBlockEntity::new, ModBlocks.BIG_WHEEL.get()));
+    // The Boss Chart (town/BossChartBlockEntity): nothing kept; client/BossChartRenderer draws the chart from it
+    public static final Supplier<BlockEntityType<com.alexh.capitalism.town.BossChartBlockEntity>> BOSS_CHART =
+        BLOCK_ENTITIES.register("boss_chart", () ->
+            new BlockEntityType<>(com.alexh.capitalism.town.BossChartBlockEntity::new, ModBlocks.BOSS_CHART.get()));
     // The Investment Chest (economy/InvestmentChestBlockEntity): only its lid; the gold is in InvestmentBank
     public static final Supplier<BlockEntityType<com.alexh.capitalism.economy.InvestmentChestBlockEntity>> INVESTMENT_CHEST =
         BLOCK_ENTITIES.register("investment_chest", () ->

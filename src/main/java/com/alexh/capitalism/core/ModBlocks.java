@@ -326,6 +326,11 @@ public class ModBlocks {
         com.alexh.capitalism.orders.OrderBoardBlock::new,
         props -> props.mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
             .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    // the Boss Chart (town/BossChartBlock): the billboard's middle bottom board block; only an op in creative breaks it
+    public static final DeferredBlock<com.alexh.capitalism.town.BossChartBlock> BOSS_CHART = BLOCKS.registerBlock("boss_chart",
+        com.alexh.capitalism.town.BossChartBlock::new,
+        props -> props.mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
     public static final DeferredBlock<com.alexh.capitalism.orders.OrderBoardPartBlock> ORDER_BOARD_PART = BLOCKS.registerBlock("order_board_part",
         com.alexh.capitalism.orders.OrderBoardPartBlock::new,
         props -> props.mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
@@ -334,11 +339,42 @@ public class ModBlocks {
     public static final DeferredBlock<com.alexh.capitalism.cards.CardTableBlock> CARD_TABLE = BLOCKS.registerBlock("card_table",
         com.alexh.capitalism.cards.CardTableBlock::new,
         props -> props.mapColor(MapColor.COLOR_GREEN).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    // the themed Card Tables (Friendsville.md > The Card Tables): each plays on its own mat (CardTableBlock.MATS)
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_CATHEDRAL = BLOCKS.registerBlock("card_table_cathedral",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 1),
+        props -> props.mapColor(MapColor.SAND).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_TURTLE = BLOCKS.registerBlock("card_table_turtle",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 2),
+        props -> props.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_GROTTO = BLOCKS.registerBlock("card_table_grotto",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 3),
+        props -> props.mapColor(MapColor.STONE).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_MOSS_MONSTER = BLOCKS.registerBlock("card_table_moss_monster",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 4),
+        props -> props.mapColor(MapColor.COLOR_GREEN).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_COTTAGE = BLOCKS.registerBlock("card_table_cottage",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 5),
+        props -> props.mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_ADVENTURE = BLOCKS.registerBlock("card_table_adventure",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 6),
+        props -> props.mapColor(MapColor.GRASS).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredBlock<com.alexh.capitalism.cards.ThemedCardTableBlock> CARD_TABLE_BUMBLEBEE = BLOCKS.registerBlock("card_table_bumblebee",
+        props -> new com.alexh.capitalism.cards.ThemedCardTableBlock(props, 7),
+        props -> props.mapColor(MapColor.COLOR_YELLOW).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
     // a slot machine (Friendsville.md > The Lucky Shell, friendsville/SlotMachineBlock): eight in the casino; only an op in creative breaks it
     public static final DeferredBlock<com.alexh.capitalism.friendsville.SlotMachineBlock> SLOT_MACHINE = BLOCKS.registerBlock("slot_machine",
         com.alexh.capitalism.friendsville.SlotMachineBlock::new,
         props -> props.mapColor(MapColor.COLOR_RED).strength(-1.0F, 3600000.0F).sound(SoundType.METAL).noOcclusion().noLootTable().lightLevel(s -> 7)
             .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    // a roulette table (Friendsville.md > The roulette table, friendsville/RouletteTableBlock): only an op in creative breaks it
+    public static final DeferredBlock<com.alexh.capitalism.friendsville.RouletteTableBlock> ROULETTE_TABLE = BLOCKS.registerBlock("roulette_table",
+        com.alexh.capitalism.friendsville.RouletteTableBlock::new,
+        props -> props.mapColor(MapColor.COLOR_GREEN).strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    // "Welcome To Friendsville" (friendsville/WelcomeSignBlock): a tiki sign, 3 wide from one block; plain decoration
+    public static final DeferredBlock<com.alexh.capitalism.friendsville.WelcomeSignBlock> WELCOME_SIGN = BLOCKS.registerBlock("welcome_sign",
+        com.alexh.capitalism.friendsville.WelcomeSignBlock::new,
+        props -> props.mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD).noOcclusion());
     // the Investment Chest (economy/InvestmentChestBlock): every player's own investments, in the bank; only an op in creative places or breaks it
     public static final DeferredBlock<com.alexh.capitalism.economy.InvestmentChestBlock> INVESTMENT_CHEST = BLOCKS.registerBlock("investment_chest",
         com.alexh.capitalism.economy.InvestmentChestBlock::new,

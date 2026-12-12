@@ -68,7 +68,7 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 ---
 
 ## The Banker
-- **What it buys (version 12, about 1,555 items):** almost everything, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 60 gold, Elytra 40, Heavy Core 40, Dragon Head 30, Heart of the Sea 10, Wither Skeleton Skull 15, Trident 9), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
+- **What it buys (version 13, about 1,556 items: version 13 adds the Meg Tooth at 35 gold):** almost everything, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 60 gold, Elytra 40, Heavy Core 40, Dragon Head 30, Heart of the Sea 10, Wither Skeleton Skull 15, Trident 9), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
 - **Upgrading a server's list** (`economy/BankPriceUpgrade`): when the server starts, a list from an older version is brought up to date ONCE: a line still at the old default takes the new price, new items go on the end, and anything the server's admins changed (or already price) stays as it is. Nothing is reset. `bankPricesVersion` records that it's done. Change prices in game with `/admin panel` (Banker tab).
 - **Version 12** (2026-12-10): **crops only x1.25** instead of double (`BankPricesV11.CROP`: wheat, carrots, potatoes,
   beetroot, melons, pumpkins, sugar cane, cocoa, nether wart, berries, cactus, kelp, apples, mushrooms, and the plain
@@ -76,10 +76,12 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
   the bank (farming ~83 gold an hour if you sold it all, was ~132). **The Banker buys the Farmer's Meat Slabs and raw
   cuts** (`BankPricesV11.ADDED`): a cut 3 / 5 / 8 nuggets by rarity (under the Butcher's fair 6 / 12 / 18), a whole slab
   three quarters of the cuts it makes. A server on the first version 11 gets its crops brought down too.
-- **NPC prices x1.75** (`npcPriceMultiplier`, a server setting, 1.75 by default, at least 1): on top of the 50% markup,
-  an NPC now charges 2.625x the fair player price (1.84x at the biggest discount). Everything priced through
-  `NpcPricing.npcPrice` follows it: job and shopkeeper NPCs, the Traveling Merchant, the
-  Fisherman's plaques. Not Grandpa Phoenix's keys (`NpcPricing.keyPrice`: the markup only, no discounts, each 2 gold over what its crate pays on average, so they stay
+- **Town NPC prices x1.75**: the regular town NPCs (job and shopkeeper NPCs, the Enchanter's table, the Fisherman's
+  plaques: `NpcPricing.npcPrice`) charge 2.625x the fair player price (+50% times a built-in 1.75; 1.84x at the biggest
+  discount). The server setting `townNpcPriceMultiplier` (1 by default, at least 1; it was `npcPriceMultiplier`, 1.75,
+  until 2026-12-11) multiplies only those. The special NPCs, the Traveling Merchant and Friendsville's shops (Card
+  Shop, Coconut Shack), charge just +50% (`NpcPricing.specialNpcPrice`, discounts still apply) and the setting never
+  touches them. Not Grandpa Phoenix's keys (`NpcPricing.keyPrice`: the markup only, no discounts, each 2 gold over what its crate pays on average, so they stay
   cheap) nor flat prices (insurance, the Bounty fee, the Ol' Mayor's cod).
 - **Version 11: the Banker pays double** (`core/BankPricesV11`, 2026-12-10): every price still at its version 10
   default doubles, and **what monsters drop triples** (gunpowder, bones, string, ender pearls, blaze rods, slime,

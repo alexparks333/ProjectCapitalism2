@@ -254,11 +254,14 @@ public final class SettingsTests {
             var prices = BankerEvents.prices();
             c.check(each(prices.get(Items.NAME_TAG)) <= 1 && each(prices.get(Items.SADDLE)) <= 14, "x10: the crafted caps still hold (Name Tag, Saddle)");
         });
-        // npcPriceMultiplier: every NPC price follows it (100 nuggets fair: 263 at 1.75, 150 at 1)
-        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 1.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 150
-                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 105, "npcPriceMultiplier 1: an NPC charges 1.5x fair (at least 1.05x)"));
-        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 2.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 300
-                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 210, "npcPriceMultiplier 2: an NPC charges 3x fair"));
+        // townNpcPriceMultiplier: every regular town NPC price follows it (100 nuggets fair: 263 at 1, 525 at 2); the
+        // special NPCs (the Traveling Merchant, Friendsville's shops) don't (1.5x fair, at least 1.05x, either way)
+        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 1.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 263
+                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 184
+                && com.alexh.capitalism.economy.NpcPricing.lowestSpecialNpcPrice(100) == 105, "townNpcPriceMultiplier 1: a town NPC charges 2.625x fair, a special NPC 1.5x"));
+        with(c, CapitalismConfig.NPC_PRICE_MULTIPLIER, 2.0, () -> c.check(Math.round(100 * com.alexh.capitalism.economy.NpcPricing.markup()) == 525
+                && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(100) == 368
+                && com.alexh.capitalism.economy.NpcPricing.lowestSpecialNpcPrice(100) == 105, "townNpcPriceMultiplier 2: a town NPC charges 5.25x fair, a special NPC still 1.5x"));
         // the Order Board (OrderBoard.md): its batch length, the per-player limit and how often a Big Order comes
         net.minecraft.server.level.ServerPlayer obPlayer = c.player();
         net.minecraft.server.MinecraftServer obServer = c.level().getServer();
@@ -718,7 +721,7 @@ public final class SettingsTests {
             tick.run();
             c.check(!shown.getAsBoolean() || now % 72000 == 0, "leaderboardIntervalTicks: not due on this tick: no update");
         });
-        checked(c, "economy", List.of("bankPriceMultiplier", "npcPriceMultiplier", "orderBoardDays", "orderBoardMaxPerPlayer", "orderBoardBigEvery"));
+        checked(c, "economy", List.of("bankPriceMultiplier", "townNpcPriceMultiplier", "orderBoardDays", "orderBoardMaxPerPlayer", "orderBoardBigEvery"));
     }
 
     // ── The town (town.*) ──
@@ -769,6 +772,12 @@ public final class SettingsTests {
             com.alexh.capitalism.deathtax.Insurance.buy(buyer, com.alexh.capitalism.deathtax.Insurance.BLOOD_MOON_PLAN);
             c.check(before - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(5),
                 "bloodMoonInsurancePrice 5: Blood Moon Insurance costs 5 gold");
+        });
+        long before2 = com.alexh.capitalism.economy.GoldMoney.carried(buyer);
+        with(c, CapitalismConfig.BOSS_INSURANCE_PRICE, 6, () -> {
+            com.alexh.capitalism.deathtax.Insurance.buy(buyer, com.alexh.capitalism.deathtax.Insurance.BOSS_PLAN);
+            c.check(before2 - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(6),
+                "bossInsurancePrice 6: Instant Boss Insurance costs 6 gold");
         });
         with(c, CapitalismConfig.DEATH_TAX_CAP, 40, () -> c.check(com.alexh.capitalism.deathtax.DeathTax.maxTaxNuggets() == com.alexh.capitalism.economy.GoldMoney.fromGold(40),
             "deathTaxCap 40: one death never costs more than 40 gold"));

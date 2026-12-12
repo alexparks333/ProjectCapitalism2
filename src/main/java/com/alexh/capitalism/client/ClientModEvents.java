@@ -669,6 +669,7 @@ public class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.MAILBOX.get(), MailboxRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.MAYORAL_CHEST.get(), MayoralChestRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.INVESTMENT_CHEST.get(), InvestmentChestRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.BOSS_CHART.get(), BossChartRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.KNOWLEDGE_CREATOR.get(), KnowledgeCreatorRenderer::new);
         event.registerEntityRenderer(ModEntities.JOB_NPC.get(), JobNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.CRIMSON_REVENANT.get(), CrimsonRevenantRenderer::new);
@@ -708,6 +709,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.FAIRY_BOAT.get(), c -> new PremiumBoatRenderer(c, "fairy_boat", FairyBoatModel.LAYER, FairyBoatModel::new, 1.1F, 2.2, 3.0));
         event.registerEntityRenderer(ModEntities.CASTAWAY_TUB.get(), c -> new PremiumBoatRenderer(c, "castaway_tub", CastawayTubModel.LAYER, CastawayTubModel::new, 0.8F, 0.6, 1.8));
         event.registerEntityRenderer(ModEntities.SHRIMP_BOAT.get(), c -> new PremiumBoatRenderer(c, "shrimp_boat", ShrimpBoatModel.LAYER, ShrimpBoatModel::new, 1.4F, 2.4, 3.0));
+        event.registerEntityRenderer(ModEntities.OUTRIGGER_CANOE.get(), c -> new PremiumBoatRenderer(c, "outrigger_canoe", OutriggerCanoeModel.LAYER, OutriggerCanoeModel::new, 1.2F, 2.0, 2.4));
     }
 
     @SubscribeEvent
@@ -796,6 +798,7 @@ public class ClientModEvents {
         event.registerLayerDefinition(SubmersibleModel.LAYER, SubmersibleModel::createLayer);
         event.registerLayerDefinition(CastawayTubModel.LAYER, CastawayTubModel::createLayer);
         event.registerLayerDefinition(ShrimpBoatModel.LAYER, ShrimpBoatModel::createLayer);
+        event.registerLayerDefinition(OutriggerCanoeModel.LAYER, OutriggerCanoeModel::createLayer);
         event.registerLayerDefinition(BjornLayer.LAYER, BjornLayer::createLayer);
         event.registerLayerDefinition(BagLayer.LAYER, BagLayer::createLayer);
         event.registerLayerDefinition(WingsLayer.LAYER, WingsLayer::createLayer);
@@ -1024,6 +1027,7 @@ public class ClientModEvents {
         event.register(ModMenus.BLOOD_MERCHANT.get(), BloodMerchantScreen::new);
         event.register(ModMenus.TRAVELING_MERCHANT.get(), TravelingMerchantScreen::new);
         event.register(ModMenus.FISHERMAN.get(), FishermanScreen::new);
+        event.register(ModMenus.SALTY.get(), SaltyScreen::new);
         event.register(ModMenus.BOUNTY_CLERK.get(), BountyClerkScreen::new);
         event.register(ModMenus.MAYORAL_CHEST.get(), MayoralChestScreen::new);
         event.register(ModMenus.INVESTMENT.get(), InvestmentChestScreen::new);
@@ -1045,6 +1049,28 @@ public class ClientModEvents {
                 return Set.of(JuicerBlock.JUICE);
             }
         }), ModBlocks.JUICER.get());
+    }
+
+    // Winter frost (Calendar.md, WinterWeather): spruce and birch leaves have a fixed colour instead of their biome's,
+    // so they're frosted here (the same colours as vanilla's the rest of the year, and in your hand).
+    @SubscribeEvent
+    public static void onRegisterFrostLeaves(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(List.of(frostLeaves(-10380959)), net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES);
+        event.register(List.of(frostLeaves(-8345771)), net.minecraft.world.level.block.Blocks.BIRCH_LEAVES);
+    }
+
+    private static BlockTintSource frostLeaves(int color) {
+        return new BlockTintSource() {
+            @Override
+            public int color(BlockState state) {
+                return color;
+            }
+
+            @Override
+            public int colorInWorld(BlockState state, net.minecraft.client.renderer.block.BlockAndTintGetter level, net.minecraft.core.BlockPos pos) {
+                return WinterWeather.winter() ? WinterWeather.frostLeaves(color) : color;
+            }
+        };
     }
 
     // Fermenter: the liquid in the glass jug takes the color of whichever liquor is fermenting.

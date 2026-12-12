@@ -257,6 +257,9 @@ public class GeneralGuideScreen extends Screen {
             "During a Blood Moon no company insures anyone: plans don't cover it.",
             "Blood Moon Insurance is a one-time buy that covers the NEXT Blood Moon to start (/insurance buy BloodMoonInsurance).",
             ClientRules.bloodMoonInsurancePrice >= 0 ? "Price: " + ClientRules.bloodMoonInsurancePrice + " gold, once." : "Price: see /insurance quotes.")));
+        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.DRAGON_HEAD), "Instant Boss Insurance", null, List.of(), List.of(
+            "Off to fight something big? A one-time buy that starts right away: no death tax until the next morning.",
+            "/insurance buy InstantBossInsurance. Blood Moons are still not covered.")));
         list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.IRON_SWORD), "The Purge", null, List.of(), List.of(
             "Plans do cover Purge deaths.",
             "Killed by a player in The Purge, what you owe (after your plan) goes to your killer when you pay.")));

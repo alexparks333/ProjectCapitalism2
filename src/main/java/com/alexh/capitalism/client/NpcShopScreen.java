@@ -121,7 +121,7 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
 
     private long price(NpcShops.Offer offer) {
         Player player = this.minecraft.player;
-        return player == null ? 0 : NpcPricing.npcPrice(offer.fairNuggets(), player);
+        return player == null ? 0 : NpcPricing.shopPrice(this.menu.shop(), offer.fairNuggets(), player);
     }
 
     private void refresh() {
@@ -138,7 +138,7 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
                 button.visible = this.scroll + row < slots.size();
                 if (!button.visible || player == null) continue;
                 ItemStack stack = player.getInventory().getItem(slots.get(this.scroll + row));
-                button.active = gold >= NpcPricing.npcPrice(NpcRepairs.fairNuggets(stack), player);
+                button.active = gold >= NpcPricing.shopPrice(this.menu.shop(), NpcRepairs.fairNuggets(stack), player);
                 button.setTooltip(Tooltip.create(Component.literal("+" + NpcRepairs.amount(stack)
                     + " durability (doesn't sharpen)")));
             }
@@ -248,7 +248,7 @@ public class NpcShopScreen extends AbstractContainerScreen<NpcShopMenu> {
             graphics.itemDecorations(this.font, stack, xo + 11, y + 1);
             String name = this.font.plainSubstrByWidth(stack.getHoverName().getString(), 118);
             graphics.text(this.font, name, xo + 32, y + 1, NAME, true);
-            long price = NpcPricing.npcPrice(NpcRepairs.fairNuggets(stack), player);
+            long price = NpcPricing.shopPrice(this.menu.shop(), NpcRepairs.fairNuggets(stack), player);
             String text = GoldMoney.format(price);
             graphics.text(this.font, text, xo + 32, y + 10, gold >= price ? PRICE : TOO_DEAR, true);
             String fix = "+" + NpcRepairs.amount(stack) + " (" + (stack.getMaxDamage() - stack.getDamageValue()) + "/"

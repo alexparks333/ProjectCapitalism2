@@ -36,7 +36,8 @@ public class CatchCollection {
 
     public static final MapCodec<CatchCollection> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
         Codec.unboundedMap(Codec.STRING, Entry.CODEC).optionalFieldOf("caught", Map.of()).forGetter(CatchCollection::byId),
-        Codec.BOOL.optionalFieldOf("claimed", false).forGetter(c -> c.claimed)
+        Codec.BOOL.optionalFieldOf("claimed", false).forGetter(c -> c.claimed),
+        Codec.BOOL.optionalFieldOf("island_claimed", false).forGetter(c -> c.islandClaimed)
     ).apply(i, CatchCollection::new));
 
     public static final StreamCodec<ByteBuf, CatchCollection> STREAM_CODEC = StreamCodec.of(
@@ -48,6 +49,7 @@ public class CatchCollection {
                 ByteBufCodecs.FLOAT.encode(buf, e.getValue().heaviest());
             }
             ByteBufCodecs.BOOL.encode(buf, c.claimed);
+            ByteBufCodecs.BOOL.encode(buf, c.islandClaimed);
         },
         buf -> {
             CatchCollection c = new CatchCollection();
@@ -59,21 +61,25 @@ public class CatchCollection {
                 if (kind != null) c.caught.put(kind, new Entry(count, heaviest));
             }
             c.claimed = ByteBufCodecs.BOOL.decode(buf);
+            c.islandClaimed = ByteBufCodecs.BOOL.decode(buf);
             return c;
         });
 
     private final Map<RareCatch, Entry> caught = new EnumMap<>(RareCatch.class);
     private boolean claimed;
+    // Salty's Logbook (Friendsville's catches, RareCatch.ISLAND): its prize claimed
+    private boolean islandClaimed;
 
     public CatchCollection() {
     }
 
-    private CatchCollection(Map<String, Entry> byId, boolean claimed) {
+    private CatchCollection(Map<String, Entry> byId, boolean claimed, boolean islandClaimed) {
         byId.forEach((id, e) -> {
             RareCatch kind = RareCatch.byId(id);
             if (kind != null) this.caught.put(kind, e);
         });
         this.claimed = claimed;
+        this.islandClaimed = islandClaimed;
     }
 
     private Map<String, Entry> byId() {
@@ -106,6 +112,24 @@ public class CatchCollection {
         return this.claimed;
     }
 
+    // ── Salty's Logbook: the same record, Friendsville's catches (RareCatch.ISLAND, the postcard and the chest too) ──
+
+    public static int islandTotal() {
+        return RareCatch.ISLAND.size();
+    }
+
+    public int islandCount() {
+        return (int) this.caught.keySet().stream().filter(RareCatch::island).count();
+    }
+
+    public boolean islandComplete() {
+        return this.islandCount() >= islandTotal();
+    }
+
+    public boolean islandClaimed() {
+        return this.islandClaimed;
+    }
+
     // ── on the server ──
 
     public static CatchCollection of(ServerPlayer player) {
@@ -118,7 +142,10 @@ public class CatchCollection {
         Entry old = c.caught.get(kind);
         c.caught.put(kind, new Entry(old == null ? 1 : old.count() + 1, Math.max(weight, old == null ? 0 : old.heaviest())));
         player.setData(ModAttachments.CATCH_COLLECTION.get(), c);   // saves and sends it to them
-        if (old == null) {
+        if (old == null && kind.island()) {
+            player.sendSystemMessage(Component.literal("📖 New for Salty's Logbook: " + kind.title + " (" + c.islandCount() + " / " + islandTotal() + ")")
+                .withStyle(ChatFormatting.AQUA));
+        } else if (old == null) {
             player.sendSystemMessage(Component.literal("🎣 New for your collection: " + kind.title + " (" + c.count() + " / " + total() + ")")
                 .withStyle(ChatFormatting.DARK_AQUA));
         }
@@ -145,8 +172,52 @@ public class CatchCollection {
         return true;
     }
 
-    // (admin) forget it all, the prize included (only by /admin npc fisherman collection <player> reset)
+    // Salty's Logbook prize: all of Friendsville's catches, not claimed yet -> the Outrigger Canoe, ISLAND_GOLD and ISLAND_TOKENS
+    // Friendship Tokens, ISLAND_LEGENDARY Legendary Packs (cards/CardItems.LegendaryPack), a fanfare, everyone told. False if not.
+    public static final int ISLAND_TOKENS = 25, ISLAND_LEGENDARY = 3;
+    public static final long ISLAND_GOLD = 100L * com.alexh.capitalism.economy.GoldMoney.INGOT;
+
+    public static boolean claimIsland(ServerPlayer player) {
+        CatchCollection c = of(player);
+        if (!c.islandComplete() || c.islandClaimed) return false;
+        c.islandClaimed = true;
+        player.setData(ModAttachments.CATCH_COLLECTION.get(), c);
+        for (ItemStack prize : new ItemStack[]{new ItemStack(ModItems.OUTRIGGER_CANOE.get()), new ItemStack(ModItems.FRIENDSHIP_TOKEN.get(), ISLAND_TOKENS),
+            new ItemStack(ModItems.CARD_PACK_LEGENDARY.get(), ISLAND_LEGENDARY)}) {
+            if (!player.getInventory().add(prize)) player.drop(prize, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+        com.alexh.capitalism.economy.GoldMoney.give(player, ISLAND_GOLD);
+        player.sendSystemMessage(Component.literal("🛶 Salty hands you his own Outrigger Canoe (fish caught from her come up two at a time!) and " + ISLAND_LEGENDARY + " Legendary Packs, and " + (ISLAND_GOLD / com.alexh.capitalism.economy.GoldMoney.INGOT) + " gold!")
+            .withStyle(ChatFormatting.AQUA));
+        var level = player.level();
+        level.playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.1F);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), 60, 0.6, 0.8, 0.6, 0.3);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.5, player.getZ(), 30, 0.6, 0.6, 0.6, 0.1);
+        player.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal("📖 " + player.getGameProfile().name()
+            + " filled Salty's Logbook in Friendsville!").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), false);
+        return true;
+    }
+
+    // (admin) forget the Fisherman's Collection, its prize included (only by /admin npc fisherman collection <player>
+    // reset); Salty's Logbook (the island catches, its prize) is kept
     public static void reset(ServerPlayer player) {
-        player.setData(ModAttachments.CATCH_COLLECTION.get(), new CatchCollection());
+        CatchCollection c = of(player);
+        CatchCollection fresh = new CatchCollection();
+        c.caught.forEach((k, e) -> {
+            if (k.island()) fresh.caught.put(k, e);
+        });
+        fresh.islandClaimed = c.islandClaimed;
+        player.setData(ModAttachments.CATCH_COLLECTION.get(), fresh);
+    }
+
+    // (admin) forget Salty's Logbook only: the island catches and its prize (/admin npc salty logbook <player> reset)
+    public static void resetIsland(ServerPlayer player) {
+        CatchCollection c = of(player);
+        CatchCollection fresh = new CatchCollection();
+        c.caught.forEach((k, e) -> {
+            if (!k.island()) fresh.caught.put(k, e);
+        });
+        fresh.claimed = c.claimed;
+        player.setData(ModAttachments.CATCH_COLLECTION.get(), fresh);
     }
 }

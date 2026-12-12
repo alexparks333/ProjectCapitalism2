@@ -37,8 +37,9 @@ import static com.alexh.capitalism.network.CardGamePacket.*;
 //   - Units on the table are pieces: their art, name, attack (sword) and hearts (heart), their keywords (Guard's steel
 //     border and shield, Ranged's bow, Quick's feather), asleep (Zzz) or Frozen (ice). Items show their turns left.
 //   - Your hand along the bottom (hover to raise one), the decks and End Turn on the right.
-// Play a card by dragging it (or clicking it, then where it goes): a unit into your row, an item into an item spot, a
-// spell onto what it needs (what it can go on lights up). Attack: drag from (or click) a unit of yours that glows
+// Play a card by dragging it (or clicking it, then where it goes): a unit into your row, an item into an item spot. A
+// spell that needs a target is CAST first (click or drag it: it goes up beside the table, big, and what it can go on
+// lights up), then you click its target (right-click or Esc puts it back). Attack: drag from (or click) a unit of yours that glows
 // green onto Shellby or one of his units (lit red; a Guard first). Right-click cancels, Space ends the turn, Esc
 // leaves. Hover anything to see its card big, with what it means. The server's steps (CardGamePacket) play out one by
 // one. Flat text, no shadows.
@@ -51,8 +52,11 @@ public class CardGameScreen extends Screen {
         return all[i >= 0 && i < all.length ? i : 0];
     }
 
+    // a Player vs Player game's other player (CardGamePacket.rival); empty: an NPC
+    private String rival = "";
+
     private String foeName() {
-        return this.foe().title;
+        return this.rival.isEmpty() ? this.foe().title : this.rival;
     }
 
     private Identifier foeFace() {
@@ -98,6 +102,22 @@ public class CardGameScreen extends Screen {
     private Step step, prev;
     private long stepAt;
     private int selected = -1, aiming = -1;
+    // a spell being cast, waiting for its target: its hand index, and which card it is (dropped if the hand changes)
+    private int casting = -1, castingCard = -1;
+
+    // The Epic show (an Epic played, or an Epic using its power or attacking): sparks flying, the screen shaking, a
+    // flash; each step's burst goes off once
+    private static final class Spark {
+        float x, y, vx, vy, life, max, size, gravity;
+        int color;
+    }
+
+    private final List<Spark> sparks = new ArrayList<>();
+    private long lastFrame = Util.getMillis(), shakeAt = -1, flashAt = -1;
+    private float shakeAmp;
+    private int flashColor;
+    private boolean epicBurst, epicHit;
+    private static final int[] EPIC_COLORS = {0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF, 0xFFFF70C0, 0xFFE3B44C, 0xFF60E0FF};
     private boolean dragging, left;
     // the turn timer (CardGame.TURN_SECONDS): counting from when your turn could start (Shellby's played out)
     private long turnFrom;
@@ -115,9 +135,13 @@ public class CardGameScreen extends Screen {
         if (packet.steps().isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui.screen() instanceof CardGameScreen open) {
+            open.rival = packet.rival();
             open.queue.addAll(packet.steps());
         } else {
+            // (a chest or other menu open: closed properly first, so the server knows)
+            if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && mc.player != null) mc.player.closeContainer();
             CardGameScreen screen = new CardGameScreen();
+            screen.rival = packet.rival();
             screen.queue.addAll(packet.steps());
             screen.advance();
             mc.gui.setScreen(screen);
@@ -141,6 +165,14 @@ public class CardGameScreen extends Screen {
         if (s.caption().isEmpty() && this.prev != null) s = new Step(this.prev.caption(), s.head(), s.you(), s.foe(), s.hand(), s.items(), s.marks());
         this.step = s;
         this.stepAt = Util.getMillis();
+        this.epicBurst = false;
+        this.epicHit = false;
+        if (this.epicPlay(s)) {
+            sound(SoundEvents.BEACON_ACTIVATE, 0.8F);
+            sound(SoundEvents.PORTAL_TRIGGER, 1.6F);
+        } else if (this.epicUser(s) >= 0) {
+            sound(SoundEvents.BEACON_POWER_SELECT, 1.4F);
+        }
         if (s.get(PLAYED) >= 0) {
             TradingCard c = TradingCard.values()[s.get(PLAYED)];
             sound(c.isSpell() ? SoundEvents.SPLASH_POTION_BREAK : c.isItem() ? SoundEvents.CHEST_CLOSE : SoundEvents.WOOD_PLACE, 1.1F);
@@ -205,10 +237,11 @@ public class CardGameScreen extends Screen {
 
     private long duration(Step s) {
         if (s.get(COIN) == 1) return 2400;
+        if (this.epicPlay(s)) return 2600;
         boolean his = his(s);
         if (s.get(PLAYED) >= 0) return his ? 1700 : 600;
         if (s.get(FX) == FX_DRAW) return 380 + 450;
-        if (s.get(ATK_SIDE) >= 0 || s.get(FX) != FX_NONE || s.marks().length > 0) return this.lead(s) + (his ? 1000 : 750);
+        if (s.get(ATK_SIDE) >= 0 || s.get(FX) != FX_NONE || s.marks().length > 0) return this.lead(s) + (his ? 1000 : 750) + (this.epicUser(s) >= 0 ? 450 : 0);
         if (this.prev != null && this.prev.get(TURN) != s.get(TURN)) return 1100;
         return his ? 1100 : 700;
     }
@@ -271,6 +304,39 @@ public class CardGameScreen extends Screen {
             case ANY_UNIT, ANY -> true;
             case NONE -> false;
         };
+    }
+
+    // the spell waiting for its target, if it's still that card in that spot and your turn
+    private TradingCard castingSpell() {
+        if (this.casting < 0) return null;
+        if (!this.myTurn() || this.casting >= this.step.hand().length || this.step.hand()[this.casting] != this.castingCard) {
+            this.casting = -1;
+            return null;
+        }
+        return this.handCard(this.casting);
+    }
+
+    // a hand card that's a spell needing a target
+    private boolean targeted(TradingCard c) {
+        return c.isSpell() && CardAbilities.target(c) != CardAbilities.Target.NONE;
+    }
+
+    private void startCasting(int hand) {
+        this.casting = hand;
+        this.castingCard = this.step.hand()[hand];
+        this.selected = -1;
+        this.dragging = false;
+        sound(SoundEvents.EVOKER_PREPARE_ATTACK, 1.4F);
+    }
+
+    // the casting spell's target under the mouse: {side, index} (index -1: a player), or null
+    private int[] castTargetAt(TradingCard spell, double mx, double my) {
+        for (int side = 0; side < 2; side++) {
+            int u = this.unitAt(this.step, side, mx, my);
+            if (u >= 0 && this.spellTarget(spell, side, u)) return new int[]{side, u};
+            if (u < 0 && this.onPlate(side, mx, my) && this.spellTarget(spell, side, -1)) return new int[]{side, -1};
+        }
+        return null;
     }
 
     // ── layout ──
@@ -401,8 +467,10 @@ public class CardGameScreen extends Screen {
         if (this.step == null) return super.mouseClicked(event, doubleClick);
         double mx = event.x(), my = event.y();
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (this.casting >= 0) sound(SoundEvents.BOOK_PUT, 1.2F);
             this.selected = -1;
             this.aiming = -1;
+            this.casting = -1;
             return true;
         }
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !this.myTurn()) return true;
@@ -411,9 +479,25 @@ public class CardGameScreen extends Screen {
         if (this.onEnd(mx, my)) {
             this.selected = -1;
             this.aiming = -1;
+            this.casting = -1;
             this.send(CardGameActionPacket.END_TURN, 0, 0, 0);
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
             return true;
+        }
+        // a spell waiting for its target: this click picks it (or, on your hand, puts it back)
+        TradingCard spell = this.castingSpell();
+        if (spell != null) {
+            int[] t = this.castTargetAt(spell, mx, my);
+            if (t != null) {
+                this.send(CardGameActionPacket.PLAY, this.casting, t[0], t[1]);
+                this.casting = -1;
+                return true;
+            }
+            if (this.hoveredHand(mx, my) < 0) {
+                sound(SoundEvents.VILLAGER_NO, 1.4F);
+                return true;
+            }
+            this.casting = -1;
         }
         if (this.aiming >= 0) {
             this.tryAttack(mx, my);
@@ -426,7 +510,9 @@ public class CardGameScreen extends Screen {
         }
         int hand = this.hoveredHand(mx, my);
         if (hand >= 0) {
-            if (this.canAfford(hand)) {
+            if (this.canAfford(hand) && this.targeted(this.handCard(hand))) {
+                this.startCasting(hand);
+            } else if (this.canAfford(hand)) {
                 this.selected = hand;
                 this.dragging = true;
                 sound(SoundEvents.BOOK_PAGE_TURN, 1.4F);
@@ -481,22 +567,19 @@ public class CardGameScreen extends Screen {
         } else if (CardAbilities.target(c) == CardAbilities.Target.NONE) {
             if (this.onTable(mx, my)) this.send(CardGameActionPacket.PLAY, h, -1, -1);
         } else {
-            for (int side = 0; side < 2; side++) {
-                int u = this.unitAt(this.step, side, mx, my);
-                if (u >= 0 && this.spellTarget(c, side, u)) {
-                    this.send(CardGameActionPacket.PLAY, h, side, u);
-                    return;
-                }
-                if (u < 0 && this.onPlate(side, mx, my) && this.spellTarget(c, side, -1)) {
-                    this.send(CardGameActionPacket.PLAY, h, side, -1);
-                    return;
-                }
-            }
+            this.startCasting(h);
         }
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_ESCAPE && (this.casting >= 0 || this.aiming >= 0 || this.selected >= 0)) {
+            this.casting = -1;
+            this.aiming = -1;
+            this.selected = -1;
+            this.dragging = false;
+            return true;
+        }
         if (event.key() == InputConstants.KEY_H) {
             this.showHistory = !this.showHistory;
             return true;
@@ -504,6 +587,7 @@ public class CardGameScreen extends Screen {
         if (this.step != null && this.myTurn() && event.key() == InputConstants.KEY_SPACE) {
             this.selected = -1;
             this.aiming = -1;
+            this.casting = -1;
             this.send(CardGameActionPacket.END_TURN, 0, 0, 0);
             return true;
         }
@@ -589,9 +673,27 @@ public class CardGameScreen extends Screen {
             glow = this.aiming == i ? 0xFFFFF060 : ((int) (pulse * 255) << 24) | 0x50F050;
         }
         if (live && side == 1 && this.myTurn() && this.aiming >= 0 && this.validTarget(i)) glow = this.unitAt(s, 1, mouseX, mouseY) == i ? 0xFFFF6060 : 0xFFC03030;
-        if (live && this.myTurn() && this.selected >= 0 && this.selected < s.hand().length && this.handCard(this.selected).isSpell()
-            && this.spellTarget(this.handCard(this.selected), side, i)) glow = this.unitAt(s, side, mouseX, mouseY) == i ? 0xFFC080FF : 0xFF8050C0;
+        TradingCard spell = live ? this.castingSpell() : null;
+        if (spell != null && this.spellTarget(spell, side, i)) {
+            float pulse = 0.6F + 0.4F * (float) Math.sin(now / 140.0);
+            glow = this.unitAt(s, side, mouseX, mouseY) == i ? 0xFFE0A0FF : ((int) (pulse * 255) << 24) | 0x9050E0;
+        }
         if (glow != 0) frame(g, x, y, w, h, 2, glow);
+        // an Epic on the table: a gold and violet shimmer round it, a glint running round its edge
+        if (card.rarity().ordinal() >= com.alexh.capitalism.cards.CardRarity.EPIC.ordinal()) {
+            int col = (now / 450) % 2 == 0 ? 0xFFD860 : 0xC080FF;
+            float pulse = 0.55F + 0.45F * (float) Math.sin(now / 220.0);
+            frame(g, x, y, w + 4, h + 4, 1, ((int) (pulse * 200) << 24) | col);
+            float per = 2 * (w + h), d = (now % 2000) / 2000F * per;
+            float gx0 = x - w / 2, gy0 = y - h / 2;
+            for (int t = 0; t < 6; t++) {
+                float dd = ((d - t * 3) % per + per) % per;
+                float px = dd < w ? gx0 + dd : dd < w + h ? gx0 + w : dd < 2 * w + h ? gx0 + w - (dd - w - h) : gx0;
+                float py = dd < w ? gy0 : dd < w + h ? gy0 + (dd - w) : dd < 2 * w + h ? gy0 + h : gy0 + h - (dd - 2 * w - h);
+                int sz = t == 0 ? 2 : 1, a = 255 - t * 40;
+                g.fill((int) px - sz, (int) py - sz, (int) px + sz + 1, (int) py + sz + 1, (a << 24) | (t == 0 ? 0xFFFFFF : col));
+            }
+        }
         // Guard: a steel border
         if ((flags & GUARD) != 0) frame(g, x, y, w, h, (int) Math.max(2, 2 * k), 0xFFB8C4D0);
         int x0 = (int) (x - w / 2), y0 = (int) (y - h / 2), x1 = (int) (x + w / 2), y1 = (int) (y + h / 2);
@@ -687,6 +789,8 @@ public class CardGameScreen extends Screen {
         if (hit && ms > this.lead(s) - 40 && ms < this.lead(s) + 300) cx += (float) Math.sin(ms / 20.0) * 3;
         boolean target = side == 1 && this.myTurn() && this.aiming >= 0 && this.validTarget(-1);
         if (target) frame(g, cx, cy, PW * sc - 4, this.plateH - 4, 2, this.onPlate(1, mouseX, mouseY) ? 0xFFFF6060 : 0xFFC03030);
+        TradingCard spell = this.castingSpell();
+        if (spell != null && this.spellTarget(spell, side, -1)) frame(g, cx, cy, PW * sc - 4, this.plateH - 4, 2, this.onPlate(side, mouseX, mouseY) ? 0xFFE0A0FF : 0xFF9050E0);
         tex(g, side == 0 ? PLATE_YOU : PLATE_FOE, cx, cy, PW * sc, PH * sc, 0, 0, PW, PH, PW, PH, 0xFFFFFFFF);
         float left = cx - PW * sc / 2, top = cy - PH * sc / 2;
         // the face
@@ -694,6 +798,9 @@ public class CardGameScreen extends Screen {
         int fx = (int) (left + 22 * sc - face / 2F), fy = (int) (top + 22 * sc - face / 2F);
         if (side == 0 && Minecraft.getInstance().player != null) {
             PlayerFaceExtractor.extractRenderState(g, Minecraft.getInstance().player.getSkin(), fx, fy, face);
+        } else if (!this.rival.isEmpty() && Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().getConnection().getPlayerInfo(this.rival) != null) {
+            // the other player: their own face
+            PlayerFaceExtractor.extractRenderState(g, Minecraft.getInstance().getConnection().getPlayerInfo(this.rival).getSkin(), fx, fy, face);
         } else {
             tex(g, this.foeFace(), fx + face / 2F, fy + face / 2F, face, face, 0, 0, 32, 32, 32, 32, 0xFFFFFFFF);
         }
@@ -759,6 +866,8 @@ public class CardGameScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, a);
         if (this.step == null) return;
         long now = Util.getMillis();
+        float dt = Math.min(0.1F, (now - this.lastFrame) / 1000F);
+        this.lastFrame = now;
         if (!this.queue.isEmpty() && now - this.stepAt >= this.duration(this.step)) this.advance();
         this.layout();
         Step s = this.step, b = this.board();
@@ -773,13 +882,24 @@ public class CardGameScreen extends Screen {
             this.timedOut = true;
             this.selected = -1;
             this.aiming = -1;
+            this.casting = -1;
             this.dragging = false;
-            this.send(CardGameActionPacket.END_TURN, 0, 0, 0);
+            // (c = 1: the clock ran out, not a click: two in a row in PvP and you've gone)
+            this.send(CardGameActionPacket.END_TURN, 0, 0, 1);
         }
 
         // the play mat
-        g.blit(RenderPipelines.GUI_TEXTURED, BOARD, 0, 0, 0.0F, 0.0F, this.width, this.height, 480, 270, 480, 270);
+        int mat = s.get(CardGamePacket.MAT);
+        if (mat > 0 && mat < com.alexh.capitalism.cards.CardTableBlock.MATS.length)
+            g.blit(RenderPipelines.GUI_TEXTURED, gui("mat_" + com.alexh.capitalism.cards.CardTableBlock.MATS[mat]), 0, 0, 0.0F, 0.0F, this.width, this.height, 960, 540, 960, 540);
+        else g.blit(RenderPipelines.GUI_TEXTURED, BOARD, 0, 0, 0.0F, 0.0F, this.width, this.height, 480, 270, 480, 270);
         g.fill(0, 0, this.width, this.height, 0x30000000);
+        // an Epic's burst shakes the table
+        g.pose().pushMatrix();
+        if (this.shakeAt >= 0 && now - this.shakeAt < 600) {
+            float f = 1 - (now - this.shakeAt) / 600F;
+            g.pose().translate((float) Math.sin(now / 14.0) * this.shakeAmp * f, (float) Math.cos(now / 19.0) * this.shakeAmp * 0.7F * f);
+        }
 
         // the plates
         this.drawPlate(g, 1, s, ms, mouseX, mouseY);
@@ -833,6 +953,7 @@ public class CardGameScreen extends Screen {
         }
         // what's doing it, lit gold; what it's aimed at, bracketed; shots flying; blasts
         this.drawFx(g, s, b, ms, now);
+        this.drawEpicUse(g, s, ms, now, dt);
         // where a dragged unit would go
         if (dragUnit && this.onYourRow(mouseX, mouseY) && s.units(0) < s.get(YOU_SLOTS)) {
             int pos = this.dropPosition(mouseX), slots = this.slots(s, 0);
@@ -887,7 +1008,9 @@ public class CardGameScreen extends Screen {
                 int secs = (int) Math.max(0, Math.ceil((CardGame.TURN_SECONDS * 1000L - (now - this.turnFrom)) / 1000.0));
                 boolean hurry = secs <= 10;
                 float sc = hurry ? 0.9F + 0.08F * (float) Math.max(0, Math.sin(now / 120.0)) : 0.8F;
-                this.centered(g, "0:" + (secs < 10 ? "0" : "") + secs, ex + 36, ey + 27, sc, hurry ? 0xFFFF6060 : 0xFFE8E0C8);
+                // to the left of End Turn, on a small dark plate
+                g.fill(ex - 40, ey + 3, ex - 4, ey + 19, 0xA0000000);
+                this.centered(g, "0:" + (secs < 10 ? "0" : "") + secs, ex - 22, ey + 7, sc, hurry ? 0xFFFF6060 : 0xFFE8E0C8);
             }
         }
 
@@ -895,7 +1018,7 @@ public class CardGameScreen extends Screen {
         int n = s.hand().length;
         int hov = this.dragging ? -1 : this.hoveredHand(mouseX, mouseY);
         for (int i = 0; i < n; i++) {
-            if (this.dragging && i == this.selected) continue;
+            if ((this.dragging && i == this.selected) || i == this.casting) continue;
             TradingCard c = this.handCard(i);
             float x = this.handX(i, n);
             float y = i == hov || i == this.selected ? this.height - 176 * this.hs / 2 - 2 : this.handRestY();
@@ -906,6 +1029,29 @@ public class CardGameScreen extends Screen {
 
         // a card as it's played: big, then off to its spot (a spell stays while it's cast)
         this.drawPlayed(g, s, ms);
+        // an Epic played: the big show
+        this.drawEpicPlay(g, s, ms, now);
+        this.drawSparks(g, dt);
+        // a spell waiting for its target: up beside the table, glowing, a line from it to the mouse
+        TradingCard casting = this.castingSpell();
+        if (casting != null) {
+            float sc = this.castScale(0), cx = this.castPos(0)[0], cy = this.castPos(0)[1];
+            PackScreen.glow(g, cx, cy, 128 * sc, 176 * sc, ((int) (0x50 + 0x30 * Math.sin(now / 160.0)) << 24) | 0x9050E0);
+            CardArt.draw(g, this.font, casting, cx, cy, sc, 1, 1, false);
+            float ly = cy - 176 * sc / 2 - 11;
+            String label = "CHOOSE A TARGET";
+            int lw = (int) (this.font.width(label) * 0.8F) + 10;
+            g.fill((int) (cx - lw / 2F), (int) ly - 2, (int) (cx + lw / 2F), (int) ly + 9, 0xE0401860);
+            this.centered(g, label, cx, ly, 0.8F, 0xFFFFFFFF);
+            int[] over = this.castTargetAt(casting, mouseX, mouseY);
+            float x0 = cx + 128 * sc / 2, y0 = cy, dx = mouseX - x0, dy = mouseY - y0;
+            int dots = (int) (Math.sqrt(dx * dx + dy * dy) / 5);
+            for (int i = 1; i <= dots; i++) {
+                int px = (int) (x0 + dx * i / dots), py = (int) (y0 + dy * i / dots);
+                int sz = i == dots ? 3 : 1;
+                g.fill(px - sz, py - sz, px + sz + 1, py + sz + 1, over != null ? 0xFFE0A0FF : 0xFF9050E0);
+            }
+        }
         // a turn starting
         this.drawTurnBanner(g, now);
 
@@ -917,8 +1063,15 @@ public class CardGameScreen extends Screen {
         }
 
         // hover: the card big, and what it all means
-        if (!this.dragging && this.aiming < 0 && !this.showHistory) this.hoverInfo(g, s, mouseX, mouseY);
+        if (!this.dragging && this.aiming < 0 && this.casting < 0 && !this.showHistory) this.hoverInfo(g, s, mouseX, mouseY);
         if (this.showHistory) this.drawHistory(g);
+
+        g.pose().popMatrix();
+        // an Epic's flash
+        if (this.flashAt >= 0 && now - this.flashAt < 450) {
+            float f = (now - this.flashAt) / 450F;
+            g.fill(0, 0, this.width, this.height, ((int) (0xB0 * (1 - f) * (1 - f)) << 24) | (this.flashColor & 0xFFFFFF));
+        }
 
         // who goes first: the arrow spins, then points at them (up: Shellby, down: you)
         if (s.get(COIN) == 1) {
@@ -942,7 +1095,7 @@ public class CardGameScreen extends Screen {
             this.centered(g, s.caption(), this.width / 2F, this.midY + 6, 1, 0xFFFFFFFF);
             this.centered(g, "Esc to close", this.width / 2F, this.midY + 19, 0.75F, 0xFFB0B0B0);
         } else {
-            this.text(g, "Drag cards to play  ·  Drag a green unit to attack  ·  Right-click: cancel  ·  Space: End Turn  ·  H: what happened  ·  Esc: leave", 6, this.height - 8, 0.5F, 0xC0A8C8B8);
+            this.text(g, "Drag cards to play  ·  Spells: cast, then click the target  ·  Drag a green unit to attack  ·  Right-click / Esc: cancel  ·  Space: End Turn  ·  H: what happened  ·  Esc: leave", 6, this.height - 8, 0.5F, 0xC0A8C8B8);
         }
     }
 
@@ -1197,7 +1350,7 @@ public class CardGameScreen extends Screen {
             card = s.get(SRC_CARD);
             side = s.get(SRC_SIDE);
         }
-        if (card < 0) return;
+        if (card < 0 || this.epicPlay(s)) return;
         long dur = this.duration(s);
         float sc = this.castScale(side);
         float[] at = this.castPos(side);
@@ -1223,6 +1376,206 @@ public class CardGameScreen extends Screen {
             this.centered(g, label, x, ly, 0.8F, ((int) (alpha * 255) << 24) | 0xFFFFFF);
         }
         CardArt.draw(g, this.font, TradingCard.values()[card], x, y, sc, 1, alpha);
+    }
+
+    // ── the Epic show ──
+
+    private static boolean epic(int card) {
+        return card >= 0 && card < TradingCard.values().length
+            && TradingCard.values()[card].rarity().ordinal() >= com.alexh.capitalism.cards.CardRarity.EPIC.ordinal();
+    }
+
+    // this step plays an Epic onto the table
+    private boolean epicPlay(Step s) {
+        return s.get(PLAYED) >= 0 && epic(s.get(PLAYED));
+    }
+
+    // the Epic using its power (or attacking) in this step, or -1
+    private int epicUser(Step s) {
+        if (s.get(PLAYED) >= 0) return -1;
+        if (s.get(ATK_SIDE) >= 0) {
+            int side = s.get(ATK_SIDE), i = s.get(ATK_INDEX);
+            if (this.prev == null || side > 1 || i < 0 || i >= this.prev.units(side)) return -1;
+            int c = this.prev.unit(side, i, 0);
+            return epic(c) ? c : -1;
+        }
+        int c = s.get(SRC_CARD);
+        return s.get(SRC_SIDE) >= 0 && epic(c) ? c : -1;
+    }
+
+    private static float rnd() {
+        return (float) Math.random();
+    }
+
+    private void spark(float x, float y, float vx, float vy, float life, float size, int color, float gravity) {
+        if (this.sparks.size() >= 500) return;
+        Spark p = new Spark();
+        p.x = x;
+        p.y = y;
+        p.vx = vx;
+        p.vy = vy;
+        p.life = life;
+        p.max = life;
+        p.size = size;
+        p.color = color;
+        p.gravity = gravity;
+        this.sparks.add(p);
+    }
+
+    private void spray(float x, float y, int n, float speed, float gravity, float size) {
+        for (int k = 0; k < n; k++) {
+            double a = rnd() * Math.PI * 2;
+            float v = speed * (0.35F + 0.65F * rnd());
+            this.spark(x, y, (float) Math.cos(a) * v, (float) Math.sin(a) * v - (gravity > 0 ? speed * 0.3F : 0), 0.6F + rnd() * 0.8F,
+                size * (0.6F + rnd() * 0.8F), EPIC_COLORS[k % EPIC_COLORS.length], gravity);
+        }
+    }
+
+    private void shake(float amp) {
+        this.shakeAt = Util.getMillis();
+        this.shakeAmp = amp;
+    }
+
+    private void flash(int color) {
+        this.flashAt = Util.getMillis();
+        this.flashColor = color;
+    }
+
+    private void drawSparks(GuiGraphicsExtractor g, float dt) {
+        for (int k = this.sparks.size() - 1; k >= 0; k--) {
+            Spark p = this.sparks.get(k);
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += p.gravity * dt;
+            p.vx *= 1 - 0.9F * dt;
+            p.life -= dt;
+            if (p.life <= 0) {
+                this.sparks.remove(k);
+                continue;
+            }
+            int a = (int) (255 * Math.min(1, p.life / p.max * 1.5F));
+            int c = (a << 24) | (p.color & 0xFFFFFF);
+            int sz = Math.max(1, (int) p.size), x = (int) p.x, y = (int) p.y;
+            if (sz >= 3) {
+                g.fill(x - sz, y, x + sz + 1, y + 1, c);
+                g.fill(x, y - sz, x + 1, y + sz + 1, c);
+                g.fill(x - sz / 2, y - sz / 2, x + sz / 2 + 1, y + sz / 2 + 1, c);
+            } else {
+                g.fill(x, y, x + sz, y + sz, c);
+            }
+        }
+    }
+
+    // light rays turning about (x, y)
+    private static void rays(GuiGraphicsExtractor g, float x, float y, float len, int count, float angle, int[] colors, int alpha) {
+        for (int k = 0; k < count; k++) {
+            int rgb = colors[k % colors.length] & 0xFFFFFF;
+            g.pose().pushMatrix();
+            g.pose().translate(x, y);
+            g.pose().rotate(angle + (float) (Math.PI * 2 * k / count));
+            g.fill(-7, (int) -len, 7, 0, ((alpha / 2) << 24) | rgb);
+            g.fill(-3, (int) (-len * 1.15F), 3, 0, (alpha << 24) | rgb);
+            g.pose().popMatrix();
+        }
+    }
+
+    // An Epic played (by either player): the table darkens, rainbow-gold rays turn, the card bursts up big in the
+    // middle (a flash, sparks, the table shakes, a fanfare) with an EPIC banner, then flies to its spot
+    private void drawEpicPlay(GuiGraphicsExtractor g, Step s, long ms, long now) {
+        if (!this.epicPlay(s)) return;
+        TradingCard c = TradingCard.values()[s.get(PLAYED)];
+        int side = s.get(PLAYED_SIDE);
+        long dur = this.duration(s);
+        float cx = this.width / 2F, cy = this.height / 2F - 8;
+        float big = Math.max(0.5F, Math.min(1.5F, (this.height - 90) / 176F));
+        float in = Math.min(1, ms / 260F), ease = 1 - (1 - in) * (1 - in) * (1 - in);
+        float pop = in < 1 ? ease * 1.12F : 1.12F - 0.12F * Math.min(1, (ms - 260) / 220F);
+        float out = ms > dur - 520 ? Math.min(1, (ms - (dur - 520)) / 520F) : 0;
+        g.fill(0, 0, this.width, this.height, ((int) (0xB0 * Math.min(1, ms / 220F) * (1 - out))) << 24);
+        int ra = (int) (95 * (1 - out) * Math.min(1, ms / 300F));
+        if (ra > 0) rays(g, cx, cy, 176 * big * 1.05F, 18, now / 1500F, new int[]{0xFFD860, 0xC080FF, 0xFF70C0, 0x60E0FF, 0xFFFFFF, 0x9A4FD6}, ra);
+        if (out < 1) PackScreen.glow(g, cx, cy, 128 * big * pop, 176 * big * pop, ((int) (0x70 * (1 - out)) << 24) | 0xFFD860);
+        if (!this.epicBurst && ms >= 220) {
+            this.epicBurst = true;
+            this.spray(cx, cy, 90, 380, 0, 4);
+            this.spray(cx, cy, 60, 260, 260, 3);
+            this.shake(9);
+            this.flash(0xFFE8A0);
+            sound(SoundEvents.TOTEM_USE, 1.0F);
+            sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.9F);
+            sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.2F);
+        }
+        // shockwaves
+        if (ms >= 220 && ms < 1000) {
+            float f = (ms - 220) / 780F;
+            int a = (int) (255 * (1 - f));
+            ring(g, cx, cy, 30 + f * this.width * 0.45F, (a << 24) | 0xFFD860, 64, 4);
+            ring(g, cx, cy, 20 + f * this.width * 0.3F, (a << 24) | 0x9A4FD6, 48, 3);
+            ring(g, cx, cy, 10 + f * this.width * 0.18F, (a << 24) | 0xFF70C0, 36, 3);
+        }
+        // confetti while it's up
+        if (out == 0 && ms > 220 && rnd() < 0.5F) this.spark(rnd() * this.width, -4, (rnd() - 0.5F) * 30, 40 + rnd() * 40, 4, 2 + rnd() * 2, EPIC_COLORS[(int) (rnd() * EPIC_COLORS.length)], 25);
+        float x = cx, y = cy, sc = big * pop;
+        if (out > 0) {
+            float[] to = c.isSpell() ? this.castPos(side) : this.pos(side, s.get(SRC_INDEX));
+            x += (to[0] - x) * out;
+            y += (to[1] - y) * out;
+            sc *= 1 - (c.isSpell() ? 0.35F : 0.8F) * out;
+        }
+        CardArt.draw(g, this.font, c, x, y, sc, 1, 1, false);
+        if (out < 1) {
+            int a = (int) (255 * (1 - out)) << 24;
+            float bounce = in < 1 ? ease * 1.2F : 1 + 0.06F * (float) Math.sin(ms / 90.0) * Math.max(0, 1 - ms / 1500F);
+            int col = (now / 120) % 2 == 0 ? 0xFFD860 : 0xFFF0B0;
+            CardArt.outlined(g, this.font, "★ EPIC ★", cx, cy - 176 * big / 2 - 18, 2.4F * bounce, a | col);
+            String who = (side == 0 ? "YOU PLAY " : this.foeName().toUpperCase() + " PLAYS ") + c.title.toUpperCase() + "!";
+            CardArt.outlined(g, this.font, who, cx, cy + 176 * big / 2 + 12, 1.3F, a | 0xFFFFFF);
+        }
+    }
+
+    // An Epic using its power or attacking: gold and violet rings turning round it, sparks trailing its shot, and a
+    // bigger burst where it lands (sparks, shockwaves, a little shake)
+    private void drawEpicUse(GuiGraphicsExtractor g, Step s, long ms, long now, float dt) {
+        if (this.epicUser(s) < 0 || this.prev == null) return;
+        boolean atk = s.get(ATK_SIDE) >= 0;
+        float[] src = atk ? this.pos(s.get(ATK_SIDE), s.get(ATK_INDEX)) : this.pos(s.get(SRC_SIDE), s.get(SRC_INDEX));
+        long lead = this.lead(s), dur = this.duration(s);
+        if (ms < dur) {
+            float r = Math.max(this.tw, this.th) * 0.62F, a0 = now / 300F;
+            for (int k = 0; k < 12; k++) {
+                double a = a0 + k * Math.PI * 2 / 12, b = -a0 * 1.4F + k * Math.PI * 2 / 12;
+                int x1 = (int) (src[0] + Math.cos(a) * r), y1 = (int) (src[1] + Math.sin(a) * r);
+                int x2 = (int) (src[0] + Math.cos(b) * r * 0.82F), y2 = (int) (src[1] + Math.sin(b) * r * 0.82F);
+                g.fill(x1 - 2, y1 - 2, x1 + 2, y1 + 2, 0xE0FFD860);
+                g.fill(x2 - 1, y2 - 1, x2 + 2, y2 + 2, 0xD0C080FF);
+            }
+            if (rnd() < dt * 30) this.spark(src[0] + (rnd() - 0.5F) * this.tw, src[1] + this.th / 2, (rnd() - 0.5F) * 12, -50 - rnd() * 40, 1.2F, 3,
+                rnd() < 0.5F ? 0xFFFFD860 : 0xFFC080FF, 0);
+        }
+        List<float[]> targets = this.targets(s);
+        if (lead > 0 && ms < lead) {
+            float t = ms / (float) lead;
+            for (float[] at : targets) if (rnd() < dt * 70)
+                this.spark(src[0] + (at[0] - src[0]) * t, src[1] + (at[1] - src[1]) * t, (rnd() - 0.5F) * 60, (rnd() - 0.5F) * 60, 0.5F, 2,
+                    EPIC_COLORS[(int) (rnd() * EPIC_COLORS.length)], 0);
+        }
+        if (!this.epicHit && ms >= lead) {
+            this.epicHit = true;
+            for (float[] at : targets) this.spray(at[0], at[1], 36, 240, 0, 3);
+            if (!targets.isEmpty()) {
+                this.shake(5);
+                sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F);
+                sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.1F);
+            }
+        }
+        if (ms >= lead && ms < lead + 650) {
+            float f = (ms - lead) / 650F;
+            int a = (int) (255 * (1 - f));
+            for (float[] at : targets) {
+                ring(g, at[0], at[1], 10 + 70 * f, (a << 24) | 0xFFD860, 40, 3);
+                ring(g, at[0], at[1], 6 + 45 * f, (a << 24) | 0x9A4FD6, 30, 2);
+            }
+        }
     }
 
     // "YOUR TURN" / "SHELLBY'S TURN" sweeping across the middle as a turn starts

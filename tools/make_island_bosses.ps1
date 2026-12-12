@@ -79,3 +79,22 @@ Save-Grid 'shark_whistle' 'o=FF2A3440 w=FFF4EEDC W=FFFFFFFF b=FFC8BC98 s=FF5A789
     '........lL......',
     '.......lL.......',
     '......Ll........')
+
+# The Crab Eyes (the Sand Crab's trophy): two glowing ember eyes on sandy stalks, slit pupils, on a shell band
+Save-Grid 'crab_eyes' 'o=FF3A2410 f=FFFF8A28 F=FFFFD070 r=FFC85A18 p=FF140804 s=FFC8964A S=FF8A6028' @(
+    '................',
+    '..ooo......ooo..',
+    '.offFo....offFo.',
+    '.ofpfo....ofpfo.',
+    '.orpro....orpro.',
+    '..ooo......ooo..',
+    '...sS......sS...',
+    '...sS......Ss...',
+    '....sS....Ss....',
+    '....sS....Ss....',
+    '.....sS..Ss.....',
+    '..oooooooooooo..',
+    '.osssSssssSsssSo',
+    '.oSSSSSSSSSSSSSo',
+    '..oooooooooooo..',
+    '................')

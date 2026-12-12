@@ -132,10 +132,11 @@ Server config `[insurance]`:
 |---|---|---|
 | (none) | - | 25% |
 | Bronze | 1 | 20% |
-| Silver | 3 | 15% |
-| Gold | 7 | 10% |
-| Premium | 10 | 5% |
-| Blood Moon Insurance | 30 once | 0% during the next Blood Moon |
+| Silver | 2 | 15% |
+| Gold | 4 | 10% |
+| Premium | 7 | 5% |
+| Blood Moon Insurance | 15 once | 0% during the next Blood Moon |
+| Instant Boss Insurance | 15 once | 0% from buying it until the next morning (not during a Blood Moon) |
 
 **Commands:**
 - `/insurance` or `/insurance status`: your plan, whether you're covered today, tomorrow's change, your Blood Moon
@@ -147,6 +148,7 @@ Server config `[insurance]`:
 - `/insurance cancel`: your plan ends the next morning; you're covered until then. A plan that hasn't started yet is
   just dropped.
 - `/insurance buy BloodMoonInsurance` (any capitalisation).
+- `/insurance buy InstantBossInsurance` (any capitalisation): see **Instant Boss Insurance** below.
 - `/insurance guide`: the terms of service (below).
 - Everything tab-completes.
 
@@ -167,16 +169,22 @@ Server config `[insurance]`:
   - It's used up when that Blood Moon ends.
   - How it's tracked: `BloodMoon.start` counts Blood Moons (`DeathTaxLedger.moonsStarted`) and the insurance stores
     the number of the one it covers.
+- **Instant Boss Insurance** (for a Megalodon, the Ender Dragon, anything big):
+  - 15 gold once (`bossInsurancePrice`), taken at purchase, and it starts **at once** (unlike the plans).
+  - Every death (0%) from buying it until the **next Calendar day start** (`DeathTaxData.bossCoverDay` = the day bought).
+  - One a day: a second purchase that day is refused.
+  - The Blood Moon exclusion still applies: during a Blood Moon it doesn't cover (that's Blood Moon Insurance's job).
+  - Beats any plan while it lasts; `/insurance status` shows it.
 - **Announcements:** prefixed **[Not-A-Scam Insurance]** in teal. They're sent when a Blood Moon becomes known (the
   altar, or an admin's `/admin event bloodmoon delay`) and again when one begins: "You all will not be insured for this
   coming Blood Moon. Buy Blood Moon Insurance if you want it."
 - Plans **do** cover Purge deaths (on a night that's a Blood Moon too, the Blood Moon's insurance rules apply).
 
 **The guide** (`InsuranceGuideScreen`):
-- A legal document on cream paper: the "NOT-A-SCAM INSURANCE CO." letterhead, "TERMS OF SERVICE", ten numbered
+- A legal document on cream paper: the "NOT-A-SCAM INSURANCE CO." letterhead, "TERMS OF SERVICE", eleven numbered
   clauses and the fine print.
 - It covers: the tax, Purgatory, paying, the plans, when cover starts, premiums, the Blood Moon exclusion, Blood Moon
-  Insurance, The Purge, and your account.
+  Insurance, Instant Boss Insurance, The Purge, and your account.
 - It scrolls with the mouse wheel. The button reads "I agree (I have no choice)".
 - Its numbers come from the server config. Keep its text matching this file.
 
@@ -245,4 +253,10 @@ every coin a killer gets was collected from the victim's own gold.
   - Covers every death that night.
   - Used up after.
   - Bought before one: covers it.
+- **"boss_insurance":**
+  - Paid at once, covered at once (0%).
+  - One a day: a second is refused.
+  - Not during a Blood Moon.
+  - Covers every death that day; over the next morning.
+  - Can't afford it: refused, nothing taken.
 - **"purge":** see `Events.md`.

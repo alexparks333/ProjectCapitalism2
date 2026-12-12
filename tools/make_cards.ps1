@@ -1155,8 +1155,31 @@ function SavePacks($sg, $rows) {
     }
 }
 
-# `make_cards.ps1 packs`: just the packs, their icons and booster boxes
-if ($args[0] -eq 'packs') { SavePacks $null 0; exit }
+# the Legendary Pack (only from Friendsville's Sunken Tiki Chest): black foil to gold, extra gold glitter and a gold
+# frame; the Elder Guardian, the Void Walker and the Warden on it. Its pack and icon (no booster box).
+function SaveLegendary() {
+    $pack = DrawPack '#0C0804' '#B8861C' 'elder_guardian' 'void_walker' 'warden'
+    # the crimped strips in gold foil, not silver
+    foreach ($band in @(@(0, 17), @(159, 175))) { for ($y = $band[0]; $y -le $band[1]; $y++) { for ($x = 0; $x -lt 128; $x++) {
+        $px = $pack.GetPixel($x, $y); $l = ($px.R + $px.G + $px.B) / 765.0
+        $pack.SetPixel($x, $y, [Drawing.Color]::FromArgb(255, [int][Math]::Min(255, 255 * $l * 1.05), [int](205 * $l), [int](90 * $l)))
+    } } }
+    $g = NewGraphics $pack
+    $rnd = New-Object Random 23
+    for ($i = 0; $i -lt 40; $i++) { $sx = $rnd.Next(4, 124); $sy = $rnd.Next(48, 134); $a = $rnd.Next(140, 255)
+        Rect $g ([Drawing.Color]::FromArgb($a, 255, 216, 96)) $sx $sy $sx $sy
+        if ($i % 3 -eq 0) { Rect $g ([Drawing.Color]::FromArgb([int]($a / 2), 255, 240, 180)) ($sx - 1) $sy ($sx + 1) $sy; Rect $g ([Drawing.Color]::FromArgb([int]($a / 2), 255, 240, 180)) $sx ($sy - 1) $sx ($sy + 1) } }
+    Outline $g (C '#E3B44C') 1 18 126 158
+    Outline $g (C '#7A5410') 2 19 125 157
+    $g.Dispose()
+    $pack.Save((Join-Path $guiOut "pack_legendary.png"), [Drawing.Imaging.ImageFormat]::Png)
+    $pi = DrawPackIcon $pack; $pi.Save((Join-Path $itemOut "card_pack_legendary.png"), [Drawing.Imaging.ImageFormat]::Png)
+    $pi.Dispose(); $pack.Dispose()
+}
+
+# `make_cards.ps1 packs`: just the packs, their icons and booster boxes (and the Legendary Pack)
+if ($args[0] -eq 'packs') { SavePacks $null 0; SaveLegendary; exit }
+if ($args[0] -eq 'legendary') { SaveLegendary; exit }
 
 if ($args[0] -eq 'model') {
     $id = $args[1]

@@ -37,7 +37,12 @@ public final class CardArt {
     }
 
     public static Identifier pack(TradingCard.CardSet set) {
-        return Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/gui/cards/pack_" + set.id + ".png");
+        return pack(set.id);
+    }
+
+    // by its id: a set's, or "legendary" (cards/CardItems.LegendaryPack)
+    public static Identifier pack(String id) {
+        return Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/gui/cards/pack_" + id + ".png");
     }
 
     // A card with its middle at (cx, cy), `scale` times its size; `turn` 0 shows its back, 1 its face, between it's

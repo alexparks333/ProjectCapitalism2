@@ -295,6 +295,9 @@ public class ModItems {
     // what comes out of them: a Soggy Note (only the Fisherman redeems it), the Pirate Hat (a cosmetic hat)
     public static final DeferredItem<Item> SOGGY_NOTE = ITEMS.registerItem("soggy_note",
         com.alexh.capitalism.fishing.RareFindItems.SoggyNote::new, props -> props.stacksTo(1).rarity(Rarity.UNCOMMON));
+    // Friendsville's Postcard in a Bottle gives an Island Postcard: only Salty redeems it (friendsville/IslandFinds)
+    public static final DeferredItem<Item> ISLAND_POSTCARD = ITEMS.registerItem("island_postcard",
+        com.alexh.capitalism.friendsville.IslandFinds.Postcard::new, props -> props.stacksTo(1).rarity(Rarity.UNCOMMON));
     public static final DeferredItem<Item> PIRATE_HAT = ITEMS.registerItem("pirate_hat",
         com.alexh.capitalism.fishing.RareFindItems.PirateHat::new, props -> props.stacksTo(1).rarity(Rarity.RARE)
             // an equipment asset with no layers (assets/capitalism/equipment/pirate_hat.json): so the game treats it as worn
@@ -412,6 +415,10 @@ public class ModItems {
             Rarity rarity = c.chance >= 1000 ? Rarity.EPIC : c.chance >= 300 ? Rarity.RARE : Rarity.UNCOMMON;
             DeferredItem<? extends Item> item = switch (c) {
                 case MESSAGE_IN_A_BOTTLE -> ITEMS.registerItem(c.id, com.alexh.capitalism.fishing.RareFindItems.MessageInABottle::new,
+                    props -> props.stacksTo(16).rarity(rarity));
+                case POSTCARD_IN_A_BOTTLE -> ITEMS.registerItem(c.id, com.alexh.capitalism.friendsville.IslandFinds.PostcardBottle::new,
+                    props -> props.stacksTo(16).rarity(rarity));
+                case SUNKEN_TIKI_CHEST -> ITEMS.registerItem(c.id, com.alexh.capitalism.friendsville.IslandFinds.TikiChest::new,
                     props -> props.stacksTo(16).rarity(rarity));
                 case SUNKEN_PIRATE_CHEST -> ITEMS.registerItem(c.id, com.alexh.capitalism.fishing.RareFindItems.PirateChest::new,
                     props -> props.stacksTo(16).rarity(rarity));
@@ -574,6 +581,8 @@ public class ModItems {
     // the Fisherman's Collection prize (never sold): fish caught aboard come up x2
     public static final DeferredItem<com.alexh.capitalism.boats.PremiumBoatItem> SHRIMP_BOAT = premiumBoat("shrimp_boat",
         () -> ModEntities.SHRIMP_BOAT.get(), "A shrimp trawler: fish caught aboard come up x2", "Seats four.");
+    public static final DeferredItem<com.alexh.capitalism.boats.PremiumBoatItem> OUTRIGGER_CANOE = premiumBoat("outrigger_canoe",
+        () -> ModEntities.OUTRIGGER_CANOE.get(), "Salty's island canoe: fish caught aboard come up x2", "Seats two.");
 
     // The seasonal decorations (decor/, Decorations.md) and the String Lights to hang between the hooks
     public static final DeferredItem<BlockItem> CHRISTMAS_TREE = ITEMS.registerSimpleBlockItem(ModBlocks.CHRISTMAS_TREE, props -> props.rarity(Rarity.RARE));
@@ -813,6 +822,18 @@ public class ModItems {
     // Friendsville's own money: one for each order filled once the town is Best Friends with it, spent at the Friendly Mart
     public static final DeferredItem<Item> FRIENDSHIP_TOKEN = ITEMS.registerSimpleItem("friendship_token", props -> props
         .rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    // the Sand Crab's trophy (Friendsville.md > The Sand Crab): its glowing eyes on stalks, worn in the head slot
+    // (client/CosmeticHatLayer); night vision while you wear it (friendsville/CrabEyes)
+    public static final DeferredItem<Item> CRAB_EYES = ITEMS.registerSimpleItem("crab_eyes", props -> props.stacksTo(1).rarity(Rarity.EPIC)
+        .component(DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD)
+            .setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(com.alexh.capitalism.Capitalism.MODID, "pirate_hat")))
+            .setEquipSound(net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_TURTLE).build())
+        .component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+            net.minecraft.network.chat.Component.literal("The Sand Crab's own glowing eyes, on their stalks.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GOLD).withItalic(false)),
+            net.minecraft.network.chat.Component.literal("Wear it on your head: you see in the dark.")
+                .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GRAY).withItalic(false))))));
     // a Pet Trainer makes it from Meg Teeth: calls up a Megalodon Pup to ride (friendsville/SharkWhistleItem, Friendsville.md)
     public static final DeferredItem<com.alexh.capitalism.friendsville.SharkWhistleItem> SHARK_WHISTLE = ITEMS.registerItem("shark_whistle",
         com.alexh.capitalism.friendsville.SharkWhistleItem::new, props -> props.stacksTo(1).rarity(Rarity.EPIC)
@@ -838,6 +859,13 @@ public class ModItems {
         }
     }
     public static final DeferredItem<BlockItem> CARD_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE);
+    public static final DeferredItem<BlockItem> CARD_TABLE_CATHEDRAL = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_CATHEDRAL);
+    public static final DeferredItem<BlockItem> CARD_TABLE_TURTLE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_TURTLE);
+    public static final DeferredItem<BlockItem> CARD_TABLE_GROTTO = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_GROTTO);
+    public static final DeferredItem<BlockItem> CARD_TABLE_MOSS_MONSTER = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_MOSS_MONSTER);
+    public static final DeferredItem<BlockItem> CARD_TABLE_COTTAGE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_COTTAGE);
+    public static final DeferredItem<BlockItem> CARD_TABLE_ADVENTURE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_ADVENTURE);
+    public static final DeferredItem<BlockItem> CARD_TABLE_BUMBLEBEE = ITEMS.registerSimpleBlockItem(ModBlocks.CARD_TABLE_BUMBLEBEE);
     public static final DeferredItem<Item> CARD_PACK_BASE = ITEMS.registerItem("card_pack_base",
         props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.BASE, props), props -> props.stacksTo(16).rarity(Rarity.UNCOMMON));
     // Sets 2 and 3: Shellby sells them once you've climbed the challengers' ladder (cards/CardLadder)
@@ -852,9 +880,16 @@ public class ModItems {
         props -> new com.alexh.capitalism.cards.CardItems.Box(com.alexh.capitalism.cards.TradingCard.CardSet.END_STONE, props), props -> props.stacksTo(16).rarity(Rarity.RARE));
     public static final DeferredItem<Item> CARD_PACK_END_STONE = ITEMS.registerItem("card_pack_end_stone",
         props -> new com.alexh.capitalism.cards.CardItems.Pack(com.alexh.capitalism.cards.TradingCard.CardSet.END_STONE, props), props -> props.stacksTo(16).rarity(Rarity.RARE));
+    // never sold: only in Friendsville's Sunken Tiki Chest (cards/CardItems.LegendaryPack)
+    public static final DeferredItem<Item> CARD_PACK_LEGENDARY = ITEMS.registerItem("card_pack_legendary",
+        com.alexh.capitalism.cards.CardItems.LegendaryPack::new, props -> props.stacksTo(16).rarity(Rarity.EPIC));
 
     // a slot machine, for admins to place more (friendsville/SlotMachineBlock)
     public static final DeferredItem<BlockItem> SLOT_MACHINE = bunkerItem(ModBlocks.SLOT_MACHINE, Rarity.RARE);
+    // a roulette table, for admins to place (friendsville/RouletteTableBlock)
+    public static final DeferredItem<BlockItem> ROULETTE_TABLE = bunkerItem(ModBlocks.ROULETTE_TABLE, Rarity.RARE);
+    // "Welcome To Friendsville", the tiki sign (friendsville/WelcomeSignBlock)
+    public static final DeferredItem<BlockItem> WELCOME_SIGN = bunkerItem(ModBlocks.WELCOME_SIGN, Rarity.UNCOMMON);
 
     // ── Cocktails: drinkable, hand back the glass bottle. Effects come later. ──
     public static final DeferredItem<Item> BEET_NIGHTCAP = ITEMS.registerSimpleItem("beet_nightcap", props -> props
@@ -1069,14 +1104,25 @@ public class ModItems {
             event.accept(MEG_TOOTH);
             event.accept(MEGALODON_JAWS);
             event.accept(SHARK_WHISTLE);
+            event.accept(CRAB_EYES);
             event.accept(SLOT_MACHINE);
+            event.accept(ROULETTE_TABLE);
+            event.accept(WELCOME_SIGN);
             event.accept(CARD_PACK_BASE);
             event.accept(CARD_PACK_MINER_GLORY);
             event.accept(CARD_PACK_END_STONE);
+            event.accept(CARD_PACK_LEGENDARY);
             event.accept(CARD_BOX_BASE);
             event.accept(CARD_BOX_MINER_GLORY);
             event.accept(CARD_BOX_END_STONE);
             event.accept(CARD_TABLE);
+            event.accept(CARD_TABLE_CATHEDRAL);
+            event.accept(CARD_TABLE_TURTLE);
+            event.accept(CARD_TABLE_GROTTO);
+            event.accept(CARD_TABLE_MOSS_MONSTER);
+            event.accept(CARD_TABLE_COTTAGE);
+            event.accept(CARD_TABLE_ADVENTURE);
+            event.accept(CARD_TABLE_BUMBLEBEE);
             for (com.alexh.capitalism.cards.TradingCard card : com.alexh.capitalism.cards.TradingCard.values()) if (!card.isToken()) event.accept(CARDS.get(card));
             event.accept(RICE_SEEDS);
             event.accept(RICE);
@@ -1174,6 +1220,7 @@ public class ModItems {
             // the rare fishing catches (Fishing.md), and what comes of them
             for (var rare : RARE_CATCHES.values()) event.accept(rare.get());
             event.accept(SOGGY_NOTE);
+            event.accept(ISLAND_POSTCARD);
             event.accept(PIRATE_HAT);
             event.accept(BLOODSTONE_BRICKS);
             event.accept(BLOOD_CRYSTAL_BLOCK);
@@ -1253,7 +1300,7 @@ public class ModItems {
             event.accept(FOR_SALE_SIGN);
             event.accept(FOR_LEASE_SIGN);
             for (var boat : List.of(CASTAWAY_TUB, SPEEDBOAT, SWAMP_RAFT, YACHT, LONGSHIP, PADDLEWHEELER, PIRATE_SHIP, TEAPOT, STEAMBOAT,
-                GHOST_SHIP, SUBMERSIBLE, FAIRY_BOAT, LEVIATHAN, SHRIMP_BOAT)) event.accept(boat);
+                GHOST_SHIP, SUBMERSIBLE, FAIRY_BOAT, LEVIATHAN, SHRIMP_BOAT, OUTRIGGER_CANOE)) event.accept(boat);
             for (var decor : List.of(CHRISTMAS_TREE, STRING_LIGHT_HOOK, STRING_LIGHTS, PRESENT_PILE, CANDY_CANE_POLE, CANDY_CANES, CHRISTMAS_FROST, ICICLES, CHRISTMAS_PRESENT, SPOOKY_SCARECROW, WITCHS_CAULDRON, GRAVESTONE_ROUND, GRAVESTONE_CROSS, GRAVESTONE_TOMB, BONE_PILE, GROUND_FOG, PUMPKIN_PILE, LEAF_PILE,
                 AUTUMN_MAPLE, AUTUMN_BIRCH, FALLEN_LEAVES, BEACH_TOWEL, BEACH_BALL, BEACH_UMBRELLA, BEACH_CHAIR, EGG_BASKET, GIANT_EGG, SPRING_BUNNY, TULIP_BED)) event.accept(decor);
             for (var seared : SEARED_CUTS.values()) event.accept(seared);

@@ -82,9 +82,10 @@ public class RareCatchModifier extends LootModifier {
     }
 
     // An ordinary catch (no rare catch on this cast): fishing from the Shrimp Boat (boats/ShrimpBoat, the Collection
-    // prize), every fish in it comes up x2. Junk, treasure and rare catches stay as they are.
+    // prize) or the Outrigger Canoe (boats/OutriggerCanoe, Salty's Logbook prize), every fish in it comes up x2.
+    // Junk, treasure and rare catches stay as they are.
     public static ObjectArrayList<ItemStack> haul(ObjectArrayList<ItemStack> loot, ServerPlayer player) {
-        if (!com.alexh.capitalism.boats.ShrimpBoat.aboard(player)) return loot;
+        if (!com.alexh.capitalism.boats.ShrimpBoat.aboard(player) && !(player.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe)) return loot;
         for (ItemStack stack : loot) {
             if (stack.is(net.minecraft.tags.ItemTags.FISHES) && !(stack.getItem() instanceof RareCatchItem)) {
                 stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() * com.alexh.capitalism.boats.ShrimpBoat.CATCH_MULTIPLIER));
@@ -95,9 +96,13 @@ public class RareCatchModifier extends LootModifier {
 
     // a rare catch for this player's cast, or null; never for someone an op has restricted (FishWatch: silently, they
     // just get ordinary fish)
+    public static final float CANOE_LUCK = 3.0F;
+
     public static @Nullable RareCatch rollFor(ServerPlayer player, RareCatch.Where where, int luckOfTheSea, float otherLuck, RandomSource random) {
         // Lucky Line (Angler's Sunrise): like 3 more points of Luck
         if (player.hasEffect(com.alexh.capitalism.core.ModEffects.LUCKY_LINE)) otherLuck += 3;
+        // the Outrigger Canoe (Salty's Logbook prize), in Friendsville's sea: like CANOE_LUCK more points of Luck too
+        if (where.friendsville() && player.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe) otherLuck += CANOE_LUCK;
         return FishWatch.restricted(player) ? null : roll(where, luckOfTheSea, otherLuck, random);
     }
 

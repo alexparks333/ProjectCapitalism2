@@ -25,8 +25,8 @@ import java.util.List;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class SandCrabDen {
 
-    // 20 minutes
-    static final long RESPAWN = 20 * 60 * 20;
+    // 40 minutes (the geyser home stays open all that while: IslandFountain)
+    static final long RESPAWN = 40 * 60 * 20;
 
     private SandCrabDen() {
     }
@@ -40,8 +40,42 @@ public final class SandCrabDen {
         if (unwanted(event.getEntity())) event.setCanceled(true);
     }
 
+    // the crab and its silverfish (SandCrab.BROOD) are on one side: neither ever goes for the other
+    @SubscribeEvent
+    public static void onTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+        net.minecraft.world.entity.LivingEntity target = event.getNewAboutToBeSetTarget(), who = event.getEntity();
+        if (target != null && (target instanceof SandCrab && brood(who) || who instanceof SandCrab && brood(target))) event.setCanceled(true);
+    }
+
+    // and neither can hurt the other (a stray bite, or caught in its moves)
+    @SubscribeEvent
+    public static void onDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        net.minecraft.world.entity.Entity from = event.getSource().getEntity();
+        if (event.getEntity() instanceof SandCrab && brood(from) || from instanceof SandCrab && brood(event.getEntity())) event.setCanceled(true);
+    }
+
+    static boolean brood(net.minecraft.world.entity.Entity e) {
+        return e != null && e.entityTags().contains(SandCrab.BROOD);
+    }
+
     static boolean unwanted(net.minecraft.world.entity.Entity e) {
-        return e instanceof net.minecraft.world.entity.monster.Enemy && !(e instanceof SandCrab) && !(e instanceof Megalodon);
+        return e instanceof net.minecraft.world.entity.monster.Enemy && !(e instanceof SandCrab) && !(e instanceof Megalodon)
+            && !e.entityTags().contains(SandCrab.BROOD);
+    }
+
+    // a living crab in its den
+    static boolean crabHere(ServerLevel level, BlockPos home) {
+        AABB den = new AABB(home.getX() - IslandFountain.DEN_R - 4, IslandFountain.DEN_Y - 4, home.getZ() - IslandFountain.DEN_R - 4,
+            home.getX() + IslandFountain.DEN_R + 4, IslandFountain.DEN_Y + IslandFountain.DEN_H + 4, home.getZ() + IslandFountain.DEN_R + 4);
+        return !level.getEntitiesOfClass(SandCrab.class, den, SandCrab::isAlive).isEmpty();
+    }
+
+    // The way out of the den (the geyser) is open only while the crab's beaten and not back yet: from its death until
+    // RESPAWN has passed. Before it's ever been beaten, or once it's due back, it's shut (and it rises the moment
+    // anyone's down there).
+    public static boolean exitOpen(ServerLevel level, BlockPos home) {
+        if (crabHere(level, home)) return false;
+        return level.getGameTime() - IslandData.get(level.getServer()).crabDown() < RESPAWN;
     }
 
     static void sweep(ServerLevel level) {
@@ -60,6 +94,8 @@ public final class SandCrabDen {
         IslandData.Built fountain = data.where(IslandBuildings.Kind.FOUNTAIN);
         if (fountain == null) return;
         BlockPos home = fountain.pos();
+        // the way home: open only while the crab's beaten and not yet back
+        IslandFountain.geyserBlock(level, home, exitOpen(level, home));
 
         List<ServerPlayer> inDen = new ArrayList<>();
         for (ServerPlayer p : level.players()) {
@@ -68,9 +104,7 @@ public final class SandCrabDen {
         if (inDen.isEmpty()) return;
         BlockPos spot = IslandFountain.crabSpot(home);
         if (!level.isLoaded(spot)) return;
-        AABB den = new AABB(home.getX() - IslandFountain.DEN_R - 4, IslandFountain.DEN_Y - 4, home.getZ() - IslandFountain.DEN_R - 4,
-            home.getX() + IslandFountain.DEN_R + 4, IslandFountain.DEN_Y + IslandFountain.DEN_H + 4, home.getZ() + IslandFountain.DEN_R + 4);
-        if (!level.getEntitiesOfClass(SandCrab.class, den).isEmpty()) return;
+        if (crabHere(level, home)) return;
         long since = level.getGameTime() - data.crabDown();
         if (since < RESPAWN) {
             long minutes = Math.max(1, (RESPAWN - since + 1199) / 1200);
@@ -84,6 +118,7 @@ public final class SandCrabDen {
         crab.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 180.0F, 0.0F);
         crab.home(home);
         level.addFreshEntity(crab);
+        IslandFountain.geyserBlock(level, home, false);
         level.playSound(null, spot, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
             net.minecraft.world.level.block.Blocks.SAND.defaultBlockState()), spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5, 200, 2.5, 1.0, 2.5, 0.4);

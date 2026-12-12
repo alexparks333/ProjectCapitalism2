@@ -54,9 +54,9 @@ public enum BloodDecorKind {
     HAUNTED_TOMBSTONE("haunted_tombstone", "Haunted Tombstone", 0, F.GLOWS, 1, 1, 1, 6, 0, 1, 11, 15, 15),
     POSSESSED_SCARECROW("possessed_scarecrow", "Possessed Scarecrow", 4, F.GLOWS, 1, 2, 1, 6, 0, 6, 10, 32, 10),
     // ── not the Blood Merchant's: the Fisherman mounts it from five Meg Teeth (Fishing.md > The Megalodon Jaws; model
-    // client/MegalodonJawsModel). 3 x 3, a walk-through arch: solid down its sides and across its top, open in the middle ──
-    MEGALODON_JAWS("megalodon_jaws", "Megalodon Jaws", 0, 0, 3, 3, 1,
-        6, 0, 0, 10, 40, 9, 6, 0, 39, 10, 40, 48, 6, 38, 0, 10, 48, 48);
+    // client/MegalodonJawsModel). On a wall, 3 x 3: a big plaque, the jaw gaping off it ──
+    MEGALODON_JAWS("megalodon_jaws", "Megalodon Jaws", 0, F.WALL, 3, 3, 1,
+        5, 2, 1, 16, 46, 47);
 
     // flags
     static final class F {

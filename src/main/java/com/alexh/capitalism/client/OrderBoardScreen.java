@@ -153,9 +153,22 @@ public class OrderBoardScreen extends Screen {
         OrderBoardPacket.Ledger me = this.data.ledger();
         String share = "Filled this batch: " + me.mine() + " / " + me.max();
         g.text(this.font, share, l + 4, b - 15, 0xFFF3E6C8, false);
-        String friends = OrderBoard.LEVEL_NAMES[Math.min(OrderBoard.LEVEL_NAMES.length - 1, this.data.town().level())];
-        String ft = "Friendsville: " + friends;
-        g.text(this.font, ft, r - 4 - this.font.width(ft), b - 15, 0xFFF3E6C8, false);
+        // the Friendship, and under it a bar and the count to the next standing ("12 / 15")
+        OrderBoardPacket.Town town = this.data.town();
+        int level = Math.min(OrderBoard.LEVEL_NAMES.length - 1, town.level());
+        String ft = "Friendsville: " + OrderBoard.LEVEL_NAMES[level];
+        int ftw = this.font.width(ft);
+        g.text(this.font, ft, r - 4 - ftw, b - 20, 0xFFF3E6C8, false);
+        int from = OrderBoard.LEVELS[level];
+        int to = level + 1 < OrderBoard.LEVELS.length ? OrderBoard.LEVELS[level + 1] : from;
+        String count = to > from ? town.total() + " / " + to : "Best Friends!";
+        int cw = this.font.width(count);
+        g.text(this.font, count, r - 4 - cw, b - 9, 0xFFF3E6C8, false);
+        int bx = r - 4 - ftw, bw = Math.max(20, ftw - cw - 5);
+        g.fill(bx, b - 9, bx + bw, b - 2, 0xFF2E1E0E);
+        g.fill(bx + 1, b - 8, bx + bw - 1, b - 3, 0xFF8A7A60);
+        float f = to > from ? Math.max(0.0F, (float) (town.total() - from) / (to - from)) : 1.0F;
+        g.fill(bx + 1, b - 8, bx + 1 + (int) ((bw - 2) * Math.min(1.0F, f)), b - 3, 0xFF4EA03E);
         if (!this.ledger && this.pages() > 1) {
             this.page = Math.min(this.page, this.pages() - 1);
             int cx = l + W / 2;
@@ -344,7 +357,7 @@ public class OrderBoardScreen extends Screen {
         y += 8;
         String blurb = town.ferry() == 2 ? "Welcome to Friendsville! The ferry home leaves from this dock."
             : town.ferry() == 1 ? "We're Best Friends with Friendsville! Their ferry is moored at the harbor: climb aboard."
-            : "Friendsville is our sister town across the water. Fill their orders and they'll remember it.";
+            : "Friendsville is our sister town. Fill their orders and they'll remember it.";
         for (FormattedCharSequence line : this.font.split(Component.literal(blurb), r - 18 - x)) {
             g.text(this.font, line, x, y, INK_DIM, false);
             y += 10;

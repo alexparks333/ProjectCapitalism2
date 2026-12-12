@@ -116,17 +116,28 @@ public final class NpcShops {
     // Every set's packs and boxes are listed for everyone; Miner Glory's sell to a player once THEY'VE beaten the first two
     // challengers, End Stone's the last two (cards/CardLadder; greyed out till then: NpcShopMenu.locked)
     public static final String ISLAND_CARDS = "island_cards";
-    // a booster box: 12 packs, for 12 packs' price (cards/CardItems.Box)
-    private static final long PACK = 18, BOX = PACK * com.alexh.capitalism.cards.CardItems.BOX_PACKS;
+    // a booster box: 12 packs, for 12 packs' price (cards/CardItems.Box). Fair prices in nuggets, x1.5 at Shellby's: a pack
+    // costs 5 gold (a box 60), an End Stone pack 6 (a box 72)
+    private static final long PACK = 30, PACK_END = 36, BOX = PACK * com.alexh.capitalism.cards.CardItems.BOX_PACKS,
+        BOX_END = PACK_END * com.alexh.capitalism.cards.CardItems.BOX_PACKS;
+    // a day's stock for the whole server (NpcStock.daily: Shellby restocks once a calendar day): 12 packs and 1 box of each set
     private static final List<Section> ISLAND_CARDS_STOCK = List.of(new Section("Booster Packs", List.of(
-        new Offer(ModItems.CARD_PACK_BASE, PACK, 32),
-        new Offer(ModItems.CARD_BOX_BASE, BOX, 4),
-        new Offer(ModItems.CARD_PACK_MINER_GLORY, PACK, 32),
-        new Offer(ModItems.CARD_BOX_MINER_GLORY, BOX, 4),
-        new Offer(ModItems.CARD_PACK_END_STONE, PACK, 32),
-        new Offer(ModItems.CARD_BOX_END_STONE, BOX, 4)), false),
+        new Offer(ModItems.CARD_PACK_BASE, PACK, 12),
+        new Offer(ModItems.CARD_BOX_BASE, BOX, 1),
+        new Offer(ModItems.CARD_PACK_MINER_GLORY, PACK, 12),
+        new Offer(ModItems.CARD_BOX_MINER_GLORY, BOX, 1),
+        new Offer(ModItems.CARD_PACK_END_STONE, PACK_END, 12),
+        new Offer(ModItems.CARD_BOX_END_STONE, BOX_END, 1)), false),
         new Section("Tables", List.of(
-        new Offer(ModItems.CARD_TABLE, 45, 4)), false));
+        new Offer(ModItems.CARD_TABLE, 45, 4),
+        // the themed tables, cheapest first: a player pays 500 to 2000 gold (fair x 1.5: Shellby is a special NPC, NpcPricing.specialShop)
+        new Offer(ModItems.CARD_TABLE_ADVENTURE, 3000, 2),
+        new Offer(ModItems.CARD_TABLE_BUMBLEBEE, 4200, 2),
+        new Offer(ModItems.CARD_TABLE_COTTAGE, 5100, 2),
+        new Offer(ModItems.CARD_TABLE_GROTTO, 6000, 2),
+        new Offer(ModItems.CARD_TABLE_TURTLE, 7200, 2),
+        new Offer(ModItems.CARD_TABLE_MOSS_MONSTER, 9000, 2),
+        new Offer(ModItems.CARD_TABLE_CATHEDRAL, 12000, 2)), false));
 
     // A shop by its key: a job's id, or a SHOPKEEPERS key
     public static List<Section> sections(String shop) {

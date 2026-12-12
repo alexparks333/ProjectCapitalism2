@@ -153,7 +153,7 @@ public class IslandNpc extends JobNpc {
             case HOLLY -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.HOLLY, this.blockPosition());
             case NIGEL -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.NIGEL, this.blockPosition());
             case SLEEVES -> com.alexh.capitalism.cards.CardLadder.challenge(sp, com.alexh.capitalism.cards.Challenger.SLEEVES, this.blockPosition());
-            case FISHER -> IslandFish.talk(sp, this);
+            case FISHER -> SaltyMenu.open(sp, this);
             default -> IslandWishes.talk(sp, this, role, sp.isShiftKeyDown());
         }
         return InteractionResult.SUCCESS;

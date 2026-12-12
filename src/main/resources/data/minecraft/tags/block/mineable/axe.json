@@ -1,6 +1,13 @@
 {
   "values": [
     "capitalism:card_table",
+    "capitalism:card_table_bumblebee",
+    "capitalism:card_table_adventure",
+    "capitalism:card_table_cottage",
+    "capitalism:card_table_moss_monster",
+    "capitalism:card_table_grotto",
+    "capitalism:card_table_turtle",
+    "capitalism:card_table_cathedral",
     "capitalism:juicer",
     "capitalism:bartending_table",
     "capitalism:fermenter",

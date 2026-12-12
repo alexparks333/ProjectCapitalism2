@@ -456,7 +456,7 @@ public class BartendersGuideScreen extends Screen {
             // a tiki drink you haven't made: nothing about it shows, not even the recipe
             lockedSlot(graphics, entry.result(), x, y + 14, false, mouseX, mouseY);
             int ty = y + 40;
-            for (String line : List.of("A secret island recipe.", "Nobody writes these down:", "work it out, and make it", "once to learn it!")) {
+            for (String line : List.of("A secret recipe.", "Nobody writes these down:", "work it out, and make it", "once to learn it!")) {
                 graphics.text(this.font, line, x, ty, TEXT_DIM, false);
                 ty += 10;
             }

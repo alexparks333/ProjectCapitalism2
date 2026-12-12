@@ -3,6 +3,10 @@
 The server's central town (Overworld). Its areas are in the server config (`capitalism-server.toml`, section `town`;
 corners are inclusive, either order). Code: `town/` (`Town` = the areas).
 
+**NPC names only show up close:** within 12 blocks (vanilla shows them from 64), for every NPC of the mod: job NPCs,
+the Butcher and Boat Master, Friendsville's islanders, the Apprentice, and the town's characters (`mixin/EntityRendererMixin`,
+client only). Players' and pets' names are left alone.
+
 | Area | x | z | y |
 |---|---|---|---|
 | **Whisperer's streets** (`walkX1/Z1`, `walkX2/Z2`) | 557828 to 557917 | -849933 to -849826 | (he walks on the ground) |
@@ -27,7 +31,10 @@ How the server's game begins. Saved with the world, so a server restart keeps it
 - **`/admin world start`:** the calendar jumps to **Fall 18, 6:00 am** (the next Fall 18: the clock never goes
   backwards), jobs open and everyone online gets the job screen, everyone's food and water are filled, any Blood Moon /
   Purge on or coming is called off, the Traveling Merchant books his next visit from the new date, and the natural
-  Blood Moon / Purge countdowns start after **5 quiet days** (`WorldStart.EVENT_BUFFER`). Food and water go down from
+  Blood Moon / Purge countdowns start after **5 quiet days** (`WorldStart.EVENT_BUFFER`), and the Lucky Shell's slot
+  jackpot goes back to **25 gold** (`SlotMachine.resetJackpot`, `Friendsville.md`), and the **Order Board starts
+  from scratch** (`OrderBoard.resetForStart`, `OrderBoard.md`: the Friendship back to 0, standings cleared, a fresh
+  batch), and the **Boss Chart is wiped** (`BossChart.resetForStart`: every boss back to a silhouette). Food and water go down from
   now. Players are still held in the park until the release. (Typed again: "already started".)
 - **`/admin world release`:** the park opens for everyone. Can come before or after the start.
 - **Late joiners:** once the game is started and released, nothing holds anyone: they just play (pick jobs with
@@ -69,7 +76,7 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   works too.
 - **Talking to him** (right-click, `client/WhispererScreen`): **he stops and looks at you until you close his menu**
   (or walk away / log out: `Whisperer.customer`). Two tabs:
-- **Piece of Advice** (the first tab): pay **1 gold** for a riddle (`WhispererAdvice.TIPS`, right now 29 hints about what each Molten Socket gem does and one about where Grandpa Phoenix hides (`Cases.md`),
+- **Piece of Advice** (the first tab): pay **3 gold nuggets** for a riddle (`WhispererAdvice.TIPS`: 29 hints about what each Molten Socket gem does, one about where Grandpa Phoenix hides (`Cases.md`), and 30 vague whispers about the world ("Being friends with neighboring villages sparks new adventure."): hints that there's more out there, never naming the secret things (no island, ferry, cards or bosses by name),
   never plain answers, in his voice, no numbers; never the same one twice in a row; more kinds get added over time). It's shown on a strip of parchment
   and said in chat so you keep it.
 - **Knowledge** (the second tab) **sells Knowledge Pieces**: **5 per hour, shared by the whole server**
@@ -146,8 +153,8 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   time he and his wagon are gone (invisible, can't be touched). **Nobody is told** when he rolls in or
   leaves (that's what the Traveler's Lantern is for). The schedule and today's wares are saved with the world.
 - **His wares:** a fresh pick every visit from `POOL`, each on its own chance, **5-8 of them**, **one of each (a few things two), shared
-  by everyone** (first come, first served; sold ones are stamped SOLD). Prices are **NPC prices** (`NpcPricing`: +50%
-  on a fair price, Emerald sockets / Merchant's Ledger / festival sales off). With no discount:
+  by everyone** (first come, first served; sold ones are stamped SOLD). Prices are **special NPC prices** (`NpcPricing.specialNpcPrice`: +50%
+  on a fair price, Emerald sockets / Merchant's Ledger / festival sales off; the server's `townNpcPriceMultiplier` doesn't touch him). With no discount:
 
   | Ware | Price | Chance a visit |
   |---|---|---|
@@ -176,11 +183,11 @@ How the server's game begins. Saved with the world, so a server restart keeps it
   | An armor trim template (random: rare looks 100, others 55) | 55-100 gold | 40% |
   | **Traveler's Snow Globe** (only him) | 80 gold | 30% |
   | **Hand Warmer** (only him) | 40 gold | 45% |
-  | Diamond Horse Armor | 60 gold | 40% |
+  | Diamond Horse Armor | 30 gold | 40% |
   | 3 Ghast Tears | 45 gold | 50% |
-  | A music disc (random, the Creeper-drop ones) | 40 gold | 30% |
-  | Saddle | 30 gold | 40% |
-  | 2 Rabbit's Feet | 30 gold | 50% |
+  | A music disc (random, the Creeper-drop ones) | 15 gold | 30% |
+  | Saddle | 20 gold | 40% |
+  | 2 Rabbit's Feet | 15 gold | 50% |
   | Diamond (he brings **2**) | 5 gold each | 45% |
   | Emerald (he brings **2**) | 5 gold each | 45% |
 
@@ -318,11 +325,42 @@ with a command. What officials do (hearing people out, changing the server's law
 - Built by `tools/make_shop_signs.ps1` (the block models for both halves, and the item icons; add a sign there).
   Photos: `gradlew runPhoto -Pphoto=signs`.
 
+## The Boss Chart (`town/BossChart`)
+
+A big billboard in town: a checklist of every boss **the server** has beaten. It has a frame for each of nine bosses:
+the mod's five across the top (the Crimson Revenant, Gorefang and the Sanguine Witch from the Blood Moon, the
+Megalodon and the Sand Crab from Friendsville) and Minecraft's four under them (the Ender Dragon, the Wither, the
+Warden, the Elder Guardian). Until one is killed anywhere on the server, its frame shows only a **pure black
+silhouette** of it against a pale backdrop (its own model, idling) and "???" on its plate, so nobody can tell which is
+which. The first time it dies, its frame is **painted in full colour** (glowing parts and all), its name shows on the
+plate with who felled it first ("by Name": the player with the kill credit), its box gets a green tick, and the whole
+server is told ("The Boss Chart: X has been defeated for the first time! (n / 9)"). Only kills count (a Blood Moon
+boss that leaves at dawn doesn't).
+- **Building it:** `/admin npc bosschart` puts it up 4 blocks ahead of the admin, its face toward them: two dark oak
+  posts (6 tall, a lantern on each), the board between them 7 wide and 4 tall from a block up, a slab cap: 9 wide, 7
+  tall. Only where all of that is open (air, grass, flowers...): it never replaces anything. The board's middle bottom
+  block is the Boss Chart block (`town/BossChartBlock`, looks like dark oak planks; only an op in creative breaks it);
+  the rest are plain blocks. **`/admin npc bosschart remove`** says what it would take down (the nearest, within 16
+  blocks, either size: the first billboard was 11 x 11), **`remove confirm`** takes its own blocks away (nothing else);
+  the chart's record stays.
+- **The chart:** `/admin world start` wipes it (every boss a silhouette again: `BossChart.resetForStart`).
+  `/admin bosschart` lists which are beaten and by whom; **`/admin bosschart reset`** says what it would wipe,
+  **`/admin bosschart reset confirm`** puts every boss back to a silhouette (can't be undone); `/admin bosschart mark
+  <boss>` ticks one by hand (`crimson_revenant`, `gorefang`, `sanguine_witch`, `megalodon`, `sand_crab`,
+  `ender_dragon`, `wither`, `warden`, `elder_guardian`).
+- Kept with the world (`BossChart`: boss id -> who felled it first), sent to players when they join and when it
+  changes (`network/BossChartPacket`). Drawn by `client/BossChartRenderer` on the board's face, lit like a sign: the
+  poster `textures/block/boss_chart.png` and the tick `boss_chart_tick.png` (`tools/make_boss_chart.ps1`: aged parchment,
+  a title rule, nine gold-lined wooden frames in two rows, brass name plates with tick boxes; its positions match the
+  renderer's), the title "BOSS CHART" and the count, and each boss's model measured and fitted to its frame (the
+  Megalodon side on, breaching), standing a little out of the board like a carving. A new boss: add it to
+  `BossChart.Boss` (its entity id), its model in the renderer, and a frame to the layout (renderer and script).
+
 ## Testing
 `town/TownTests` (with `gradlew runGameTestServer`): the protected area's edges (inside, the corner at y 53, y 52,
 one block outside), breaking blocked in town but not under it or outside, both areas match the coordinates above, and
 the Whisperer's stock (random qualities weighted right, buying costs the right emeralds, a sold piece is gone for
-everyone, no emeralds = no sale, selling out, restocking every hour, the countdown), and advice (1 gold, a real tip, a
+everyone, no emeralds = no sale, selling out, restocking every hour, the countdown), and advice (3 gold nuggets, a real tip, a
 different one next time, none without gold).
 `town/FishermanTests` ("fisherman"): Sell pays `FishMarket.valueOf` and takes the catch, cod and salmon don't go in a
 sell slot, Mount takes the `NpcPricing` price and gives a plaque with the catch's kind and story, short of gold nothing

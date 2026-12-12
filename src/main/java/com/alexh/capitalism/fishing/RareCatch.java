@@ -35,17 +35,21 @@ public enum RareCatch {
     GOLDEN_LEVIATHAN_SCALE("golden_leviathan_scale", "Golden Leviathan Scale", 10000, 2, 6, 150, 1, true, c -> true),
 
     // ── Friendsville's own (Friendsville.md > Island fish): they only bite in Friendsville's sea, and nothing above
-    // does there. Only Salty at the fisherman's hut buys them (friendsville/IslandFish); they aren't in the Collection.
-    FRIENDLY_GROUPER("friendly_grouper", "Friendly Grouper", 60, 20, 80, 2, 0, false, c -> c.day()),
-    PINEAPPLE_PARROTFISH("pineapple_parrotfish", "Pineapple Parrotfish", 80, 3, 9, 2.5, 0, false, c -> c.day()),
-    SANDY_SOLE("sandy_sole", "Sandy Sole", 100, 2, 6, 3, 0, false, c -> true),
-    PEN_PAL_PUFFER("pen_pal_puffer", "Pen Pal Puffer", 150, 4, 10, 4, 0, false, c -> true),
-    TWIN_SEAHORSES("twin_seahorses", "Twin Seahorses", 200, 0.5F, 2, 5, 0, false, c -> !c.day()),
-    TIKI_TANG("tiki_tang", "Tiki Tang", 300, 3, 8, 8, 0, false, c -> c.day() && !c.raining()),
-    GREEN_FAIRY_EEL("green_fairy_eel", "Green Fairy Eel", 450, 10, 30, 12, 0, true, c -> !c.day()),
-    JACKPOT_JACK("jackpot_jack", "Jackpot Jack", 700, 6, 18, 20, 0, true, c -> true),
-    REEF_MANTA_RAY("reef_manta_ray", "Reef Manta Ray", 1500, 300, 1200, 40, 0, true, c -> c.day()),
-    FOUNTAIN_KOI("fountain_koi", "Fountain Koi", 5000, 4, 12, 100, 0, true, c -> true);
+    // does there. Only Salty at the fisherman's hut buys them and mounts them (friendsville/SaltyMenu); they aren't in the
+    // Fisherman's Collection but in Salty's Logbook (fishing/CatchCollection.island...).
+    FRIENDLY_GROUPER("friendly_grouper", "Friendly Grouper", 60, 20, 80, 2, 2, false, c -> c.day()),
+    PINEAPPLE_PARROTFISH("pineapple_parrotfish", "Pineapple Parrotfish", 80, 3, 9, 2.5, 1, false, c -> c.day()),
+    SANDY_SOLE("sandy_sole", "Sandy Sole", 100, 2, 6, 3, 1, false, c -> true),
+    PEN_PAL_PUFFER("pen_pal_puffer", "Pen Pal Puffer", 150, 4, 10, 4, 1, false, c -> true),
+    TWIN_SEAHORSES("twin_seahorses", "Twin Seahorses", 200, 0.5F, 2, 5, 1, false, c -> !c.day()),
+    TIKI_TANG("tiki_tang", "Tiki Tang", 300, 3, 8, 8, 1, false, c -> c.day() && !c.raining()),
+    GREEN_FAIRY_EEL("green_fairy_eel", "Green Fairy Eel", 450, 10, 30, 12, 2, true, c -> !c.day()),
+    JACKPOT_JACK("jackpot_jack", "Jackpot Jack", 700, 6, 18, 20, 1, true, c -> true),
+    REEF_MANTA_RAY("reef_manta_ray", "Reef Manta Ray", 1500, 300, 1200, 40, 3, true, c -> c.day()),
+    FOUNTAIN_KOI("fountain_koi", "Fountain Koi", 5000, 4, 12, 100, 1, true, c -> true),
+    // (Salty's finds, opened by right-click: friendsville/IslandFinds; in the Logbook like the bottle and the chest)
+    POSTCARD_IN_A_BOTTLE("postcard_in_a_bottle", "Postcard in a Bottle", 120, 0, 0, 0, 0, false, c -> true),
+    SUNKEN_TIKI_CHEST("sunken_tiki_chest", "Sunken Tiki Chest", 350, 0, 0, 0, 0, false, c -> true);
 
     // the mainland's catches (the Collection, the town Fisherman) and Friendsville's
     public static final java.util.List<RareCatch> MAINLAND = java.util.Arrays.stream(values()).filter(c -> !c.island()).toList();
@@ -121,6 +125,7 @@ public enum RareCatch {
             case JACKPOT_JACK -> "Friendsville, if you're lucky";
             case REEF_MANTA_RAY -> "Friendsville's reef, by day";
             case FOUNTAIN_KOI -> "Friendsville, very rarely";
+            case POSTCARD_IN_A_BOTTLE, SUNKEN_TIKI_CHEST -> "Friendsville, any time";
         };
     }
 
@@ -132,8 +137,8 @@ public enum RareCatch {
             case ELECTRIC_EEL, MAKO_SHARK, ANGLERFISH -> CatchTier.EPIC;
             case GHOST_KOI, KRAKEN_TENTACLE, OARFISH -> CatchTier.LEGENDARY;
             case GOLDEN_LEVIATHAN_SCALE, FOUNTAIN_KOI -> CatchTier.MYTHIC;
-            case FRIENDLY_GROUPER, PINEAPPLE_PARROTFISH, SANDY_SOLE -> CatchTier.UNCOMMON;
-            case PEN_PAL_PUFFER, TWIN_SEAHORSES, TIKI_TANG -> CatchTier.RARE;
+            case FRIENDLY_GROUPER, PINEAPPLE_PARROTFISH, SANDY_SOLE, POSTCARD_IN_A_BOTTLE -> CatchTier.UNCOMMON;
+            case PEN_PAL_PUFFER, TWIN_SEAHORSES, TIKI_TANG, SUNKEN_TIKI_CHEST -> CatchTier.RARE;
             case GREEN_FAIRY_EEL, JACKPOT_JACK -> CatchTier.EPIC;
             case REEF_MANTA_RAY -> CatchTier.LEGENDARY;
         };

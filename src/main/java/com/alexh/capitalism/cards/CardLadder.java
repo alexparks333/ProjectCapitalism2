@@ -65,7 +65,15 @@ public final class CardLadder {
     public static void challenge(ServerPlayer sp, Challenger c, BlockPos at) {
         Challenger before = Challenger.values()[c.tier() - 1];
         if (before != Challenger.SHELLBY && !beat(sp, before)) {
-            say(sp, c, "Beat " + before.title + " first. Then we'll talk.");
+            // one at a time, in order: the first they haven't beaten
+            Challenger next = Challenger.BOBBY;
+            for (Challenger o : Challenger.values()) if (o != Challenger.SHELLBY && !beat(sp, o)) { next = o; break; }
+            say(sp, c, "Not so fast! Beat " + before.title + " first. Then we'll talk.");
+            sp.sendSystemMessage(Component.literal("Challengers go in order: Booster Bobby, Holo Holly, Netdeck Nigel, Grandmaster Sleeves. You're up against " + next.title + ".").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (CardGame.inGame(sp)) {
+            CardGame.start(sp, at, c);
             return;
         }
         if (beat(sp, c)) say(sp, c, "A rematch? Sure. " + c.blurb);

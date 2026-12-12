@@ -28,8 +28,8 @@ import java.util.function.Supplier;
 // The Traveling Merchant (Town.md > The Traveling Merchant): his wagon rolls into town once every 8-14 days (random) and
 // stays one whole day, with a handful of rare, expensive treasures. Every visit he brings a fresh pick from POOL (each
 // offer has its own chance; 5-8 of them), one of each, shared by everyone: first come, first served.
-// Prices go through NpcPricing like every NPC (the +50% markup, Emerald sockets, the Merchant's Ledger, festival sales),
-// so `fair` here is the FAIR price: a Molten Socket's 200 gold fair = 300 gold from him.
+// He is a special NPC: NpcPricing.specialNpcPrice (the +50% markup, Emerald sockets, the Merchant's Ledger, festival
+// sales; never townNpcPriceMultiplier), so `fair` here is the FAIR price: sells(225) = 150 gold fair = 225 gold from him.
 // The schedule and today's stock are saved with the world (Visits).
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class TravelingMerchantShop {
@@ -49,7 +49,7 @@ public final class TravelingMerchantShop {
         return () -> new ItemStack(item.get(), count);
     }
 
-    // his price to a buyer with no discount, in gold: the fair price is two thirds of it (NpcPricing adds 50%)
+    // his price to a buyer with no discount, in gold: the fair price is two thirds of it (specialNpcPrice adds 50%)
     private static long sells(long goldPrice) {
         return GoldMoney.fromGold(goldPrice) * 2 / 3;
     }
@@ -88,11 +88,11 @@ public final class TravelingMerchantShop {
         new Offer("trim", () -> ItemStack.EMPTY, sells(55), 0.40F),
         new Offer("travelers_snow_globe", of(ModItems.TRAVELERS_SNOW_GLOBE::get, 1), sells(80), 0.30F),
         new Offer("hand_warmer", of(ModItems.HAND_WARMER::get, 1), sells(40), 0.45F),
-        new Offer("diamond_horse_armor", of(() -> Items.DIAMOND_HORSE_ARMOR, 1), sells(60), 0.40F),
+        new Offer("diamond_horse_armor", of(() -> Items.DIAMOND_HORSE_ARMOR, 1), sells(30), 0.40F),
         new Offer("ghast_tears", of(() -> Items.GHAST_TEAR, 3), sells(45), 0.50F),
-        new Offer("disc", () -> ItemStack.EMPTY, sells(40), 0.30F),
-        new Offer("saddle", of(() -> Items.SADDLE, 1), sells(30), 0.40F),
-        new Offer("rabbit_feet", of(() -> Items.RABBIT_FOOT, 2), sells(30), 0.50F),
+        new Offer("disc", () -> ItemStack.EMPTY, sells(15), 0.30F),
+        new Offer("saddle", of(() -> Items.SADDLE, 1), sells(20), 0.40F),
+        new Offer("rabbit_feet", of(() -> Items.RABBIT_FOOT, 2), sells(15), 0.50F),
         new Offer("diamond", of(() -> Items.DIAMOND, 1), sells(5), 0.45F, 2),
         new Offer("emerald", of(() -> Items.EMERALD, 1), sells(5), 0.45F, 2));
 

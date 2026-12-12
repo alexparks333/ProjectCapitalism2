@@ -72,8 +72,10 @@ public final class FishTrophies {
         return c == RareCatch.GHOST_KOI;
     }
 
+    // (the island's: the Green Fairy Eel's sparkles and wings, Jackpot Jack's glints, the Fountain Koi's fins and spout)
     public static boolean glows(RareCatch c) {
-        return c == RareCatch.ANGLERFISH || c == RareCatch.ELECTRIC_EEL || c == RareCatch.GOLDEN_LEVIATHAN_SCALE;
+        return c == RareCatch.ANGLERFISH || c == RareCatch.ELECTRIC_EEL || c == RareCatch.GOLDEN_LEVIATHAN_SCALE
+            || c == RareCatch.GREEN_FAIRY_EEL || c == RareCatch.JACKPOT_JACK || c == RareCatch.FOUNTAIN_KOI;
     }
 
     // A trophy: its body ("decor") and, drawn again at full brightness, its glowing bits ("glow"): Anim.lit picks which
@@ -250,6 +252,17 @@ public final class FishTrophies {
             case KRAKEN_TENTACLE -> kraken(k);
             case OARFISH -> oarfish(k);
             case GOLDEN_LEVIATHAN_SCALE -> scale(k, g);
+            // Friendsville's (Friendsville.md > Island fish; mounted by Salty, on island boards)
+            case FRIENDLY_GROUPER -> grouper(k);
+            case PINEAPPLE_PARROTFISH -> parrotfish(k);
+            case SANDY_SOLE -> sole(k);
+            case PEN_PAL_PUFFER -> penPal(k);
+            case TWIN_SEAHORSES -> seahorses(k);
+            case TIKI_TANG -> tikiTang(k);
+            case GREEN_FAIRY_EEL -> fairyEel(k, g);
+            case JACKPOT_JACK -> jackpotJack(k, g);
+            case REEF_MANTA_RAY -> manta(k);
+            case FOUNTAIN_KOI -> fountainKoi(k, g);
             default -> {
             }
         }
@@ -621,4 +634,331 @@ public final class FishTrophies {
         box(c, DARK, 0, 0, fx + 0.1, -8.4 * rh, -0.15, 0.12, 6.0 * rh, 0.3);
         k.part(c, -4.4, -9.0, 0.0, 0, 0, -0.16);
         g.part(eye, -4.4, -9.0, 0.0, 0, 0, -0.16);
-    }}
+    }
+
+    // ── Friendsville's catches ──
+
+    // the Friendly Grouper, across a 2-wide board: a big round-bellied grouper grinning ear to ear, thick pink lips curled
+    // up at the corners, rosy cheeks, big kind eyes, spotted all over, a long spiny fin, a broad rounded tail
+    static void grouper(K k) {
+        Fish f = new Fish(4.1, 2.9);
+        f.z = -5.8;
+        f.len = 22.5;
+        f.y = -10.4;
+        f.hp = prof(0.78, 0.36, 0.38);
+        f.tp = prof(0.92, 0.3, 0.42);
+        f.bend = s -> -0.5 * Math.sin(Math.PI * s) + 0.3 * s * s;
+        body(k, f);
+        fin(k, FIN, f.x, f.top(0.3) + 0.5, f.z(0.26), 8.4, 2.0, 1.2, f.tilt(0.3), 0, 0);
+        fin(k, FIN, f.x, f.top(0.66) + 0.4, f.z(0.64), 4.2, 2.4, 1.0, f.tilt(0.66), 0, 0);
+        fin(k, FIN, f.x, f.bottom(0.66) - 0.3, f.z(0.66) + 3.0, 3.0, 1.8, 0.8, Math.PI + f.tilt(0.66), 0, 0);
+        tail(k, f, FIN, 3.4, 3.4, 3.2, 3.6, 0.42, 0.42);
+        pectorals(k, f, FIN, 0.26, 3.6, 2.6, 0.9, 0.55);
+        // the grin: a big lower lip curling up at both corners under a thick upper lip, the dark of the mouth between
+        double my = f.y(0) + 0.7, mz = f.z(0), lw = f.t(0) * 0.95;
+        k.box(MOUTH, f.x - lw * 0.8, my - 0.5, mz - 0.4, lw * 1.6, 1.0, 0.7);
+        k.box(ACCENT, f.x - lw, my - 1.1, mz - 0.7, 2 * lw, 0.75, 1.0);
+        k.box(ACCENT, f.x - lw, my + 0.4, mz - 0.7, 2 * lw, 0.8, 1.0);
+        for (int side = -1; side <= 1; side += 2) {
+            double cx = f.x + side * lw;
+            k.line(ACCENT, cx, my + 0.6, mz + 0.1, cx + side * 0.3, my - 0.6, mz + 1.6, 0.6);
+            // rosy cheeks
+            k.box(ACCENT, cx + side * 0.15 - 0.3, my - 0.8, f.z(0.1) - 0.6, 0.6, 1.0, 1.4);
+        }
+        eyes(k, f, 0.11, 0.4, 1.2);
+    }
+
+    // the Pineapple Parrotfish: a stout parrotfish patterned like a pineapple's skin, its white parrot's beak, a crown of
+    // spiky green leaves standing up off its head like the top of a pineapple
+    static void parrotfish(K k) {
+        Fish f = new Fish(2.9, 1.7);
+        f.z = -6.0;
+        f.len = 9.6;
+        f.hp = prof(0.6, 0.38, 0.32);
+        f.tp = prof(0.65, 0.35, 0.35);
+        f.bend = s -> -0.7 * Math.sin(Math.PI * s) + 0.6 * s * s;
+        body(k, f);
+        fin(k, FIN, f.x, f.top(0.42) + 0.3, f.z(0.38), 4.0, 1.2, 0.8, f.tilt(0.42), 0, 0);
+        tail(k, f, FIN, 3.2, 3.0, 2.2, 2.6, 0.55, 0.55);
+        pectorals(k, f, FIN, 0.3, 2.2, 1.5, 0.9, 0.45);
+        // the beak: two white plates meeting in a point
+        double by = f.y(0) + 0.2, bz = f.z(0);
+        k.box(WHITE, f.x - 0.75, by - 0.85, bz - 1.2, 1.5, 0.8, 1.4);
+        k.box(WHITE, f.x - 0.7, by + 0.05, bz - 1.0, 1.4, 0.75, 1.2);
+        k.box(MOUTH, f.x - 0.72, by - 0.08, bz - 1.25, 1.44, 0.18, 1.0);
+        // the crown: leaves fanning up and back off the top of the head
+        double hy = f.top(0.16) + 0.4, hz = f.z(0.16);
+        double[][] leaves = {{-4.2, -1.6, 0.5}, {-4.8, -0.4, 0.55}, {-4.6, 0.9, 0.55}, {-3.8, 2.0, 0.5}, {-3.0, -2.6, 0.42}, {-2.8, 2.8, 0.42}};
+        for (double[] l : leaves) {
+            k.line(ACCENT, f.x, hy, hz, f.x, hy + l[0] * 0.55, hz + l[1] * 0.55, l[2] + 0.2);
+            k.line(ACCENT, f.x, hy + l[0] * 0.55, hz + l[1] * 0.55, f.x, hy + l[0], hz + l[1], l[2] * 0.6);
+        }
+        eyes(k, f, 0.13, 0.3, 0.85);
+    }
+
+    // the Sandy Sole: a flatfish lying flat on the board, an oval rimmed all round by a frilly fin, BOTH its eyes up on
+    // the side that faces you (one above the other), a crooked little mouth, a rounded tail
+    static void sole(K k) {
+        Fish f = new Fish(3.7, 0.75);
+        f.z = -6.4;
+        f.len = 10.8;
+        f.x = BOARD + 1.2;
+        f.y = -9.6;
+        f.hp = prof(0.55, 0.42, 0.3);
+        f.tp = prof(0.8, 0.4, 0.5);
+        f.bend = s -> -0.3 * Math.sin(Math.PI * s);
+        f.crest = 0.9;
+        f.keel = 0.9;
+        f.keelFrom = 0.06;
+        body(k, f);
+        lobe(k, FIN, f.x, f.y(1), f.z(1) - 0.3, 2.6, 2.6, 3.0, 0.0, f.tilt(1), 0, 0);
+        // both eyes up on the side facing out, close together near the head, on little turrets
+        double ex = f.x + f.t(0.15) + 0.35;
+        for (double[] e : new double[][]{{0.12, -1.3}, {0.2, -0.1}}) {
+            double ey = f.y(e[0]) + e[1], ez = f.z(e[0]);
+            k.cube(SIDE, ex - 0.2, ey, ez, 1.1);
+            k.cube(EYE, ex + 0.3, ey, ez, 0.8);
+            k.cube(WHITE, ex + 0.65, ey - 0.2, ez - 0.2, 0.28);
+        }
+        // the mouth: a little twisted slit
+        k.box(MOUTH, ex - 0.3, f.y(0) + 0.6, f.z(0) + 0.1, 0.4, 0.4, 1.0);
+        k.box(MOUTH, ex - 0.3, f.y(0) + 0.9, f.z(0) + 0.9, 0.4, 0.35, 0.5);
+    }
+
+    // the Pen Pal Puffer: a little round pufferfish, short soft spines, big friendly eyes and a smile, holding a rolled-up
+    // letter in its mouth sealed with red wax
+    static void penPal(K k) {
+        double cx = BOARD + 3.4, cy = -10.6, cz = 1.0, r = 3.0;
+        for (double zz = -r + 0.5; zz < r; zz += 1.0) {
+            double rr = Math.sqrt(Math.max(0.2, r * r - zz * zz));
+            int du = (int) ((zz + r) * 3) % 12;
+            k.box(SIDE, du, 0, cx - rr, cy - rr * 0.62, cz + zz - 0.5, 2 * rr, rr * 1.24, 1.0);
+            k.box(BACK, du, 0, cx - rr * 0.7, cy - rr, cz + zz - 0.5, rr * 1.4, rr * 0.45, 1.0);
+            k.box(BELLY, du, 0, cx - rr * 0.7, cy + rr * 0.55, cz + zz - 0.5, rr * 1.4, rr * 0.45, 1.0);
+        }
+        // short soft spines here and there
+        for (int lat = -1; lat <= 1; lat++) {
+            double phi = lat * Math.PI / 4;
+            for (int j = 0; j < 8; j++) {
+                double th = j * 2 * Math.PI / 8 + lat * 0.4;
+                double dx = Math.cos(phi) * Math.cos(th), dz = Math.cos(phi) * Math.sin(th), dy = Math.sin(phi);
+                if (dx < -0.3 || dz < -0.75) continue;
+                k.line(FIN, cx + dx * (r - 0.3), cy + dy * (r - 0.3), cz + dz * (r - 0.3), cx + dx * (r + 0.8), cy + dy * (r + 0.8), cz + dz * (r + 0.8), 0.28);
+            }
+        }
+        double ez = cz - r * 0.55;
+        for (int side = -1; side <= 1; side += 2) {
+            double ex = cx + side * 2.2;
+            k.cube(WHITE, ex, cy - 1.0, ez, 1.5);
+            k.cube(EYE, ex + side * 0.45, cy - 0.95, ez - 0.4, 0.9);
+            k.cube(WHITE, ex + side * 0.75, cy - 1.3, ez - 0.75, 0.3);
+            lobe(k, FIN, cx + side * r * 0.9, cy + 0.6, cz - 0.4, 1.8, 1.5, 0.5, 0.2, -0.3, side * 1.1, 0);
+        }
+        // the smile, the letter held in it (a cream roll of paper, a red wax seal), a little tail
+        double mz = cz - r - 0.1;
+        k.box(MOUTH, cx - 0.9, cy + 1.0, mz - 0.1, 1.8, 0.4, 0.5);
+        k.box(MOUTH, cx - 1.1, cy + 0.7, mz, 0.4, 0.5, 0.45);
+        k.box(MOUTH, cx + 0.7, cy + 0.7, mz, 0.4, 0.5, 0.45);
+        k.box(ACCENT2, cx - 0.5, cy + 0.65, mz - 3.6, 1.0, 1.0, 3.8);
+        k.box(ACCENT2, cx - 0.6, cy + 0.55, mz - 3.7, 1.2, 1.2, 0.5);
+        k.box(BAND, cx - 0.65, cy + 0.6, mz - 2.2, 1.3, 1.1, 0.35);
+        k.cube(MOUTH, cx + 0.55, cy + 1.15, mz - 2.0, 0.8);
+        lobe(k, FIN, cx, cy - 0.2, cz + r - 0.4, 2.0, 2.0, 1.4, 0.3, 0.3, 0, 0);
+        lobe(k, FIN, cx, cy + 0.2, cz + r - 0.4, 2.0, 2.0, 1.4, -0.3, -0.3, 0, 0);
+    }
+
+    // one seahorse, `dir` the way it faces (+1 toward +z): head up top with its long snout, a little crown, its ridged
+    // body bellying forward, its tail curling under it
+    static void seahorse(K k, double zc, int dir) {
+        double x = BOARD + 1.9;
+        // the spine, head to tail: (y, z off its centre, thickness)
+        double[][] p = {{-12.6, 0.0, 1.5}, {-11.6, -0.5, 1.4}, {-10.5, -0.8, 1.6}, {-9.3, -0.5, 1.9}, {-8.2, 0.0, 1.9},
+            {-7.2, -0.1, 1.6}, {-6.4, -0.6, 1.2}, {-5.9, -1.3, 0.9}};
+        for (int i = 0; i < p.length - 1; i++) {
+            double[] a = p[i], b = p[i + 1];
+            k.line(i % 2 == 0 ? SIDE : BACK, x, a[0], zc + dir * a[1], x, b[0], zc + dir * b[1], (a[2] + b[2]) / 2);
+            k.cube(BAND, x, b[0], zc + dir * (b[1] - 0.15), b[2] * 0.95);
+        }
+        // the tail curling under: a spiral, tighter and thinner
+        double tcy = -5.9, tcz = -0.3, rad = 1.0;
+        double py = p[p.length - 1][0], pz = p[p.length - 1][1];
+        for (int i = 1; i <= 9; i++) {
+            double a = Math.PI + i * 0.6, rr = rad * (1 - i * 0.07);
+            double ny = tcy + Math.sin(a) * rr * 0.9 + 0.4, nz = tcz + Math.cos(a) * rr;
+            k.line(SIDE, x, py, zc + dir * pz, x, ny, zc + dir * nz, Math.max(0.35, 0.8 - i * 0.05));
+            py = ny;
+            pz = nz;
+        }
+        // the head: a snout reaching forward, a crown, an eye, a fin on its back
+        k.cube(SIDE, x, -12.4, zc + dir * 0.4, 1.9);
+        k.line(BACK, x, -12.1, zc + dir * 0.9, x, -11.6, zc + dir * 3.0, 0.6);
+        k.box(MOUTH, x - 0.35, -11.9, zc + dir * 3.0 - 0.3, 0.7, 0.65, 0.6);
+        for (int c = -1; c <= 1; c++) k.cube(ACCENT, x, -13.55 - (c == 0 ? 0.3 : 0), zc + dir * (0.2 + c * 0.45), 0.5);
+        for (int side = -1; side <= 1; side += 2) {
+            k.cube(EYE, x + side * 0.95, -12.6, zc + dir * 0.8, 0.55);
+            k.cube(WHITE, x + side * 1.15, -12.75, zc + dir * 0.65, 0.22);
+        }
+        lobe(k, FIN, x, -9.4, zc + dir * -1.4, 1.6, 1.6, 0.8, 0.3, 0.2, dir > 0 ? Math.PI : 0, 0);
+    }
+
+    // the Twin Seahorses: two seahorses side by side, facing each other snout to snout, tails curled
+    static void seahorses(K k) {
+        seahorse(k, -3.4, 1);
+        seahorse(k, 3.4, -1);
+    }
+
+    // the Tiki Tang: a bright blue tang, its black band, a yellow tail and spine; carved onto its flank a tiki mask: a heavy
+    // brow, two deep eyes, a wide grin of teeth
+    static void tikiTang(K k) {
+        Fish f = new Fish(3.6, 1.2);
+        f.z = -6.0;
+        f.len = 10.0;
+        f.hp = prof(0.6, 0.42, 0.3);
+        f.tp = prof(0.7, 0.4, 0.4);
+        f.bend = s -> -0.5 * Math.sin(Math.PI * s) + 0.4 * s * s;
+        f.side = i -> i >= 3 && i <= 7 ? BAND : SIDE;
+        body(k, f);
+        fin(k, FIN, f.x, f.top(0.3) + 0.3, f.z(0.2), 7.0, 1.2, 0.6, f.tilt(0.35), 0, 0);
+        fin(k, FIN, f.x, f.bottom(0.45) - 0.3, f.z(0.4) + 4.4, 4.6, 1.0, 0.5, Math.PI + f.tilt(0.45), 0, 0);
+        tail(k, f, ACCENT2, 3.0, 3.0, 2.6, 2.4, 0.6, 0.6);
+        pectorals(k, f, FIN, 0.28, 2.2, 1.3, 0.8, 0.45);
+        k.cube(ACCENT2, f.x + f.t(0.9) + 0.1, f.y(0.9), f.z(0.9), 0.6);
+        // the mask, carved on the side facing out
+        double mx = f.x + f.t(0.3) + 0.15, my = f.y(0.3), mz = f.z(0.3);
+        k.box(ACCENT, mx - 0.3, my - 2.0, mz - 1.6, 0.5, 4.0, 3.2);
+        k.box(DARK, mx, my - 2.1, mz - 1.7, 0.4, 0.55, 3.4);
+        k.box(DARK, mx, my - 1.2, mz - 1.2, 0.35, 0.8, 0.8);
+        k.box(DARK, mx, my - 1.2, mz + 0.4, 0.35, 0.8, 0.8);
+        k.box(DARK, mx, my + 0.6, mz - 1.3, 0.35, 1.1, 2.6);
+        for (int t = 0; t < 4; t++) k.box(WHITE, mx + 0.1, my + 0.75, mz - 1.15 + t * 0.62, 0.3, 0.8, 0.42);
+        k.box(ACCENT, mx, my - 0.3, mz - 0.25, 0.4, 0.7, 0.5);
+        eyes(k, f, 0.1, 0.32, 0.8);
+    }
+
+    // the Green Fairy Eel, the length of a 2-wide board: a slim green moray winding in waves, frilled fins along its back
+    // and belly, a pair of little fairy wings at its neck, and fairy sparkles twinkling round it (wings and sparkles glow)
+    static void fairyEel(K k, K g) {
+        Fish f = new Fish(1.4, 1.05);
+        f.z = -6.4;
+        f.len = 27.0;
+        f.step = 0.8;
+        f.y = -10.2;
+        f.hp = prof(0.85, 0.12, 0.3);
+        f.tp = prof(0.9, 0.12, 0.35);
+        f.bend = s -> 2.4 * Math.sin(2.3 * Math.PI * s + 0.4);
+        f.crest = 0.55;
+        f.keel = 0.45;
+        f.keelFrom = 0.25;
+        body(k, f);
+        tail(k, f, FIN, 1.6, 1.6, 1.3, 0.4, 0.35, 0.35);
+        k.box(MOUTH, f.x - 0.7, f.y(0) + 0.1, f.z(0) - 0.3, 1.4, 0.7, 0.5);
+        k.box(WHITE, f.x - 0.6, f.y(0) + 0.05, f.z(0) - 0.1, 0.25, 0.35, 0.25);
+        k.box(WHITE, f.x + 0.35, f.y(0) + 0.05, f.z(0) - 0.1, 0.25, 0.35, 0.25);
+        eyes(k, f, 0.03, 0.35, 0.65);
+        // little wings off its neck, swept up and back
+        double ws = 0.08;
+        for (int w = 0; w < 2; w++) {
+            lobe(g, GLOW, f.x + 0.6, f.top(ws) + 0.2, f.z(ws), 3.0 - w * 0.8, 1.6 - w * 0.4, 0.4, -0.8, 1.0 + w * 0.45, 0.25, 0);
+        }
+        // the sparkles: little four-pointed stars round it
+        double[][] stars = {{0.12, -3.0, 0.9}, {0.22, 2.6, 0.7}, {0.36, -2.8, 0.8}, {0.5, 2.9, 1.0}, {0.62, -3.0, 0.7},
+            {0.75, 2.4, 0.8}, {0.88, -2.6, 0.9}, {0.3, 3.4, 0.5}, {0.7, -3.6, 0.5}};
+        for (double[] s : stars) {
+            double sy = Math.max(-13.6, Math.min(-5.4, f.y(s[0]) + s[1])), sz = f.z(s[0]), sz2 = s[2];
+            g.box(GLOW, f.x + 0.6, sy - sz2, sz - 0.15, 0.3, 2 * sz2, 0.3);
+            g.box(GLOW, f.x + 0.6, sy - 0.15, sz - sz2, 0.3, 0.3, 2 * sz2);
+            g.cube(GLOW, f.x + 0.75, sy, sz, 0.45);
+        }
+    }
+
+    // Jackpot Jack: a deep, gleaming golden jack, a high sickle fin, a sharply forked tail, a lucky gold coin with a 7 on
+    // it held in its mouth, and glints of light winking off it (they glow)
+    static void jackpotJack(K k, K g) {
+        Fish f = new Fish(3.4, 1.4);
+        f.z = -3.8;
+        f.len = 9.4;
+        f.hp = prof(0.62, 0.38, 0.18);
+        f.tp = prof(0.7, 0.35, 0.3);
+        f.bend = s -> -0.8 * Math.sin(Math.PI * s) + 0.5 * s * s;
+        body(k, f);
+        fin(k, FIN, f.x, f.top(0.4) + 0.3, f.z(0.36), 2.4, 3.0, 2.0, f.tilt(0.4), 0, 0);
+        fin(k, FIN, f.x, f.bottom(0.5) - 0.3, f.z(0.46) + 2.2, 2.2, 2.2, 1.4, Math.PI + f.tilt(0.5), 0, 0);
+        tail(k, f, FIN, 3.8, 3.6, 1.4, 0.3, 0.95, 0.9);
+        pectorals(k, f, FIN, 0.3, 2.8, 0.9, 0.7, 0.75);
+        // the coin, upright in its mouth, a 7 on its face
+        double cy = f.y(0) + 0.5, cz = f.z(0) - 1.5, cr = 1.6;
+        for (int i = -3; i <= 3; i++) {
+            double zz = i * cr / 3.5, hh = Math.sqrt(Math.max(0.1, cr * cr - zz * zz));
+            k.box(ACCENT, f.x - 0.3, cy - hh, cz + zz - cr / 7, 0.6, 2 * hh, cr / 3.5 + 0.02);
+        }
+        double fx = f.x + 0.3;
+        k.box(DARK, fx, cy - 0.9, cz - 0.65, 0.12, 0.35, 1.2);
+        k.line(DARK, fx + 0.06, cy - 0.7, cz + 0.45, fx + 0.06, cy + 0.95, cz - 0.25, 0.3);
+        eyes(k, f, 0.12, 0.3, 0.9);
+        // glints winking off its back and the coin
+        double[][] glints = {{-13.4, f.z(0.3)}, {-7.0, f.z(0.75)}, {-12.8, cz + 1.0}, {-13.2, f.z(0.8)}};
+        for (double[] gl : glints) {
+            g.box(GLOW, f.x + 1.6, gl[0] - 0.8, gl[1] - 0.12, 0.25, 1.6, 0.25);
+            g.box(GLOW, f.x + 1.6, gl[0] - 0.12, gl[1] - 0.8, 0.25, 0.25, 1.6);
+        }
+    }
+
+    // the Reef Manta Ray, spread right across a 3-wide board as if seen from above: its great wings swept back to points,
+    // white patches on its shoulders, its curled horns either side of a wide mouth, eyes on the sides of its head, a ridge
+    // down its back, its thin tail trailing off to one side
+    static void manta(K k) {
+        double x0 = BOARD;
+        for (int i = -20; i < 20; i++) {
+            double z = i + 0.5, a = Math.max(0, Math.min(1, (Math.abs(z) - 3.0) / 17.0));
+            double front = -12.8 + 2.4 * a * a, back = -5.6 - 4.0 * Math.pow(a, 0.75);
+            if (back - front < 0.5) back = front + 0.5;
+            double t = 0.5 + 1.8 * Math.pow(1 - a, 1.5), lift = 0.9 * a * a;
+            int du = ((i + 20) * 3) % 20;
+            k.box(BACK, du, 0, x0 + lift, front, z - 0.5, t, back - front, 1.02);
+            // a pale band along the leading edge, the shoulder patches
+            k.box(BELLY, du, 0, x0 + lift + t - 0.1, front, z - 0.5, 0.2, 0.55, 1.02);
+            if (Math.abs(z) > 4.5 && Math.abs(z) < 9.0) k.box(ACCENT2, du, 0, x0 + lift + t - 0.05, front + 1.2, z - 0.5, 0.15, Math.max(0.4, (back - front) * 0.45), 1.02);
+        }
+        // a ridge down the middle of its back
+        k.box(BAND, x0 + 2.3, -12.2, -0.8, 0.5, 6.4, 1.6);
+        // the horns (cephalic fins) curling forward off the front of the head, the wide mouth between them
+        for (int side = -1; side <= 1; side += 2) {
+            k.line(FIN, x0 + 1.4, -12.6, side * 2.4, x0 + 1.6, -14.0, side * 2.8, 0.75);
+            k.line(FIN, x0 + 1.6, -14.0, side * 2.8, x0 + 1.9, -14.2, side * 1.9, 0.55);
+            k.cube(EYE, x0 + 1.4, -12.0, side * 3.3, 0.7);
+            k.cube(WHITE, x0 + 1.8, -12.2, side * 3.45, 0.25);
+            // little pelvic fins at the back
+            k.box(FIN, x0 + 0.3, -5.6, side > 0 ? 0.6 : -2.2, 0.8, 0.8, 1.6);
+        }
+        k.box(MOUTH, x0 + 1.0, -13.0, -1.8, 1.4, 0.7, 3.6);
+        // the tail, thin, trailing off down and to the right
+        k.line(DARK, x0 + 0.8, -5.6, 0.0, x0 + 0.9, -5.1, 6.5, 0.4);
+        k.line(DARK, x0 + 0.9, -5.1, 6.5, x0 + 0.9, -4.95, 12.0, 0.28);
+    }
+
+    // the Fountain Koi: a white-and-gold koi curving up like the statue in Friendsville's fountain, its fins and flowing tail
+    // shining gold, a glittering arc of water spouting from its mouth up over its back (fins and water glow)
+    static void fountainKoi(K k, K g) {
+        Fish f = new Fish(2.6, 1.6);
+        f.z = -5.6;
+        f.len = 9.2;
+        f.y = -9.8;
+        f.hp = prof(0.55, 0.38, 0.3);
+        f.tp = prof(0.62, 0.3, 0.3);
+        f.bend = s -> -1.2 * Math.sin(Math.PI * s) + 1.6 * s * s * s;
+        body(k, f);
+        fin(g, GLOW, f.x, f.top(0.28) + 0.3, f.z(0.25), 4.0, 1.6, 1.4, f.tilt(0.3), 0, 0);
+        tail(g, f, GLOW, 4.2, 3.8, 2.4, 1.8, 0.8, 0.7);
+        pectorals(g, f, GLOW, 0.24, 2.4, 1.5, 0.8, 0.5);
+        for (int side = -1; side <= 1; side += 2) {
+            k.line(ACCENT, f.x + side * 0.7, f.y(0) + 0.6, f.z(0) + 0.3, f.x + side * 1.4, f.y(0) + 2.0, f.z(0) - 1.0, 0.26);
+        }
+        // its mouth open to the sky, the water arcing up and back over it in drops
+        k.box(MOUTH, f.x - 0.8, f.y(0) - 0.4, f.z(0) - 0.3, 1.6, 0.8, 0.5);
+        double my = f.y(0) - 0.6, mz = f.z(0) - 0.2;
+        double[][] drops = {{-0.8, 0.0, 0.7}, {-1.8, -0.15, 0.6}, {-2.7, -0.4, 0.7}, {-3.4, -0.8, 0.55}, {-3.7, -1.25, 0.6},
+            {-3.4, -1.6, 0.5}, {-2.6, -1.75, 0.55}, {-1.6, -1.6, 0.45}, {-0.6, -1.4, 0.4}};
+        for (double[] d : drops) g.cube(GLOW, f.x + 0.4, Math.max(-13.9, my + d[0]), mz + d[1], d[2]);
+        eyes(k, f, 0.12, 0.3, 0.8);
+    }
+}

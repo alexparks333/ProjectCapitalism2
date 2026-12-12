@@ -2,12 +2,13 @@ package com.alexh.capitalism.town;
 
 import java.util.List;
 
-// The Whisperer's "pieces of advice" (Town.md): for 1 gold he tells you one of these, in his own voice. Never the same
-// one twice in a row. Right now they're all riddles about Molten Socket gems (Sockets.md): hints, never plain answers,
+// The Whisperer's "pieces of advice" (Town.md): for 3 gold nuggets he tells you one of these, in his own voice. Never the same
+// one twice in a row. Riddles about Molten Socket gems (Sockets.md), and vague, ominous hints about the world (never
+// naming anything secret: no islands, ferries, cards or bosses by name). Hints, never plain answers,
 // no numbers. More kinds get added over time. Both sides use this list (the menu syncs which one).
 public final class WhispererAdvice {
 
-    public static final long PRICE_NUGGETS = 9;   // 1 gold
+    public static final long PRICE_NUGGETS = 3;   // 3 gold nuggets
 
     public static final List<String> TIPS = List.of(
         // (not a gem: where Grandpa Phoenix hides, Cases.md)
@@ -40,7 +41,38 @@ public final class WhispererAdvice {
         "Slime in your boots, and the ground forgives every fall.",
         "An old charm sewn into your armor... the river starts handing you its rarest fish.",
         "A diamond edge doesn't just fell a tree. It does the carpenter's work too.",
-        "Old flint in an axe leaves wounds that keep on weeping."
+        "Old flint in an axe leaves wounds that keep on weeping.",
+        // vague whispers about the world: hints that there's more out there, never what or where
+        "Being friends with neighboring villages sparks new adventure.",
+        "A good neighbor remembers every favor. Some remember them for a very long time.",
+        "The horizon is not as empty as it looks.",
+        "Not every road is made of stone. Some float.",
+        "The more hands you help, the more doors you'll find open.",
+        "Some friendships are counted. Keep counting.",
+        "There are places you cannot walk to. You have to be invited.",
+        "The sea keeps secrets. The patient learn a few of them.",
+        "Something old sleeps where the water is deepest. It does not like to be woken.",
+        "What lies beneath the sand is not always sand.",
+        "Fountains are for wishing. Some are for listening.",
+        "Every town has a basement. Not every basement has stairs.",
+        "The bravest names are remembered. Somewhere, someone is keeping score.",
+        "Shadows on a wall can be anything. Until someone puts a name to them.",
+        "A trade done well today is a door opened tomorrow.",
+        "Collectors are strange folk. They pay most for what can't be found twice.",
+        "Luck favors those who keep their pockets full and their eyes open.",
+        "Old men under old floors know more than they say.",
+        "Some things only bite when the moon turns red.",
+        "The sky is not the only thing that changes with the seasons.",
+        "When the whole town pulls together, the world gets a little bigger.",
+        "Kindness travels. It usually comes back carrying something.",
+        "Follow the gulls far enough and you'll stop recognizing the shore.",
+        "Paper can be worth more than gold, if the right face is printed on it.",
+        "Not every ship that docks is for everyone. Not yet.",
+        "If you hear music where no one's playing, keep walking toward it.",
+        "Everything worth having is a little hidden. That's how you know it's worth having.",
+        "The fish you've never seen are swimming somewhere you've never been.",
+        "Some promises take three hundred tries to keep.",
+        "Ask the right person the right thing, and the world rearranges itself."
     );
 
     private WhispererAdvice() {

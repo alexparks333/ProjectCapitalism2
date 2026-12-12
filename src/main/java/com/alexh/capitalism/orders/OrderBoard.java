@@ -197,6 +197,13 @@ public class OrderBoard extends SavedData {
         return this.filledTotal;
     }
 
+    // Sets the town's orders filled straight to `n` (no level-up messages, no Big Orders): only for the dev command
+    // /admin friendsville complete (friendsville/IslandLand)
+    public void setFilledTotal(int n) {
+        this.filledTotal = Math.max(0, n);
+        this.setDirty();
+    }
+
     public int bigDue() {
         return this.bigDue;
     }
@@ -429,6 +436,24 @@ public class OrderBoard extends SavedData {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % 100 != 0) return;
         get(server).tick(server);
+    }
+
+    // The game's starting (core/WorldStart.start): everything from playtesting goes. The Friendship back to Strangers
+    // (no orders filled, no Big Orders due), everyone's standings (orders filled, gold, customers) cleared, and the
+    // batch on the board taken down: a fresh one goes up within 5 seconds (tick: there's none), on the start day.
+    // Where boards stand (announce) is kept.
+    public static void resetForStart(MinecraftServer server) {
+        OrderBoard board = get(server);
+        board.orders.clear();
+        board.batchDay = -1;
+        board.filledTotal = 0;
+        board.bigDue = 0;
+        board.thisBatch.clear();
+        board.stats.clear();
+        board.setDirty();
+        // back to Strangers: the mainland ferries hide again until Best Friends
+        FerryBoat.previewing = false;
+        FerryBoat.hide(server);
     }
 
     // (admin) a new batch right now

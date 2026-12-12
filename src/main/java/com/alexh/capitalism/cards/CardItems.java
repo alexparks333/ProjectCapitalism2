@@ -90,15 +90,21 @@ public final class CardItems {
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
             if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
-            ItemStack stack = player.getItemInHand(hand);
-            List<TradingCard> pulled = this.set.roll(sp.getRandom());
+            open(sp, player.getItemInHand(hand), this.set.roll(sp.getRandom()), this.set.id);
+            return InteractionResult.SUCCESS;
+        }
+
+        // a pack's cards go in: each Epic or Secret Rare may come out numbered (SerialPool, the same odds from any
+        // pack), the server hears of the big ones, and the pack-opening screen shows them (`packId`: its look)
+        static void open(ServerPlayer sp, ItemStack stack, List<TradingCard> pulled, String packId) {
             if (!sp.isCreative()) stack.shrink(1);
             CardCollection.add(sp, pulled);
             // an Epic may come out numbered (SerialPool): the server hears of a /5 or a 1/1
             SerialPool pool = SerialPool.get(sp.level().getServer());
             List<Integer> serials = new java.util.ArrayList<>();
             for (TradingCard c : pulled) {
-                Serial serial = pool.roll(c, sp.getRandom());
+                // (in creative the pack isn't used up, so it never takes a real serial from the server's pool)
+                Serial serial = sp.isCreative() ? null : pool.roll(c, sp.getRandom());
                 serials.add(serial == null ? 0 : serial.pack());
                 IslandNpcs.give(sp, SerialPool.stack(c, serial));
                 if (serial == null && c.rarity() == CardRarity.SECRET) {
@@ -112,13 +118,58 @@ public final class CardItems {
                 }
             }
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 0.7F);
-            PacketDistributor.sendToPlayer(sp, new CardPackPacket(this.set.id, pulled.stream().map(c -> c.id).toList(), serials));
-            return InteractionResult.SUCCESS;
+            PacketDistributor.sendToPlayer(sp, new CardPackPacket(packId, pulled.stream().map(c -> c.id).toList(), serials));
         }
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
             builder.accept(Component.literal(this.set.perPack + " Friendsville trading cards").withStyle(ChatFormatting.AQUA));
+            builder.accept(Component.literal("Right-click to rip it open").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    // The Legendary Pack (Friendsville.md > The Legendary Pack): never sold, only found in Friendsville's Sunken Tiki
+    // Chest (friendsville/IslandFinds.TikiChest). LEGENDARY_CARDS cards from all the sets, each one Rare, Epic or
+    // Secret Rare by LEGENDARY_ODDS, no card twice; Epics and Secret Rares roll numbered like any other pack's.
+    public static final String LEGENDARY = "legendary";
+    public static final int LEGENDARY_CARDS = 2;
+    // Rare, Epic, Secret Rare
+    public static final float[] LEGENDARY_ODDS = {0.50F, 0.40F, 0.10F};
+    static final CardRarity[] LEGENDARY_RARITIES = {CardRarity.RARE, CardRarity.EPIC, CardRarity.SECRET};
+
+    public static List<TradingCard> rollLegendary(net.minecraft.util.RandomSource random) {
+        List<TradingCard> out = new java.util.ArrayList<>();
+        for (int i = 0; i < LEGENDARY_CARDS; i++) {
+            float r = random.nextFloat();
+            int pick = 0;
+            while (pick < LEGENDARY_ODDS.length - 1 && r >= LEGENDARY_ODDS[pick]) r -= LEGENDARY_ODDS[pick++];
+            // that rarity, any set (none left of it: the next one down)
+            List<TradingCard> pool = new java.util.ArrayList<>();
+            for (int k = pick; pool.isEmpty() && k >= 0; k--)
+                for (TradingCard c : TradingCard.values())
+                    if (c.set() != null && c.rarity() == LEGENDARY_RARITIES[k] && !out.contains(c)) pool.add(c);
+            if (!pool.isEmpty()) out.add(pool.get(random.nextInt(pool.size())));
+        }
+        return out;
+    }
+
+    public static class LegendaryPack extends Item {
+        public LegendaryPack(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+            Pack.open(sp, player.getItemInHand(hand), rollLegendary(sp.getRandom()), LEGENDARY);
+            return InteractionResult.SUCCESS;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+            builder.accept(Component.literal(LEGENDARY_CARDS + " cards, every one Rare or better").withStyle(ChatFormatting.GOLD));
+            builder.accept(Component.literal("Rare 50%  ·  Epic 40%  ·  Secret Rare 10%").withStyle(ChatFormatting.GRAY));
+            builder.accept(Component.literal("Found in Friendsville's Sunken Tiki Chests").withStyle(ChatFormatting.DARK_AQUA));
             builder.accept(Component.literal("Right-click to rip it open").withStyle(ChatFormatting.DARK_GRAY));
         }
     }

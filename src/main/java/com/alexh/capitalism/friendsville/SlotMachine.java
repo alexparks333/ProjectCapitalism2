@@ -32,7 +32,8 @@ public final class SlotMachine {
     public static final int SHELL = 0, JACKPOT = 5;
     public static final List<Integer> BETS = List.of(1, 5, 10);
     static final double TO_JACKPOT = 0.04;
-    static final long SEED = GoldMoney.fromGold(50);
+    // where the jackpot starts: at /admin world start (core/WorldStart), and again each time it's won
+    static final long SEED = GoldMoney.fromGold(25);
     // no spinning faster than this: 2 seconds, a bit under the screen's shortest spin (about 2.6 s), so a player who
     // spins again as soon as the reels stop is never refused
     static final int COOLDOWN_TICKS = 40;
@@ -71,6 +72,11 @@ public final class SlotMachine {
     static long jackpot(IslandData data) {
         if (data.jackpot() < SEED) data.jackpot(SEED);
         return data.jackpot();
+    }
+
+    // the game's starting (core/WorldStart.start): the jackpot back to its seed, whatever playtesting left in it
+    public static void resetJackpot(net.minecraft.server.MinecraftServer server) {
+        IslandData.get(server).jackpot(SEED);
     }
 
     public static void open(ServerPlayer player) {

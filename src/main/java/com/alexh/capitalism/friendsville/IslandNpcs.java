@@ -27,6 +27,7 @@ public final class IslandNpcs {
 
     // where this role stands, or null if its building isn't up
     static BlockPos spot(ServerLevel level, IslandNpc.Role role) {
+        if (IslandData.get(level.getServer()).hidden(role)) return null;
         IslandData.Built by = IslandData.get(level.getServer()).placed(role);
         if (by != null) return by.pos();
         // the card game's challengers stand only where an admin put them (/admin npc challenger)
@@ -84,19 +85,54 @@ public final class IslandNpcs {
         level.addFreshEntity(npc);
     }
 
-    // /admin npc challenger <bobby|holly|nigel|sleeves> [remove]: a card game challenger stands where you stand, facing the
-    // way you look (kept: IslandData.placed); remove takes them away. They're nowhere till placed.
+    // /admin npc islander <who> [remove|reset]: a Friendsville islander (Daisy, Shellby, Coco... or a card challenger)
+    //   stands where you stand, facing the way you look (kept: IslandData.placed);
+    //   remove: gone for good (IslandData.hidden; a challenger: just not placed); reset: back at their building's own spot
+    //   (a challenger: nowhere till placed again).
+    // /admin npc challenger <bobby|holly|nigel|sleeves> [remove]: the same, for the challengers.
+    // /admin npc removenearest: takes away the nearest of this mod's NPCs (within 8 blocks); an islander for good.
+    private static final List<String> ISLANDERS = List.of("coco", "daisy", "shellby", "salty", "coral", "sandy", "marlin", "bobby", "holly", "nigel", "sleeves");
+
+    private static IslandNpc.Role role(String name) {
+        return switch (name) {
+            case "coco" -> IslandNpc.Role.BARKEEP;
+            case "daisy" -> IslandNpc.Role.CLERK;
+            case "shellby" -> IslandNpc.Role.DEALER;
+            case "salty" -> IslandNpc.Role.FISHER;
+            case "coral" -> IslandNpc.Role.CORAL;
+            case "sandy" -> IslandNpc.Role.SANDY;
+            case "marlin" -> IslandNpc.Role.MARLIN;
+            case "bobby" -> IslandNpc.Role.BOBBY;
+            case "holly" -> IslandNpc.Role.HOLLY;
+            case "nigel" -> IslandNpc.Role.NIGEL;
+            case "sleeves" -> IslandNpc.Role.SLEEVES;
+            default -> null;
+        };
+    }
+
+    private static final int HERE = 0, REMOVE = 1, RESET = 2;
+
     @SubscribeEvent
     public static void onRegisterCommands(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
-        var who = net.minecraft.commands.Commands.argument("who", com.mojang.brigadier.arguments.StringArgumentType.word())
+        var islander = net.minecraft.commands.Commands.argument("who", com.mojang.brigadier.arguments.StringArgumentType.word())
+            .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(ISLANDERS, b));
+        var challenger = net.minecraft.commands.Commands.argument("who", com.mojang.brigadier.arguments.StringArgumentType.word())
             .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("bobby", "holly", "nigel", "sleeves"), b));
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("admin").requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
-            .then(net.minecraft.commands.Commands.literal("npc").then(net.minecraft.commands.Commands.literal("challenger")
-                .then(who.executes(c -> placeChallenger(c, false))
-                    .then(net.minecraft.commands.Commands.literal("remove").executes(c -> placeChallenger(c, true)))))
-                // /admin npc removenearest: takes away the nearest of this mod's NPCs (within 8 blocks), whatever it is: for
-                // a leftover nothing else will tidy up (one from an older build)
+            .then(net.minecraft.commands.Commands.literal("npc")
+                .then(net.minecraft.commands.Commands.literal("islander")
+                    .then(islander.executes(c -> moveIslander(c, HERE))
+                        .then(net.minecraft.commands.Commands.literal("remove").executes(c -> moveIslander(c, REMOVE)))
+                        .then(net.minecraft.commands.Commands.literal("reset").executes(c -> moveIslander(c, RESET)))))
+                .then(net.minecraft.commands.Commands.literal("challenger")
+                    .then(challenger.executes(c -> moveIslander(c, HERE))
+                        .then(net.minecraft.commands.Commands.literal("remove").executes(c -> moveIslander(c, REMOVE)))))
                 .then(net.minecraft.commands.Commands.literal("removenearest").executes(IslandNpcs::removeNearest))));
+    }
+
+    private static String nameOf(IslandNpc.Role role) {
+        for (String n : ISLANDERS) if (role(n) == role) return n;
+        return role.id;
     }
 
     private static int removeNearest(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -112,28 +148,27 @@ public final class IslandNpcs {
             return 0;
         }
         String what = best.getName().getString() + " (" + net.minecraft.world.entity.EntityType.getKey(best.getType()) + ")";
-        // an islander with a spot would only come back: take its spot away instead, if an admin placed it
-        if (best instanceof IslandNpc isl && isl.role() != null && isl.role().placedOnly()) {
-            IslandData.get(player.level().getServer()).place(isl.role(), null, 0F);
+        String after = " If it has a spot it'll be back within 30 seconds: remove its spot instead.";
+        // an islander: gone for good (else it'd be back at its spot in 30 seconds)
+        if (best instanceof IslandNpc isl && isl.role() != null) {
+            IslandNpc.Role role = isl.role();
+            IslandData data = IslandData.get(player.level().getServer());
+            if (role.placedOnly()) data.place(role, null, 0F);
+            else data.hide(role, true);
+            after = " Gone for good. Bring them back: /admin npc islander " + nameOf(role) + " (where you stand) or ... " + nameOf(role) + " reset (their building's spot).";
         }
         if (player.level() instanceof ServerLevel level) level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, best.getX(), best.getY() + 1, best.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
         best.discard();
-        c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("Removed " + what + ". If it has a spot it'll be back within 30 seconds: remove its spot instead.").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        String msg = "Removed " + what + "." + after;
+        c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GREEN), true);
         return 1;
     }
 
-    private static int placeChallenger(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, boolean reset) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    private static int moveIslander(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, int how) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
-        String name = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who");
-        IslandNpc.Role role = switch (name) {
-            case "bobby" -> IslandNpc.Role.BOBBY;
-            case "holly" -> IslandNpc.Role.HOLLY;
-            case "nigel" -> IslandNpc.Role.NIGEL;
-            case "sleeves" -> IslandNpc.Role.SLEEVES;
-            default -> null;
-        };
+        IslandNpc.Role role = role(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "who"));
         if (role == null) {
-            c.getSource().sendFailure(net.minecraft.network.chat.Component.literal("Who? bobby, holly, nigel or sleeves."));
+            c.getSource().sendFailure(net.minecraft.network.chat.Component.literal("Who? " + String.join(", ", ISLANDERS) + "."));
             return 0;
         }
         if (!Friendsville.in(player)) {
@@ -141,10 +176,23 @@ public final class IslandNpcs {
             return 0;
         }
         ServerLevel level = (ServerLevel) player.level();
-        IslandData.get(level.getServer()).place(role, reset ? null : player.blockPosition(), player.getYRot());
+        IslandData data = IslandData.get(level.getServer());
+        String msg;
+        if (how == HERE) {
+            data.hide(role, false);
+            data.place(role, player.blockPosition(), player.getYRot());
+            msg = role.title + " stands here now, facing the way you look. (Step aside: they're there.)";
+        } else if (how == REMOVE) {
+            data.place(role, null, 0F);
+            if (!role.placedOnly()) data.hide(role, true);
+            msg = role.title + " is gone for good. Bring them back: /admin npc islander " + nameOf(role) + (role.placedOnly() ? "" : " (or ... reset)") + ".";
+        } else {
+            data.place(role, null, 0F);
+            data.hide(role, false);
+            msg = role.placedOnly() ? role.title + " is nowhere till you place them again." : role.title + " is back at their building's own spot.";
+        }
         ensure(level, role);
-        c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(reset ? role.title + " is gone (place them again any time)."
-            : role.title + " stands here now, facing the way you look. (Step aside: they're there.)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(msg).withStyle(net.minecraft.ChatFormatting.GREEN), true);
         return 1;
     }
 

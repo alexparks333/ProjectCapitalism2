@@ -17,7 +17,7 @@ import net.minecraft.util.Prediction;
 import org.jspecify.annotations.Nullable;
 
 // Talking to the Whisperer (client/WhispererScreen), two tabs:
-//  - Piece of Advice: pay 1 gold (WhispererAdvice.PRICE_NUGGETS) for a tip about how the server works (menu button
+//  - Piece of Advice: pay 3 gold nuggets (WhispererAdvice.PRICE_NUGGETS) for a tip about how the server works (menu button
 //    ADVICE; which tip is synced in a data slot, and it's also said in chat so you keep it).
 //  - Knowledge: his SIZE Knowledge Pieces (the shared WhispererStock), each with its quality and price in emeralds;
 //    click one to buy it (menu button = which).
@@ -110,10 +110,10 @@ public class WhispererMenu extends AbstractContainerMenu {
         }
     }
 
-    // Pay 1 gold for a piece of advice (a different one from last time)
+    // Pay 3 gold nuggets for a piece of advice (a different one from last time)
     private boolean buyAdvice(ServerPlayer buyer) {
         if (!buyer.isCreative() && !com.alexh.capitalism.economy.GoldMoney.take(buyer, WhispererAdvice.PRICE_NUGGETS)) {
-            buyer.sendOverlayMessage(Component.literal("Advice costs 1 gold."));
+            buyer.sendOverlayMessage(Component.literal("Advice costs 3 gold nuggets."));
             return false;
         }
         int last = this.advice.get();

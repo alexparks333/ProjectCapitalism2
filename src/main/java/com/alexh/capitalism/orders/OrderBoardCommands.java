@@ -42,8 +42,9 @@ public final class OrderBoardCommands {
                     .then(Commands.literal("remove").executes(c -> ferryRemove(c, false))
                         .then(Commands.literal("confirm").executes(c -> ferryRemove(c, true))))
                     .then(Commands.literal("show").executes(c -> {
+                        FerryBoat.previewing = true;
                         int n = FerryBoat.reveal(c.getSource().getServer(), true);
-                        c.getSource().sendSuccess(() -> Component.literal(n + " hidden ferr" + (n == 1 ? "y" : "ies") + " appeared (only where it's loaded and there's open water).")
+                        c.getSource().sendSuccess(() -> Component.literal(n + " hidden ferr" + (n == 1 ? "y" : "ies") + " appeared (only where it's loaded and there's open water). They stay up till the server restarts or the Friendship is set (then they hide again below Best Friends).")
                             .withStyle(ChatFormatting.GREEN), true);
                         return n;
                     })))
@@ -138,7 +139,7 @@ public final class OrderBoardCommands {
     }
 
     // /admin npc ferry remove [confirm]: the nearest ferry. Without confirm it only says what it would do; with it, the
-    // ship's blocks go (back to water and air: anything in its barrels and chest drops) and it's forgotten.
+    // ship's blocks go (back to water and air: anything in its barrels drops) and it's forgotten.
     private static int ferryRemove(CommandContext<CommandSourceStack> context, boolean confirm) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ServerLevel level = player.level();
@@ -170,7 +171,7 @@ public final class OrderBoardCommands {
             BlockPos s = stern;
             context.getSource().sendSuccess(() -> Component.literal((built
                 ? "This takes the nearest ferry away" + (s == null ? "" : " (its stern at " + s.getX() + " " + s.getY() + " " + s.getZ() + ")")
-                    + ": its blocks go back to water and air (anything in its barrels and chest drops), and it's forgotten."
+                    + ": its blocks go back to water and air (anything in its barrels drops), and it's forgotten."
                 : "This forgets the nearest ferry" + (s == null ? "" : " (its stern at " + s.getX() + " " + s.getY() + " " + s.getZ() + ")") + ".")
                 + " To go ahead: /admin npc ferry remove confirm").withStyle(ChatFormatting.YELLOW), false);
             return 1;

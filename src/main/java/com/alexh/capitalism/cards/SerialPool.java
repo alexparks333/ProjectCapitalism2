@@ -27,7 +27,7 @@ import java.util.TreeSet;
 // The numbered cards' pools, one for the whole server (Friendsville.md > Numbered cards): which serials of each card
 // are out in the world. Each Epic has 25 Silver (/25), 10 Diamond (/10), 5 Molten (/5) and one Gold (1/1), and no
 // more, ever: an Epic pulled from a pack rolls a tier (Serial.ODDS) and takes the lowest number still free in it
-// (none left: the next tier down that has one; none at all: a plain Epic). A serial comes back into its pool when
+// (the odds are fixed: if that tier's all out, a plain Epic). A serial comes back into its pool when
 // its card is sold to Shellby (IslandNpc) or destroyed (its item burned in lava or fire, blown up, cactus, the void,
 // or left on the ground till it despawned).
 @EventBusSubscriber(modid = Capitalism.MODID)
@@ -88,7 +88,7 @@ public class SerialPool extends SavedData {
         if (out != null && out.remove(serial.number())) this.setDirty();
     }
 
-    // an Epic just pulled: numbered or not. Rolls the tier, then takes from it (or the next tier down with any left).
+    // an Epic just pulled: numbered or not. Rolls the tier (fixed odds), then takes from it (all out: plain).
     public Serial roll(TradingCard card, RandomSource random) {
         if (!numbered(card)) return null;
         float r = random.nextFloat(), sum = 0;
@@ -101,12 +101,9 @@ public class SerialPool extends SavedData {
                 break;
             }
         }
+        // the odds never change: a tier that's all out gives a plain card, not another tier
         if (rolled < 0) return null;
-        for (int i = rolled; i >= 0; i--) {
-            Serial s = this.take(card, Serial.TIERS[i]);
-            if (s != null) return s;
-        }
-        return null;
+        return this.take(card, Serial.TIERS[rolled]);
     }
 
     // a card's item: plain, or numbered (its own item data: it never stacks, and it shines in the inventory)

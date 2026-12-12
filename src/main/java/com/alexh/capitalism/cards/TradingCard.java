@@ -32,8 +32,8 @@ public enum TradingCard {
     PIGLIN("piglin", "Piglin", Kind.HOSTILE, 3, 3, 4, "Golden Barter", "When played: draw a card.", "Loves gold more than anything. Anything."),
     PILLAGER("pillager", "Pillager", Kind.HOSTILE, 3, 3, 3, "Crossbow Bolt", "Ranged. When played: destroy a random enemy item.", "Follows its banner wherever it leads."),
     PIG("pig", "Pig", Kind.PASSIVE, 1, 0, 3, "Porkchop", "Passive. Death Knell: heal your player 3 hearts.", "Happiest rolling in the mud."),
-    COW("cow", "Cow", Kind.PASSIVE, 2, 0, 4, "Fresh Milk", "Passive. Start of your turn: heal your player 2 hearts.", "Moo."),
-    SHEEP("sheep", "Sheep", Kind.PASSIVE, 2, 0, 5, "Wool Wall", "Passive. Guard: enemies must attack it first.", "Comes in sixteen colours."),
+    COW("cow", "Cow", Kind.PASSIVE, 1, 0, 4, "Fresh Milk", "Passive. Start of your turn: heal your player 2 hearts.", "Moo."),
+    SHEEP("sheep", "Sheep", Kind.PASSIVE, 1, 0, 5, "Wool Wall", "Passive. Guard: enemies must attack it first.", "Comes in sixteen colours."),
     CHICKEN("chicken", "Chicken", Kind.PASSIVE, 1, 0, 2, "Egg Toss", "Passive. Start of your turn: 1 damage to a random enemy.", "Its feathers make the best arrows."),
     IRON_GOLEM("iron_golem", "Iron Golem", Kind.NEUTRAL, 6, 5, 8, "Village Guard", "Guard: enemies must attack it first.", "Gives poppies to children. Throws everyone else."),
     CHEST("chest", "Chest", Kind.BLOCK, 2, 0, 3, "Stash", "+1 unit spot while it stands. When placed: draw a card.", "Put two side by side and it's twice as big."),
@@ -55,7 +55,7 @@ public enum TradingCard {
     PIGLIN_BRUTE("piglin_brute", "Piglin Brute", Kind.HOSTILE, 4, 4, 4, "Bastion Rage", "Rage: +1 attack each time it's hurt and lives. Can't be Frozen.", "Gold won't buy you out of this one."),
     ELDER_GUARDIAN("elder_guardian", "Elder Guardian", Kind.HOSTILE, 7, 5, 7, "Mining Fatigue", "Guard. When played: every enemy unit loses 1 attack.", "The ocean monument's ancient keeper."),
     SNOW_GOLEM("snow_golem", "Snow Golem", Kind.NEUTRAL, 2, 1, 3, "Snowball Barrage", "Ranged. A unit it attacks is Frozen.", "Melts in the desert. Worth it anyway."),
-    MOOSHROOM("mooshroom", "Mooshroom", Kind.PASSIVE, 3, 0, 5, "Suspicious Stew", "Start of your turn: heal your player 2 and a random unit of yours 2.", "Comes with its own salad."),
+    MOOSHROOM("mooshroom", "Mooshroom", Kind.PASSIVE, 2, 0, 5, "Suspicious Stew", "Start of your turn: heal your player 2 and a random unit of yours 2.", "Comes with its own salad."),
     TOTEM_OF_UNDYING("totem_of_undying", "Totem of Undying", Kind.BLOCK, 3, 0, 3, "Undying", "The first unit of yours that would die lives on 1 heart instead, then it breaks.", "Hold it tight. Hold it close."),
     BEACON("beacon", "Beacon", Kind.BLOCK, 5, 0, 4, "Beacon Power", "Your units +1 attack while it stands. Start of your turn: heal your units 2.", "Built from a Nether Star, shining to the sky."),
     RESPAWN_ANCHOR("respawn_anchor", "Respawn Anchor", Kind.BLOCK, 4, 0, 3, "Set Spawn", "When a unit of yours dies: it comes back with 1 heart, then the anchor breaks.", "Charged with glowstone. Don't sleep near it."),
@@ -65,7 +65,7 @@ public enum TradingCard {
     // -- the Epics: full art (tools/epic_art), a purple and gold frame --
     STEVE("steve", "Steve", Kind.NEUTRAL, 7, 5, 5, "Strip Mine", "Respawns once with 3 hearts. When played: destroy every enemy item, and draw a card.", "Punched a tree once. Never stopped."),
     WEEPING_SHRINE("weeping_shrine", "Weeping Shrine", Kind.BLOCK, 6, 0, 4, "Tears of the Mountain", "End of your turn: heal your hero 5 and your units 2. When its time runs out: a flood, 2 damage to every enemy unit.", "Nobody remembers who it mourns."),
-    HEROBRINE("herobrine", "Herobrine", Kind.SPELL, 6, 0, 0, "Removed", "Erase an enemy unit: nothing saves it or brings it back. Then heal your hero its Nether cost.", "He was never removed."),
+    HEROBRINE("herobrine", "Herobrine", Kind.SPELL, 6, 0, 0, "Removed", "Erase an enemy unit: it isn't killed, it's gone. No Death Knell, nothing saves it or brings it back. Then heal your hero its Nether cost.", "He was never removed."),
     ENDER_DRAGON("ender_dragon", "Ender Dragon", Kind.HOSTILE, 10, 7, 9, "Dragon's Breath", "Quick. When played: 3 damage to every enemy unit, and 3 to the enemy player.", "The End was only ever the beginning."),
     BRAWLER("brawler", "Chad-Steve", Kind.NEUTRAL, 6, 3, 8, "Payback", "Guard. Whatever damage he takes, the enemy hero takes too.", "He took the shortcut. Through the wall."),
     // -- tokens: summoned in the game, never in packs (no set, no item) --
@@ -84,9 +84,9 @@ public enum TradingCard {
     CAVE_SPIDER("cave_spider", "Cave Spider", Kind.HOSTILE, 2, 1, 2, "Venom Bite", "A unit it attacks is Poisoned: 1 damage at the start of its next 3 turns.", "Smaller, meaner, and it never comes alone."),
     AXOLOTL("axolotl", "Axolotl", Kind.NEUTRAL, 2, 2, 2, "Play Dead", "The first time it would die, it lives on 1 heart instead.", "Cute. Deadly. Mostly cute."),
     GOAT("goat", "Goat", Kind.NEUTRAL, 3, 3, 3, "Ram", "When played: 2 damage to a random enemy unit.", "It saw you on the cliff edge. It's coming."),
-    ARMADILLO("armadillo", "Armadillo", Kind.PASSIVE, 3, 0, 6, "Roll Up", "Passive. Guard: enemies must attack it first.", "Its scutes make the best wolf armor."),
+    ARMADILLO("armadillo", "Armadillo", Kind.PASSIVE, 2, 0, 6, "Roll Up", "Passive. Guard: enemies must attack it first.", "Its scutes make the best wolf armor."),
     COPPER_GOLEM("copper_golem", "Copper Golem", Kind.NEUTRAL, 3, 2, 4, "Sort the Chests", "End of your turn: if you have 2 or fewer cards in hand, draw one.", "Presses buttons for fun. Turns green for free."),
-    GLOW_SQUID("glow_squid", "Glow Squid", Kind.PASSIVE, 2, 0, 3, "Glow Ink", "Passive. End of your turn: heal your player 2 hearts.", "Lights up the deepest caves."),
+    GLOW_SQUID("glow_squid", "Glow Squid", Kind.PASSIVE, 1, 0, 3, "Glow Ink", "Passive. End of your turn: heal your player 2 hearts.", "Lights up the deepest caves."),
     HOGLIN("hoglin", "Hoglin", Kind.HOSTILE, 6, 6, 5, "Tusk Charge", "Trample: extra damage hits the player.", "The crimson forest's angriest pork."),
     STRIP_MINE("strip_mine", "Strip Mine", Kind.SPELL, 2, 0, 0, "Dig Deep", "Draw 2 cards.", "Two blocks high, a hundred blocks long."),
     COAL("coal", "Coal", Kind.SPELL, 1, 0, 0, "Fuel Up", "+2 Nether this turn.", "The first ore you ever found."),
@@ -105,7 +105,7 @@ public enum TradingCard {
     WARDEN("warden", "Warden", Kind.HOSTILE, 8, 7, 9, "Sonic Boom", "When played: 5 damage to the strongest enemy unit, Guard or not.", "Sneak. Whatever you do, sneak."),
     ZOGLIN("zoglin", "Zoglin", Kind.HOSTILE, 7, 7, 6, "Undead Fury", "Rage: +1 attack each time it's hurt and lives. Trample.", "The Overworld got to it. Now it hates everyone."),
     CREAKING("creaking", "Creaking", Kind.HOSTILE, 6, 5, 7, "Heartbound", "Guard. Spells can't hurt it.", "It only moves when you're not looking."),
-    SNIFFER("sniffer", "Sniffer", Kind.PASSIVE, 5, 0, 8, "Dig Up", "Passive. End of your turn: draw a card.", "It remembers seeds no one has seen in ages."),
+    SNIFFER("sniffer", "Sniffer", Kind.PASSIVE, 4, 0, 8, "Dig Up", "Passive. End of your turn: draw a card.", "It remembers seeds no one has seen in ages."),
     BREEZE("breeze", "Breeze", Kind.HOSTILE, 5, 4, 3, "Wind Charge", "Quick. When played: blow a random enemy unit back into its owner's hand.", "Bounces off every wall in the trial chambers."),
     LUCKY_FIND("lucky_find", "Lucky Find", Kind.SPELL, 4, 0, 0, "Fortune III", "Draw 3 cards.", "Three diamonds from one ore. Lucky."),
     DIAMONDS("diamonds", "Diamonds!", Kind.SPELL, 5, 0, 0, "Diamonds!", "Draw 3 cards and heal your hero 3 hearts.", "...found on level eleven, of course."),
@@ -113,13 +113,13 @@ public enum TradingCard {
     TRIAL_SPAWNER("trial_spawner", "Trial Spawner", Kind.BLOCK, 5, 0, 3, "Trial Wave", "End of your turn: two 1/1 Quick Silverfish.", "Beat the trial. Get the key. Do it again."),
     HEAVY_CORE("heavy_core", "Heavy Core", Kind.BLOCK, 4, 0, 3, "Mace Core", "Your units +1 attack while it stands. When its time runs out: 3 damage to every enemy unit.", "Heavy enough to fall right through the world."),
     MAGMA_CUBE("magma_cube", "Magma Cube", Kind.HOSTILE, 5, 4, 4, "Split", "Death Knell: it splits into two 1/1 Small Magma Cubes.", "Bounces higher than a slime. Burns hotter too."),
-    ALLAY("allay", "Allay", Kind.PASSIVE, 3, 0, 4, "Fetch", "Passive. Death Knell: draw 2 cards. It brings you what it found.", "Give it a cookie... no wait, an item."),
+    ALLAY("allay", "Allay", Kind.PASSIVE, 2, 0, 4, "Fetch", "Passive. Death Knell: draw 2 cards. It brings you what it found.", "Give it a cookie... no wait, an item."),
     CREAKING_HEART("creaking_heart", "Creaking Heart", Kind.BLOCK, 4, 0, 3, "Heartbeat", "Start of your turn: heal a unit of yours 2. When its time runs out: a 3/3 Creaking joins your side.", "Break it and its Creaking crumbles."),
     // Miner Glory's Epics (the user's art: tools/epic_art/)
     THE_WITHER("the_wither", "The Wither", Kind.HOSTILE, 6, 3, 3, "Triple Skull", "When played: 3 damage to 3 different random enemy units.", "Three heads. Three grudges. One very bad day."),
     PIGBAT("pigbat", "Pigbat", Kind.NEUTRAL, 2, 2, 1, "Gold Rush", "Death Knell: +3 Nether this turn.", "Half bat, half piglin, all about the gold."),
     OLD_CREEPER("old_creeper", "Old Creeper", Kind.HOSTILE, 6, 1, 8, "Deadly Touch", "Deadly: any unit it hits, or that hits it up close, dies.", "It never explodes. It doesn't need to."),
-    MOUNTAIN_GOAT("mountain_goat", "Mountain Goat", Kind.PASSIVE, 5, 0, 9, "Snowy Peaks", "Passive. Guard. End of your turn: heal your player 3 and draw a card.", "Too fluffy to fall. Too stubborn to move."),
+    MOUNTAIN_GOAT("mountain_goat", "Mountain Goat", Kind.PASSIVE, 4, 0, 9, "Snowy Peaks", "Passive. Guard. End of your turn: heal your player 3 and draw a card.", "Too fluffy to fall. Too stubborn to move."),
     BRING_THE_NIGHT("bring_the_night", "Bring the Night", Kind.SPELL, 6, 0, 0, "Nightfall", "Fill your empty unit spots with random Hostile Commons from the Base Set.", "The sun goes down. They all come out."),
     GENTLE_ENDERMAN("gentle_enderman", "Gentle Enderman", Kind.NEUTRAL, 3, 1, 4, "A Gift", "When played: draw a card. End of your turn: draw a card.", "It only took the block to give it back."),
     SWORD_IN_THE_STONE("sword_in_the_stone", "Sword in the Stone", Kind.BLOCK, 5, 0, 3, "Worthy", "While it stands, your units' When played happens twice.", "Only the worthy can pull it. Everyone tries anyway."),
@@ -134,7 +134,7 @@ public enum TradingCard {
     DRUNK_CREEPER("drunk_creeper", "Drunk Creeper", Kind.HOSTILE, 3, 3, 3, "Hic... BOOM", "Death Knell: 3 damage to a random unit, either side. It's drunk.", "Had one too many Potions of Swiftness."),
     SHULKER("shulker", "Shulker", Kind.HOSTILE, 2, 1, 4, "Shell Up", "Guard: enemies must attack it first.", "Peek-a-boo. You're floating now."),
     VOID_WALKER("void_walker", "Void Walker", Kind.HOSTILE, 2, 2, 2, "Into the Void", "Death Knell: draw a card.", "It walked off the edge of the End. It came back."),
-    LOST_VILLAGER("lost_villager", "Lost Villager", Kind.PASSIVE, 2, 0, 4, "Hmm?", "Passive. Death Knell: heal your player 4 hearts.", "Took a wrong turn at the End Portal."),
+    LOST_VILLAGER("lost_villager", "Lost Villager", Kind.PASSIVE, 1, 0, 4, "Hmm?", "Passive. Death Knell: heal your player 4 hearts.", "Took a wrong turn at the End Portal."),
     SCRAPPER("scrapper", "Scrapper", Kind.NEUTRAL, 4, 3, 4, "Scrap It", "When played: destroy one of your items to get +2 attack and +2 hearts.", "One man's junk is another man's armor."),
     POTION_OF_LEAPING("potion_of_leaping", "Potion of Leaping", Kind.SPELL, 1, 0, 0, "Leap", "A unit of yours that's asleep can attack now (Quick). Drop it on one.", "Jump first. Think later."),
     CHORUS_FRUIT("chorus_fruit", "Chorus Fruit", Kind.SPELL, 1, 0, 0, "Teleport", "Return a unit of yours to your hand, to play it again. Drop it on one.", "Eat it and you're... somewhere else."),
@@ -165,7 +165,7 @@ public enum TradingCard {
     UNDYING_CAPTAIN("undying_captain", "Undying Captain", Kind.HOSTILE, 6, 5, 5, "Never Dies", "Death Knell: it goes back to your hand.", "Raid after raid. He always comes back."),
     LLAMA_CARAVAN("llama_caravan", "Llama Caravan", Kind.NEUTRAL, 6, 3, 5, "Spit", "Guard. When played: two 1/2 Small Llama Caravans join. End of your turn: each Llama spits 2 damage at a random enemy unit.", "They carry the trader's stuff. They don't like the trader."),
     SKELETON_TRAP("skeleton_trap", "Skeleton Trap", Kind.SPELL, 7, 0, 0, "Lightning Strike", "3 damage to the enemy player. Then Skeleton Horses and Skeletons fill your empty unit spots (up to 4). They're Quick.", "Never ride the horse that shows up in a thunderstorm."),
-    BUSY_BEE("busy_bee", "Busy Bee", Kind.PASSIVE, 4, 0, 5, "Pollinate", "Passive. End of your turn: heal your units 2 and your player 2. Death Knell: its sting does 4 damage to a random enemy unit.", "Painted on a sunny afternoon. Still buzzing."),
+    BUSY_BEE("busy_bee", "Busy Bee", Kind.PASSIVE, 3, 0, 5, "Pollinate", "Passive. End of your turn: heal your units 2 and your player 2. Death Knell: its sting does 4 damage to a random enemy unit.", "Painted on a sunny afternoon. Still buzzing."),
     NIGHT_RUNNER("night_runner", "Night Runner", Kind.HOSTILE, 6, 4, 3, "Run!", "Quick. When played: two Creepers chase it onto your side.", "He isn't running from them. He's leading them."),
     END_CITY_LOOTER("end_city_looter", "End City Looter", Kind.HOSTILE, 4, 3, 3, "Loot Run", "When played: a random item from your deck goes into your hand.", "Shulker boxes, elytra, diamond gear. He takes it all."),
     CHORUS_PLANT("chorus_plant", "Chorus Plant", Kind.BLOCK, 4, 0, 3, "Grow", "Start of your turn: draw a card. When its time runs out: 2 Chorus Fruits go into your hand.", "It grows in every direction at once."),
@@ -329,15 +329,41 @@ public enum TradingCard {
             return out;
         }
 
-        // Each slot's odds: Common, Uncommon, Rare, Epic (each slot a little better than the one before; the last can
-        // be anything)
-        public static final float SECRET_ODDS = 0.0025F;
+        // Each slot's odds: Common, Uncommon, Rare, Epic, Secret Rare (CardRarity's order; each slot a little better
+        // than the one before; only the last can be a Secret Rare: in a set with none, that 1% is a Rare)
         private static final float[][] SLOTS = {
-            {0.70F, 0.30F, 0, 0},
-            {0.55F, 0.35F, 0.10F, 0},
-            {0.40F, 0.40F, 0.20F, 0},
-            {0.30F, 0.35F, 0.31F, 0.04F},
+            {0.70F, 0.30F, 0, 0, 0},
+            {0.55F, 0.35F, 0.10F, 0, 0},
+            {0.38F, 0.40F, 0.20F, 0.02F, 0},
+            {0.15F, 0.40F, 0.40F, 0.04F, 0.01F},
         };
+
+        private boolean hasSecrets() {
+            for (TradingCard c : this.cards()) if (c.rarity() == CardRarity.SECRET) return true;
+            return false;
+        }
+
+        // a slot's odds for this set (no Secret Rares: their share goes to Rare)
+        private float[] slotOdds(int i) {
+            float[] odds = SLOTS[Math.min(i, SLOTS.length - 1)].clone();
+            if (!this.hasSecrets()) {
+                odds[CardRarity.RARE.ordinal()] += odds[CardRarity.SECRET.ordinal()];
+                odds[CardRarity.SECRET.ordinal()] = 0;
+            }
+            return odds;
+        }
+
+        // the pack screen's pull rates (client/PackScreen), worked out from SLOTS: for each rarity (by CardRarity's
+        // order), the chance a pack of this set has at least one
+        public double[] packOdds() {
+            double[] out = new double[CardRarity.values().length];
+            for (int r = 0; r < out.length; r++) {
+                double none = 1;
+                for (int i = 0; i < this.perPack; i++) none *= 1 - this.slotOdds(i)[r];
+                out[r] = 1 - none;
+            }
+            return out;
+        }
 
         private static CardRarity pick(float[] odds, RandomSource random) {
             float r = random.nextFloat();
@@ -349,10 +375,10 @@ public enum TradingCard {
         }
 
         // One pack's cards, in slot order (they're revealed in order: the last slot's the "hit"), no card twice in a
-        // pack. Four to a pack, each slot by SLOTS: 1 Common or Uncommon; 2 and 3 up to Rare (3's better); 4 anything.
+        // pack. Four to a pack, each slot by SLOTS: 1 Common or Uncommon; 2 up to Rare; 3 up to Epic (2%); 4 anything, Secret Rare 1%.
         public List<TradingCard> roll(RandomSource random) {
             List<CardRarity> slots = new ArrayList<>();
-            for (int i = 0; i < this.perPack; i++) slots.add(pick(SLOTS[Math.min(i, SLOTS.length - 1)], random));
+            for (int i = 0; i < this.perPack; i++) slots.add(pick(this.slotOdds(i), random));
             List<TradingCard> out = new ArrayList<>();
             for (CardRarity want : slots) {
                 List<TradingCard> pool = new ArrayList<>();
@@ -361,12 +387,6 @@ public enum TradingCard {
                 for (int r = want.ordinal() - 1; pool.isEmpty() && r >= 0; r--)
                     for (TradingCard c : this.cards()) if (c.rarity().ordinal() == r && !out.contains(c)) pool.add(c);
                 if (!pool.isEmpty()) out.add(pool.get(random.nextInt(pool.size())));
-            }
-            // one pack in 400 (0.25%): its last card is a Secret Rare instead
-            if (random.nextFloat() < SECRET_ODDS && !out.isEmpty()) {
-                List<TradingCard> secrets = new ArrayList<>();
-                for (TradingCard c : this.cards()) if (c.rarity() == CardRarity.SECRET) secrets.add(c);
-                if (!secrets.isEmpty()) out.set(out.size() - 1, secrets.get(random.nextInt(secrets.size())));
             }
             return out;
         }

@@ -28,7 +28,7 @@ public final class AdminPanelTests {
 
     private static void panel(GameTests.Checks c) {
         // ── the Banker's list ──
-        c.check(CapitalismConfig.BANK_PRICES_VERSION.get() == CapitalismConfig.BANK_PRICES_LATEST, "the server's Banker list is up to date (version 12)");
+        c.check(CapitalismConfig.BANK_PRICES_VERSION.get() == CapitalismConfig.BANK_PRICES_LATEST, "the server's Banker list is up to date (version 13)");
         int bad = 0;
         StringBuilder which = new StringBuilder();
         for (String line : CapitalismConfig.BANK_PRICES.get()) {

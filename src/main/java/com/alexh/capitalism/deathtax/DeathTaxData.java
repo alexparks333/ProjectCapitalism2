@@ -19,7 +19,8 @@ import java.util.UUID;
 // them. Their last death's tax (for the popup and /deathtax). Their insurance plan (a tier id, "" = none), the change
 // waiting for the next morning (a tier id, "cancel", or "" = none) and from which day, the last day processed (the plan
 // switched and the premium charged), the last day they were covered (paid that morning), and the Blood Moon Insurance
-// they hold (the number of the Blood Moon it covers, -1 = none; Insurance.moonsStarted counts them).
+// they hold (the number of the Blood Moon it covers, -1 = none; Insurance.moonsStarted counts them), and the Calendar day
+// their Instant Boss Insurance covers (the day they bought it, until the next morning).
 public class DeathTaxData {
 
     public static final class Debt {
@@ -64,7 +65,8 @@ public class DeathTaxData {
         Codec.LONG.optionalFieldOf("pending_day", -1L).forGetter(d -> d.pendingDay),
         Codec.LONG.optionalFieldOf("processed_day", Long.MIN_VALUE).forGetter(d -> d.processedDay),
         Codec.LONG.optionalFieldOf("covered_day", Long.MIN_VALUE).forGetter(d -> d.coveredDay),
-        Codec.LONG.optionalFieldOf("blood_moon_cover", -1L).forGetter(d -> d.bloodMoonCover)
+        Codec.LONG.optionalFieldOf("blood_moon_cover", -1L).forGetter(d -> d.bloodMoonCover),
+        Codec.LONG.optionalFieldOf("boss_cover_day", Long.MIN_VALUE).forGetter(d -> d.bossCoverDay)
     ).apply(i, DeathTaxData::new));
 
     public static final StreamCodec<ByteBuf, DeathTaxData> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC.codec());
@@ -79,12 +81,14 @@ public class DeathTaxData {
     long processedDay = Long.MIN_VALUE;
     long coveredDay = Long.MIN_VALUE;
     long bloodMoonCover = -1;
+    long bossCoverDay = Long.MIN_VALUE;
 
     public DeathTaxData() {
     }
 
     private DeathTaxData(List<Debt> debts, int lastRate, long lastGold, long lastTax, String lastWhy, String tier, String pending,
-                         long pendingDay, long processedDay, long coveredDay, long bloodMoonCover) {
+                         long pendingDay, long processedDay, long coveredDay, long bloodMoonCover, long bossCoverDay) {
+        this.bossCoverDay = bossCoverDay;
         for (Debt d : debts) this.debts.add(new Debt(d.creditor, d.name, d.nuggets));
         this.lastRate = lastRate;
         this.lastGold = lastGold;
@@ -143,6 +147,10 @@ public class DeathTaxData {
 
     public long bloodMoonCover() {
         return this.bloodMoonCover;
+    }
+
+    public long bossCoverDay() {
+        return this.bossCoverDay;
     }
 
     // adds to what's owed this creditor (null = the bank), or a new debt at the end

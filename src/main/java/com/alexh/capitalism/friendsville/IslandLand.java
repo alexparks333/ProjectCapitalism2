@@ -66,6 +66,171 @@ public final class IslandLand {
                     : "Dressed the island: " + sb + ".").withStyle(ChatFormatting.GREEN), true);
                 return 1;
             }))));
+        // /admin friendsville rebuild mart [confirm]: swaps the big old Friendly Mart standing on the island for Daisy's
+        // little island shack, in the same spot
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS))
+            .then(Commands.literal("friendsville").then(Commands.literal("rebuild").then(Commands.literal("mart")
+                .executes(c -> rebuildMart(c.getSource(), false))
+                .then(Commands.literal("confirm").executes(c -> rebuildMart(c.getSource(), true)))))));
+        // /admin friendsville complete [undo <orders>]: a dev shortcut to Best Friends (to see the mainland ferry appear)
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS))
+            .then(Commands.literal("friendsville").then(Commands.literal("complete")
+                .executes(c -> complete(c.getSource()))
+                .then(Commands.literal("undo").executes(c -> undoLast(c.getSource())).then(Commands.argument("orders", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                    .executes(c -> undoComplete(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "orders"))))))));
+    }
+
+    // /admin friendsville friendship [add|remove|set <orders>]: where the town stands with Friendsville, and moving it
+    // by hand (the town's orders filled: OrderBoard.LEVELS)
+    @SubscribeEvent
+    public static void onRegisterFriendship(RegisterCommandsEvent event) {
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> f = Commands.literal("friendship")
+            .executes(c -> friendship(c.getSource(), 0, false));
+        for (String how : new String[]{"add", "remove", "set"}) {
+            f.then(Commands.literal(how).then(Commands.argument("orders", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                .executes(c -> {
+                    int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "orders");
+                    int now = com.alexh.capitalism.orders.OrderBoard.get(c.getSource().getServer()).filledTotal();
+                    int to = switch (how) {
+                        case "add" -> now + n;
+                        case "remove" -> Math.max(0, now - n);
+                        default -> n;
+                    };
+                    return friendship(c.getSource(), to, true);
+                })));
+        }
+        event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS))
+            .then(Commands.literal("friendsville").then(f)));
+    }
+
+    // Shows the Friendship (orders filled, the level, how far to the next); with `change`, sets the count to `to`
+    // first (no level-up messages or Big Orders; reaching Best Friends docks the hidden mainland ferries, as filling
+    // orders would; going back below it hides the docked ones again: FerryBoat.hide).
+    static int friendship(net.minecraft.commands.CommandSourceStack source, int to, boolean change) {
+        com.alexh.capitalism.orders.OrderBoard board = com.alexh.capitalism.orders.OrderBoard.get(source.getServer());
+        int was = board.filledTotal();
+        if (change) board.setFilledTotal(to);
+        int now = board.filledTotal();
+        int level = com.alexh.capitalism.orders.OrderBoard.level(now);
+        int[] levels = com.alexh.capitalism.orders.OrderBoard.LEVELS;
+        String name = com.alexh.capitalism.orders.OrderBoard.LEVEL_NAMES[level];
+        String next = level + 1 < levels.length
+            ? (levels[level + 1] - now) + " more to " + com.alexh.capitalism.orders.OrderBoard.LEVEL_NAMES[level + 1] + " (" + levels[level + 1] + ")"
+            : "the top level";
+        String line = (change ? "Friendship: " + was + " -> " + now : "Friendship: " + now) + " orders filled: " + name + ", " + next + ".";
+        source.sendSuccess(() -> Component.literal(line).withStyle(change ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.AQUA), change);
+        if (change && level >= Friendsville.FERRY_LEVEL) {
+            int docked = com.alexh.capitalism.orders.FerryBoat.reveal(source.getServer(), false);
+            if (docked > 0) source.sendSuccess(() -> Component.literal(docked + " mainland ferr" + (docked == 1 ? "y" : "ies") + " docked.").withStyle(ChatFormatting.AQUA), false);
+        }
+        if (change && level < Friendsville.FERRY_LEVEL) hidden(source);
+        if (!change) source.sendSuccess(() -> Component.literal("Change it: /admin friendsville friendship add|remove|set <orders>").withStyle(ChatFormatting.GRAY), false);
+        return 1;
+    }
+
+    // DEV: the town's orders filled straight up to Best Friends (OrderBoard.LEVELS: 300), as if they'd been filled:
+    // every hidden mainland ferry (/admin npc ferry) docks now (if its spot's loaded; else as soon as it is), tokens
+    // start coming with orders. It says what the count was, and the undo that puts it back.
+    static int complete(net.minecraft.commands.CommandSourceStack source) {
+        net.minecraft.server.MinecraftServer server = source.getServer();
+        com.alexh.capitalism.orders.OrderBoard board = com.alexh.capitalism.orders.OrderBoard.get(server);
+        int best = com.alexh.capitalism.orders.OrderBoard.LEVELS[Friendsville.FERRY_LEVEL];
+        int was = board.filledTotal();
+        if (was >= best) {
+            source.sendSuccess(() -> Component.literal("The town's already Best Friends with Friendsville (" + was + " orders filled).").withStyle(ChatFormatting.GRAY), false);
+        } else {
+            beforeComplete = was;
+            board.setFilledTotal(best);
+            source.sendSuccess(() -> Component.literal("DEV: the town is now Best Friends with Friendsville (orders filled: " + was + " -> " + best + "). "
+                + "To put the count back: /admin friendsville complete undo " + was).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        }
+        int moorings = Friendsville.get(server).moorings().size();
+        int docked = com.alexh.capitalism.orders.FerryBoat.reveal(server, false);
+        long waiting = Friendsville.get(server).moorings().stream().filter(m -> !m.built).count();
+        String ferries = moorings == 0
+            ? "No mainland ferry is moored yet: stand at the overworld harbor's edge looking out to sea and /admin npc ferry; it'll dock at once now."
+            : docked > 0 ? docked + " ferr" + (docked == 1 ? "y has" : "ies have") + " docked on the mainland (everyone's been told where)."
+            : waiting > 0 ? waiting + " ferr" + (waiting == 1 ? "y is" : "ies are") + " waiting for its spot to load: go near it and it'll dock within 5 seconds."
+            : "The mainland ferr" + (moorings == 1 ? "y was" : "ies were") + " already docked.";
+        source.sendSuccess(() -> Component.literal(ferries).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    // DEV: the orders-filled count back to `orders` (what /admin friendsville complete said it was). Below Best
+    // Friends, the docked mainland ferries are hidden again (FerryBoat.hide).
+    static void hidden(net.minecraft.commands.CommandSourceStack source) {
+        com.alexh.capitalism.orders.FerryBoat.previewing = false;
+        int n = com.alexh.capitalism.orders.FerryBoat.hide(source.getServer());
+        if (n > 0) source.sendSuccess(() -> Component.literal(n + " mainland ferr" + (n == 1 ? "y is" : "ies are") + " hidden again (they come back at Best Friends).").withStyle(ChatFormatting.AQUA), false);
+    }
+
+    // the count before the last /admin friendsville complete (since the server started; -1: none), for a plain `undo`
+    static int beforeComplete = -1;
+
+    static int undoLast(net.minecraft.commands.CommandSourceStack source) {
+        if (beforeComplete < 0) {
+            source.sendFailure(Component.literal("Nothing to undo since the server started. Give the count to put back: /admin friendsville complete undo <orders>"
+                + " (or set it with /admin friendsville friendship set <orders>)."));
+            return 0;
+        }
+        int orders = beforeComplete;
+        beforeComplete = -1;
+        return undoComplete(source, orders);
+    }
+
+    static int undoComplete(net.minecraft.commands.CommandSourceStack source, int orders) {
+        com.alexh.capitalism.orders.OrderBoard board = com.alexh.capitalism.orders.OrderBoard.get(source.getServer());
+        int was = board.filledTotal();
+        board.setFilledTotal(orders);
+        String level = com.alexh.capitalism.orders.OrderBoard.LEVEL_NAMES[com.alexh.capitalism.orders.OrderBoard.level(orders)];
+        source.sendSuccess(() -> Component.literal("DEV: orders filled " + was + " -> " + orders + " (" + level + ").").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        hidden(source);
+        return 1;
+    }
+
+    // Takes down what's still exactly as the big mart built it (anything changed or added since stays, and chests
+    // with things in them), builds the shack in its place (its door where the mart's was) and moves Daisy behind her
+    // new counter. Without `confirm`: only says what it'd do.
+    static int rebuildMart(net.minecraft.commands.CommandSourceStack source, boolean confirm) {
+        ServerLevel level = Friendsville.level(source.getServer());
+        IslandData data = IslandData.get(source.getServer());
+        IslandData.Built b = data.where(IslandBuildings.Kind.MART);
+        if (level == null || b == null) {
+            source.sendFailure(Component.literal("There's no Friendly Mart on record. Build the new one with /admin friendsville build mart."));
+            return 0;
+        }
+        BlockPos at = b.pos();
+        Direction facing = b.direction();
+        for (int cx = (at.getX() - 24) >> 4; cx <= (at.getX() + 24) >> 4; cx++)
+            for (int cz = (at.getZ() - 24) >> 4; cz <= (at.getZ() + 24) >> 4; cz++) level.getChunk(cx, cz);
+        IslandPlan big = IslandBuildings.bigMart(), shack = IslandBuildings.mart();
+        double bigUp = big.standing(level, at, facing, 2), shackUp = shack.standing(level, at, facing, 2);
+        if (shackUp > 0.6 && shackUp >= bigUp) {
+            source.sendSuccess(() -> Component.literal("Daisy's shack is already standing there.").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        String where = at.getX() + " " + at.getY() + " " + at.getZ();
+        if (!confirm) {
+            source.sendSuccess(() -> Component.literal("The Friendly Mart at " + where + " is " + Math.round(bigUp * 100) + "% the big old grocery. "
+                + "This takes down the blocks still exactly as it built them (your own changes, and chests with things in them, stay) "
+                + "and builds Daisy's island shack there instead. Nothing's been touched yet. To do it: /admin friendsville rebuild mart confirm")
+                .withStyle(ChatFormatting.YELLOW), false);
+            return 1;
+        }
+        int gone = big.takeDown(level, at, facing);
+        IslandPlan.Result r = shack.place(level, at, facing);
+        if (!r.built()) {
+            BlockPos x = r.blocked();
+            source.sendFailure(Component.literal("Took down " + gone + " blocks of the old mart, but the shack couldn't go up: something's in the way at "
+                + x.getX() + " " + x.getY() + " " + x.getZ() + " (" + level.getBlockState(x).getBlock().getName().getString()
+                + "). Clear it and run /admin friendsville build mart standing at " + where + "."));
+            return 0;
+        }
+        data.built(IslandBuildings.Kind.MART, at, facing);
+        IslandNpcs.placeFor(level, IslandBuildings.Kind.MART);
+        source.sendSuccess(() -> Component.literal("Took down the old mart (" + gone + " blocks) and built Daisy's Island Mart at " + where
+            + ". Daisy's behind her new counter. (The bare sand round it: /admin friendsville tropics dresses it.)").withStyle(ChatFormatting.GREEN), true);
+        return 1;
     }
 
     // Everything, in one go. Returns how many of each were made.

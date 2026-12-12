@@ -38,6 +38,7 @@ $jobs = @(
   @('island_barkeep','profession\librarian','straw','jungle'),
   @('island_clerk','profession\cartographer','green','plains'),
   @('island_dealer','profession\cleric','blue','savanna'),
+  # (Salty: tools/make_salty.ps1 then paints his own look over this one: run it after)
   @('island_fisher','profession\fisherman','straw','swamp'),
   @('island_coral','profession\shepherd','pink','desert'),
   @('island_sandy','profession\farmer','','jungle'),

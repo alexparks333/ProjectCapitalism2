@@ -620,11 +620,95 @@ public final class IslandBuildings {
         return p;
     }
 
-    // ══════════════════════ The Friendly Mart ══════════════════════
-    // A bright little grocery: white walls with a green base and lime band, green corners, a big green-and-white
-    // striped awning over wide windows, produce crates out front, flower boxes. Inside: a checkered floor, aisles of
-    // shelves, wall shelves, a fridge wall, the checkout with Daisy behind it.
+    // ══════════════════════ The Friendly Mart: Daisy's Island Mart ══════════════════════
+    // A little island shopping shack (not a supermarket): bamboo walls between stripped jungle posts on a bamboo deck,
+    // a steep thatch roof with fringes hanging off the eaves, and a yellow-and-white striped awning (Daisy's colours)
+    // over an open shop front: the door in the middle, a display counter either side with lanterns and flowers.
+    // Windows with shutters and daisy boxes down the sides. Inside: a little counter with Daisy behind it, shelves
+    // and barrels of stock on the back wall, produce in the corners, a yellow rug, a lantern on a chain. Out front:
+    // a porch with potted daisies and two tiki torches. (The first mart, a big grocery, is bigMart: /admin friendsville
+    // rebuild mart swaps a standing one for this, IslandLand.)
     public static IslandPlan mart() {
+        IslandPlan p = new IslandPlan();
+        int hx = 4, d = 8;
+        BlockState plank = Blocks.BAMBOO_PLANKS.defaultBlockState(), post = upright(Blocks.STRIPPED_JUNGLE_LOG), air = Blocks.AIR.defaultBlockState();
+        BlockState counterX = Blocks.STRIPPED_BAMBOO_BLOCK.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+        p.clear(-hx - 1, 1, -1, hx + 1, 11, d);
+        p.softClear(-hx - 2, 1, -4, hx + 2, 6, -2);
+        // the deck: bamboo planks round the edge and the porch, a mosaic inside
+        for (int x = -hx - 1; x <= hx + 1; x++) for (int z = -3; z <= d; z++) {
+            boolean inside = Math.abs(x) < hx && z > 0 && z < d - 1;
+            p.soft(x, 0, z, (inside ? Blocks.BAMBOO_MOSAIC : Blocks.BAMBOO_PLANKS).defaultBlockState());
+        }
+        // the walls, posts at the corners and halfway down the sides, the beam round the top
+        walls(p, -hx, hx, 0, d - 1, 1, 3, plank, post, 0);
+        for (int y = 1; y <= 3; y++) for (int x : new int[]{-hx, hx}) {
+            p.set(x, y, 0, post);
+            p.set(x, y, d - 1, post);
+            p.set(x, y, 4, post);
+        }
+        beam(p, -hx, hx, 0, d - 1, 4, Blocks.STRIPPED_JUNGLE_LOG);
+        // the open shop front: the doorway in the middle, a display counter either side, open above
+        for (int x = -hx + 1; x <= hx - 1; x++) for (int y = 1; y <= 3; y++) p.set(x, y, 0, air);
+        for (int x : new int[]{-3, -2, 2, 3}) p.set(x, 1, 0, counterX);
+        p.set(-3, 2, 0, Blocks.LANTERN);
+        p.set(3, 2, 0, Blocks.LANTERN);
+        p.set(-2, 2, 0, Blocks.POTTED_OXEYE_DAISY);
+        p.set(2, 2, 0, Blocks.DECORATED_POT);
+        // windows with shutters and daisy boxes down both sides
+        BlockState pane = Blocks.GLASS_PANE.defaultBlockState();
+        for (int z : new int[]{2, 6}) {
+            window(p, -hx, 2, z, 1, Direction.WEST, pane, Blocks.BAMBOO_TRAPDOOR, Blocks.BAMBOO_STAIRS, Blocks.POTTED_OXEYE_DAISY);
+            window(p, hx, 2, z, 1, Direction.EAST, pane, Blocks.BAMBOO_TRAPDOOR, Blocks.BAMBOO_STAIRS, Blocks.POTTED_OXEYE_DAISY);
+        }
+        // the thatch, fringes off the sides and back
+        int capY = hip(p, -hx, hx, 0, d - 1, 5, 1, Blocks.BAMBOO_MOSAIC_STAIRS, Blocks.BAMBOO_MOSAIC.defaultBlockState());
+        for (int z = 1; z < d; z += 2) {
+            p.set(-hx - 1, 4, z, Blocks.HANGING_ROOTS);
+            p.set(hx + 1, 4, z, Blocks.HANGING_ROOTS);
+        }
+        for (int x = -hx; x <= hx; x += 2) p.set(x, 4, d, Blocks.HANGING_ROOTS);
+        // the striped awning over the front, the name on the beam above it
+        awning(p, -hx, hx, 3, 2, Blocks.WOOL_SLAB.yellow(), Blocks.WOOL_SLAB.white());
+        p.sign(0, 4, -1, facing(Blocks.BAMBOO_WALL_SIGN, Direction.NORTH), "~ DAISY'S ~", "ISLAND MART", "Fun things for", "Friendship Tokens");
+        // inside: Daisy's counter, stock on the back wall, produce in the front corners, a rug, a lantern on a chain
+        for (int x = -2; x <= 2; x++) p.set(x, 1, 4, counterX);
+        p.set(-2, 2, 4, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 3).setValue(BlockStateProperties.LIT, true));
+        p.set(2, 2, 4, Blocks.POTTED_BAMBOO);
+        for (int x : new int[]{-3, -2, 2, 3}) p.set(x, 1, d - 2, facing(Blocks.BARREL, Direction.UP));
+        for (int x = -3; x <= 3; x++) for (int y = 2; y <= 3; y++) p.set(x, y, d - 2, facing(Blocks.BAMBOO_SHELF, Direction.NORTH));
+        p.set(-3, 1, 1, facing(Blocks.BARREL, Direction.UP));
+        p.set(-3, 1, 2, Blocks.MELON);
+        p.set(3, 1, 1, Blocks.PUMPKIN);
+        p.set(3, 1, 2, facing(Blocks.BARREL, Direction.UP));
+        p.set(3, 2, 2, Blocks.POTTED_FLOWERING_AZALEA);
+        p.softBox(-1, 1, 1, 1, 1, 2, Blocks.CARPET.yellow().defaultBlockState());
+        for (int y = 5; y < capY; y++) p.set(0, y, 2, Blocks.IRON_CHAIN.defaultBlockState());
+        p.set(0, 4, 2, hanging());
+        // the porch: potted daisies and two tiki torches
+        for (int x : new int[]{-3, 3}) p.set(x, 1, -3, Blocks.POTTED_OXEYE_DAISY);
+        for (int x : new int[]{-hx - 1, hx + 1}) {
+            p.set(x, 1, -3, Blocks.BAMBOO_FENCE);
+            p.set(x, 2, -3, Blocks.BAMBOO_FENCE);
+            p.set(x, 3, -3, Blocks.TORCH);
+        }
+        p.set(-hx - 1, 1, d - 1, facing(Blocks.BARREL, Direction.UP));
+        p.set(hx + 1, 1, d - 1, Blocks.DECORATED_POT);
+        p.mark("npc", 0, 1, 5);
+        return p;
+    }
+
+    // the plan a building had before (only the mart has one: bigMart), so a standing old one can still be found and
+    // swapped for the new (IslandLand: /admin friendsville rebuild mart); null if it never changed
+    static IslandPlan previous(Kind kind) {
+        return kind == Kind.MART ? bigMart() : null;
+    }
+
+    // The first Friendly Mart, a bright little grocery (no longer built: kept so a standing one can be found and taken
+    // down): white walls with a green base and lime band, green corners, a big green-and-white striped awning over
+    // wide windows, produce crates out front, flower boxes. Inside: a checkered floor, aisles of shelves, wall
+    // shelves, a fridge wall, the checkout with Daisy behind it.
+    static IslandPlan bigMart() {
         IslandPlan p = new IslandPlan();
         int hx = 7, d = 13, top = 6;
         BlockState wall = Blocks.CONCRETE.white().defaultBlockState(), green = Blocks.CONCRETE.green().defaultBlockState(), lime = Blocks.CONCRETE.lime().defaultBlockState();

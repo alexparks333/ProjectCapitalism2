@@ -55,7 +55,7 @@ public class NpcShopMenu extends AbstractContainerMenu {
             public int get(int index) {
                 NpcStock stock = NpcStock.get(server);
                 if (index == offers + 1) return viewer.getData(com.alexh.capitalism.core.ModAttachments.CARD_LADDER);
-                return index < offers ? stock.left(shop, index) : (int) (stock.ticksUntilRestock(server) / 20);
+                return index < offers ? stock.left(shop, index) : (int) (stock.ticksUntilRestock(server, shop) / 20);
             }
 
             @Override
@@ -132,11 +132,11 @@ public class NpcShopMenu extends AbstractContainerMenu {
         int left = stock.left(this.shop, index);
         if (left <= 0) {
             buyer.sendOverlayMessage(Component.literal(offer.forever() ? "Sold out for good! Only " + offer.maxStock() + " were ever made."
-                : "Sold out! More in " + clock((int) (stock.ticksUntilRestock(server) / 20)) + "."));
+                : "Sold out! More in " + clock((int) (stock.ticksUntilRestock(server, shop) / 20)) + "."));
             return false;
         }
         int count = Math.min(id % 2 == 1 ? BULK : 1, left);
-        long price = NpcPricing.npcPrice(offer.fairNuggets(), buyer) * count;
+        long price = NpcPricing.shopPrice(this.shop, offer.fairNuggets(), buyer) * count;
         ItemStack bought = offer.stack();
         bought.setCount(count * offer.per());
         if (!GoldMoney.take(buyer, price)) {
@@ -159,7 +159,7 @@ public class NpcShopMenu extends AbstractContainerMenu {
         if (slot < 0 || slot >= buyer.getInventory().getContainerSize()) return false;
         ItemStack stack = buyer.getInventory().getItem(slot);
         if (this.job == null || !NpcRepairs.canRepair(this.job, stack)) return false;
-        long price = NpcPricing.npcPrice(NpcRepairs.fairNuggets(stack), buyer);
+        long price = NpcPricing.shopPrice(this.shop, NpcRepairs.fairNuggets(stack), buyer);
         if (!GoldMoney.take(buyer, price)) {
             buyer.sendOverlayMessage(Component.literal("You need " + GoldMoney.format(price) + " for that ("
                 + GoldMoney.format(GoldMoney.carried(buyer)) + " on you)."));

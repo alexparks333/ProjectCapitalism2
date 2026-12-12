@@ -43,7 +43,14 @@ public final class BankPricesV11 {
     // new in version 11: the Farmer's Meat Slabs and their raw fine cuts (farmer/MeatCut). A cut pays 3 / 5 / 8 nuggets
     // by rarity (under the Butcher's fair 6 / 12 / 18, so players still sell them to Cooks); a whole slab pays three
     // quarters of the cuts it makes (cutting it up is a Farmer's work). Plain raw meat is 1 nugget.
-    public static final java.util.List<String> ADDED = meat();
+    // (and new in version 13: the Megalodon's Meg Tooth, 35 gold)
+    public static final java.util.List<String> ADDED = withMegTooth(meat());
+
+    private static java.util.List<String> withMegTooth(java.util.List<String> meat) {
+        java.util.List<String> out = new java.util.ArrayList<>(meat);
+        out.add("capitalism:meg_tooth=315");
+        return java.util.List.copyOf(out);
+    }
 
     private static java.util.List<String> meat() {
         // id, rarity, yield (MeatCut: kept here so the config doesn't load the item classes early)

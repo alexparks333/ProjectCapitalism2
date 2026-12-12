@@ -56,7 +56,9 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
         PHOENIX_HEADWRAP(ModItems.PHOENIX_HEADWRAP),
         // the Blood Merchant's Halloween Ghost Sheet (player/SpookyGear): the sheet hangs from the shoulders and turns with
         // the body; its hood (GHOST_HOOD, drawn along with it) sits on the head and turns and nods with it
-        GHOST_SHEET(ModItems.GHOST_SHEET), GHOST_HOOD(ModItems.GHOST_SHEET);
+        GHOST_SHEET(ModItems.GHOST_SHEET), GHOST_HOOD(ModItems.GHOST_SHEET),
+        // the Sand Crab's Crab Eyes (Friendsville.md): drawn at full brightness, so they glow in the dark
+        CRAB_EYES(ModItems.CRAB_EYES);
 
         final Supplier<? extends Item> item;
         public final ModelLayerLocation layer;
@@ -171,6 +173,17 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
                 k.box(BLACK, -2.9, -5.6, -5.15, 1.8, 2.2, 0.2).box(BLACK, 1.1, -5.6, -5.15, 1.8, 2.2, 0.2);   // the eye holes
                 k.box(BLACK, -1.0, -2.6, -5.1, 2.0, 1.2, 0.15);                                             // a little "oh" mouth
             }
+            case CRAB_EYES -> {
+                // a sandy shell band round the head, two stalks rising off the top, leaning out, and a glowing ember
+                // eye on each with a black slit of a pupil facing front
+                k.box(BRASS, -4.4, -8.7, -4.4, 8.8, 1.2, 8.8);
+                k.box(BRASS, 0, 20, -2.6, -9.3, -3.0, 5.2, 0.7, 4.0);
+                for (int side = -1; side <= 1; side += 2) {
+                    k.line(BRASS, side * 1.8, -9.0, -1.6, side * 3.0, -15.2, -2.4, 1.1);
+                    k.box(FIRE, side * 3.0 - 1.4, -17.6, -3.8, 2.8, 2.8, 2.8);
+                    k.box(BLACK, side * 3.0 - 0.3, -17.2, -3.9, 0.6, 2.0, 0.15);
+                }
+            }
         }
         k.done();
         return LayerDefinition.create(mesh, 256, 256);
@@ -185,7 +198,7 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
             if (model == null) return;
             poseStack.pushPose();
             (kind == Kind.GHOST_SHEET ? this.getParentModel().body : this.getParentModel().head).translateAndRotate(poseStack);
-            collector.submitModel(model, STILL, poseStack, TEXTURE, lightCoords,
+            collector.submitModel(model, STILL, poseStack, TEXTURE, kind == Kind.CRAB_EYES ? 0xF000F0 : lightCoords,
                 OverlayTexture.NO_OVERLAY, state.outlineColor);
             poseStack.popPose();
             BloodDecorModels.Base hood = kind == Kind.GHOST_SHEET ? this.models.get(Kind.GHOST_HOOD) : null;

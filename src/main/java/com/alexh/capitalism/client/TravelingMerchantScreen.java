@@ -102,6 +102,17 @@ public class TravelingMerchantScreen extends AbstractContainerScreen<TravelingMe
         g.pose().popMatrix();
     }
 
+    // small text, shrunk further if it's wider than maxWidth (a long price like "393 gold 7 nuggets" on a card),
+    // kept on the same middle line
+    private void fitText(GuiGraphicsExtractor g, String text, int cx, int y, int maxWidth, int color) {
+        float scale = Math.min(0.75F, maxWidth / (float) this.font.width(text));
+        g.pose().pushMatrix();
+        g.pose().translate(cx, y + (0.75F - scale) * this.font.lineHeight / 2);
+        g.pose().scale(scale, scale);
+        this.flat(g, text, 0, 0, color);
+        g.pose().popMatrix();
+    }
+
     // text centred on cx, with no drop shadow (it smears on the light parchment)
     private void flat(GuiGraphicsExtractor g, String text, int cx, int y, int color) {
         g.text(this.font, text, cx - this.font.width(text) / 2, y, color, false);
@@ -169,7 +180,7 @@ public class TravelingMerchantScreen extends AbstractContainerScreen<TravelingMe
             List<String> rows = this.wrap(name, (int) ((CARD_W - 4) / 0.75F));
             for (int r = 0; r < Math.min(2, rows.size()); r++) this.smallText(g, rows.get(r), x + CARD_W / 2, y + (rows.size() == 1 ? 40 : 36) + r * 7, INK);
             boolean afford = this.minecraft.player.isCreative() || carried >= ware.price();
-            this.smallText(g, GoldMoney.format(ware.price()), x + CARD_W / 2, y + 51, sold ? INK_DIM : afford ? GOOD : BAD);
+            this.fitText(g, GoldMoney.format(ware.price()), x + CARD_W / 2, y + 51, CARD_W - 4, sold ? INK_DIM : afford ? GOOD : BAD);
             // more than one of it: how many are left, in the corner
             if (!sold && this.menu.left(i) > 1) this.smallText(g, this.menu.left(i) + " left", x + CARD_W - 12, y + 4, INK_DIM);
             if (sold) {

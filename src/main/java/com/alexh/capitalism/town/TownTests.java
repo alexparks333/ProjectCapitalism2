@@ -53,7 +53,7 @@ public final class TownTests {
     private TownTests() {
     }
 
-    // The Traveling Merchant: 8-14 days away, 5-8 wares a visit, NPC prices (a Molten Socket 300 gold), one of each
+    // The Traveling Merchant: 8-14 days away, 5-8 wares a visit, special NPC prices (a Molten Socket 225 gold), one of each
     private static void travelingMerchant(GameTests.Checks c) {
         var random = c.level().getRandom();
         boolean daysOk = true, sizeOk = true, uniqueOk = true;
@@ -68,15 +68,15 @@ public final class TownTests {
         c.check(daysOk, "he comes back every 8-14 days");
         c.check(sizeOk && uniqueOk, "each visit: 5-8 wares, one of each");
         net.minecraft.server.level.ServerPlayer buyer = c.player();
-        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("molten_socket"), buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(525),
-            "a Molten Socket costs 525 gold from him (NPC price)");
+        c.check(com.alexh.capitalism.economy.NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor("molten_socket"), buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(225),
+            "a Molten Socket costs 225 gold from him (a special NPC: 50% markup only)");
 
         // a visit: in town today, buy the first ware, it's gone for everyone
         var server = c.level().getServer();
         TravelingMerchantShop.arrive(server);
         c.check(TravelingMerchantShop.inTown(server), "arrive: he's in town today");
         String first = TravelingMerchantShop.stock(server).get(0);
-        long price = com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor(first), buyer);
+        long price = com.alexh.capitalism.economy.NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor(first), buyer);
         com.alexh.capitalism.economy.GoldMoney.give(buyer, price);
         var merchant = new TravelingMerchant(com.alexh.capitalism.core.ModEntities.TRAVELING_MERCHANT.get(), c.level());
         var wares = java.util.List.of(new TravelingMerchantMenu.Ware(TravelingMerchantShop.stackFor(first), price));
@@ -94,8 +94,8 @@ public final class TownTests {
         var server = c.level().getServer();
         // two diamonds: one buyer can take both, then they're gone
         c.check(TravelingMerchantShop.stockFor("diamond") == 2 && TravelingMerchantShop.stockFor("molten_socket") == 1, "he brings 2 diamonds, 1 Molten Socket");
-        c.check(com.alexh.capitalism.economy.NpcPricing.npcPrice(TravelingMerchantShop.fairFor("diamond"), c.player()) == 79,
-            "a diamond: 79 nuggets (8.8 gold)");
+        c.check(com.alexh.capitalism.economy.NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor("diamond"), c.player()) == 45,
+            "a diamond: 45 nuggets (5 gold)");
         c.check(!TravelingMerchantShop.stackFor("trim:silence").isEmpty() && TravelingMerchantShop.fairFor("trim:silence") > TravelingMerchantShop.fairFor("trim:coast"),
             "trim templates: a rare one costs more");
         c.check(!TravelingMerchantShop.stackFor("disc:minecraft:music_disc_cat").isEmpty(), "a music disc ware");

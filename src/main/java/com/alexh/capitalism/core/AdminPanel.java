@@ -228,7 +228,7 @@ public final class AdminPanel {
     public static void pushToPlayers(net.minecraft.server.MinecraftServer server) {
         byte[] file = null;
         String name = null;
-        for (net.neoforged.fml.config.ModConfig config : net.neoforged.fml.config.ModConfigs.getConfigSet(net.neoforged.fml.config.ModConfig.Type.SERVER)) {
+        for (net.neoforged.fml.config.ModConfig config : net.neoforged.fml.config.ModConfigs.getConfigSet(net.neoforged.fml.config.ModConfig.Type.SYNCED)) {
             if (config.getSpec() != CapitalismConfig.spec()) continue;
             try {
                 file = java.nio.file.Files.readAllBytes(config.getFullPath());

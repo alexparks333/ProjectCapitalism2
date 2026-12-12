@@ -32,6 +32,7 @@
     "CreativeModeInventoryScreenMixin",
     "InventoryScreenMixin",
     "BiomeWinterMixin",
+    "ClientLevelFrostMixin",
     "EnchantmentScreenMixin",
     "MinecraftMixin",
     "EntityRendererMixin",

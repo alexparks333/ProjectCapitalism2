@@ -144,6 +144,9 @@ public final class IslandClear {
                 for (int cz = (at.getZ() - 24) >> 4; cz <= (at.getZ() + 24) >> 4; cz++) level.getChunk(cx, cz);
             double now = kind.plan().standing(level, at, b.direction(), 2);
             double old = OldIslandBuildings.plan(kind).standing(level, at, b.direction(), 2);
+            // (a building whose plan's changed since, still standing as it was: the big mart before it's swapped)
+            IslandPlan before = IslandBuildings.previous(kind);
+            if (before != null) old = Math.max(old, before.standing(level, at, b.direction(), 2));
             if (Math.max(now, old) < 0.34) {
                 data.forget(kind);
                 gone.add(kind.title);

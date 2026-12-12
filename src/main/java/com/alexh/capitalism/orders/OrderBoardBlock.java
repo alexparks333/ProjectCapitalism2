@@ -194,7 +194,7 @@ public class OrderBoardBlock extends Block {
         return new OrderBoardPacket(notes,
             new OrderBoardPacket.Ledger(board.filledThisBatch(player.getUUID()), OrderBoard.maxPerPlayer(), stats.filled, stats.gold, stats.favorite(), rank),
             new OrderBoardPacket.Town(board.filledTotal(), OrderBoard.level(board.filledTotal()), toBig, board.bigDue(), board.ticksLeft(server),
-                Friendsville.in(player) ? 2 : Friendsville.mayGo(player) && Friendsville.level(server) != null ? 1 : 0),
+                Friendsville.in(player) ? 2 : OrderBoard.level(board.filledTotal()) >= Friendsville.FERRY_LEVEL && Friendsville.level(server) != null ? 1 : 0),
             top);
     }
 

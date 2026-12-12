@@ -43,6 +43,7 @@ public final class FishingTests {
         GameTests.register("fishing", FishingTests::fishing);
         GameTests.register("fishing_collection", FishingTests::collection);
         GameTests.register("fishwatch", FishingTests::fishWatch);
+        GameTests.register("salty", FishingTests::salty);
     }
 
     private FishingTests() {
@@ -254,6 +255,66 @@ public final class FishingTests {
         shrimpBoat(c, level, angler);
     }
 
+
+    // Salty in Friendsville (friendsville/SaltyMenu, IslandFinds; Friendsville.md > Salty's Bait & Tackle): he buys and
+    // mounts only the island's catches; his Logbook's prize once, only when complete, apart from the Fisherman's
+    // Collection; the Sunken Tiki Chest always has cards in it
+    private static void salty(GameTests.Checks c) {
+        ServerLevel level = c.level();
+        ServerPlayer angler = c.player();
+        RandomSource random = RandomSource.create(11L);
+        ItemStack manta = RareCatchModifier.make(RareCatch.REEF_MANTA_RAY, "Alex", "x", random);
+        ItemStack mako = RareCatchModifier.make(RareCatch.MAKO_SHARK, "Alex", "x", random);
+        ItemStack postcard = com.alexh.capitalism.friendsville.IslandFinds.PostcardBottle.postcard(random);
+        long card = com.alexh.capitalism.friendsville.SaltyMenu.value(postcard);
+        c.check(com.alexh.capitalism.friendsville.SaltyMenu.buys(manta) && !com.alexh.capitalism.friendsville.SaltyMenu.buys(mako)
+            && !com.alexh.capitalism.friendsville.SaltyMenu.buys(RareFindItems.MessageInABottle.note(random)) && !com.alexh.capitalism.friendsville.SaltyMenu.buys(new ItemStack(Items.COD)),
+            "Salty buys island fish, not the mainland's catches, Soggy Notes or cod");
+        c.check(!FishMarket.buys(manta) && !FishMarket.buys(postcard), "the town Fisherman buys neither island fish nor postcards");
+        c.check(card >= 2 * 9 && card <= 6 * 9 && card % 9 == 0, "an Island Postcard is worth 2 to 6 whole gold (" + card + " nuggets)");
+        c.check(com.alexh.capitalism.friendsville.SaltyMenu.mountable(manta) && !com.alexh.capitalism.friendsville.SaltyMenu.mountable(mako)
+            && FishPlaqueBlock.widthOf(FishMarket.plaqueFor(manta)) == 3, "Salty mounts island fish (a Manta Ray plaque is 3 wide), not the mainland's");
+        long fair = FishMarket.plaqueFair(manta);
+        c.check(com.alexh.capitalism.friendsville.SaltyMenu.plaquePrice(manta, angler) == NpcPricing.specialNpcPrice(fair, angler),
+            "his plaque price is the fair price as a special NPC");
+        // the Logbook
+        RareCatchModifier.land(level, angler, RareCatch.SANDY_SOLE, random);
+        var log = CatchCollection.of(angler);
+        c.check(log.islandCount() == 1 && log.count() == 0, "landing an island fish logs it in Salty's Logbook, not the Fisherman's Collection");
+        c.check(!CatchCollection.claimIsland(angler), "the Logbook's prize can't be claimed incomplete");
+        RareCatchModifier.land(level, angler, RareCatch.GOLDEN_KOI, random);
+        for (RareCatch kind : RareCatch.ISLAND) if (!CatchCollection.of(angler).has(kind)) CatchCollection.record(angler, kind, 1.0F);
+        angler.getInventory().clearContent();
+        c.check(CatchCollection.of(angler).islandComplete() && CatchCollection.of(angler).islandCount() == 12 && !CatchCollection.of(angler).complete(),
+            "all 12 island catches: the Logbook's complete (the Collection isn't)");
+        boolean first = CatchCollection.claimIsland(angler);
+        boolean second = CatchCollection.claimIsland(angler);
+        c.check(first && !second && angler.getInventory().countItem(ModItems.OUTRIGGER_CANOE.get()) == 1
+            && angler.getInventory().countItem(ModItems.FRIENDSHIP_TOKEN.get()) == CatchCollection.ISLAND_TOKENS
+            && angler.getInventory().countItem(ModItems.CARD_PACK_LEGENDARY.get()) == CatchCollection.ISLAND_LEGENDARY
+            && com.alexh.capitalism.economy.GoldMoney.carried(angler) == CatchCollection.ISLAND_GOLD && !CatchCollection.of(angler).claimed(),
+            "the Logbook's prize (the Outrigger Canoe, the tokens, 3 Legendary Packs and 100 gold) once, and only once; the Collection's prize untouched");
+        CatchCollection.reset(angler);
+        c.check(CatchCollection.of(angler).islandComplete() && CatchCollection.of(angler).islandClaimed() && !CatchCollection.of(angler).has(RareCatch.GOLDEN_KOI),
+            "resetting the Fisherman's Collection keeps Salty's Logbook");
+        RareCatchModifier.land(level, angler, RareCatch.GOLDEN_KOI, random);
+        CatchCollection.resetIsland(angler);
+        c.check(CatchCollection.of(angler).islandCount() == 0 && !CatchCollection.of(angler).islandClaimed() && CatchCollection.of(angler).has(RareCatch.GOLDEN_KOI),
+            "resetting the Logbook keeps the Fisherman's Collection");
+        // the Sunken Tiki Chest: every one has a booster pack or a booster box, never both; a third a Legendary Pack
+        int boxes = 0, legendaries = 0;
+        boolean cards = true;
+        for (int i = 0; i < 500; i++) {
+            var loot = com.alexh.capitalism.friendsville.IslandFinds.TikiChest.loot(random);
+            long packs = loot.stream().filter(s -> s.is(ModItems.CARD_PACK_BASE.get()) || s.is(ModItems.CARD_PACK_MINER_GLORY.get()) || s.is(ModItems.CARD_PACK_END_STONE.get())).count();
+            long box = loot.stream().filter(s -> s.is(ModItems.CARD_BOX_BASE.get())).count();
+            if (packs + box != 1) cards = false;
+            legendaries += (int) loot.stream().filter(s -> s.is(ModItems.CARD_PACK_LEGENDARY.get())).count();
+            boxes += (int) box;
+        }
+        c.check(cards && boxes > 10 && boxes < 80, "a Tiki Chest always has one pack or one box (" + boxes + " boxes in 500)");
+        c.check(legendaries > 120 && legendaries < 210, "a third of Tiki Chests have a Legendary Pack (" + legendaries + " in 500)");
+    }
     // the Shrimp Boat (the prize): an ordinary catch aboard comes up x2 (fish only); not aboard, as it was
     private static void shrimpBoat(GameTests.Checks c, ServerLevel level, ServerPlayer angler) {
         it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack> ashore = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>();

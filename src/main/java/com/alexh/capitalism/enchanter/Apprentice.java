@@ -240,7 +240,7 @@ public class Apprentice extends ArmorStand {
 
     // Put the armor from an Apprentice item back on (head, chest, legs, feet)
     public void wearFrom(ItemContainerContents armor) {
-        for (int i = 0; i < ARMOR.length; i++) this.setItemSlot(ARMOR[i], armor.getStackInSlot(i));
+        for (int i = 0; i < ARMOR.length && i < armor.getSlots(); i++) this.setItemSlot(ARMOR[i], armor.getTemplateInSlot(i).map(net.minecraft.world.item.ItemStackTemplate::create).orElse(net.minecraft.world.item.ItemStack.EMPTY));
     }
 
     // A few enchanting glyphs drift around it

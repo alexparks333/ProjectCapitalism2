@@ -37,6 +37,8 @@ public class PackScreen extends Screen {
     private static final long RIP_MS = 950, FLIP_MS = 380;
 
     private final TradingCard.CardSet set;
+    // a Legendary Pack (cards/CardItems.LegendaryPack): its own look, name and odds
+    private final boolean legendary;
     private final List<TradingCard> cards = new ArrayList<>();
     // each card's serial if it came out numbered (cards/Serial), else null
     private final List<Serial> serials = new ArrayList<>();
@@ -82,6 +84,7 @@ public class PackScreen extends Screen {
         TradingCard.CardSet s = TradingCard.CardSet.BASE;
         for (TradingCard.CardSet c : TradingCard.CardSet.values()) if (c.id.equals(packet.set())) s = c;
         this.set = s;
+        this.legendary = com.alexh.capitalism.cards.CardItems.LEGENDARY.equals(packet.set());
         for (int i = 0; i < packet.cards().size(); i++) {
             TradingCard c = TradingCard.byId(packet.cards().get(i));
             if (c == null) continue;
@@ -315,7 +318,7 @@ public class PackScreen extends Screen {
 
     // the pack (or what's left of it): its body below the tear, and its top strip, torn `tear` of the way across
     private void drawPack(GuiGraphicsExtractor g, float cx, float cy, float s, float wobble, float stripDx, float stripDy, float stripTurn, float stripAlpha, float bodyDy) {
-        Identifier tex = CardArt.pack(this.set);
+        Identifier tex = this.legendary ? CardArt.pack(com.alexh.capitalism.cards.CardItems.LEGENDARY) : CardArt.pack(this.set);
         int W = CardArt.W, H = CardArt.H, strip = 17;
         // the body
         g.pose().pushMatrix();
@@ -326,8 +329,8 @@ public class PackScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, tex, 0, strip, 0.0F, strip, W, H - strip, W, H - strip, W, H);
         this.packText(g, "FRIENDSVILLE", W / 2F, 26, 1.0F, 0xFFF4D58A);
         this.packText(g, "TRADING CARDS", W / 2F, 37, 0.6F, 0xFFFFFFFF);
-        this.packText(g, this.set.title.toUpperCase(), W / 2F, 139.5F, 0.8F, 0xFFFFFFFF);
-        this.packText(g, this.set.perPack + " CARDS", W / 2F, 148, 0.5F, 0xFFF4D58A);
+        this.packText(g, this.legendary ? "LEGENDARY" : this.set.title.toUpperCase(), W / 2F, 139.5F, 0.8F, this.legendary ? 0xFFFFD860 : 0xFFFFFFFF);
+        this.packText(g, this.cards.size() + " CARDS" + (this.legendary ? " · RARE OR BETTER" : ""), W / 2F, 148, 0.5F, 0xFFF4D58A);
         // the untorn part of the top strip stays on the body
         int torn = (int) (this.tear * W);
         if (this.stage == Stage.SEALED && torn < W) g.blit(RenderPipelines.GUI_TEXTURED, tex, torn, 0, torn, 0.0F, W - torn, strip, W - torn, strip, W, H);
@@ -389,6 +392,52 @@ public class PackScreen extends Screen {
             }
             case VIEWING -> this.drawRow(g, now, dt, mouseX, mouseY);
         }
+        this.drawOdds(g);
+    }
+
+    // ── the pull rates, top left ──
+
+    private static String percent(double p) {
+        double v = p * 100;
+        String s = v >= 10 ? String.format("%.0f", v) : v >= 1 ? String.format("%.1f", v) : String.format("%.2f", v);
+        return s + "%";
+    }
+
+    // each rarity's chance of at least one in a pack (TradingCard.CardSet.packOdds), then how often an Epic or Secret
+    // Rare comes numbered (Serial.ODDS, while that card's pool has any left)
+    private void drawOdds(GuiGraphicsExtractor g) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal("PULL RATES").withColor(0xFFF4D58A));
+        if (this.legendary) {
+            // a Legendary Pack: each card on its own
+            lines.add(Component.literal("each card, any set").withColor(0xFF8A8098));
+            com.alexh.capitalism.cards.CardRarity[] rs = {com.alexh.capitalism.cards.CardRarity.RARE, com.alexh.capitalism.cards.CardRarity.EPIC, com.alexh.capitalism.cards.CardRarity.SECRET};
+            for (int i = 0; i < rs.length; i++)
+                lines.add(Component.literal(rs[i].title + "  ").withColor(rs[i].argb).append(Component.literal(percent(com.alexh.capitalism.cards.CardItems.LEGENDARY_ODDS[i])).withColor(0xFFE0D8F0)));
+        } else {
+            double[] odds = this.set.packOdds();
+            lines.add(Component.literal("at least one a pack").withColor(0xFF8A8098));
+            for (com.alexh.capitalism.cards.CardRarity r : com.alexh.capitalism.cards.CardRarity.values()) {
+                if (odds[r.ordinal()] <= 0) continue;
+                lines.add(Component.literal(r.title + "  ").withColor(r.argb).append(Component.literal(percent(odds[r.ordinal()])).withColor(0xFFE0D8F0)));
+            }
+            lines.add(Component.literal("Epic: 3rd & 4th card  Secret: 4th").withColor(0xFF8A8098));
+        }
+        lines.add(Component.empty());
+        lines.add(Component.literal("NUMBERED").withColor(0xFFF4D58A));
+        lines.add(Component.literal("of Epic & Secret pulls").withColor(0xFF8A8098));
+        for (int i = 0; i < Serial.TIERS.length; i++) {
+            int t = Serial.TIERS[i];
+            String label = t == 1 ? "1/1" : "/" + t;
+            lines.add(Component.literal(label + " " + Serial.name(t) + "  ").withColor(Serial.color(t))
+                .append(Component.literal(percent(Serial.ODDS[i])).withColor(0xFFE0D8F0)));
+        }
+        int w = 0;
+        for (Component c : lines) w = Math.max(w, this.font.width(c));
+        int x = 6, y = 6, h = lines.size() * 10 + 6;
+        g.fill(x, y, x + w + 12, y + h, 0x90140C24);
+        g.fill(x, y, x + w + 12, y + 1, 0x60F4D58A);
+        for (int i = 0; i < lines.size(); i++) g.text(this.font, lines.get(i), x + 6, y + 5 + i * 10, 0xFFFFFFFF, false);
     }
 
     // ── a Rare's and an Epic's show ──

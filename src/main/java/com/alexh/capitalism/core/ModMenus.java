@@ -87,6 +87,9 @@ public class ModMenus {
     // the Fisherman (town/FishermanMenu): selling him rare catches, mounting one on a plaque
     public static final Supplier<MenuType<com.alexh.capitalism.town.FishermanMenu>> FISHERMAN =
         MENUS.register("fisherman", () -> new MenuType<>(com.alexh.capitalism.town.FishermanMenu::new, FeatureFlags.VANILLA_SET));
+    // Salty in Friendsville (friendsville/SaltyMenu): selling him island fish, mounting them, his Logbook
+    public static final Supplier<MenuType<com.alexh.capitalism.friendsville.SaltyMenu>> SALTY =
+        MENUS.register("salty", () -> new MenuType<>(com.alexh.capitalism.friendsville.SaltyMenu::new, FeatureFlags.VANILLA_SET));
     // the Investment Chest (economy/InvestmentMenu): your vault, what it pays, COLLECT
     public static final Supplier<MenuType<com.alexh.capitalism.economy.InvestmentMenu>> INVESTMENT =
         MENUS.register("investment", () -> new MenuType<>(com.alexh.capitalism.economy.InvestmentMenu::new, FeatureFlags.VANILLA_SET));

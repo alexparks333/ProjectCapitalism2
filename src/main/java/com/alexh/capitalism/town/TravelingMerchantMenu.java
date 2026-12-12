@@ -65,7 +65,7 @@ public class TravelingMerchantMenu extends AbstractContainerMenu {
         MinecraftServer server = buyer.level().getServer();
         List<Ware> wares = new ArrayList<>();
         for (String key : TravelingMerchantShop.stock(server)) {
-            wares.add(new Ware(TravelingMerchantShop.stackFor(key), NpcPricing.npcPrice(TravelingMerchantShop.fairFor(key), buyer)));
+            wares.add(new Ware(TravelingMerchantShop.stackFor(key), NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor(key), buyer)));
         }
         ContainerData live = new ContainerData() {
             @Override
@@ -131,7 +131,7 @@ public class TravelingMerchantMenu extends AbstractContainerMenu {
             return false;
         }
         String key = stock.get(id);
-        long price = NpcPricing.npcPrice(TravelingMerchantShop.fairFor(key), buyer);
+        long price = NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor(key), buyer);
         if (!buyer.isCreative() && !GoldMoney.take(buyer, price)) {
             say(buyer, "\"That one's " + GoldMoney.format(price) + ". Come back when your purse is heavier.\"");
             return false;

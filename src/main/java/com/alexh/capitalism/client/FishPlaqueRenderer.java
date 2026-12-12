@@ -67,6 +67,17 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
 
     // the board's texture: walnut, dark polished wood, ebony (the Ghost Koi's with crimson for the Blood Moon), obsidian
     static Identifier boardTexture(@Nullable RareCatch kind) {
+        // Friendsville's catches (Salty mounts them) hang on island boards: bamboo and rope; polished teak and pearl;
+        // carved tiki wood and gold; pink coral and gold (tools/make_island_fishing.ps1)
+        if (kind != null && kind.island()) {
+            String island = switch (style(kind)) {
+                case 1 -> "fish_plaque_island_epic";
+                case 2 -> "fish_plaque_island_legendary";
+                case 3 -> "fish_plaque_island_mythic";
+                default -> "fish_plaque_island";
+            };
+            return BOARD_TEXTURES.computeIfAbsent(island, n -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/" + n + ".png"));
+        }
         String name = switch (style(kind)) {
             case 1 -> "fish_plaque_epic";
             case 2 -> kind == RareCatch.GHOST_KOI ? "fish_plaque_blood" : "fish_plaque_legendary";
@@ -79,7 +90,8 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
     // (made once: these were built again for every plaque every frame)
     private static final java.util.Map<String, Identifier> BOARD_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int[] INK_SILVER = {0xFF14181E, 0xFF262C36}, INK_CRIMSON = {0xFFFF5A6A, 0xFFE8A0A8}, INK_GOLD = {0xFFFFCC44, 0xFFE8C070},
-        INK_EMBER = {0xFFFFB030, 0xFFFFD890}, INK_BRASS = {0xFF2A1606, 0xFF3A2410};
+        INK_EMBER = {0xFFFFB030, 0xFFFFD890}, INK_BRASS = {0xFF2A1606, 0xFF3A2410},
+        INK_CORAL = {0xFFFFD0E4, 0xFF9CFFE8};
     private static final BloodDecorModels.Anim PASS_BODY = new BloodDecorModels.Anim(0, 0, false, 0, 0, 0),
         PASS_PLATE = new BloodDecorModels.Anim(1, 0, false, 0, 0, 0), PASS_GLOW = new BloodDecorModels.Anim(2, 0, false, 0, 0, 0),
         TROPHY_LIT = new BloodDecorModels.Anim(0, 0, true, 0, 0, 0);
@@ -89,6 +101,8 @@ public class FishPlaqueRenderer implements BlockEntityRenderer<FishPlaqueBlockEn
 
     // the engraving's colour: dark on brass and silver, gold (or crimson) on black, glowing ember on obsidian
     static int[] textColours(@Nullable RareCatch kind) {
+        // (island boards: dark on the driftwood and pearl plates, gold on the tiki's, shell-pink and sea-green glow on the coral's)
+        if (kind != null && kind.island() && style(kind) == 3) return INK_CORAL;
         return switch (style(kind)) {
             case 1 -> INK_SILVER;
             case 2 -> kind == RareCatch.GHOST_KOI ? INK_CRIMSON : INK_GOLD;

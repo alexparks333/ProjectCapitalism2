@@ -28,9 +28,11 @@ import org.jspecify.annotations.Nullable;
 // breaks the whole piece, which drops its one item (nothing in Creative); the main one going takes all its parts with it.
 public class BloodPartBlock extends Block {
 
-    public static final IntegerProperty DX = IntegerProperty.create("dx", 0, 2);
-    public static final IntegerProperty DY = IntegerProperty.create("dy", 0, 1);
-    public static final IntegerProperty DZ = IntegerProperty.create("dz", 0, 2);
+    // (an offset of -1, 0 or 1 is stored as 0, 1, 2, as it always was; the 3-wide, 3-tall pieces (the Megalodon Jaws)
+    // need 2 (stored 3) and -2 (stored 4) across, and 2 up)
+    public static final IntegerProperty DX = IntegerProperty.create("dx", 0, 4);
+    public static final IntegerProperty DY = IntegerProperty.create("dy", 0, 2);
+    public static final IntegerProperty DZ = IntegerProperty.create("dz", 0, 4);
 
     public BloodPartBlock(Properties properties) {
         super(properties);
@@ -44,11 +46,19 @@ public class BloodPartBlock extends Block {
 
     // a part at `pos` whose main block is at `main`
     public static BlockState pointingAt(BlockState part, BlockPos pos, BlockPos main) {
-        return part.setValue(DX, pos.getX() - main.getX() + 1).setValue(DY, pos.getY() - main.getY()).setValue(DZ, pos.getZ() - main.getZ() + 1);
+        return part.setValue(DX, enc(pos.getX() - main.getX())).setValue(DY, pos.getY() - main.getY()).setValue(DZ, enc(pos.getZ() - main.getZ()));
+    }
+
+    private static int enc(int offset) {
+        return offset == -2 ? 4 : offset + 1;
+    }
+
+    private static int dec(int stored) {
+        return stored == 4 ? -2 : stored - 1;
     }
 
     public static BlockPos mainOf(BlockState state, BlockPos pos) {
-        return pos.offset(-(state.getValue(DX) - 1), -state.getValue(DY), -(state.getValue(DZ) - 1));
+        return pos.offset(-dec(state.getValue(DX)), -state.getValue(DY), -dec(state.getValue(DZ)));
     }
 
     // Another block that fills more than one block with these parts (the Fisherman's wall plaques): it gives each
