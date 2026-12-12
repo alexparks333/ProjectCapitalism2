@@ -392,7 +392,8 @@ public class PackScreen extends Screen {
             }
             case VIEWING -> this.drawRow(g, now, dt, mouseX, mouseY);
         }
-        this.drawOdds(g);
+        // (only while the pack's still sealed: gone the moment it tears open)
+        if (this.stage == Stage.SEALED) this.drawOdds(g);
     }
 
     // ── the pull rates, top left ──
@@ -405,6 +406,8 @@ public class PackScreen extends Screen {
 
     // each rarity's chance of at least one in a pack (TradingCard.CardSet.packOdds), then how often an Epic or Secret
     // Rare comes numbered (Serial.ODDS, while that card's pool has any left)
+    private static final float ODDS_SCALE = 1F / 3F;
+
     private void drawOdds(GuiGraphicsExtractor g) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal("PULL RATES").withColor(0xFFF4D58A));
@@ -434,10 +437,15 @@ public class PackScreen extends Screen {
         }
         int w = 0;
         for (Component c : lines) w = Math.max(w, this.font.width(c));
-        int x = 6, y = 6, h = lines.size() * 10 + 6;
+        // small, in the corner (a third of normal text size: ODDS_SCALE)
+        int x = 0, y = 0, h = lines.size() * 10 + 6;
+        g.pose().pushMatrix();
+        g.pose().translate(3, 3);
+        g.pose().scale(ODDS_SCALE, ODDS_SCALE);
         g.fill(x, y, x + w + 12, y + h, 0x90140C24);
         g.fill(x, y, x + w + 12, y + 1, 0x60F4D58A);
         for (int i = 0; i < lines.size(); i++) g.text(this.font, lines.get(i), x + 6, y + 5 + i * 10, 0xFFFFFFFF, false);
+        g.pose().popMatrix();
     }
 
     // ── a Rare's and an Epic's show ──

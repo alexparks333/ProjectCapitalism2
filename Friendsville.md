@@ -91,7 +91,7 @@ also comes as a **booster box** (`CardItems.Box`, `ModItems.CARD_BOX_...`): 12 p
 right-click it and the 12 packs go in your inventory. Icons by `tools/make_cards.ps1` (`DrawBoxIcon`; `make_cards.ps1 packs`
 redraws just the packs and boxes). **Right-click a pack to open it:** the cards are rolled there and then and
 go straight into your inventory, **each card its own item**; then the pack-opening screen:
-(Its top-left corner always shows the **pull rates**: each rarity's chance of at least one in the pack, worked out
+(While the pack is still sealed, its top-left corner shows the **pull rates**, small (a third of text size; gone once it tears open): each rarity's chance of at least one in the pack, worked out
 from the real odds by `TradingCard.CardSet.packOdds` (Common 93%, Uncommon 84%, Rare 57%, Epic 5.9%, Secret Rare 1%
 where the set has any), and how often an Epic or Secret Rare comes numbered (`Serial.ODDS`: /25 8%, /10 4%, /5 2%, 1/1 0.5%).)
 
