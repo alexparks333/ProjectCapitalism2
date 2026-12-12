@@ -1,12 +1,17 @@
 {
   "type": "capitalism:job_shaped",
   "job": "toolsmith",
+  "smith_table": true,
   "category": "equipment",
   "key": {
     "#": "minecraft:stick",
     "X": "minecraft:diamond"
   },
-  "pattern": ["XX", " #", " #"],
+  "pattern": [
+    "XX",
+    " #",
+    " #"
+  ],
   "result": {
     "id": "minecraft:diamond_hoe"
   }

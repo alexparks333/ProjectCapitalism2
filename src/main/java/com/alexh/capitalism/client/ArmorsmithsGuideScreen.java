@@ -36,7 +36,7 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
 
     private static void addArmor(List<Entry> list, ItemStack m, String name, Item helmet, Item chest, Item legs, Item boots) {
         ItemStack e = ItemStack.EMPTY;
-        String others = "Others: Compacted " + name + " instead.";
+        String others = "At your Crafting Table. Others: Compacted.";
         list.add(made(CRAFTING, new ItemStack(helmet), name + " Helmet", HowToMake.crafting(m, m, m, m, e, m, e, e, e), others));
         list.add(made(CRAFTING, new ItemStack(chest), name + " Chestplate", HowToMake.crafting(m, e, m, m, m, m, m, m, m), others));
         list.add(made(CRAFTING, new ItemStack(legs), name + " Leggings", HowToMake.crafting(m, m, m, m, e, m, m, e, m), others));
@@ -63,6 +63,9 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
         list.add(made(BLOCKS, table, "Armorsmith Table",
             HowToMake.crafting(iron, new ItemStack(Items.IRON_CHESTPLATE), iron, planks, new ItemStack(Items.SMITHING_TABLE), planks, planks, e, planks),
             "Armorsmiths only. Runs on Lava Buckets."));
+        list.add(made(BLOCKS, new ItemStack(ModItems.ARMORSMITH_CRAFTING_TABLE.get()), "Armorsmith Crafting Table",
+            HowToMake.crafting(compactedIron, compactedIron, e, compactedIron, compactedIron, e, e, e, new ItemStack(Items.IRON_HELMET)),
+            "Your cheap armor. Runs on lava.", "Stays where you place it."));
         list.add(made(BLOCKS, whetstone, "Armor Whetstone", whetstoneRecipe,
             "Fixes dented armor. Needs a Water Bucket.", "Breaks after one use."));
         list.add(made(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",

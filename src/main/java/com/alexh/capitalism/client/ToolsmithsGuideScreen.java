@@ -37,7 +37,7 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
     private static void addTools(List<Entry> list, ItemStack metal, String name, Item pickaxe, Item shovel, Item hoe) {
         ItemStack e = ItemStack.EMPTY;
         ItemStack stick = new ItemStack(Items.STICK);
-        String others = "Others: Compacted " + name + " instead.";
+        String others = "At your Crafting Table. Others: Compacted.";
         list.add(made(CRAFTING, new ItemStack(pickaxe), name + " Pickaxe", HowToMake.crafting(metal, metal, metal, e, stick, e, e, stick, e), others));
         list.add(made(CRAFTING, new ItemStack(shovel), name + " Shovel", HowToMake.crafting(e, metal, e, e, stick, e, e, stick, e), others));
         list.add(made(CRAFTING, new ItemStack(hoe), name + " Hoe", HowToMake.crafting(metal, metal, e, e, stick, e, e, stick, e), others));
@@ -61,6 +61,9 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         list.add(made(BLOCKS, table, "Toolsmith Table",
             HowToMake.crafting(iron, new ItemStack(Items.IRON_PICKAXE), iron, planks, new ItemStack(Items.SMITHING_TABLE), planks, planks, e, planks),
             "Toolsmiths only. Runs on Lava Buckets."));
+        list.add(made(BLOCKS, new ItemStack(ModItems.TOOLSMITH_CRAFTING_TABLE.get()), "Toolsmith Crafting Table",
+            HowToMake.crafting(compactedIron, compactedIron, e, compactedIron, compactedIron, e, e, e, new ItemStack(Items.IRON_PICKAXE)),
+            "Your cheap tools and axes. Runs on lava.", "Stays where you place it."));
         list.add(made(BLOCKS, whetstone, "Tool Whetstone", whetstoneRecipe,
             "Sharpens pickaxes, shovels, axes and", "Butcher Knives. Needs a Water Bucket. One use."));
         list.add(made(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",
@@ -103,7 +106,7 @@ public class ToolsmithsGuideScreen extends JobGuideScreen {
         addTools(list, diamond, "Diamond", Items.DIAMOND_PICKAXE, Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE);
         ItemStack stick = new ItemStack(Items.STICK);
         list.add(made(CRAFTING, new ItemStack(Items.DIAMOND_AXE), "Iron & Diamond Axes", HowToMake.crafting(diamond, diamond, e, diamond, stick, e, e, stick, e),
-            "Others: Compacted instead."));
+            "At your Crafting Table. Others: Compacted."));
         list.add(info(CRAFTING, new ItemStack(Items.NETHERITE_PICKAXE), "Netherite Tools", List.of(new ItemStack(Items.NETHERITE_PICKAXE),
                 new ItemStack(Items.NETHERITE_SHOVEL), new ItemStack(Items.NETHERITE_HOE)),
             "Smithing Table. Toolsmiths only."));

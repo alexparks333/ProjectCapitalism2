@@ -1028,6 +1028,9 @@ public class ClientModEvents {
         event.register(ModMenus.WEAPONSMITH_TABLE.get(), SmithTableScreen::new);
         event.register(ModMenus.TOOLSMITH_TABLE.get(), SmithTableScreen::new);
         event.register(ModMenus.ARMORSMITH_TABLE.get(), SmithTableScreen::new);
+        event.register(ModMenus.WEAPONSMITH_CRAFTING.get(), SmithCraftingScreen::new);
+        event.register(ModMenus.TOOLSMITH_CRAFTING.get(), SmithCraftingScreen::new);
+        event.register(ModMenus.ARMORSMITH_CRAFTING.get(), SmithCraftingScreen::new);
         event.register(ModMenus.LAVA_CREATOR.get(), LavaCreatorScreen::new);
         event.register(ModMenus.NPC_SHOP.get(), NpcShopScreen::new);
         event.register(ModMenus.CARD_SELL.get(), CardSellScreen::new);

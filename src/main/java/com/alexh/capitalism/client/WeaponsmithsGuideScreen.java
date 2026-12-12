@@ -43,10 +43,10 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         ItemStack e = ItemStack.EMPTY;
         list.add(new Entry(CRAFTING, new ItemStack(sword), name + " Sword",
             HowToMake.crafting(e, metal, e, e, metal, e, e, stick, e),
-            List.of(), List.of("Others: Compacted " + name + " instead.")));
+            List.of(), List.of("At your Crafting Table. Others: Compacted.")));
         list.add(new Entry(CRAFTING, new ItemStack(axe), name + " Axe",
             HowToMake.crafting(metal, metal, e, metal, stick, e, e, stick, e),
-            List.of(), List.of("Others: Compacted " + name + " instead.")));
+            List.of(), List.of("At your Crafting Table. Others: Compacted.")));
     }
 
     private static List<Entry> buildEntries() {
@@ -70,6 +70,9 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         list.add(new Entry(BLOCKS, table, "Weaponsmith Table",
             HowToMake.crafting(iron, new ItemStack(Items.IRON_SWORD), iron, planks, new ItemStack(Items.SMITHING_TABLE), planks, planks, e, planks),
             List.of(), List.of("Weaponsmiths only. Runs on Lava Buckets.")));
+        list.add(new Entry(BLOCKS, new ItemStack(ModItems.WEAPONSMITH_CRAFTING_TABLE.get()), "Weaponsmith Crafting Table",
+            HowToMake.crafting(compactedIron, compactedIron, e, compactedIron, compactedIron, e, e, e, new ItemStack(Items.IRON_SWORD)),
+            List.of(), List.of("Your cheap swords, spears and axes. Runs on lava.", "Stays where you place it.")));
         list.add(new Entry(BLOCKS, whetstone, "Sword Whetstone", whetstoneRecipe,
             List.of(), List.of("Sharpens swords, spears and maces.", "Needs a Water Bucket.", "Breaks after one use.")));
         list.add(new Entry(BLOCKS, new ItemStack(ModItems.LAVA_CREATOR.get()), "Lava Creator",
@@ -112,10 +115,10 @@ public class WeaponsmithsGuideScreen extends JobGuideScreen {
         addSwordAndAxe(list, diamond, "Diamond", "Diamonds", Items.DIAMOND_SWORD, Items.DIAMOND_AXE, stick);
         list.add(new Entry(CRAFTING, new ItemStack(Items.IRON_SPEAR), "Iron Spear",
             HowToMake.crafting(e, e, iron, e, stick, e, stick, e, e),
-            List.of(), List.of("Others: Compacted Iron instead.")));
+            List.of(), List.of("At your Crafting Table. Others: Compacted.")));
         list.add(new Entry(CRAFTING, new ItemStack(Items.DIAMOND_SPEAR), "Diamond Spear",
             HowToMake.crafting(e, e, diamond, e, stick, e, stick, e, e),
-            List.of(), List.of("Others: Compacted Diamond instead.")));
+            List.of(), List.of("At your Crafting Table. Others: Compacted.")));
         list.add(new Entry(CRAFTING, new ItemStack(Items.CROSSBOW), "Crossbow",
             HowToMake.crafting(stick, iron, stick, new ItemStack(Items.STRING), new ItemStack(Items.TRIPWIRE_HOOK), new ItemStack(Items.STRING), e, stick, e),
             List.of(), List.of("Weaponsmiths only.")));

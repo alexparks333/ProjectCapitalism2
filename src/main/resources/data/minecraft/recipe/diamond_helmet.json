@@ -1,11 +1,15 @@
 {
   "type": "capitalism:job_shaped",
   "job": "armorsmith",
+  "smith_table": true,
   "category": "equipment",
   "key": {
     "X": "minecraft:diamond"
   },
-  "pattern": ["XXX", "X X"],
+  "pattern": [
+    "XXX",
+    "X X"
+  ],
   "result": {
     "id": "minecraft:diamond_helmet"
   }

@@ -63,6 +63,31 @@ public enum SmithTable {
         };
     }
 
+    // ── its crafting table (SmithCraftingMenu: the cheap gear, at the shop) ──
+    public String craftingTitle() {
+        return switch (this) {
+            case WEAPONSMITH -> "Weaponsmith Crafting Table";
+            case TOOLSMITH -> "Toolsmith Crafting Table";
+            case ARMORSMITH -> "Armorsmith Crafting Table";
+        };
+    }
+
+    public Block craftingBlock() {
+        return switch (this) {
+            case WEAPONSMITH -> ModBlocks.WEAPONSMITH_CRAFTING_TABLE.get();
+            case TOOLSMITH -> ModBlocks.TOOLSMITH_CRAFTING_TABLE.get();
+            case ARMORSMITH -> ModBlocks.ARMORSMITH_CRAFTING_TABLE.get();
+        };
+    }
+
+    public MenuType<SmithCraftingMenu> craftingMenuType() {
+        return switch (this) {
+            case WEAPONSMITH -> ModMenus.WEAPONSMITH_CRAFTING.get();
+            case TOOLSMITH -> ModMenus.TOOLSMITH_CRAFTING.get();
+            case ARMORSMITH -> ModMenus.ARMORSMITH_CRAFTING.get();
+        };
+    }
+
     public MenuType<SmithTableMenu> menuType() {
         return switch (this) {
             case WEAPONSMITH -> ModMenus.WEAPONSMITH_TABLE.get();

@@ -1,0 +1,17 @@
+{
+  "type": "capitalism:job_shaped",
+  "job": "weaponsmith",
+  "category": "misc",
+  "key": {
+    "C": "capitalism:compacted_iron",
+    "T": "minecraft:iron_sword"
+  },
+  "pattern": [
+    "CC ",
+    "CC ",
+    "  T"
+  ],
+  "result": {
+    "id": "capitalism:weaponsmith_crafting_table"
+  }
+}

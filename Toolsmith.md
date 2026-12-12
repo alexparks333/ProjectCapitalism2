@@ -2,6 +2,8 @@
 
 The Toolsmith makes mining and building tools. They make iron and diamond tools cheaper than anyone else, are the only ones who can make Netherite tools, and their tools mine faster.
 
+**The cheap (plain-material) iron and diamond gear below is only made at the Toolsmith Crafting Table** (4 Compacted Iron in the top-left 2x2 + an Iron Pickaxe bottom-right; Toolsmiths only; runs on lava; hard to break and drops nothing: see `Smiths.md` > The smith crafting tables). At any other crafting table a Toolsmith needs the Compacted recipe like everyone else.
+
 ## Perks
 | | Toolsmith | Everyone else |
 |---|---|---|

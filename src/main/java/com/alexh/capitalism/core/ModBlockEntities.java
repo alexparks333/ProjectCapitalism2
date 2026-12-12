@@ -88,7 +88,8 @@ public class ModBlockEntities {
     public static final Supplier<BlockEntityType<SmithTableBlockEntity>> WEAPONSMITH_TABLE =
         BLOCK_ENTITIES.register("weaponsmith_table", () ->
             new BlockEntityType<>(SmithTableBlockEntity::new, ModBlocks.WEAPONSMITH_TABLE.get(), ModBlocks.TOOLSMITH_TABLE.get(),
-                ModBlocks.ARMORSMITH_TABLE.get()));
+                ModBlocks.ARMORSMITH_TABLE.get(), ModBlocks.WEAPONSMITH_CRAFTING_TABLE.get(), ModBlocks.TOOLSMITH_CRAFTING_TABLE.get(),
+                ModBlocks.ARMORSMITH_CRAFTING_TABLE.get()));
 
     public static final Supplier<BlockEntityType<FermenterBlockEntity>> FERMENTER =
         BLOCK_ENTITIES.register("fermenter", () ->

@@ -86,6 +86,7 @@ public class JobEvents {
         else if (block instanceof OvenBlock) { machine = "the Oven"; needed = Job.COOK; }
         else if (block instanceof com.alexh.capitalism.block.OsmosisMachineBlock) { machine = "the Advanced Osmosis Machine"; needed = Job.BARTENDER; }
         else if (block instanceof SmithTableBlock table) { machine = "the " + table.kind().title; needed = table.kind().job; }
+        else if (block instanceof com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock table) { machine = "the " + table.kind().craftingTitle(); needed = table.kind().job; }
         // the Lava Creator (LavaCreator.md): any of the three smiths, no one else (water buckets included)
         else if (block instanceof com.alexh.capitalism.weaponsmith.LavaCreatorBlock) {
             if (player.isCreative() || has(player, Job.WEAPONSMITH) || has(player, Job.TOOLSMITH) || has(player, Job.ARMORSMITH)) return;

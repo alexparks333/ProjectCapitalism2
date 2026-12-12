@@ -122,6 +122,18 @@ public class ModMenus {
         MENUS.register("armorsmith_table", () -> new MenuType<>(
             (id, inventory) -> new SmithTableMenu(SmithTable.ARMORSMITH, id, inventory), FeatureFlags.VANILLA_SET));
 
+    public static final Supplier<MenuType<com.alexh.capitalism.weaponsmith.SmithCraftingMenu>> WEAPONSMITH_CRAFTING =
+        MENUS.register("weaponsmith_crafting_table", () -> new MenuType<>(
+            (id, inventory) -> new com.alexh.capitalism.weaponsmith.SmithCraftingMenu(SmithTable.WEAPONSMITH, id, inventory), FeatureFlags.VANILLA_SET));
+
+    public static final Supplier<MenuType<com.alexh.capitalism.weaponsmith.SmithCraftingMenu>> TOOLSMITH_CRAFTING =
+        MENUS.register("toolsmith_crafting_table", () -> new MenuType<>(
+            (id, inventory) -> new com.alexh.capitalism.weaponsmith.SmithCraftingMenu(SmithTable.TOOLSMITH, id, inventory), FeatureFlags.VANILLA_SET));
+
+    public static final Supplier<MenuType<com.alexh.capitalism.weaponsmith.SmithCraftingMenu>> ARMORSMITH_CRAFTING =
+        MENUS.register("armorsmith_crafting_table", () -> new MenuType<>(
+            (id, inventory) -> new com.alexh.capitalism.weaponsmith.SmithCraftingMenu(SmithTable.ARMORSMITH, id, inventory), FeatureFlags.VANILLA_SET));
+
     public static final Supplier<MenuType<ShopfrontMenu>> SHOPFRONT_OWNER =
         MENUS.register("shopfront_owner", () -> new MenuType<>(ShopfrontMenu::ownerClient, FeatureFlags.VANILLA_SET));
 

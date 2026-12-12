@@ -2,6 +2,8 @@
 
 The Armorsmith makes armor. They make iron and diamond armor cheaper than anyone else.
 
+**The cheap (plain-material) iron and diamond gear below is only made at the Armorsmith Crafting Table** (4 Compacted Iron in the top-left 2x2 + an Iron Helmet bottom-right; Armorsmiths only; runs on lava; hard to break and drops nothing: see `Smiths.md` > The smith crafting tables). At any other crafting table a Armorsmith needs the Compacted recipe like everyone else.
+
 ## Perks
 | | Armorsmith | Everyone else |
 |---|---|---|

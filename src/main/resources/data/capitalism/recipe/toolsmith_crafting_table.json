@@ -1,0 +1,17 @@
+{
+  "type": "capitalism:job_shaped",
+  "job": "toolsmith",
+  "category": "misc",
+  "key": {
+    "C": "capitalism:compacted_iron",
+    "T": "minecraft:iron_pickaxe"
+  },
+  "pattern": [
+    "CC ",
+    "CC ",
+    "  T"
+  ],
+  "result": {
+    "id": "capitalism:toolsmith_crafting_table"
+  }
+}

@@ -33,6 +33,9 @@
     "capitalism:iron_maiden",
     "capitalism:haunted_tombstone",
     "capitalism:blood_moon_altar",
-    "capitalism:blood_crystal_fireplace"
+    "capitalism:blood_crystal_fireplace",
+    "capitalism:weaponsmith_crafting_table",
+    "capitalism:toolsmith_crafting_table",
+    "capitalism:armorsmith_crafting_table"
   ]
 }

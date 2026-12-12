@@ -719,6 +719,10 @@ public class ModItems {
     public static final DeferredItem<BlockItem> LARGE_FOOD_TROUGH = ITEMS.registerSimpleBlockItem(ModBlocks.LARGE_FOOD_TROUGH);
     public static final DeferredItem<BlockItem> LARGE_WATER_BOWL = ITEMS.registerSimpleBlockItem(ModBlocks.LARGE_WATER_BOWL);
     public static final DeferredItem<BlockItem> ARMORSMITH_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.ARMORSMITH_TABLE);
+    // the smiths' crafting tables (Smiths.md)
+    public static final DeferredItem<BlockItem> WEAPONSMITH_CRAFTING_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.WEAPONSMITH_CRAFTING_TABLE);
+    public static final DeferredItem<BlockItem> TOOLSMITH_CRAFTING_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.TOOLSMITH_CRAFTING_TABLE);
+    public static final DeferredItem<BlockItem> ARMORSMITH_CRAFTING_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.ARMORSMITH_CRAFTING_TABLE);
     // Compacted metals: 2 of the material side by side. What everyone but a Weaponsmith / Armorsmith needs
     // for iron and diamond swords, pickaxes and armor.
     public static final DeferredItem<Item> COMPACTED_DIAMOND = ITEMS.registerSimpleItem("compacted_diamond", props -> props);
@@ -1170,6 +1174,7 @@ public class ModItems {
             event.accept(SINK);
             event.accept(BUTCHER_SHOP_ICE);
             event.accept(WEAPONSMITH_TABLE);
+            event.accept(WEAPONSMITH_CRAFTING_TABLE);
             event.accept(WHETSTONE);
             event.accept(LAVA_CREATOR);
             event.accept(OSMOSIS_MACHINE);
@@ -1181,6 +1186,7 @@ public class ModItems {
             event.accept(PICKAXE_WHETSTONE);
             event.accept(ARMOR_WHETSTONE);
             event.accept(TOOLSMITH_TABLE);
+            event.accept(TOOLSMITH_CRAFTING_TABLE);
             event.accept(TRANSFER_TUBE);
             event.accept(WISHING_WELL);
             event.accept(MAILBOX);
@@ -1248,6 +1254,7 @@ public class ModItems {
                 if (!skill.trait && !skill.instant) event.accept(com.alexh.capitalism.librarian.SkillBookItem.write(new ItemStack(SKILL_BOOK.get()), skill, true));
             }
             event.accept(ARMORSMITH_TABLE);
+            event.accept(ARMORSMITH_CRAFTING_TABLE);
             event.accept(OWNERSHIP_TAG);
             event.accept(TRAINING_STICK);
             event.accept(BACKPACK);

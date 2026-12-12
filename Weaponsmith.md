@@ -2,6 +2,8 @@
 
 The Weaponsmith makes and looks after weapons. They forge better swords than anyone else, make iron and diamond swords and axes cheaper, are the only ones who can make Whetstones, and the only ones who can repair weapons.
 
+**The cheap (plain-material) iron and diamond gear below is only made at the Weaponsmith Crafting Table** (4 Compacted Iron in the top-left 2x2 + an Iron Sword bottom-right; Weaponsmiths only; runs on lava; hard to break and drops nothing: see `Smiths.md` > The smith crafting tables). At any other crafting table a Weaponsmith needs the Compacted recipe like everyone else.
+
 ## Perks (all of them in one place)
 | | Weaponsmith | Everyone else |
 |---|---|---|

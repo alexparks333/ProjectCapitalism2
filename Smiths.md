@@ -19,6 +19,8 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 | Netherite Pickaxe / Shovel / Hoe | no | yes | no | no |
 | Netherite armor | anyone (vanilla) | | | |
 
+- **"plain material" / "plain" = only at that smith's own crafting table** (below). Anywhere else (any ordinary
+  crafting table, the 2x2 grid, a Crafter) a smith uses the Compacted recipe like everyone else.
 - **Compacted Iron / Diamond:** 2 of the material side by side, anyone can make them. And back: one in any crafting
   slot gives the 2 back (`iron_ingot_from_compacted_iron`, `diamond_from_compacted_diamond`). Gold, wood, stone, leather gear is vanilla for everyone.
 - Recipes are `capitalism:job_shaped` (`"job"` = one job or a list) and `capitalism:job_imbue` (Tipped Arrows) overriding `data/minecraft/recipe/`. They only win because `neoforge.mods.toml` loads this mod AFTER NeoForge.
@@ -56,6 +58,27 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
   Material multipliers and the worn-out shares work on gear already out there; roll ranges only on new rolls.
 - Signs: red chat message, "Dull" / "Dented" in front of the name, red tooltip lines, the hairline bar under the durability bar turns grey.
 - Whetstones: Grindstone + Compacted Iron at that smith's table. **Only that smith can make one; anyone can place and use it** (right-click with the item and a Water Bucket in your inventory). **One use:** the Whetstone breaks (no drop) after it sharpens / un-dents something, so you need a new one each time (creative keeps it).
+
+## The smith crafting tables
+**Weaponsmith Crafting Table, Toolsmith Crafting Table, Armorsmith Crafting Table** (`SmithCraftingTableBlock`,
+`SmithCraftingMenu`, `client/SmithCraftingScreen`; textures `tools/make_smith_crafting.ps1`). The only place a smith's cheap
+iron and diamond gear (the "plain" column above: 3 Diamonds for a pickaxe, not 3 Compacted) can be made, so people come
+to the shop for it: a smith can't make it at someone's house or down a mine.
+- **Recipe** (that smith only): **4 Compacted Iron in the top-left 2x2, and an Iron Sword / Iron Pickaxe / Iron Helmet in the
+  bottom-right corner.**
+- **Only that smith opens it** (`JobEvents`). It's a full 3x3 crafting table: every ordinary recipe works too.
+- **Runs on lava** like the smith tables: a fuel slot under the result (Lava Bucket = 1 bucket, Refined Bucket of Lava = 2),
+  a tank of 4 buckets shown as the glowing column on the right. **Each piece of cheap gear burns 0.1 bucket (iron) or 0.2
+  (diamond)** (`SmithCraftingMenu.IRON_LAVA` / `DIAMOND_LAVA`), taken as it leaves the result slot. Too little lava: no
+  result, "Needs Lava" in red under the arrow. Ordinary recipes burn nothing.
+- **Stays where it's placed:** strength 40 (Obsidian is 50), an **iron pickaxe** or better mines it (`needs_iron_tool`), and
+  it **drops nothing** (no loot table; its lava goes with it).
+- **The look:** the smith tables' molten forge: a 3x3 grid in an ember-cornered tray, a forged arrow that lights up (a light
+  sweeps along it), the result well that glows and throws sparks when it's the smith's cheap gear, the lava it'll burn
+  under the arrow, the faded emblem of the smith's gear behind the grid, embers rising off the lava column.
+- How it works: the 20 iron/diamond gear recipes in `data/minecraft/recipe/` are `job_shaped` with `"smith_table": true`;
+  `JobShapedRecipe.assemble` asks `SmithCraftingMenu.smithCraft`, which only gives the item when the crafter's open menu is
+  their own smith crafting table with the lava for it (creative: anywhere, free, except at the table where it needs lava).
 
 ## The smith tables
 Weaponsmith Table (walnut), Toolsmith Table (oak), Armorsmith Table (crimson). Same block, same menu

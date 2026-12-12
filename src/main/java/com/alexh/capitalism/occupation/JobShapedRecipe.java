@@ -25,6 +25,9 @@ import java.util.List;
 //  - everyone else gets "others_count" of it, or nothing at all if others_count is 0 (left out) = job only.
 // Example: arrows give a Weaponsmith 4 and everyone else 2. A Crafter block counts as "everyone else".
 // The crafting player is known thanks to mixin/CraftingMenuMixin (and NeoForge, when the result is taken).
+//  - "smith_table": true (a smith's cheap gear: 3 Diamonds for a pickaxe, not 3 Compacted): only at that smith's own
+//    crafting table (weaponsmith/SmithCraftingMenu: the Weaponsmith / Toolsmith / Armorsmith Crafting Table), burning its
+//    lava (SmithCraftingMenu.lavaFor); anywhere else it makes nothing (the Compacted recipes are for everyone).
 public class JobShapedRecipe extends ShapedRecipe {
 
     public static final MapCodec<JobShapedRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(
@@ -34,7 +37,8 @@ public class JobShapedRecipe extends ShapedRecipe {
                 ShapedRecipePattern.MAP_CODEC.forGetter(o -> o.pattern),
                 ItemStackTemplate.CODEC.fieldOf("result").forGetter(o -> o.jobResult),
                 ExtraCodecs.compactListCodec(Codec.STRING).fieldOf("job").forGetter(o -> o.jobs),
-                Codec.INT.optionalFieldOf("others_count", 0).forGetter(o -> o.othersCount)
+                Codec.INT.optionalFieldOf("others_count", 0).forGetter(o -> o.othersCount),
+                Codec.BOOL.optionalFieldOf("smith_table", false).forGetter(o -> o.smithTable)
             )
             .apply(i, JobShapedRecipe::new)
     );
@@ -45,6 +49,7 @@ public class JobShapedRecipe extends ShapedRecipe {
         ItemStackTemplate.STREAM_CODEC, o -> o.jobResult,
         ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), o -> o.jobs,
         ByteBufCodecs.VAR_INT, o -> o.othersCount,
+        ByteBufCodecs.BOOL, o -> o.smithTable,
         JobShapedRecipe::new
     );
     public static final RecipeSerializer<JobShapedRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
@@ -52,13 +57,15 @@ public class JobShapedRecipe extends ShapedRecipe {
     private final ItemStackTemplate jobResult;
     private final List<String> jobs;
     private final int othersCount;
+    private final boolean smithTable;
 
     public JobShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern,
-                           ItemStackTemplate result, List<String> jobs, int othersCount) {
+                           ItemStackTemplate result, List<String> jobs, int othersCount, boolean smithTable) {
         super(commonInfo, bookInfo, pattern, result);
         this.jobResult = result;
         this.jobs = List.copyOf(jobs);
         this.othersCount = othersCount;
+        this.smithTable = smithTable;
     }
 
     @Override
@@ -79,6 +86,7 @@ public class JobShapedRecipe extends ShapedRecipe {
     public ItemStack assemble(CraftingInput input) {
         ItemStack made = super.assemble(input);
         Player crafter = CommonHooks.getCraftingPlayer();
+        if (this.smithTable) return com.alexh.capitalism.weaponsmith.SmithCraftingMenu.smithCraft(crafter, this.jobs, made);
         if (crafter != null && (crafter.isCreative() || hasAnyJob(crafter))) return made;
         if (this.othersCount <= 0) return ItemStack.EMPTY;
         made.setCount(this.othersCount);

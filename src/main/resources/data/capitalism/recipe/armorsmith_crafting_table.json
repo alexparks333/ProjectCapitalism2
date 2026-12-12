@@ -1,0 +1,17 @@
+{
+  "type": "capitalism:job_shaped",
+  "job": "armorsmith",
+  "category": "misc",
+  "key": {
+    "C": "capitalism:compacted_iron",
+    "T": "minecraft:iron_helmet"
+  },
+  "pattern": [
+    "CC ",
+    "CC ",
+    "  T"
+  ],
+  "result": {
+    "id": "capitalism:armorsmith_crafting_table"
+  }
+}

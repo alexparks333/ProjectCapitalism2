@@ -162,6 +162,29 @@ public class ModBlocks {
             .sound(SoundType.WOOD)
             .noOcclusion());
 
+    // ── The smiths' crafting tables (Smiths.md: only their smith opens one; the cheap gear is made only there).
+    // Almost as slow to break as Obsidian (50), an iron pickaxe will do (needs_iron_tool), and they drop nothing.
+    public static final DeferredBlock<com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock> WEAPONSMITH_CRAFTING_TABLE = BLOCKS.registerBlock("weaponsmith_crafting_table",
+        props -> new com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock(SmithTable.WEAPONSMITH, props), props -> props
+            .mapColor(MapColor.METAL)
+            .requiresCorrectToolForDrops()
+            .strength(40.0F, 1200.0F)
+            .sound(SoundType.ANVIL));
+
+    public static final DeferredBlock<com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock> TOOLSMITH_CRAFTING_TABLE = BLOCKS.registerBlock("toolsmith_crafting_table",
+        props -> new com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock(SmithTable.TOOLSMITH, props), props -> props
+            .mapColor(MapColor.METAL)
+            .requiresCorrectToolForDrops()
+            .strength(40.0F, 1200.0F)
+            .sound(SoundType.ANVIL));
+
+    public static final DeferredBlock<com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock> ARMORSMITH_CRAFTING_TABLE = BLOCKS.registerBlock("armorsmith_crafting_table",
+        props -> new com.alexh.capitalism.weaponsmith.SmithCraftingTableBlock(SmithTable.ARMORSMITH, props), props -> props
+            .mapColor(MapColor.METAL)
+            .requiresCorrectToolForDrops()
+            .strength(40.0F, 1200.0F)
+            .sound(SoundType.ANVIL));
+
     public static final DeferredBlock<WhetstoneBlock> WHETSTONE = BLOCKS.registerBlock("whetstone",
         props -> new WhetstoneBlock(WhetstoneBlock.Kind.SWORD, props), props -> props
             .mapColor(MapColor.STONE)
