@@ -105,6 +105,9 @@ public class ArmorsmithsGuideScreen extends JobGuideScreen {
         // ── Recipes: Crafting ──
         addArmor(list, iron, "Iron", Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
         addArmor(list, diamond, "Diamond", Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
+        list.add(info(CRAFTING, new ItemStack(Items.NETHERITE_CHESTPLATE), "Netherite Armor", List.of(new ItemStack(Items.NETHERITE_HELMET),
+                new ItemStack(Items.NETHERITE_CHESTPLATE), new ItemStack(Items.NETHERITE_LEGGINGS), new ItemStack(Items.NETHERITE_BOOTS)),
+            "Smithing Table. Armorsmiths only."));
         list.add(made(CRAFTING, new ItemStack(Items.SHIELD), "Shield", HowToMake.crafting(planks, iron, planks, planks, planks, planks, e, planks, e),
             "Others need Compacted Iron."));
         list.add(made(CRAFTING, hammer, "Salvage Hammer", HowToMake.crafting(iron, iron, iron, e, iron, e, e, iron, e),

@@ -35,6 +35,10 @@ public final class WeaponsmithRules {
         } else if (made.is(Items.NETHERITE_PICKAXE) || made.is(Items.NETHERITE_SHOVEL) || made.is(Items.NETHERITE_HOE)) {
             allowed = has(player, Job.TOOLSMITH);
             message = "Only Toolsmiths can make Netherite Tools.";
+        } else if (made.is(Items.NETHERITE_HELMET) || made.is(Items.NETHERITE_CHESTPLATE) || made.is(Items.NETHERITE_LEGGINGS)
+            || made.is(Items.NETHERITE_BOOTS)) {
+            allowed = has(player, Job.ARMORSMITH);
+            message = "Only Armorsmiths can make Netherite Armor.";
         } else {
             return;
         }

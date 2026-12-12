@@ -17,10 +17,12 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
 | Netherite Sword, Netherite Spear | yes | no | no | no |
 | Netherite Axe | yes | yes | no | no |
 | Netherite Pickaxe / Shovel / Hoe | no | yes | no | no |
-| Netherite armor | anyone (vanilla) | | | |
+| Netherite armor | no | no | yes | no |
 
 - **"plain material" / "plain" = only at that smith's own crafting table** (below). Anywhere else (any ordinary
   crafting table, the 2x2 grid, a Crafter) a smith uses the Compacted recipe like everyone else.
+- **Netherite** is made the vanilla way, at the Smithing Table (template + diamond item + Netherite Ingot); only the smiths in the
+  table above get a result (`WeaponsmithRules.checkSmithing`), everyone else sees nothing and "Only ... can make ...".
 - **Compacted Iron / Diamond:** 2 of the material side by side, anyone can make them. And back: one in any crafting
   slot gives the 2 back (`iron_ingot_from_compacted_iron`, `diamond_from_compacted_diamond`). Gold, wood, stone, leather gear is vanilla for everyone.
 - Recipes are `capitalism:job_shaped` (`"job"` = one job or a list) and `capitalism:job_imbue` (Tipped Arrows) overriding `data/minecraft/recipe/`. They only win because `neoforge.mods.toml` loads this mod AFTER NeoForge.

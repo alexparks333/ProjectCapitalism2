@@ -32,7 +32,7 @@ Compacted Iron / Diamond: 2 of the material side by side in any crafting grid (s
 ## Not done yet
 - No cons yet. (The Armorsmith's Guide is in `/guides`: `client/ArmorsmithsGuideScreen`. Forge: Blocks, Items, Using the Table (repairs, salvaging, sockets); Recipes: crafting only; Information: dented armor, gems (only that each does something), perks. Short lines, no numbers or gem effects.)
 - Golden armor is vanilla for everyone on purpose.
-- Netherite armor (Smithing Table) is still vanilla.
+- **Netherite armor** (Smithing Table, the vanilla way): **Armorsmiths only** (`WeaponsmithRules.checkSmithing`).
 
 ## Salvaging
 Like every smith table, this one salvages gear with a **Salvage Hammer** (gear + hammer -> Salvage button -> 1 of its material, 100 lava, 1 of 35 hammer uses). See `Weaponsmith.md` > Weaponsmith Table.
