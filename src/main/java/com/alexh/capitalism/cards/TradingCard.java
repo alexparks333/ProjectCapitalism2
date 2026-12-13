@@ -108,7 +108,7 @@ public enum TradingCard {
     SNIFFER("sniffer", "Sniffer", Kind.PASSIVE, 4, 0, 8, "Dig Up", "Passive. End of your turn: draw a card.", "It remembers seeds no one has seen in ages."),
     BREEZE("breeze", "Breeze", Kind.HOSTILE, 5, 4, 3, "Wind Charge", "Quick. When played: blow a random enemy unit back into its owner's hand.", "Bounces off every wall in the trial chambers."),
     LUCKY_FIND("lucky_find", "Lucky Find", Kind.SPELL, 4, 0, 0, "Fortune III", "Draw 3 cards.", "Three diamonds from one ore. Lucky."),
-    DIAMONDS("diamonds", "Diamonds!", Kind.SPELL, 5, 0, 0, "Diamonds!", "Draw 3 cards and heal your hero 3 hearts.", "...found on level eleven, of course."),
+    DIAMONDS("diamonds", "Diamonds!", Kind.SPELL, 6, 0, 0, "Diamonds!", "Draw 3 cards and heal your hero 3 hearts.", "...found on level eleven, of course."),
     EFFICIENCY_PICKAXE("efficiency_pickaxe", "Efficiency Pickaxe", Kind.SPELL, 3, 0, 0, "Efficiency V", "A unit of yours gets +2 attack and Trample: extra damage hits the player. Drop it on one.", "Mines faster than you can think."),
     TRIAL_SPAWNER("trial_spawner", "Trial Spawner", Kind.BLOCK, 5, 0, 3, "Trial Wave", "End of your turn: two 1/1 Quick Silverfish.", "Beat the trial. Get the key. Do it again."),
     HEAVY_CORE("heavy_core", "Heavy Core", Kind.BLOCK, 4, 0, 3, "Mace Core", "Your units +1 attack while it stands. When its time runs out: 3 damage to every enemy unit.", "Heavy enough to fall right through the world."),

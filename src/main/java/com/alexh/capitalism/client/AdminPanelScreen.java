@@ -189,6 +189,7 @@ public class AdminPanelScreen extends Screen {
         {"/townhall appoint <office> <player>", "Gives a player a town office."},
         {"/townhall remove <office>", "Empties a town office."},
         {"/admin teleport town [player]", "Sends you (or that player) to one of the park's spawn points in town."},
+        {"/admin teleport far [player]", "(testing) Drops you (or that player) on the ground 100,000 blocks out in a random direction: further than anyone explores, far from the world's edge."},
         {"Calendar & events", null},
         {"/admin calendar set <season> <day>", "Moves the date (keeps the time of day). Year optional."},
         {"/admin calendar next", "Jumps to the next morning."},

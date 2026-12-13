@@ -385,3 +385,6 @@ pistons and explosions can't move it.
 
 ## Teleport to town
 - `/admin teleport town [player]` (ops): sends you, or that player, to one of the park's spawn points (`town/TownHall`, `WorldStart.sendToSpawn`), from any dimension.
+- `/admin teleport far [player]` (ops, for testing): drops you, or that player, on the ground 100,000 blocks from
+  town in a random direction (`TownHall.FAR_BLOCKS`): further than anyone gets exploring, nowhere near the world's edge.
+  Overworld only; `/admin teleport town` brings them back.

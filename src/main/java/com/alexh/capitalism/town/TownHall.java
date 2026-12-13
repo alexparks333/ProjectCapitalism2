@@ -185,11 +185,17 @@ public class TownHall extends SavedData {
                 .then(Commands.argument("about", StringArgumentType.greedyString())
                     .executes(c -> meeting(c.getSource(), StringArgumentType.getString(c, "about"))))));
         // /admin teleport town [player]: to one of the park's spawn points (core/WorldStart), yourself or that player
+        // /admin teleport far [player]: (testing) onto the ground FAR_BLOCKS from town in a random direction: further than
+        // anyone gets exploring, nowhere near the world's edge
         event.getDispatcher().register(Commands.literal("admin").requires(Commands.hasPermission(OPS)).then(Commands.literal("teleport")
             .then(Commands.literal("town")
                 .executes(c -> toTown(c, c.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
-                    .executes(c -> toTown(c, net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))))));
+                    .executes(c -> toTown(c, net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))))
+            .then(Commands.literal("far")
+                .executes(c -> toFar(c, c.getSource().getPlayerOrException()))
+                .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                    .executes(c -> toFar(c, net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))))));
         // /townannounce <message>: the Mayor (or an operator) tells the whole town, bottom middle of every screen
         event.getDispatcher().register(Commands.literal("townannounce")
             .then(Commands.argument("message", StringArgumentType.greedyString())
@@ -200,6 +206,20 @@ public class TownHall extends SavedData {
         com.alexh.capitalism.core.WorldStart.sendToSpawn(player);
         String who = player.getGameProfile().name();
         c.getSource().sendSuccess(() -> Component.literal("Sent " + who + " to a town spawn point."), true);
+        return 1;
+    }
+
+    static final int FAR_BLOCKS = 100_000;
+
+    private static int toFar(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> c, ServerPlayer player) {
+        double a = Math.random() * Math.PI * 2;
+        int x = (int) (Math.cos(a) * FAR_BLOCKS), z = (int) (Math.sin(a) * FAR_BLOCKS);
+        String who = player.getGameProfile().name();
+        if (!Town.teleportOnTop(player, x, z)) {
+            c.getSource().sendFailure(Component.literal(who + " isn't in the overworld."));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Sent " + who + " far away, to " + x + ", " + z + ". /admin teleport town brings them back."), true);
         return 1;
     }
 
