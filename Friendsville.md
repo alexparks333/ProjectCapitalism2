@@ -423,29 +423,43 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
   the turn it's played and wakes on your next turn (Quick units never sleep). Then **attack** with each awake unit
   once (they glow green): drag it onto Shellby's plate or one of his units (lit red; a Guard first). Two units hit
   each other (a Ranged one takes none back); a unit at 0 hearts is knocked out. Then **End Turn** (or Space).
-- **Epic cards** each have their own show (`client/EpicFx`), on the table (no banner, no big card in the middle:
-  played, it goes to its spot like any card; Shellby's still shows big on the left first):
-  - **Entrance**: lightning strikes the Charged Creeper down; the Ender Dragon swoops in and bursts purple; the Wither
-    darkens the table and three skulls circle out of it; Steve lands in flying dirt and grass; rain pours on the Weeping
-    Shrine; Chad-Steve slams down (dust ring, big shake); the Sculk Horror shrieks rings across the table; gold rains on
-    Pigbat; a poison cloud round the Old Creeper; a snow burst for the Mountain Goat; for the Gentle Enderman the table
-    goes dark, a black void tears open, a towering shadow Enderman with glowing purple eyes rises out of it and blinks
-    into its card; a giant sword falls out of the sky into the Sword in the Stone (cracks across the table, a gold
-    shockwave, flying stone; the sword stays standing in it a moment); Home Sweet Home's warm glow and embers; a totem
-    burst for the Undying Captain; dust for the Llama Caravan; a bee swarm settles on the Busy Bee; the Night Runner
-    dashes in on speed lines; runes close in on the Cursed Tome. The spells: Herobrine puts the lights out (two white
-    eyes, static), Bring the Night brings stars and the moon, Skeleton Trap a lightning storm, Ender Snatch a pull of
-    End particles.
-  - **On the table** each keeps an aura in its colours: the Charged Creeper's blue swirl and a ring of crackling
-    electricity, End particles off the Dragon, smoke off the Wither, experience orbs round Steve, tears from the
-    Shrine, Chad-Steve's red pulse, the Sculk Horror's vibrations, gold glints on Pigbat, bubbles off the Old Creeper,
-    snow on the Goat, End particles drawn into the Enderman, a beam of light on the Sword, embers off Home, totem
-    sparkles round the Captain, dust round the Caravan, bees round the Bee, speed lines and red eyes on the Runner,
-    runes round the Tome.
-  - **Powers and attacks** in its colours and its own bits (snowflakes, drops, runes, smoke...). Their own shows: the
-    Charged Creeper's Death Knell swells, flashing white faster and faster with a hiss, then goes off in a blue-white
-    blast (lightning to everything it hits, huge shockwaves, smoke and rubble, a big shake); the Wither's skulls fly at
-    their targets; the Ender Dragon breathes a sweep of purple fire; Skeleton Trap's lightning strikes the enemy.
+- **Epic cards** each have their own show (`client/EpicFx`), drawn from what's on the card, on the table (no banner,
+  no big card in the middle: played, it goes to its spot like any card; Shellby's still shows big on the left first).
+  The blocks (Weeping Shrine, Sword in the Stone, Home Sweet Home, Cursed Tome) do theirs at their item spot:
+  - **Entrance**: Pigbat: a flock of pink pigbats flaps in from both sides, swirls round its spot and dives in, a
+    jackpot of spinning gold coins and nuggets bursting out. Steve: a grass block drops, a diamond pickaxe cracks it
+    open, and he's inside (experience flying in). Chad-Steve: his shadow grows, he ground-pounds down (crater cracks,
+    a comic POW, his white eyes flaring). The Charged Creeper: struck down by lightning. The Weeping Shrine: rain, the
+    stone face rises out of the table, its eyes light and the tears burst out. The Ender Dragon: its silhouette flies
+    across the whole screen, wings beating, then it dives in a purple blast. The Sculk Horror: sculk veins spread over
+    the table, then a shriek of sonic rings. The Wither: small, glowing blue and shaking as soul sand is sucked in, then
+    it explodes, its three skulls flying out. The Old Creeper: a giant Creeper face looms and shrinks into its spot. The
+    Mountain Goat: a leap in out of a snow squall. The Gentle Enderman: a black void, a towering shadow Enderman rising
+    out of it, poppy petals. The Sword in the Stone: a giant sword slams into the stone (cracks, a gold shockwave). Home
+    Sweet Home: a cottage builds itself block by block, windows light, then it shrinks into the card. The Undying
+    Captain: a Totem of Undying spins up big in the middle and pops. The Llama Caravan: three llamas in red carpets
+    march in. The Busy Bee: flowers bloom along the table and the bee loops in on a dotted flight path. The Night
+    Runner: sprints in on speed lines, two Creepers chasing. The Cursed Tome: an old book falls open, runes pour out, a
+    green eye opens in its pages. The spells: Herobrine puts the lights out (two white eyes, glitches), Bring the
+    Night brings stars, the moon and eyes opening all over the dark, Skeleton Trap a lightning storm, Ender Snatch
+    black tendrils reaching in from the screen's edges and a red maw.
+  - **On the table** each keeps an aura: two pigbats looping round Pigbat over a lava glow, dropping nuggets;
+    experience orbs round Steve; Chad-Steve's eyes flaring and a red pulse; the Charged Creeper's blue swirl and
+    crackling ring; tears running down the Shrine's face into a ripple; the Dragon's burning eyes and breath; sculk
+    veins with souls running along them round the Sculk Horror; three skulls circling the Wither; ooze off the Old
+    Creeper; snow and frosty breath on the Goat; the Enderman's eyes and falling poppy petals; a beam of light and a
+    glint down the Sword; chimney smoke and autumn leaves off Home; a little turning totem by the Captain; a tiny llama
+    trotting under the Caravan; bees and flowers round the Bee; rain and red eyes on the Runner; runes and a blinking
+    green eye on the Tome.
+  - **Powers and attacks**: the Charged Creeper's Death Knell swells, flashing white faster and faster, then a
+    blue-white blast with lightning to everything it hits; the Wither's skulls fly on curving paths; the Dragon's eyes
+    blaze and it breathes purple fire; Skeleton Trap's lightning; the Shrine's flood is a wave rolling across the table
+    (its healing, tears arcing over); Steve's pickaxe flies to each item and smashes it; Herobrine glitches a unit and
+    it breaks up into white pixels; Ender Snatch's black tendril and claw grab the unit; the Llamas lob a glob of spit;
+    the Bee's stinger (and its healing: a bee carrying honey); the Captain's knell pops a totem and the card flies back
+    to the hand; the Tome's eye opens and a beam of runes reaches the unit; the Enderman's draw floats a poppy to the
+    hand; the Goat's and Home's healing send hearts; Pigbat's knell scatters its bats and streams gold coins to its
+    owner's plate. Attacks hit with their own blow (Chad-Steve's POW, the Old Creeper's skull mark, gold, snow, souls...).
   Commons, Uncommons and Rares play as before.
 - **Shellby** plays the cards he likes best (units, items, spells on good targets), then attacks: he goes for the win
   when he can, takes good trades, and otherwise hits you; then a Swiftness on a unit that's hit already.

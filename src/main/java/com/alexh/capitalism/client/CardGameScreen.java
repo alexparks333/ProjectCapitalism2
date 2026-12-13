@@ -135,6 +135,10 @@ public class CardGameScreen extends Screen {
         public int height() {
             return CardGameScreen.this.height;
         }
+
+        public float[] plate(int side) {
+            return new float[]{CardGameScreen.this.rowCx, CardGameScreen.this.plateY(side)};
+        }
     });
     private boolean dragging, left;
     // the turn timer (CardGame.turnSeconds: longer as the game goes on): counting from when your turn could start (Shellby's played out)
@@ -187,7 +191,7 @@ public class CardGameScreen extends Screen {
         this.epicHit = false;
         this.epicFx.newStep();
         // an Epic with its own show plays its own sound (the Charged Creeper hisses: the bang comes when it goes off)
-        boolean ownSound = this.epicUser(s) >= 0 && this.epicFx.startSound(TradingCard.values()[this.epicUser(s)], s.get(FX));
+        boolean ownSound = this.epicUser(s) >= 0 && this.epicFx.startSound(TradingCard.values()[this.epicUser(s)], s.get(FX), s.get(ATK_SIDE) >= 0);
         if (!ownSound && this.epicUser(s) >= 0) sound(SoundEvents.BEACON_POWER_SELECT, 1.4F);
         if (s.get(PLAYED) >= 0) {
             TradingCard c = TradingCard.values()[s.get(PLAYED)];
@@ -249,7 +253,8 @@ public class CardGameScreen extends Screen {
     // how long a step's lead-in lasts (a wind-up and lunge, or a shot flying), before what it does shows
     private long lead(Step s) {
         int epic = this.epicUser(s);
-        if (epic >= 0 && EpicFx.replaces(TradingCard.values()[epic], s.get(FX))) return EpicFx.lead(TradingCard.values()[epic], s.get(FX), 0);
+        long own = epic >= 0 ? EpicFx.ownLead(TradingCard.values()[epic], s.get(FX), s.get(ATK_SIDE) >= 0) : -1;
+        if (own >= 0) return own;
         return this.plainLead(s);
     }
 
@@ -968,7 +973,23 @@ public class CardGameScreen extends Screen {
                     emptySpot(g, x, rowY, this.iw, this.ih, can ? (this.itemSpotAt(0, mouseX, mouseY) == j ? 0x7060C060 : 0x4060C060) : 0x40000000);
                     this.centered(g, "item", x, rowY - 3, 0.6F, 0x50E3B44C);
                 } else {
-                    this.drawItem(g, TradingCard.values()[item], b.itemTurns(side, j), x, rowY);
+                    TradingCard ic = TradingCard.values()[item];
+                    boolean entering = b == s && this.epicPlay(s) && s.get(PLAYED_SIDE) == side && s.get(SRC_INDEX) == -10 - j;
+                    if (entering) {
+                        // an Epic block coming into its spot: its own way in (EpicFx)
+                        float[] pose = this.epicFx.entryPose(ic, ms - this.entryStart(s), this.width, this.height);
+                        if (pose[3] != 0) {
+                            g.pose().pushMatrix();
+                            g.pose().translate(x + pose[0], rowY + pose[1]);
+                            g.pose().scale(pose[2], pose[2]);
+                            g.pose().translate(-x, -rowY);
+                            this.drawItem(g, ic, b.itemTurns(side, j), x, rowY);
+                            g.pose().popMatrix();
+                        }
+                    } else {
+                        this.drawItem(g, ic, b.itemTurns(side, j), x, rowY);
+                    }
+                    if (EpicFx.epic(ic) && (!entering || ms - this.entryStart(s) > 500)) this.epicFx.aura(g, ic, x, rowY, this.iw, this.ih, now, dt);
                 }
             }
             // the unit spots
@@ -1016,8 +1037,10 @@ public class CardGameScreen extends Screen {
         if (this.epicPlay(s)) {
             TradingCard ec = TradingCard.values()[s.get(PLAYED)];
             int es = s.get(PLAYED_SIDE);
-            float[] at = ec.isSpell() ? this.castPos(es) : new float[]{this.slotX(s.get(SRC_INDEX), this.slots(s, es)), this.rowY(es)};
-            this.epicFx.entry(g, ec, at[0], at[1], this.tw, this.th, ms - this.entryStart(s), now, dt);
+            boolean item = s.get(SRC_INDEX) <= -10;
+            float[] at = ec.isSpell() ? this.castPos(es) : item ? new float[]{this.itemX(-10 - s.get(SRC_INDEX)), this.rowY(es)}
+                : new float[]{this.slotX(s.get(SRC_INDEX), this.slots(s, es)), this.rowY(es)};
+            this.epicFx.entry(g, ec, at[0], at[1], item ? this.iw : this.tw, item ? this.ih : this.th, ms - this.entryStart(s), now, dt);
         }
         // where a dragged unit would go
         if (dragUnit && this.onYourRow(mouseX, mouseY) && s.units(0) < s.get(YOU_SLOTS)) {
@@ -1332,7 +1355,7 @@ public class CardGameScreen extends Screen {
         }
         if (fx == FX_NONE) return;
         int epic = this.epicUser(s);
-        if (epic >= 0 && EpicFx.replaces(TradingCard.values()[epic], fx)) return;
+        if (epic >= 0 && EpicFx.replaces(TradingCard.values()[epic], fx, s.get(ATK_SIDE) >= 0)) return;
         List<float[]> targets = this.targets(s);
         float t = lead <= 0 ? 1 : Math.min(1, ms / (float) lead);
         // the targets, bracketed while it's on its way
@@ -1604,7 +1627,10 @@ public class CardGameScreen extends Screen {
         if (this.epicUser(s) < 0 || this.prev == null) return;
         boolean atk = s.get(ATK_SIDE) >= 0;
         float[] src = atk ? this.pos(s.get(ATK_SIDE), s.get(ATK_INDEX)) : this.pos(s.get(SRC_SIDE), s.get(SRC_INDEX));
-        this.epicFx.use(g, TradingCard.values()[this.epicUser(s)], s.get(FX), src, this.targets(s), ms, this.lead(s), this.duration(s), now, dt, this.tw, this.th);
+        boolean item = !atk && s.get(SRC_INDEX) <= -10;
+        int side = atk ? s.get(ATK_SIDE) : s.get(SRC_SIDE);
+        this.epicFx.use(g, TradingCard.values()[this.epicUser(s)], s.get(FX), side, atk, src, this.targets(s), ms, this.lead(s), this.duration(s), now, dt,
+            item ? this.iw : this.tw, item ? this.ih : this.th);
     }
 
     // "YOUR TURN" / "SHELLBY'S TURN" sweeping across the middle as a turn starts
