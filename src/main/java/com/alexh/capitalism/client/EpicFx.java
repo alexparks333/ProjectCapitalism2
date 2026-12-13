@@ -1637,49 +1637,37 @@ final class EpicFx {
         }
     }
 
-    // (a spell) night falls; the Night Runner sprints across the screen on speed lines, two Creepers hot on his heels
-    // (they're the ones that come onto the table)
+    // he bursts in at a sprint on speed lines, two Creepers hot on his heels
     private void entryRunner(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, float dt) {
         if (this.once("sound")) {
             sound(SoundEvents.PHANTOM_SWOOP, 1.3F, 0.7F);
-            sound(SoundEvents.CREEPER_PRIMED, 1.2F, 0.5F);
+            sound(SoundEvents.CREEPER_PRIMED, 1.2F, 0.4F);
         }
-        float dark = Math.min(1, e / 250F) * Math.max(0, 1 - Math.max(0, e - 1250) / 350F);
-        g.fill(0, 0, W, H, alpha(0x050818, 0.55F * dark));
-        if (chance(160 * dark, dt)) {
-            P q = this.add(Kind.DROP, rnd() * W * 1.2F, -4, -40, 300, 0.9F, 3, 0x6090A8D0, 0, true);
+        g.fill(0, 0, W, H, alpha(0x050818, 0.35F * (landed ? Math.max(0, 1 - after * 1.6F) : before)));
+        float lead = -(1 - Math.min(1, e / (float) hit)) * W * 0.7F;
+        if (chance(220, dt)) {
+            P q = this.add(Kind.STREAK, x + lead + w / 2, y + (rnd() - 0.5F) * h, -320, 0, 0.3F, 3 + rnd() * 4, 0xC0FFFFFF, 0, true);
             if (q != null) q.drag = 0;
         }
-        float run = Math.min(1, e / 1250F);
-        float ground = H * 0.55F;
-        float aw = Math.max(40, H * 0.16F), ah = aw * 75 / 110;
-        float rx = -aw + run * (W + aw * 2.5F);
-        float bob = (float) Math.abs(Math.sin(e / 70.0)) * ah * 0.08F;
-        if (chance(260 * dark, dt)) {
-            P q = this.add(Kind.STREAK, rx - aw * 0.4F, ground - ah * (0.2F + rnd() * 0.8F), -340, 0, 0.3F, 3 + rnd() * 5, 0xC0FFFFFF, 0, true);
-            if (q != null) q.drag = 0;
-        }
-        // the runner: his card's picture, leaning into the sprint, red eyes glowing
-        g.pose().pushMatrix();
-        g.pose().translate(rx, ground - ah / 2 - bob);
-        g.pose().rotate(0.12F);
-        art(g, TradingCard.NIGHT_RUNNER, 0, 0, aw, ah, 0xFFFFFFFF);
-        frame(g, 0, 0, aw, ah, 1, 0xFF1A1A2A);
-        g.pose().popMatrix();
-        float[] ey = onArt(rx, ground - ah / 2 - bob, aw + 4, ah + 4, 0.62F, 0.62F);
-        flare(g, ey[0] - 3, ey[1], 6, 0.9F, 0xFF3030);
-        flare(g, ey[0] + 3, ey[1], 6, 0.9F, 0xFF3030);
-        if (chance(40, dt)) this.add(Kind.SMOKE, rx - aw * 0.4F, ground, -30 - rnd() * 20, -8, 0.6F, 2 + rnd() * 2, 0x80605870, 0, true);
-        // the Creepers, hopping after him
-        float cs = Math.max(2, aw / 16);
+        float cs = Math.max(1.5F, h / 20F);
         for (int k = 0; k < 2; k++) {
-            float cx = rx - aw * (1.2F + k * 0.8F);
-            float hop = (float) Math.abs(Math.sin(e / 85.0 + k * 1.3)) * ah * 0.35F;
-            creeperFace(g, cx, ground - cs * 4 - hop, cs, 0xFF4ABE4A, 0xFF0A1A0A);
-            if (hop < ah * 0.05F && this.once("hop" + k + "_" + e / 230)) sound(SoundEvents.SLIME_SQUISH_SMALL, 1.4F, 0.3F);
+            float chase = Math.min(1, e / (float) (hit + 300));
+            float hop = (float) Math.abs(Math.sin(e / 80.0 + k)) * h * 0.1F;
+            float cx = -30 - k * cs * 12 + (x - w * 1.4F - k * cs * 12 + 30) * chase;
+            if (e < hit + 600) creeperFace(g, cx, y - hop, cs, 0xFF4ABE4A, 0xFF0A1A0A);
         }
-        long step = e / 110;
-        if (e < 1250 && this.once("step" + step)) sound(SoundEvents.GRASS_STEP, 1.2F, 0.6F);
+        long step = e / 90;
+        if (e < hit && this.once("step" + step)) sound(SoundEvents.GRASS_STEP, 1.2F, 0.7F);
+        if (landed && this.once("land")) {
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 0.8F);
+            this.host.shake(5);
+            this.burst(x, y + h / 2, 30, 160, 180, 2, new int[]{0xFF8A7058, 0xFF6A5A4A}, Kind.CHUNK, true);
+        }
+        if (landed && after < 0.4F) {
+            float[] ey = onArt(x, y, w, h, 0.62F, 0.62F);
+            g.fill((int) ey[0] - 5, (int) ey[1], (int) ey[0] - 1, (int) ey[1] + 2, 0xFFFF3030);
+            g.fill((int) ey[0] + 1, (int) ey[1], (int) ey[0] + 5, (int) ey[1] + 2, 0xFFFF3030);
+        }
     }
 
     // an old book appears over the spot and falls open; runes pour out; a green eye opens in its pages and glares;
