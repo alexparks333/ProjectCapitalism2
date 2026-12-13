@@ -359,6 +359,11 @@ $cards = [ordered]@{
     allay         = @{ kind = 'passive'; aura = '#60D8FF'; boxes = @((Bx 'entity\allay\allay.png' 16 14 0 5 8 -0.5 -1 -6 @{ gd = 0.3 }), (Bx 'entity\allay\allay.png' 0 10 3 4 2 1 -4 1.5),
         (Bx 'entity\allay\allay.png' 0 0 5 5 5 0 0 0 @{ glow = 1 }), (Bx 'entity\allay\allay.png' 16 14 0 5 8 4.5 -1 -6 @{ gd = 0.3 })) }
     creaking_heart = @{ kind = 'block'; aura = '#FF9030'; boxes = @((Blk 'creaking_heart_top_awake' 'creaking_heart_awake' 'creaking_heart_awake')) }
+    # a Base Set Epic added later (last here so no other card's sparkles move)
+    guardians_trove = @{ kind = 'hostile'; epic = 'guardians_trove.png'; crop = @(150, 0, 376, 526) }
+    unbroken_oak    = @{ kind = 'neutral'; epic = 'unbroken_oak.png'; crop = @(230, 22, 516, 723) }
+    trapped_chest   = @{ kind = 'hostile'; boxes = @((Bx 'entity\chest\trapped.png' 0 19 14 10 14 0 0 0), (Bx 'entity\chest\trapped.png' 0 0 14 5 14 0 9 0), (Bx 'entity\chest\trapped.png' 0 0 2 4 1 6 7 14)) }
+    time_forgotten  = @{ kind = 'art'; secret = $true; ultra = $true; epic = 'time_forgotten.png'; crop = @(0, 112, 756, 1058); bits = 32 }
 }
 
 # a flat item picture (its layers, a tinted one multiplied by its colour), 16 x 16
@@ -414,11 +419,12 @@ $rarities = @{
     rare     = @{ c = (C '#3E7FD9'); d = (C '#1C3F78') }
     epic     = @{ c = (C '#9A4FD6'); d = (C '#4A1E70') }
     secret   = @{ c = (C '#FF70C8'); d = (C '#FFFFFF') }
+    ultra    = @{ c = (C '#FFB040'); d = (C '#5A3008') }
 }
 $rarityOf = @{ witch = 'uncommon'; blaze = 'uncommon'; ghast = 'uncommon'; enderman = 'uncommon'; piglin = 'uncommon'; iron_golem = 'uncommon'; ender_chest = 'uncommon'; shulker_box = 'uncommon'; potion_of_swiftness = 'uncommon' }
 foreach ($r in 'spider_jockey', 'chicken_jockey', 'wither_skeleton', 'evoker', 'ravager', 'piglin_brute', 'elder_guardian', 'snow_golem', 'mooshroom',
     'totem_of_undying', 'beacon', 'respawn_anchor', 'enchanted_golden_apple', 'lingering_poison', 'netherite_sword') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror') { $rarityOf[$r] = 'epic' }
+foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_burning_skull', 'ssp_overworld_sunset', 'ssp_the_miner', 'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'ssp_key_keeper') { $rarityOf[$r] = 'secret' }
 foreach ($r in 'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core',
@@ -427,19 +433,20 @@ foreach ($r in 'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find'
 $minerGlory = @('silverfish', 'bat', 'cave_spider', 'axolotl', 'goat', 'armadillo', 'copper_golem', 'glow_squid', 'hoglin', 'strip_mine', 'coal', 'raw_iron', 'torch', 'rail',
     'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire',
     'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core', 'magma_cube', 'allay', 'creaking_heart',
-    'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home',
+    'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'unbroken_oak',
     'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'ssp_key_keeper')
 # End Stone's cards (their set mark: an End Stone block)
 $endStone = @('endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
     'eye_of_ender', 'splash_regeneration', 'golden_carrot_feast', 'end_rod', 'purpur_pillar', 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami',
     'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed', 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg',
     'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist', 'undying_captain',
-    'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'ender_snatch', 'cursed_tome', 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey')
+    'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'ender_snatch', 'cursed_tome', 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey', 'time_forgotten', 'trapped_chest')
 foreach ($r in 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami', 'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg', 'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard') { $rarityOf[$r] = 'rare' }
+foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'trapped_chest') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey') { $rarityOf[$r] = 'secret' }
+$rarityOf['time_forgotten'] = 'ultra'
 function SetMark($g, [string]$id) {
     if ($endStone -contains $id) { Sharp $g (Tex 'block\end_stone.png') 0 0 16 16 13 167 0.5 }
     elseif ($minerGlory -contains $id) { Sharp $g (Tex 'item\iron_pickaxe.png') 0 0 16 16 13 167 0.5 }
@@ -669,7 +676,9 @@ function DrawSecret([string]$id, $card, [int]$seed) {
     $g = NewGraphics $bmp
     $tp = TierLook $tier
     $prism = @((C '#FF70C8'), (C '#FFD860'), (C '#FFFFFF'), (C '#70FFB0'), (C '#70C8FF'), (C '#C080FF'), (C '#FFFFFF'), (C '#FF70C8'))
-    $line = if ($tp) { $tp.line } else { C '#FFE0F4' }
+    # an Ultra Rare's foil: amber, sand-gold and sea-glass
+    if ($card.ultra) { $prism = @((C '#FFB040'), (C '#FFE8A0'), (C '#FFFFFF'), (C '#60E0D0'), (C '#B07030'), (C '#FFD860'), (C '#FFFFFF'), (C '#FFB040')) }
+    $line = if ($tp) { $tp.line } elseif ($card.ultra) { C '#FFF0C8' } else { C '#FFE0F4' }
     Foil $g 0 0 128 176 $(if ($tp) { $tp.foil } else { $prism })
     if ($tp -and $tier -eq 5) { LavaCracks $g $seed }
     Outline $g (C '#120814') 0 0 127 175
@@ -696,8 +705,8 @@ function DrawSecret([string]$id, $card, [int]$seed) {
     Rect $g (C '#1A0A20' 235) 23 136 104 145
     # the footer line, the rainbow star glowing
     Foil $g 5 162 118 1 $(if ($tp) { $tp.foil } else { $prism })
-    $gl = New-Object Drawing.SolidBrush (C '#FF90D8' 110); $g.FillEllipse($gl, 55.5, 159, 16, 16); $gl.Dispose()
-    RarityMark $g 'secret' 63.5 168
+    $gl = New-Object Drawing.SolidBrush $(if ($card.ultra) { C '#FFC060' 130 } else { C '#FF90D8' 110 }); $g.FillEllipse($gl, 55.5, 159, 16, 16); $gl.Dispose()
+    RarityMark $g $(if ($card.ultra) { 'ultra' } else { 'secret' }) 63.5 168
     # sparkles, and prism stars on the corners
     $rnd = New-Object Random ($seed + 23)
     for ($n = 0; $n -lt 5; $n++) { Sparkle $g ($rnd.Next(10, 118)) ($rnd.Next(28, 120)) (1.5 + $rnd.NextDouble() * 2) ([Drawing.Color]::FromArgb(210, 255, 255, 255)) }
@@ -1247,7 +1256,10 @@ $sheet = New-Object Drawing.Bitmap (8 * 132 + 4), (($rows + 2) * 180 + 4 + 40)
 $sg = [Drawing.Graphics]::FromImage($sheet)
 $sg.Clear((C '#30343A'))
 $i = 0
+# make_cards.ps1 only <id> <id>...: just those cards (their sparkle seeds stay the same)
+$onlyIds = if ($args[0] -eq 'only') { @($args | Select-Object -Skip 1) } else { $null }
 foreach ($id in $cards.Keys) {
+    if ($onlyIds -and $onlyIds -notcontains $id) { $i++; continue }
     $face = if ($cards[$id].epic) { DrawEpic $id $cards[$id] (1000 + $i * 37) } else { DrawCard $id $cards[$id] (1000 + $i * 37) }
     $face.Save((Join-Path $guiOut "$id.png"), [Drawing.Imaging.ImageFormat]::Png)
     # an Epic's numbered versions (/25 /10 /5 /1), for the gallery (tools/card_tiers)
@@ -1275,6 +1287,7 @@ foreach ($id in $cards.Keys) {
     $face.Dispose(); $icon.Dispose()
     $i++
 }
+if ($onlyIds) { "cards: only " + ($onlyIds -join ', '); exit }
 $back = DrawBack; $back.Save((Join-Path $guiOut 'back.png'), [Drawing.Imaging.ImageFormat]::Png)
 $sg.DrawImage($back, 4 + 0 * 132, 4 + $rows * 180); $back.Dispose()
 # the three sets' packs: Base Set violet to teal; Miner Glory deep stone to copper; End Stone the void to purpur

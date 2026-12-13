@@ -78,6 +78,10 @@ public final class CardGame {
         // erased (Herobrine): nothing saves it, and its "when it dies" doesn't happen
         boolean erased;
         int poison;
+        // the unit a Trapped Chest ate (its owner gets it back when the chest dies) and how many of the chest's turns
+        // it's been in there (at 3 it's swallowed for good: null again)
+        TradingCard swallowed;
+        int swallowTurns;
 
         Unit(TradingCard card) {
             this.card = card;
@@ -135,7 +139,7 @@ public final class CardGame {
         }
     }
 
-    private record Death(int side, int index, TradingCard card, boolean small, boolean respawned) {
+    private record Death(int side, int index, TradingCard card, boolean small, boolean respawned, TradingCard swallowed) {
     }
 
     private final BlockPos table;
@@ -640,7 +644,7 @@ public final class CardGame {
                 }
                 if (u.hp <= 0) {
                     units.remove(i);
-                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased, u.respawned));
+                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased, u.respawned, u.swallowed));
                     caption += " " + u.name() + " is knocked out!";
                 }
             }
@@ -654,6 +658,16 @@ public final class CardGame {
         while (!this.deaths.isEmpty() && this.over == 0) {
             Death d = this.deaths.removeFirst();
             if (!d.small) CardAbilities.died(this, d.side, d.index, d.card);
+            // a Trapped Chest breaks open: what it ate goes back to its owner (fresh, asleep; lost if their row is full)
+            if (d.swallowed != null && this.over == 0) {
+                int back = this.summon(1 - d.side, d.swallowed, this.sides[1 - d.side].units.size());
+                if (back >= 0) {
+                    this.from(1 - d.side, back, d.swallowed, CardGamePacket.FX_NONE);
+                    this.event("The Trapped Chest breaks open: " + d.swallowed.title + " climbs back out!", -1, -1);
+                } else {
+                    this.say("The Trapped Chest breaks open, but there's no room: " + d.swallowed.title + " is lost.");
+                }
+            }
             // the Sculk Horror: its side's Death Knells happen twice
             if (!d.small && this.over == 0 && d.card.moveText.contains("Death Knell") && d.card != TradingCard.UNDYING_CAPTAIN && this.hasUnit(d.side, TradingCard.SCULK_HORROR)) {
                 this.say("The Sculk Horror shrieks: " + d.card.title + "'s Death Knell happens again!");
@@ -995,6 +1009,13 @@ public final class CardGame {
             u.asleep = false;
             u.extraAttacks = 0;
         }
+        // a Trapped Chest's meal: 3 of its turns in there and it's swallowed for good
+        for (Unit u : s.units) {
+            if (u.swallowed != null && ++u.swallowTurns >= 3) {
+                this.say("The Trapped Chest swallows " + u.swallowed.title + " for good!");
+                u.swallowed = null;
+            }
+        }
         this.step(this.mine(p) ? "Your turn! " + s.nether + " Nether." : this.name(p) + "'s turn." + (this.pvp ? " " + s.nether + " Nether." : ""));
         // the turn's card, shown flying from the deck (else it'd only turn up with the next thing that happens);
         // going second, an extra one on the first turn
@@ -1077,10 +1098,13 @@ public final class CardGame {
         Side s = this.sides[p];
         if (card.cost > s.nether) return false;
         if (card == TradingCard.ENDER_SNATCH && s.units.size() >= s.slots()) return false;
+        // the Trapped Chest: b is the enemy unit it eats (any one, if they have any)
+        if (card == TradingCard.TRAPPED_CHEST && !this.sides[1 - p].units.isEmpty() && (b < 0 || b >= this.sides[1 - p].units.size())) return false;
         if (card.isUnit()) return s.units.size() < s.slots();
         if (card.isItem()) return a >= 0 && a < ITEM_SLOTS && s.items[a] == null;
         if (a < 0 || a > 1) return CardAbilities.target(card) == CardAbilities.Target.NONE;
         int n = this.sides[a].units.size();
+        if (b >= 0 && b < n && CardAbilities.spellProof(this.sides[a].units.get(b).card)) return false;
         return switch (CardAbilities.target(card)) {
             case NONE -> true;
             case FRIENDLY_UNIT -> a == p && b >= 0 && b < n;
@@ -1110,7 +1134,7 @@ public final class CardGame {
             this.step(who + (this.mine(p) ? "play " : "plays ") + card.title + (u.ready ? ". It's Quick!" : ". It's asleep this turn."));
             this.played = null;
             CardAbilities.unitPlayed(this, p, at);
-            if (this.over == 0) CardAbilities.played(this, p, card, s.units.indexOf(u), -1, -1);
+            if (this.over == 0) CardAbilities.played(this, p, card, s.units.indexOf(u), card == TradingCard.TRAPPED_CHEST ? 1 - p : -1, card == TradingCard.TRAPPED_CHEST ? b : -1);
             // Sword in the Stone: a unit's "When played" happens twice while it stands
             if (this.over == 0 && card.moveText.contains("When played") && this.has(p, TradingCard.SWORD_IN_THE_STONE) && s.units.indexOf(u) >= 0) {
                 this.say("Sword in the Stone: " + card.title + "'s When played happens again!");
@@ -1161,10 +1185,16 @@ public final class CardGame {
             return;
         }
         Unit t = enemy.units.get(target);
+        // the Guardian's Trove: whatever attacks it loses 1 attack for good, before it hits
+        String guarded = "";
+        if (t.card == TradingCard.GUARDIANS_TROVE && a.atk > 0) {
+            a.atk--;
+            guarded = " The Guardian's eye glares: it loses 1 attack.";
+        }
         int back = CardAbilities.ranged(a.card) ? 0 : t.atk;
         this.hurt(e, target, a.atk);
         if (back > 0) this.hurt(p, attacker, back);
-        String extra = "";
+        String extra = guarded;
         if (a.card == TradingCard.HUSK && t.hp > 0 && t.atk > 0) {
             t.atk--;
             extra = " It loses 1 attack.";
@@ -1267,6 +1297,21 @@ public final class CardGame {
         Side me = this.sides[1], you = this.sides[0];
         if (c.cost > me.nether) return null;
         if (late != (c == TradingCard.POTION_OF_SWIFTNESS)) return null;
+        if (c == TradingCard.TRAPPED_CHEST) {
+            // he eats your best unit (none to eat: hardly worth it)
+            if (me.units.size() >= me.slots()) return null;
+            int best = -1;
+            double bestScore = -1;
+            for (int i = 0; i < you.units.size(); i++) {
+                Unit u = you.units.get(i);
+                double score = u.atk * 2 + u.hp + u.card.cost;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+            return best < 0 ? new Move(hand, me.units.size(), -1, 1) : new Move(hand, me.units.size(), best, 10 + bestScore);
+        }
         if (c.isUnit()) return me.units.size() < me.slots() ? new Move(hand, me.units.size(), 0, c.cost * 2 + c.power + c.hp * 0.5) : null;
         if (c.isItem()) {
             int spot = me.freeItemSlot();

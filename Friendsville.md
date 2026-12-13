@@ -134,7 +134,7 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   tooltip, its icon's edge and its glow and sound when revealed all follow its rarity.
 - **A pack** (`CardSet.roll`, `SLOTS`): 4 cards, revealed in slot order, each slot a little better than the one before:
   slot 1 Common 70% / Uncommon 30%; slot 2 Common 55% / Uncommon 35% / Rare 10%; slot 3 Common 38% / Uncommon 40% /
-  Rare 20% / Epic 2%; slot 4 (anything) Common 15% / Uncommon 40% / Rare 40% / Epic 4% / Secret Rare 1%. No card twice in a pack (a rarity with
+  Rare 20% / Epic 2%; slot 4 (anything) Common 15% / Uncommon 40% / Rare 40% / Epic 4% / Secret Rare 1% / Ultra Rare 0.1% (Common 14.9%). No card twice in a pack (a rarity with
   none left falls back to the one below).
 - **Secret Rares (SSPs)** (`CardRarity.SECRET`, `TradingCard.Kind.ART`): art cards, to collect, **never played** (not in
   a deck, `TradingCard.isArt`; Shellby's deck skips them). Numbered past the set: The Burning Skull 050/049, Overworld
@@ -143,6 +143,14 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   `make_cards.ps1`, `DrawSecret`): the art fills the card in a rainbow prism frame, a slim name plate, a "SECRET RARE"
   ribbon, its flavour and number in a dark band. Revealed with an even longer build-up and a rainbow "SECRET RARE"
   banner; every one pulled is announced to the server.
+- **Ultra Rares** (`CardRarity.ULTRA`, `TradingCard.Kind.ART`, `CardRarity.pastSet`): art cards like the Secret Rares (never
+  played, numbered past the set after them), far rarer: **one pack in 1000 (0.1%, the last slot's Ultra column in
+  `CardSet.SLOTS`, taken from its Common odds; a set with none gives a Rare instead)**. So far only End Stone has one:
+  **Time Forgotten** (the user's art: melted diamond pickaxes, `ultra` in `make_cards.ps1`: an amber, sand-gold and
+  sea-glass foil, an amber star, an "ULTRA RARE" ribbon). Revealed with the longest build-up, an amber flash and an
+  "ULTRA RARE / ONE PACK IN A THOUSAND" banner; announced to the server. Not in the Legendary Pack. Shellby buys one
+  back for **1,000 gold**; numbered /25 2,000, /10 3,000, /5 5,000, 1/1 10,000 (`Serial.sellPrice`). At 6 gold a pack,
+  pulling one costs about 6,000 gold of packs on average, so selling it back never pays for the packs.
 - **The Legendary Pack** (`ModItems.CARD_PACK_LEGENDARY`, `cards/CardItems.LegendaryPack`): **never sold at the Card Shop**.
   **2 cards**, each one on its own **Rare 50% / Epic 40% / Secret Rare 10%** (`CardItems.LEGENDARY_ODDS`), from any of
   the sets (unlocked or not), no card twice. Its Epics and Secret Rares roll numbered like any pack's (below). Black
@@ -150,7 +158,7 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   `gui/cards/pack_legendary.png`, `item/card_pack_legendary.png`); the pack screen shows its own name and odds. Where
   it comes from: a **Sunken Tiki Chest** (33%), the **Sand Crab** (25%), the **Megalodon** (10%), **3 for filling Salty's Logbook**, and one day in 200
   **Daisy's Friendly Mart** (15 tokens, one for the whole server).
-- **Numbered cards** (`cards/Serial`, `cards/SerialPool`; Epics and Secret Rares): every Epic or Secret Rare pulled
+- **Numbered cards** (`cards/Serial`, `cards/SerialPool`; Epics, Secret and Ultra Rares): every one pulled
   rolls 8% **Silver /25**, 4% **Diamond /10**, 2% **Molten /5**, 0.5% **Gold 1/1** (else a plain one). Each card has
   exactly 25, 10, 5 and 1 of them, **for the whole server, ever** (`SerialPool`, saved with the world): a pull takes
   the lowest number still free ("4/25"); the odds never change, so a tier that's all out gives a plain card. A
@@ -178,7 +186,7 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
 - **Selling back to Shellby** (`cards/CardSellMenu`, `client/CardSellScreen`, prices `cards/CardSellBack`): his shop's
   **Sell Cards** button (right of the shop) opens a sell screen: 27 sell spots (cards only) over your inventory. Put in
   (or shift-click in) every card to sell, see the total, press **Sell Cards**: sold in bulk. **Back to Shop** returns;
-  closing hands back what's left in the spots. (Right-clicking him with cards no longer sells.) Common 2 nuggets, Uncommon 3, Rare 2 gold, Epic 30 gold, Secret Rare 50 gold (a pack sells back for about half of what it cost, on average);
+  closing hands back what's left in the spots. (Right-clicking him with cards no longer sells.) Common 2 nuggets, Uncommon 3, Rare 2 gold, Epic 30 gold, Secret Rare 50 gold, Ultra Rare 1,000 gold (a pack sells back for about half of what it cost, on average);
   numbered (`Serial.sellPrice`): a Secret Rare /25 100 gold, /10 200, /5 400, 1/1 800; an Epic 3/4 of that (/25 75,
   /10 150, /5 300, 1/1 600); and its number goes back in the pool. (Not a shop price: it's what he pays.)
 - **Admin:** `/admin cards pool <card>` (each tier's left and which numbers are out), `/admin cards give <card> <tier>`
@@ -300,9 +308,10 @@ game is played on the classic mat.
 | Skeleton Horse | 3 | 2/3 | Quick; Death Knell: a Skeleton joins your side |
 | Guardian | 5 | 3/5 | Guard; Death Knell: every enemy unit loses 1 attack |
 | Sculk Horror (Epic, the user's art) | 4 | 1/9 | While it's on your side, your units' Death Knells happen twice (`CardGame.hasUnit`) |
+| Guardian's Trove (Epic, the user's art; numbered after the Sculk Horror, before the Secret Rares) | 1 | 1/1 | When played: every Nether you have left goes into it, +1/+1 each (play it with 7 Nether: a 7/7); an enemy unit that attacks it loses 1 attack first, for good |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
-Common, 9 Uncommon, 13 Rare, 8 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
+Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
 `TradingCard` and the gallery (`tools/card_gallery.html`, which has a set toggle). Working so far: their keywords
 (Guard: Armadillo, Polar Bear, Creaking, Guardian; Ranged: Bogged; Quick: Silverfish, Breeze; Rage:
 Zoglin); the Breeze's Wind Charge (when played: a random enemy unit back to its owner's hand); end of turn (the
@@ -320,6 +329,7 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Gentle Enderman | 3 | 1/3 | When played: draw a card; end of your turn: draw a card |
 | Sword in the Stone | 5 | item, 3 turns | While it stands, your units' "When played" happens twice (`CardGame` play) |
 | Home Sweet Home | 3 | item, 3 turns | Your Passive units +2 attack and can attack while it stands (`Unit.homed`) |
+| Unbroken Oak | 8 | 5/10 | Guard; can't be targeted by spells (`CardAbilities.spellProof`: no spell can be cast on it; random hits and every-unit spells still reach it) |
 
 Its **Secret Rares** (the user's art, 045-048/044): The End Awaits, Into the Deep, Note Block Kid, The Key Keeper (names are Claude's).
 
@@ -343,7 +353,7 @@ a dead unit left standing, more than 10 cards in hand, an item with no turns lef
 no more than 3 of a card).
 
 **Set 3, End Stone** (`CardSet.END_STONE`, the cards from `ENDERMITE` on in `TradingCard`; set mark an End Stone
-block; 14 Common, 9 Uncommon, 14 Rare, 7 Epic, 3 Secret Rares; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
+block; 14 Common, 9 Uncommon, 15 Rare, 7 Epic, 3 Secret Rares, 1 Ultra Rare; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
 Death Knells). Every ability works (`CardAbilities` / `CardGame`). Shellby's deck is still Base Set only, but the
 Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he plays the easy spells (`consider`).
 
@@ -387,15 +397,16 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Busy Bee | Epic | 3 | 0/5 | Passive; end of your turn: heal your units 2 and your player 2; Death Knell: 4 to a random enemy unit |
 | Night Runner | Epic | 6 | 1/1 | Quick; when played: two Creepers join your side, Quick too (asleep if the enemy has a Bed) |
 | Ender Snatch | Epic | 7 | spell | Take control of an enemy unit (asleep this turn; can't be cast with a full side; Beacon/Home Sweet Home bonuses stay behind) |
-| Cursed Tome | Epic | 5 | item, 3 turns | Start of your turn: Wither a random enemy unit and draw a card |
+| Cursed Tome | Epic | 4 | item, 3 turns | Start of your turn: Wither a random enemy unit and draw a card |
 | End City Looter | R | 4 | 3/3 | When played: a random item from your deck into your hand |
 | Chorus Plant | R | 4 | item, 3 turns | Start of your turn: draw a card. When its time runs out: 2 Chorus Fruits go into your hand |
 | Gravity Flip | R | 4 | spell | Every unit swaps attack and hearts; 0 attack: it dies |
 | Exile to the End | R | 5 | spell | Destroy an enemy unit; its owner draws a card |
 | Echo Shard | R | 3 | spell | Copy a random card from the enemy's hand into yours |
+| Trapped Chest | R | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). Placed on the end of your row; on the screen you click it, then the unit it eats. No art yet: drawn from the vanilla trapped chest |
 
 The Epics are the user's art (`tools/epic_art/`). Its **Secret Rares** (the user's art): Technoblade Never Dies,
-The Chicken King, Street Art Jockey.
+The Chicken King, Street Art Jockey. Its **Ultra Rare**: Time Forgotten (above).
 
 Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster Sleeves (The Challengers, below).
 

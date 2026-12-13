@@ -36,7 +36,7 @@ public final class CardAbilities {
     public static Target target(TradingCard card) {
         return switch (card) {
             case SPLASH_POTION_OF_HARMING -> Target.ANY_UNIT;
-            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH -> Target.ENEMY_UNIT;
+            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST -> Target.ENEMY_UNIT;
             case POTION_OF_LEAPING, CHORUS_FRUIT, ELYTRA, RAW_IRON, EFFICIENCY_PICKAXE -> Target.FRIENDLY_UNIT;
             case POTION_OF_STRENGTH, POTION_OF_SWIFTNESS, ENCHANTED_GOLDEN_APPLE, NETHERITE_SWORD -> Target.FRIENDLY_UNIT;
             default -> Target.NONE;
@@ -49,7 +49,13 @@ public final class CardAbilities {
     public static boolean guard(TradingCard card) {
         return card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
             || card == TradingCard.BRAWLER || card == TradingCard.ARMADILLO || card == TradingCard.POLAR_BEAR || card == TradingCard.CREAKING
-            || card == TradingCard.GUARDIAN || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN;
+            || card == TradingCard.GUARDIAN || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN
+            || card == TradingCard.UNBROKEN_OAK;
+    }
+
+    // a spell can't be cast on it (random hits and every-unit spells still reach it)
+    public static boolean spellProof(TradingCard card) {
+        return card == TradingCard.UNBROKEN_OAK;
     }
 
     // takes no damage back when it attacks
@@ -123,6 +129,36 @@ public final class CardAbilities {
         int e = 1 - p;
         String who = g.mine(p) ? "you" : g.name(p) + "";
         switch (card) {
+            case TRAPPED_CHEST -> {
+                // it eats the chosen enemy unit (gone from the table, no Death Knell) and takes its stats on top of its own
+                CardGame.Side mine = g.side(p), theirs = g.side(1 - p);
+                if (targetIndex >= 0 && targetIndex < theirs.units.size() && index >= 0 && index < mine.units.size()) {
+                    CardGame.Unit food = theirs.units.remove(targetIndex);
+                    CardGame.Unit chest = mine.units.get(index);
+                    int atk = Math.max(0, food.atk), hp = Math.max(0, food.hp);
+                    chest.atk += atk;
+                    chest.hp += hp;
+                    chest.maxHp += hp;
+                    chest.swallowed = food.small ? null : food.card;
+                    chest.swallowTurns = 0;
+                    g.from(p, index, card, FX_BUFF);
+                    g.event("Gulp! The Trapped Chest eats " + food.name() + ": +" + atk + "/+" + hp + "!", -1, -1);
+                }
+            }
+            case GUARDIANS_TROVE -> {
+                // every Nether left goes into it: +1/+1 each
+                CardGame.Side mine = g.side(p);
+                int n = mine.nether;
+                if (n > 0 && index >= 0 && index < mine.units.size()) {
+                    CardGame.Unit u = mine.units.get(index);
+                    mine.nether = 0;
+                    u.atk += n;
+                    u.hp += n;
+                    u.maxHp += n;
+                    g.from(p, index, card, FX_BUFF);
+                    g.event("Hoard! The Guardian's Trove soaks up " + n + " Nether: +" + n + "/+" + n + "!", -1, -1);
+                }
+            }
             case BREEZE -> {
                 g.from(p, index, card, FX_SWIFT);
                 String gone = bounce(g, e);

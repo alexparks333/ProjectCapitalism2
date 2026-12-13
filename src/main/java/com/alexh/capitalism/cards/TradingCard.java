@@ -75,6 +75,8 @@ public enum TradingCard {
     SKELETON_HORSE("skeleton_horse", "Skeleton Horse", Kind.NEUTRAL, 3, 2, 3, "Skeleton Trap", "Quick. Death Knell: its rider stays behind, a Skeleton joins your side.", "Lightning in a storm. Then four of them."),
     GUARDIAN("guardian", "Guardian", Kind.HOSTILE, 5, 3, 5, "Last Laser", "Guard. Death Knell: every enemy unit loses 1 attack.", "Spikes out. Eye open. Always watching."),
     SCULK_HORROR("sculk_horror", "Sculk Horror", Kind.HOSTILE, 4, 1, 9, "Shriek", "While it's on your side, your units' Death Knells happen twice.", "The deep dark woke up angry."),
+    // a Base Set Epic added later (the user's art): numbered after the Rares above, before the Secret Rares
+    GUARDIANS_TROVE("guardians_trove", "Guardian's Trove", Kind.HOSTILE, 1, 1, 1, "Hoard", "When played: spend all your Nether left, +1/+1 for each. An enemy unit that attacks it loses 1 attack first, for good.", "The gold was never his. He just never let anyone take it."),
     SSP_BURNING_SKULL("ssp_burning_skull", "The Burning Skull", Kind.ART, 0, 0, 0, "", "", "Painted by hand. Set alight by choice."),
     SSP_OVERWORLD_SUNSET("ssp_overworld_sunset", "Overworld Sunset", Kind.ART, 0, 0, 0, "", "", "Every adventure should end with a view like this."),
     SSP_THE_MINER("ssp_the_miner", "The Miner", Kind.ART, 0, 0, 0, "", "", "Before the legends, there was a pickaxe."),
@@ -124,6 +126,7 @@ public enum TradingCard {
     GENTLE_ENDERMAN("gentle_enderman", "Gentle Enderman", Kind.NEUTRAL, 3, 1, 3, "A Gift", "When played: draw a card. End of your turn: draw a card.", "It only took the block to give it back."),
     SWORD_IN_THE_STONE("sword_in_the_stone", "Sword in the Stone", Kind.BLOCK, 5, 0, 3, "Worthy", "While it stands, your units' When played happens twice.", "Only the worthy can pull it. Everyone tries anyway."),
     HOME_SWEET_HOME("home_sweet_home", "Home Sweet Home", Kind.BLOCK, 3, 0, 3, "Fireside", "Your Passive units get +2 attack and can attack while it stands.", "Even the sheep will fight for this place."),
+    UNBROKEN_OAK("unbroken_oak", "Unbroken Oak", Kind.NEUTRAL, 8, 5, 10, "Deep Roots", "Guard. Can't be targeted by spells.", "Every axe that tried it is still stuck in it."),
     // Miner Glory's Secret Rares (art cards, numbered past the set, collected, never played)
     SSP_END_AWAITS("ssp_end_awaits", "The End Awaits", Kind.ART, 0, 0, 0, "", "", "One sword. One dragon. One way home."),
     SSP_DEEP_LIGHT("ssp_deep_light", "Into the Deep", Kind.ART, 0, 0, 0, "", "", "Look up. The light is further than you think."),
@@ -173,10 +176,13 @@ public enum TradingCard {
     EXILE("exile", "Exile to the End", Kind.SPELL, 5, 0, 0, "Banish", "Destroy an enemy unit. Its owner draws a card. Drop it on one.", "One way ticket. No return portal."),
     ECHO_SHARD("echo_shard", "Echo Shard", Kind.SPELL, 3, 0, 0, "Echo", "Copy a random card from the enemy's hand into yours.", "It remembers what it heard."),
     ENDER_SNATCH("ender_snatch", "Ender Snatch", Kind.SPELL, 7, 0, 0, "Taken", "Take control of an enemy unit: it moves to your side (asleep this turn). Drop it on one.", "Never look it in the eyes."),
-    CURSED_TOME("cursed_tome", "Cursed Tome", Kind.BLOCK, 5, 0, 3, "Dark Pages", "Start of your turn: Wither a random enemy unit and draw a card.", "Nobody remembers writing it. It remembers all of them."),
+    CURSED_TOME("cursed_tome", "Cursed Tome", Kind.BLOCK, 4, 0, 3, "Dark Pages", "Start of your turn: Wither a random enemy unit and draw a card.", "Nobody remembers writing it. It remembers all of them."),
+    TRAPPED_CHEST("trapped_chest", "Trapped Chest", Kind.HOSTILE, 7, 2, 3, "Gulp", "When played: it eats an enemy unit and gains its stats. When it dies, they get that unit back; after 3 of your turns it's swallowed for good.", "Looks just like the other one. That's the point."),
     SSP_TECHNOBLADE("ssp_technoblade", "Technoblade Never Dies", Kind.ART, 0, 0, 0, "", "", "Long live the King."),
     SSP_CHICKEN_KING("ssp_chicken_king", "The Chicken King", Kind.ART, 0, 0, 0, "", "", "All hail. Bawk."),
     SSP_STREET_JOCKEY("ssp_street_jockey", "Street Art Jockey", Kind.ART, 0, 0, 0, "", "", "Found on a wall in Friendsville. Nobody saw who painted it."),
+    // End Stone's Ultra Rare (an art card: one pack in 1000)
+    TIME_FORGOTTEN("time_forgotten", "Time Forgotten", Kind.ART, 0, 0, 0, "", "", "Even diamond doesn't last forever."),
     VEX("vex", "Vex", Kind.HOSTILE, 1, 1, 1, "Phase Strike", "Quick. Summoned by an Evoker.", "Flies through walls. And through you.");
 
     public enum Kind {
@@ -249,17 +255,17 @@ public enum TradingCard {
         return this.isItem() ? this.hp : 0;
     }
 
-    // the Base Set's 53: 19 Common, 9 Uncommon, 18 Rare, 7 Epic; and past them its 3 Secret Rares
+    // the Base Set's 54: 19 Common, 9 Uncommon, 18 Rare, 8 Epic; and past them its 3 Secret Rares
     public CardRarity rarity() {
         return switch (this) {
             case WITCH, BLAZE, GHAST, ENDERMAN, PIGLIN, IRON_GOLEM, ENDER_CHEST, SHULKER_BOX, POTION_OF_SWIFTNESS -> CardRarity.UNCOMMON;
             case SPIDER_JOCKEY, CHICKEN_JOCKEY, WITHER_SKELETON, EVOKER, RAVAGER, PIGLIN_BRUTE, ELDER_GUARDIAN, SNOW_GOLEM, MOOSHROOM,
                  TOTEM_OF_UNDYING, BEACON, RESPAWN_ANCHOR, ENCHANTED_GOLDEN_APPLE, LINGERING_POISON, NETHERITE_SWORD, PHANTOM, SKELETON_HORSE, GUARDIAN -> CardRarity.RARE;
-            case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR,
-                 THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME -> CardRarity.EPIC;
+            case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE,
+                 THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK -> CardRarity.EPIC;
             case SSP_BURNING_SKULL, SSP_OVERWORLD_SUNSET, SSP_THE_MINER,
                  SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK, SSP_KEY_KEEPER -> CardRarity.SECRET;
-            // Miner Glory: 14 Common, 9 Uncommon, 13 Rare, 8 Epic
+            // Miner Glory: 14 Common, 9 Uncommon, 13 Rare, 9 Epic
             case BOGGED, POLAR_BEAR, SMELT, CAVE_IN, FURNACE, CHEST_MINECART, ANVIL, MOB_SPAWNER, CAMPFIRE -> CardRarity.UNCOMMON;
             case WARDEN, ZOGLIN, CREAKING, SNIFFER, BREEZE, LUCKY_FIND, DIAMONDS, EFFICIENCY_PICKAXE, TRIAL_SPAWNER, HEAVY_CORE,
                  MAGMA_CUBE, ALLAY, CREAKING_HEART -> CardRarity.RARE;
@@ -267,8 +273,9 @@ public enum TradingCard {
             case PILLAGER_SCOUT, SHULKER_SENTRY, COPYCAT, TSUNAMI, MILK_BUCKET, LEVITATION, ELYTRA, END_CRYSTAL, BED -> CardRarity.UNCOMMON;
             case PIGLIN_THIEF, VAMPIRE_BAT, WANDERING_TRADER, MAD_BREWER, DRAGON_EGG, VOID, DRAGONS_BREATH, ENDERMITE_SWARM, ENDER_CHEST_HEIST -> CardRarity.RARE;
             case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME -> CardRarity.EPIC;
-            case END_CITY_LOOTER, CHORUS_PLANT, GRAVITY_FLIP, EXILE, ECHO_SHARD -> CardRarity.RARE;
+            case END_CITY_LOOTER, CHORUS_PLANT, GRAVITY_FLIP, EXILE, ECHO_SHARD, TRAPPED_CHEST -> CardRarity.RARE;
             case SSP_TECHNOBLADE, SSP_CHICKEN_KING, SSP_STREET_JOCKEY -> CardRarity.SECRET;
+            case TIME_FORGOTTEN -> CardRarity.ULTRA;
             default -> CardRarity.COMMON;
         };
     }
@@ -289,13 +296,13 @@ public enum TradingCard {
         if (this.set() == null) return "TOKEN";
         List<TradingCard> in = this.set().cards();
         int main = 0;
-        for (TradingCard c : in) if (c.rarity() != CardRarity.SECRET) main++;
+        for (TradingCard c : in) if (!c.rarity().pastSet()) main++;
         int at = 0;
         for (TradingCard c : in) {
-            if ((c.rarity() == CardRarity.SECRET) == (this.rarity() == CardRarity.SECRET)) at++;
+            if (c.rarity().pastSet() == this.rarity().pastSet()) at++;
             if (c == this) break;
         }
-        return String.format("%03d/%03d", this.rarity() == CardRarity.SECRET ? main + at : at, main);
+        return String.format("%03d/%03d", this.rarity().pastSet() ? main + at : at, main);
     }
 
     public static TradingCard byId(String id) {
@@ -329,26 +336,28 @@ public enum TradingCard {
             return out;
         }
 
-        // Each slot's odds: Common, Uncommon, Rare, Epic, Secret Rare (CardRarity's order; each slot a little better
-        // than the one before; only the last can be a Secret Rare: in a set with none, that 1% is a Rare)
+        // Each slot's odds: Common, Uncommon, Rare, Epic, Secret Rare, Ultra Rare (CardRarity's order; each slot a little
+        // better than the one before; only the last can be a Secret Rare (1%) or an Ultra Rare (0.1%, one pack in 1000):
+        // in a set with none of them, their share is a Rare)
         private static final float[][] SLOTS = {
-            {0.70F, 0.30F, 0, 0, 0},
-            {0.55F, 0.35F, 0.10F, 0, 0},
-            {0.38F, 0.40F, 0.20F, 0.02F, 0},
-            {0.15F, 0.40F, 0.40F, 0.04F, 0.01F},
+            {0.70F, 0.30F, 0, 0, 0, 0},
+            {0.55F, 0.35F, 0.10F, 0, 0, 0},
+            {0.38F, 0.40F, 0.20F, 0.02F, 0, 0},
+            {0.149F, 0.40F, 0.40F, 0.04F, 0.01F, 0.001F},
         };
 
-        private boolean hasSecrets() {
-            for (TradingCard c : this.cards()) if (c.rarity() == CardRarity.SECRET) return true;
+        private boolean has(CardRarity r) {
+            for (TradingCard c : this.cards()) if (c.rarity() == r) return true;
             return false;
         }
 
-        // a slot's odds for this set (no Secret Rares: their share goes to Rare)
+        // a slot's odds for this set (no Secret or Ultra Rares: their share goes to Rare)
         private float[] slotOdds(int i) {
             float[] odds = SLOTS[Math.min(i, SLOTS.length - 1)].clone();
-            if (!this.hasSecrets()) {
-                odds[CardRarity.RARE.ordinal()] += odds[CardRarity.SECRET.ordinal()];
-                odds[CardRarity.SECRET.ordinal()] = 0;
+            for (CardRarity r : new CardRarity[]{CardRarity.SECRET, CardRarity.ULTRA}) {
+                if (this.has(r)) continue;
+                odds[CardRarity.RARE.ordinal()] += odds[r.ordinal()];
+                odds[r.ordinal()] = 0;
             }
             return odds;
         }

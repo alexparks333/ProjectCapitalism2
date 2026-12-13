@@ -19,6 +19,7 @@ public final class CardSellBack {
             case RARE -> 2 * GoldMoney.INGOT;
             case EPIC -> 30 * GoldMoney.INGOT;
             case SECRET -> 50 * GoldMoney.INGOT;
+            case ULTRA -> 1000 * GoldMoney.INGOT;
         };
     }
 
@@ -26,7 +27,7 @@ public final class CardSellBack {
     public static long value(ItemStack stack) {
         if (!(stack.getItem() instanceof CardItems.Card c)) return 0;
         Serial serial = SerialPool.of(stack);
-        int each = serial != null ? serial.sellPrice(c.card.rarity() == CardRarity.SECRET) : price(c.card);
+        int each = serial != null ? serial.sellPrice(c.card.rarity()) : price(c.card);
         return (long) each * stack.getCount();
     }
 }

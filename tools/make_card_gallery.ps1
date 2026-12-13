@@ -42,10 +42,10 @@ foreach ($m in $found) {
 # numbered in each set; a set's total leaves out its Secret Rares: they're numbered past it ("050/049")
 foreach ($sn in @($cards | ForEach-Object { $_.set } | Select-Object -Unique)) {
     $inSet = @($cards | Where-Object { $_.set -eq $sn })
-    $total = @($inSet | Where-Object { $_.rarity -ne 'SECRET' }).Count
+    $total = @($inSet | Where-Object { $_.rarity -ne 'SECRET' -and $_.rarity -ne 'ULTRA' }).Count
     $k = 0; $s = 0
     foreach ($c in $inSet) {
-        if ($c.rarity -eq 'SECRET') { $s++; $c['n'] = $total + $s } else { $k++; $c['n'] = $k }
+        if ($c.rarity -eq 'SECRET' -or $c.rarity -eq 'ULTRA') { $s++; $c['n'] = $total + $s } else { $k++; $c['n'] = $k }
         $c['number'] = '{0:D3}/{1:D3}' -f $c.n, $total
     }
 }
@@ -107,6 +107,10 @@ $html = @'
     50% { box-shadow: 0 0 12px 3px rgba(112,255,176,.95), 0 4px 10px rgba(0,0,0,.6); } 75% { box-shadow: 0 0 12px 3px rgba(112,200,255,.95), 0 4px 10px rgba(0,0,0,.6); } 100% { box-shadow: 0 0 12px 3px rgba(255,112,200,.95), 0 4px 10px rgba(0,0,0,.6); } }
   .r-SECRET .card::after { opacity: 1; animation: sweep 3s linear infinite; background-size: 300% 100%; background-repeat: no-repeat;
     background-image: linear-gradient(115deg, transparent 32%, rgba(255,112,200,.25) 42%, rgba(255,255,255,.45) 50%, rgba(112,200,255,.25) 58%, transparent 68%); }
+  .r-ULTRA .card { box-shadow: 0 0 16px 4px rgba(255,176,64,.95), 0 0 3px 1px #60e0d0, 0 4px 10px rgba(0,0,0,.6); }
+  .r-ULTRA .card::after { opacity: 1; animation: sweep 2.4s linear infinite; background-size: 300% 100%; background-repeat: no-repeat;
+    background-image: linear-gradient(115deg, transparent 32%, rgba(255,176,64,.3) 42%, rgba(255,255,255,.5) 50%, rgba(96,224,208,.3) 58%, transparent 68%); }
+  .r-ULTRA .name { color: #fff4dc; } .r-ULTRA .no, .r-ULTRA .set { color: #ffe0a0; }
   .r-SECRET .name { color: #fff0fa; } .r-SECRET .no, .r-SECRET .set { color: #ffd0f0; }
   .ribbon.art { top: 138.5px; } .flavor.art { top: 148px; color: #f0e0f0; } .flavor.art.numbered { width: 76px; left: 11px; } .r-EPIC .no, .r-EPIC .set { color: #e3c88a; }
   .card::after { content: ""; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0; }
@@ -204,7 +208,7 @@ const ALLCARDS = __JSON__;
 const CARDS = ALLCARDS;
 const KIND = { HOSTILE: ["Hostile Unit", "#6fa24a"], PASSIVE: ["Passive Unit", "#52a8d8"], NEUTRAL: ["Neutral Unit", "#d8a640"],
                BLOCK: ["Item", "#bf7e44"], SPELL: ["Spell", "#a060d8"], ART: ["Art Card", "#ff70c8"] };
-const RAR = { COMMON: ["Common", "#a9b0b8"], UNCOMMON: ["Uncommon", "#4fb35a"], RARE: ["Rare", "#3e7fd9"], EPIC: ["Epic", "#9a4fd6"], SECRET: ["Secret Rare", "#ff70c8"] };
+const RAR = { COMMON: ["Common", "#a9b0b8"], UNCOMMON: ["Uncommon", "#4fb35a"], RARE: ["Rare", "#3e7fd9"], EPIC: ["Epic", "#9a4fd6"], SECRET: ["Secret Rare", "#ff70c8"], ULTRA: ["Ultra Rare", "#ffb040"] };
 const RORDER = Object.keys(RAR);
 const isUnit = c => c.kind !== "BLOCK" && c.kind !== "SPELL" && c.kind !== "ART";
 const KEYWORDS = [
@@ -234,7 +238,7 @@ function cardHtml(c, tier) {
   let h = `<div class="card"><img src="${tier ? c.tiers[tier] : c.img}" alt="">`;
   if (c.kind === "ART") {
     // a Secret Rare's art card: its name, its ribbon, its flavour, its number past the set
-    h += `<span class="t name">${esc(c.title)}</span><span class="t ribbon art">SECRET RARE &nbsp;&middot;&nbsp; ART CARD</span>`;
+    h += `<span class="t name">${esc(c.title)}</span><span class="t ribbon art">${c.rarity === "ULTRA" ? "ULTRA" : "SECRET"} RARE &nbsp;&middot;&nbsp; ART CARD</span>`;
     h += `<span class="t flavor art${tier ? " numbered" : ""}">${esc(c.flavor)}</span><span class="t set">${c.set}</span><span class="t no">${c.number}</span>`;
     if (tier) h += fxHtml(tier);
     return h + `</div>`;

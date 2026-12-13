@@ -70,7 +70,14 @@ public record Serial(int tier, int number) {
 
     // what Shellby pays for one (nuggets; 9 a gold): a Secret Rare /25 100 gold, /10 200, /5 400, 1/1 800; an Epic 3/4
     // of that (75, 150, 300, 600: as scarce, but the Secret Rare's the bigger prize)
-    public int sellPrice(boolean secret) {
+    public int sellPrice(CardRarity rarity) {
+        if (rarity == CardRarity.ULTRA) return switch (this.tier) {
+            case 25 -> 2000;
+            case 10 -> 3000;
+            case 5 -> 5000;
+            default -> 10000;
+        } * 9;
+        boolean secret = rarity == CardRarity.SECRET;
         int gold = switch (this.tier) {
             case 25 -> 100;
             case 10 -> 200;

@@ -157,6 +157,8 @@ public class PackScreen extends Screen {
             // a numbered one builds up longer still, the 1/1 longest
             case EPIC -> this.serials.get(i) == null ? 1800 : this.serials.get(i).tier() == 1 ? 3200 : this.serials.get(i).tier() <= 5 ? 2600 : 2200;
             case SECRET -> this.serials.get(i) == null ? 2600 : this.serials.get(i).tier() == 1 ? 3600 : 3000;
+            // the rarest card there is builds up longest
+            case ULTRA -> this.serials.get(i) == null ? 3400 : this.serials.get(i).tier() == 1 ? 4400 : 3800;
             default -> 0;
         };
     }
@@ -236,7 +238,7 @@ public class PackScreen extends Screen {
             case COMMON -> sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F + i * 0.08F);
             case UNCOMMON -> sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2F);
             case RARE -> sound(SoundEvents.BEACON_ACTIVATE, 1.6F);
-            case EPIC, SECRET -> {
+            case EPIC, SECRET, ULTRA -> {
                 sound(SoundEvents.BEACON_ACTIVATE, 0.7F);
                 sound(SoundEvents.PORTAL_TRIGGER, 1.4F, 0.35F);
             }
@@ -539,7 +541,7 @@ public class PackScreen extends Screen {
                 sound(SoundEvents.PLAYER_LEVELUP, 1.3F);
                 sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F);
             }
-            case EPIC, SECRET -> {
+            case EPIC, SECRET, ULTRA -> {
                 this.flashAt = now;
                 this.flashColor = 0xFFE8A0;
                 this.flashMs = 650;
@@ -553,6 +555,15 @@ public class PackScreen extends Screen {
                 sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.4F, 0.5F);
                 sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.9F);
                 sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.0F);
+                if (this.cards.get(i).rarity() == com.alexh.capitalism.cards.CardRarity.ULTRA) {
+                    // an Ultra Rare: a longer, amber flash, a wave of sand-gold and sea-glass, the end's own sound
+                    this.flashColor = 0xFFC060;
+                    this.flashMs = 1500;
+                    this.spray(x, y, 150, 480, new int[]{0xFFFFB040, 0xFFFFE8A0, 0xFF60E0D0, 0xFFFFFFFF}, 0, 4);
+                    this.spray(x, y, 100, 320, new int[]{0xFFFFD860, 0xFFB07030, 0xFF8FF0E8}, 300, 3);
+                    sound(SoundEvents.END_PORTAL_SPAWN, 1.0F, 0.8F);
+                    sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.7F);
+                }
                 // numbered: its tier's colour everywhere, and bigger the rarer
                 Serial s = this.serials.get(i);
                 if (s != null) {
@@ -759,6 +770,10 @@ public class PackScreen extends Screen {
                 CardArt.outlined(g, this.font, top, cx, by, (cs.tier() == 1 ? 2.8F : 2.4F) * bounce, (a << 24) | col);
                 // (above the banner: below the card is the name line)
                 if (cs.tier() == 1) CardArt.outlined(g, this.font, "THE ONLY ONE THERE IS", cx, Math.max(2, by - 12), 1.2F, (a << 24) | 0xFFD860);
+            } else if (curCard.rarity() == com.alexh.capitalism.cards.CardRarity.ULTRA) {
+                int[] amber = {0xFFB040, 0xFFE8A0, 0x60E0D0, 0xFFFFFF};
+                CardArt.outlined(g, this.font, "★ ULTRA RARE ★", cx, by, 2.9F * bounce, (a << 24) | amber[(int) ((now / 100) % amber.length)]);
+                CardArt.outlined(g, this.font, "ONE PACK IN A THOUSAND", cx, Math.max(2, by - 13), 1.2F, (a << 24) | 0xFFE8A0);
             } else if (curCard.rarity() == com.alexh.capitalism.cards.CardRarity.SECRET) {
                 int[] rainbow = {0xFF70C8, 0xFFD860, 0x70FFB0, 0x70C8FF, 0xC080FF};
                 CardArt.outlined(g, this.font, "★ SECRET RARE ★", cx, by, 2.6F * bounce, (a << 24) | rainbow[(int) ((now / 110) % rainbow.length)]);

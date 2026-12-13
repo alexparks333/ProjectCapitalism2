@@ -340,6 +340,7 @@ public class CardGameScreen extends Screen {
     // a unit the selected spell may go on
     private boolean spellTarget(TradingCard spell, int side, int index) {
         if (index < 0) return CardAbilities.target(spell) == CardAbilities.Target.ANY;
+        if (spell.isSpell() && index < this.step.units(side) && CardAbilities.spellProof(TradingCard.values()[this.step.unit(side, index, 0)])) return false;
         return switch (CardAbilities.target(spell)) {
             case FRIENDLY_UNIT -> side == 0;
             case ENEMY_UNIT -> side == 1;
@@ -360,6 +361,8 @@ public class CardGameScreen extends Screen {
 
     // a hand card that's a spell needing a target
     private boolean targeted(TradingCard c) {
+        // (the Trapped Chest too: it picks the enemy unit it eats, if there's one)
+        if (c == TradingCard.TRAPPED_CHEST) return this.step.units(1) > 0;
         return c.isSpell() && CardAbilities.target(c) != CardAbilities.Target.NONE;
     }
 
@@ -536,7 +539,9 @@ public class CardGameScreen extends Screen {
         if (spell != null) {
             int[] t = this.castTargetAt(spell, mx, my);
             if (t != null) {
-                this.send(CardGameActionPacket.PLAY, this.casting, t[0], t[1]);
+                // (the Trapped Chest goes on the end of your row, eating the one picked)
+                if (spell == TradingCard.TRAPPED_CHEST) this.send(CardGameActionPacket.PLAY, this.casting, this.step.units(0), t[1]);
+                else this.send(CardGameActionPacket.PLAY, this.casting, t[0], t[1]);
                 this.casting = -1;
                 return true;
             }
@@ -607,7 +612,8 @@ public class CardGameScreen extends Screen {
         if (h < 0 || h >= this.step.hand().length || !this.canAfford(h)) return;
         TradingCard c = this.handCard(h);
         if (c.isUnit()) {
-            if (this.onYourRow(mx, my)) this.send(CardGameActionPacket.PLAY, h, this.dropPosition(mx), 0);
+            if (this.targeted(c)) this.startCasting(h);
+            else if (this.onYourRow(mx, my)) this.send(CardGameActionPacket.PLAY, h, this.dropPosition(mx), -1);
         } else if (c.isItem()) {
             int spot = this.itemSpotAt(0, mx, my);
             if (spot >= 0 && this.step.item(0, spot) < 0) this.send(CardGameActionPacket.PLAY, h, spot, 0);

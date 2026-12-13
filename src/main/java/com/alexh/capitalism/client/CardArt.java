@@ -177,7 +177,7 @@ public final class CardArt {
             // a Secret Rare's art card: its name, its ribbon, its flavour, its number past the set (tools/make_cards.ps1 DrawSecret)
             float ns = Math.min(0.95F, 108F / Math.max(1, font.width(card.title)));
             text(g, font, Component.literal(card.title), 10, 13.5F - 4 * ns, ns, ink);
-            centered(g, font, Component.literal("SECRET RARE  ·  ART CARD"), 64, 140.5F, 0.5F, 0xFFFFFFFF);
+            centered(g, font, Component.literal(card.rarity() == CardRarity.ULTRA ? "ULTRA RARE  ·  ART CARD" : "SECRET RARE  ·  ART CARD"), 64, 140.5F, 0.5F, 0xFFFFFFFF);
             if (serial != null) {
                 wrapped(g, font, Component.literal(card.flavor).withStyle(ChatFormatting.ITALIC), 49, 150, 0.5F, 76, 2, 0xFFF0E0F0, true);
                 outlined(g, font, serial.label(), 107.5F, 155.5F, 0.62F, serial.color());

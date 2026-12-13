@@ -58,7 +58,7 @@ public class SerialPool extends SavedData {
 
     // which cards can be numbered: the Epics (and later the SSPs)
     public static boolean numbered(TradingCard card) {
-        return (card.rarity() == CardRarity.EPIC || card.rarity() == CardRarity.SECRET) && !card.isToken();
+        return (card.rarity() == CardRarity.EPIC || card.rarity().pastSet()) && !card.isToken();
     }
 
     // how many of this card's tier are still in the pool
