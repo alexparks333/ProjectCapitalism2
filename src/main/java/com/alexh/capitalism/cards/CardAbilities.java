@@ -36,7 +36,7 @@ public final class CardAbilities {
     public static Target target(TradingCard card) {
         return switch (card) {
             case SPLASH_POTION_OF_HARMING -> Target.ANY_UNIT;
-            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST -> Target.ENEMY_UNIT;
+            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST, FIREBALL -> Target.ENEMY_UNIT;
             case POTION_OF_LEAPING, CHORUS_FRUIT, ELYTRA, RAW_IRON, EFFICIENCY_PICKAXE -> Target.FRIENDLY_UNIT;
             case POTION_OF_STRENGTH, POTION_OF_SWIFTNESS, ENCHANTED_GOLDEN_APPLE, NETHERITE_SWORD -> Target.FRIENDLY_UNIT;
             default -> Target.NONE;
@@ -129,6 +129,27 @@ public final class CardAbilities {
         int e = 1 - p;
         String who = g.mine(p) ? "you" : g.name(p) + "";
         switch (card) {
+            case FIREBALL -> {
+                // 8 damage; what the unit didn't need burns on to its right, then (at the end of the row) its left
+                g.from(p, CardGamePacket.CAST, card, FX_FIRE);
+                CardGame.Side s = g.side(targetSide);
+                List<Integer> order = new ArrayList<>();
+                for (int i = targetIndex; i < s.units.size(); i++) order.add(i);
+                for (int i = targetIndex - 1; i >= 0; i--) order.add(i);
+                int left = 8, hit = 0;
+                for (int i : order) {
+                    if (left <= 0) break;
+                    CardGame.Unit u = s.units.get(i);
+                    if (u.hp <= 0) continue;
+                    int dealt = Math.min(left, u.hp);
+                    left -= dealt;
+                    hit++;
+                    g.hurt(targetSide, i, dealt);
+                    // (the Creaking shrugs spells off: the fire stops there)
+                    if (u.card == TradingCard.CREAKING) break;
+                }
+                g.event("Fireball! It burns through " + hit + (hit == 1 ? " unit." : " units."), -1, -1);
+            }
             case TRAPPED_CHEST -> {
                 // it eats the chosen enemy unit (gone from the table, no Death Knell) and takes its stats on top of its own
                 CardGame.Side mine = g.side(p), theirs = g.side(1 - p);

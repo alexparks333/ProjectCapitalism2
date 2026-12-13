@@ -363,6 +363,7 @@ $cards = [ordered]@{
     guardians_trove = @{ kind = 'hostile'; epic = 'guardians_trove.png'; crop = @(150, 0, 376, 526) }
     unbroken_oak    = @{ kind = 'neutral'; epic = 'unbroken_oak.png'; crop = @(230, 22, 516, 723) }
     trapped_chest   = @{ kind = 'hostile'; epic = 'trapped_chest.png'; crop = @(47, 90, 391, 547) }
+    fireball        = @{ kind = 'spell'; epic = 'fireball.png'; crop = @(300, 28, 496, 694) }
     time_forgotten  = @{ kind = 'art'; secret = $true; ultra = $true; epic = 'time_forgotten.png'; crop = @(0, 112, 756, 1058); bits = 32 }
 }
 
@@ -424,7 +425,7 @@ $rarities = @{
 $rarityOf = @{ witch = 'uncommon'; blaze = 'uncommon'; ghast = 'uncommon'; enderman = 'uncommon'; piglin = 'uncommon'; iron_golem = 'uncommon'; ender_chest = 'uncommon'; shulker_box = 'uncommon'; potion_of_swiftness = 'uncommon' }
 foreach ($r in 'spider_jockey', 'chicken_jockey', 'wither_skeleton', 'evoker', 'ravager', 'piglin_brute', 'elder_guardian', 'snow_golem', 'mooshroom',
     'totem_of_undying', 'beacon', 'respawn_anchor', 'enchanted_golden_apple', 'lingering_poison', 'netherite_sword') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak') { $rarityOf[$r] = 'epic' }
+foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak', 'fireball') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_burning_skull', 'ssp_overworld_sunset', 'ssp_the_miner', 'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'ssp_key_keeper') { $rarityOf[$r] = 'secret' }
 foreach ($r in 'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core',

@@ -1392,6 +1392,33 @@ public final class CardGame {
                 }
                 return best < 0 || bestScore < 8 ? null : new Move(hand, 0, best, bestScore);
             }
+            case FIREBALL -> {
+                // where the 8 burning through does the most: units it kills count big
+                int best = -1;
+                double bestScore = 0;
+                for (int t = 0; t < you.units.size(); t++) {
+                    if (CardAbilities.spellProof(you.units.get(t).card)) continue;
+                    List<Integer> order = new ArrayList<>();
+                    for (int i = t; i < you.units.size(); i++) order.add(i);
+                    for (int i = t - 1; i >= 0; i--) order.add(i);
+                    int left = 8;
+                    double score = 0;
+                    for (int i : order) {
+                        if (left <= 0) break;
+                        Unit u = you.units.get(i);
+                        if (u.hp <= 0) continue;
+                        int dealt = Math.min(left, u.hp);
+                        left -= dealt;
+                        score += dealt >= u.hp ? 4 + u.atk * 2 + u.card.cost : dealt * 0.5;
+                        if (u.card == TradingCard.CREAKING) break;
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = t;
+                    }
+                }
+                return best < 0 || bestScore < 8 ? null : new Move(hand, 0, best, bestScore);
+            }
             case LINGERING_POISON -> {
                 return you.units.size() >= 2 ? new Move(hand, -1, -1, you.units.size() * 2.5) : null;
             }

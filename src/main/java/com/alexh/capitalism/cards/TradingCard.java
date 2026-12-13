@@ -77,6 +77,7 @@ public enum TradingCard {
     SCULK_HORROR("sculk_horror", "Sculk Horror", Kind.HOSTILE, 4, 1, 9, "Shriek", "While it's on your side, your units' Death Knells happen twice.", "The deep dark woke up angry."),
     // a Base Set Epic added later (the user's art): numbered after the Rares above, before the Secret Rares
     GUARDIANS_TROVE("guardians_trove", "Guardian's Trove", Kind.HOSTILE, 1, 1, 1, "Hoard", "When played: spend all your Nether left, +1/+1 for each. An enemy unit that attacks it loses 1 attack first, for good.", "The gold was never his. He just never let anyone take it."),
+    FIREBALL("fireball", "Fireball", Kind.SPELL, 5, 0, 0, "Burn Through", "8 damage to an enemy unit. What it doesn't need burns on into the unit next to it, then the next, until all 8 is spent.", "It doesn't stop at the first thing it hits."),
     SSP_BURNING_SKULL("ssp_burning_skull", "The Burning Skull", Kind.ART, 0, 0, 0, "", "", "Painted by hand. Set alight by choice."),
     SSP_OVERWORLD_SUNSET("ssp_overworld_sunset", "Overworld Sunset", Kind.ART, 0, 0, 0, "", "", "Every adventure should end with a view like this."),
     SSP_THE_MINER("ssp_the_miner", "The Miner", Kind.ART, 0, 0, 0, "", "", "Before the legends, there was a pickaxe."),
@@ -261,7 +262,7 @@ public enum TradingCard {
             case WITCH, BLAZE, GHAST, ENDERMAN, PIGLIN, IRON_GOLEM, ENDER_CHEST, SHULKER_BOX, POTION_OF_SWIFTNESS -> CardRarity.UNCOMMON;
             case SPIDER_JOCKEY, CHICKEN_JOCKEY, WITHER_SKELETON, EVOKER, RAVAGER, PIGLIN_BRUTE, ELDER_GUARDIAN, SNOW_GOLEM, MOOSHROOM,
                  TOTEM_OF_UNDYING, BEACON, RESPAWN_ANCHOR, ENCHANTED_GOLDEN_APPLE, LINGERING_POISON, NETHERITE_SWORD, PHANTOM, SKELETON_HORSE, GUARDIAN -> CardRarity.RARE;
-            case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE,
+            case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE, FIREBALL,
                  THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK -> CardRarity.EPIC;
             case SSP_BURNING_SKULL, SSP_OVERWORLD_SUNSET, SSP_THE_MINER,
                  SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK, SSP_KEY_KEEPER -> CardRarity.SECRET;

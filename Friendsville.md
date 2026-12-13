@@ -309,6 +309,7 @@ game is played on the classic mat.
 | Guardian | 5 | 3/5 | Guard; Death Knell: every enemy unit loses 1 attack |
 | Sculk Horror (Epic, the user's art) | 4 | 1/9 | While it's on your side, your units' Death Knells happen twice (`CardGame.hasUnit`) |
 | Guardian's Trove (Epic, the user's art; numbered after the Sculk Horror, before the Secret Rares) | 1 | 1/1 | When played: every Nether you have left goes into it, +1/+1 each (play it with 7 Nether: a 7/7); an enemy unit that attacks it loses 1 attack first, for good |
+| Fireball (Epic spell, the user's art) | 5 | spell | 8 damage to an enemy unit; what that unit didn't need burns on into the unit to its right, then the next, wrapping round to its left at the end of the row, until all 8 is spent (left over after the whole row: wasted; the Creaking stops it) |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
