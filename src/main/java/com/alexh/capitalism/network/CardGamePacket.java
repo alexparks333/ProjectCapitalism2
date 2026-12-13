@@ -32,7 +32,7 @@ public record CardGamePacket(List<Step> steps, String rival) implements CustomPa
         FX_CURSE = 16, FX_POISON = 17, FX_VOID = 18, FX_FLOOD = 19, FX_BREATH = 20;
     // a unit: 5 ints (its card's ordinal, attack, hearts, most hearts, flags)
     public static final int UNIT = 5;
-    public static final int READY = 1, FROZEN = 2, SMALL = 4, GUARD = 8, RANGED = 16, QUICK = 32, ASLEEP = 64, PASSIVE = 128, POISON = 256, WITHER = 512, PIERCE = 1024;
+    public static final int READY = 1, FROZEN = 2, SMALL = 4, GUARD = 8, RANGED = 16, QUICK = 32, ASLEEP = 64, PASSIVE = 128, POISON = 256, WITHER = 512, PIERCE = 1024, SILENCED = 2048;
     // items: for each side (you, then Shellby), each item spot: its card's ordinal (-1 empty), its turns left
 
     // over: 0 playing, 1 you won, 2 you lost, 3 a draw. marks: triples (side, unit or -1 for the player, amount:

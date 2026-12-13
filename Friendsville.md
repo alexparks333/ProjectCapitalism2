@@ -248,7 +248,7 @@ game is played on the classic mat.
   start of each of your turns, at none it breaks. No hearts: they can't be attacked, but some cards destroy them.
 - **Spells** (the potions) are cast by dropping them on what they need (the table, or a unit) and are gone.
 - Keywords: **Guard** (must be attacked first; a steel border and a shield), **Ranged** (takes no damage back when it
-  attacks; a bow), **Quick** (never asleep; a feather), **Frozen** (can't attack its next turn; iced over), **Death Knell** (happens when it dies; Creeper, Slime, Pig, Charged Creeper, the Jockeys).
+  attacks; a bow), **Quick** (never asleep; a feather), **Frozen** (can't attack its next turn; iced over), **Death Knell** (happens when it dies; Creeper, Slime, Pig, Charged Creeper, the Jockeys), **Silenced** (`Unit.silenced`, `Unit.ability()`: its own keywords (Guard, Ranged, Quick...), its effects (start/end of turn, while it stands, when attacked), its Death Knell and its Respawn are gone for good, and so are Netherite, Trample, Withered and Poison on it; a Trapped Chest's meal is lost; its attack and hearts stay; a grey-violet hush and an "S" mark on it).
 
 | Card | Nether | Attack/Hearts | Ability |
 |---|---|---|---|
@@ -310,6 +310,10 @@ game is played on the classic mat.
 | Sculk Horror (Epic, the user's art) | 4 | 1/9 | While it's on your side, your units' Death Knells happen twice (`CardGame.hasUnit`) |
 | Guardian's Trove (Epic, the user's art; numbered after the Sculk Horror, before the Secret Rares) | 1 | 1/1 | When played: every Nether you have left goes into it, +1/+1 each (play it with 7 Nether: a 7/7); an enemy unit that attacks it loses 1 attack first, for good |
 | Fireball (Epic spell, the user's art) | 5 | spell | 8 damage to an enemy unit; what that unit didn't need burns on into the unit to its right, then the next, wrapping round to its left at the end of the row, until all 8 is spent (left over after the whole row: wasted; the Creaking stops it) |
+| **Rares added with the Silence** | | | |
+| Falling Dripstone | 2 | spell | Destroy a unit (either side) with 3 attack or less (`CardAbilities.maxAttack`) |
+| Nether Silence | 3 | spell | Silence an enemy unit (`CardGame.silence`, below) |
+| Parched Colossus | 10 | 13/13 | When played: -1/-1 for each other card in your hand (counted once, when it's played) |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
@@ -331,6 +335,9 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Sword in the Stone | 5 | item, 3 turns | While it stands, your units' "When played" happens twice (`CardGame` play) |
 | Home Sweet Home | 3 | item, 3 turns | Your Passive units +2 attack and can attack while it stands (`Unit.homed`) |
 | Unbroken Oak | 8 | 5/10 | Guard; can't be targeted by spells (`CardAbilities.spellProof`: no spell can be cast on it; random hits and every-unit spells still reach it) |
+| Zombified Piglin (Rare) | 7 | 8/4 | Whatever attacks it takes 2 damage first; if that kills it, the attack never lands |
+| Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |
+| Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
 
 Its **Secret Rares** (the user's art, 045-048/044): The End Awaits, Into the Deep, Note Block Kid, The Key Keeper (names are Claude's).
 
@@ -405,6 +412,9 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Exile to the End | R | 5 | spell | Destroy an enemy unit; its owner draws a card |
 | Echo Shard | R | 3 | spell | Copy a random card from the enemy's hand into yours |
 | Trapped Chest | Epic | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). Placed on the end of your row; on the screen you click it, then the unit it eats. The user's art: a mimic chest, its mouth a green vortex |
+| Mace Slam | R | 4 | spell | Destroy an enemy unit with 5 attack or less |
+| Alpha Wolf | R | 6 | 5/4 | Quick. When played: your other units +1 attack |
+| Alex | R | 8 | 6/7 | When played: draw 2 cards |
 
 The Epics are the user's art (`tools/epic_art/`). Its **Secret Rares** (the user's art): Technoblade Never Dies,
 The Chicken King, Street Art Jockey. Its **Ultra Rare**: Time Forgotten (above).

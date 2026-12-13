@@ -340,7 +340,8 @@ public class CardGameScreen extends Screen {
     // a unit the selected spell may go on
     private boolean spellTarget(TradingCard spell, int side, int index) {
         if (index < 0) return CardAbilities.target(spell) == CardAbilities.Target.ANY;
-        if (spell.isSpell() && index < this.step.units(side) && CardAbilities.spellProof(TradingCard.values()[this.step.unit(side, index, 0)])) return false;
+        if (spell.isSpell() && index < this.step.units(side) && (this.step.unit(side, index, 4) & SILENCED) == 0 && CardAbilities.spellProof(TradingCard.values()[this.step.unit(side, index, 0)])) return false;
+        if (index < this.step.units(side) && this.step.unit(side, index, 1) > CardAbilities.maxAttack(spell)) return false;
         return switch (CardAbilities.target(spell)) {
             case FRIENDLY_UNIT -> side == 0;
             case ENEMY_UNIT -> side == 1;
@@ -790,6 +791,14 @@ public class CardGameScreen extends Screen {
         if ((flags & POISON) != 0) {
             g.fill(x0 + 2, y0 + 2, x1 - 2, (int) artBottom, 0x3040A020);
             icon(g, SPIDER_EYE, sx, artBottom - ik / 2 - 1, ik, 16, 16, 0xFFFFFFFF);
+        }
+        // Silenced: a grey-violet hush over the art and a struck-through mark
+        if ((flags & SILENCED) != 0) {
+            g.fill(x0 + 2, y0 + 2, x1 - 2, (int) artBottom, 0x50302040);
+            float mx = x1 - 2 - ik / 2 - 1, my = y0 + 2 + ik / 2 + 1;
+            g.fill((int) (mx - ik / 2), (int) (my - ik / 2), (int) (mx + ik / 2), (int) (my + ik / 2), 0xC0201028);
+            text(g, "S", mx - 2 * Math.max(0.8F, k) * 0.7F, my - 3.5F * Math.max(0.8F, k) * 0.7F, Math.max(0.8F, k) * 0.7F, 0xFFC8A8FF);
+            g.fill((int) (mx - ik / 2), (int) my, (int) (mx + ik / 2), (int) my + 1, 0xFFFF6080);
         }
         if ((flags & GUARD) != 0) tex(g, GUARD_ICON, x, y0 + 1, 11 * Math.max(0.8F, k), 11 * Math.max(0.8F, k), 0, 0, 16, 16, 16, 16, 0xFFFFFFFF);
         // its name
@@ -1705,6 +1714,7 @@ public class CardGameScreen extends Screen {
                 if ((flags & POISON) != 0) lines.add("Poisoned: 1 damage at the start of its turns, for a while.");
                 if ((flags & WITHER) != 0) lines.add("Withered: 1 damage at the start of each of its turns.");
                 if ((flags & PIERCE) != 0) lines.add("Netherite: it can attack past Guards.");
+                if ((flags & SILENCED) != 0) lines.add("Silenced: its abilities and Death Knell don't work.");
                 if (side == 0 && (flags & READY) != 0 && this.myTurn()) lines.add("Ready! Drag it onto a target.");
             }
             int spot = this.itemSpotAt(side, mouseX, mouseY);

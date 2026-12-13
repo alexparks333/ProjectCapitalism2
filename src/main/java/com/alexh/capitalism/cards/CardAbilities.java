@@ -36,7 +36,8 @@ public final class CardAbilities {
     public static Target target(TradingCard card) {
         return switch (card) {
             case SPLASH_POTION_OF_HARMING -> Target.ANY_UNIT;
-            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST, FIREBALL -> Target.ENEMY_UNIT;
+            case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST, FIREBALL, NETHER_SILENCE, MACE_SLAM -> Target.ENEMY_UNIT;
+            case FALLING_DRIPSTONE -> Target.ANY_UNIT;
             case POTION_OF_LEAPING, CHORUS_FRUIT, ELYTRA, RAW_IRON, EFFICIENCY_PICKAXE -> Target.FRIENDLY_UNIT;
             case POTION_OF_STRENGTH, POTION_OF_SWIFTNESS, ENCHANTED_GOLDEN_APPLE, NETHERITE_SWORD -> Target.FRIENDLY_UNIT;
             default -> Target.NONE;
@@ -47,10 +48,15 @@ public final class CardAbilities {
 
     // must be attacked first
     public static boolean guard(TradingCard card) {
-        return card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
+        return card != null && card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
             || card == TradingCard.BRAWLER || card == TradingCard.ARMADILLO || card == TradingCard.POLAR_BEAR || card == TradingCard.CREAKING
             || card == TradingCard.GUARDIAN || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN
             || card == TradingCard.UNBROKEN_OAK;
+    }
+
+    // the most attack a unit can have for this spell to take it (Falling Dripstone, Mace Slam); any if none
+    public static int maxAttack(TradingCard card) {
+        return card == TradingCard.FALLING_DRIPSTONE ? 3 : card == TradingCard.MACE_SLAM ? 5 : Integer.MAX_VALUE;
     }
 
     // a spell can't be cast on it (random hits and every-unit spells still reach it)
@@ -60,7 +66,7 @@ public final class CardAbilities {
 
     // takes no damage back when it attacks
     public static boolean ranged(TradingCard card) {
-        return card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
+        return card != null && card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
             || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED;
     }
 
@@ -68,12 +74,12 @@ public final class CardAbilities {
     public static boolean quick(TradingCard card) {
         return card == TradingCard.SPIDER || card == TradingCard.ENDERMAN || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.CHICKEN_JOCKEY
             || card == TradingCard.VEX || card == TradingCard.ENDER_DRAGON || card == TradingCard.SILVERFISH || card == TradingCard.BREEZE
-            || card == TradingCard.PHANTOM || card == TradingCard.SKELETON_HORSE || card == TradingCard.NIGHT_RUNNER;
+            || card == TradingCard.PHANTOM || card == TradingCard.SKELETON_HORSE || card == TradingCard.NIGHT_RUNNER || card == TradingCard.ALPHA_WOLF;
     }
 
     // +1 attack every time it's hurt and still standing
     public static boolean rage(TradingCard card) {
-        return card == TradingCard.PIGLIN_BRUTE || card == TradingCard.ZOGLIN;
+        return card != null && card == TradingCard.PIGLIN_BRUTE || card == TradingCard.ZOGLIN;
     }
 
     // what a card's keywords mean (the screen's hover help)
@@ -129,6 +135,62 @@ public final class CardAbilities {
         int e = 1 - p;
         String who = g.mine(p) ? "you" : g.name(p) + "";
         switch (card) {
+            case FALLING_DRIPSTONE, MACE_SLAM -> {
+                CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
+                g.from(p, CardGamePacket.CAST, card, card == TradingCard.MACE_SLAM ? FX_HIT : FX_ARROW);
+                int before = u.hp;
+                g.hurt(targetSide, targetIndex, Math.max(1, u.hp));
+                g.event(u.hp < before ? (card == TradingCard.MACE_SLAM ? "Mace Slam! " : "Falling Dripstone! ") + u.name() + " is destroyed." : u.name() + " shrugs off the spell!", -1, -1);
+            }
+            case NETHER_SILENCE -> {
+                g.from(p, CardGamePacket.CAST, card, FX_CURSE);
+                String name = g.side(targetSide).units.get(targetIndex).name();
+                g.silence(targetSide, targetIndex);
+                g.event("Nether Silence: " + name + " goes quiet. Its abilities stop working.", -1, -1);
+            }
+            case PARCHED_COLOSSUS -> {
+                CardGame.Side mine = g.side(p);
+                int n = mine.hand.size();
+                if (n > 0 && index >= 0 && index < mine.units.size()) {
+                    CardGame.Unit u = mine.units.get(index);
+                    u.atk = Math.max(0, u.atk - n);
+                    u.hp -= n;
+                    u.maxHp = Math.max(1, u.maxHp - n);
+                    g.mark(p, index, -n);
+                    g.event("Sandstorm: " + n + (n == 1 ? " card" : " cards") + " in hand, the Parched Colossus shrinks by -" + n + "/-" + n + ".", -1, -1);
+                }
+            }
+            case PLAGUE_VILLAGER -> {
+                g.from(p, index, card, FX_CURSE);
+                int killed = 0;
+                for (int side = 0; side < 2; side++) {
+                    List<CardGame.Unit> us = g.side(side).units;
+                    for (int i = 0; i < us.size(); i++) {
+                        CardGame.Unit u = us.get(i);
+                        if (u.hp > 0 && u.atk <= 2) {
+                            g.hurt(side, i, Math.max(1, u.hp));
+                            killed++;
+                        }
+                    }
+                }
+                g.event("Outbreak! The plague takes " + killed + (killed == 1 ? " unit" : " units") + " with 2 attack or less.", -1, -1);
+            }
+            case ALPHA_WOLF -> {
+                CardGame.Side mine = g.side(p);
+                int n = 0;
+                for (int i = 0; i < mine.units.size(); i++) {
+                    if (i == index) continue;
+                    g.buff(p, i, 1, 0);
+                    n++;
+                }
+                g.from(p, index, card, FX_BUFF);
+                if (n > 0) g.event("Pack Howl! " + n + (n == 1 ? " unit gets" : " units get") + " +1 attack.", -1, -1);
+            }
+            case ALEX -> {
+                g.from(p, index, card, FX_DRAW);
+                g.draw(p, 2);
+                g.event("Alex came prepared: " + (g.mine(p) ? "you draw" : g.name(p) + " draws") + " 2 cards.", -1, -1);
+            }
             case FIREBALL -> {
                 // 8 damage; what the unit didn't need burns on to its right, then (at the end of the row) its left
                 g.from(p, CardGamePacket.CAST, card, FX_FIRE);
@@ -1133,6 +1195,20 @@ public final class CardAbilities {
                 g.from(p, -10 - spot, card, FX_DRAW);
                 g.draw(p, 1);
                 g.say("The Chorus Plant grows: " + (g.mine(p) ? "you draw" : g.name(p) + " draws") + " a card.");
+            }
+            case SCULK_SHRIEKER -> {
+                int e = 1 - p;
+                List<Integer> loud = new ArrayList<>();
+                for (int i = 0; i < g.side(e).units.size(); i++) if (!g.side(e).units.get(i).silenced) loud.add(i);
+                g.from(p, -10 - spot, card, FX_CURSE);
+                if (loud.isEmpty()) {
+                    g.event("The Sculk Shrieker shrieks, but nothing's left to silence.", -1, -1);
+                } else {
+                    int i = loud.get(g.random().nextInt(loud.size()));
+                    String name = g.side(e).units.get(i).name();
+                    g.silence(e, i);
+                    g.event("The Sculk Shrieker shrieks: " + name + " is Silenced!", -1, -1);
+                }
             }
             case CURSED_TOME -> {
                 int e = 1 - p, i = randomUnit(g, e);

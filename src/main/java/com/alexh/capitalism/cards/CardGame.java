@@ -82,6 +82,8 @@ public final class CardGame {
         // it's been in there (at 3 it's swallowed for good: null again)
         TradingCard swallowed;
         int swallowTurns;
+        // Silenced (Nether Silence, the Sculk Shrieker): its own keywords, effects and Death Knell are gone, for good
+        boolean silenced;
 
         Unit(TradingCard card) {
             this.card = card;
@@ -92,6 +94,11 @@ public final class CardGame {
 
         boolean canAttack() {
             return (this.ready || this.extraAttacks > 0) && !this.frozen && (!this.card.isPassive() || this.homed) && this.atk > 0;
+        }
+
+        // its card for what it can do: null once it's Silenced (so no "is it a ..." check matches)
+        TradingCard ability() {
+            return this.silenced ? null : this.card;
         }
 
         String name() {
@@ -129,7 +136,7 @@ public final class CardGame {
         }
 
         boolean hasGuard() {
-            for (Unit u : this.units) if (CardAbilities.guard(u.card)) return true;
+            for (Unit u : this.units) if (CardAbilities.guard(u.ability())) return true;
             return false;
         }
 
@@ -431,11 +438,25 @@ public final class CardGame {
         return this.current == p;
     }
 
+    // Silences a unit: its own keywords, effects, Death Knell and the effects on it (Netherite, Trample, Withered,
+    // Poisoned) are gone for good; a Trapped Chest's meal is lost
+    void silence(int side, int index) {
+        if (index < 0 || index >= this.sides[side].units.size()) return;
+        Unit u = this.sides[side].units.get(index);
+        u.silenced = true;
+        u.pierce = false;
+        u.trample = false;
+        u.withered = false;
+        u.poison = 0;
+        u.swallowed = null;
+        this.mark(side, index, 0);
+    }
+
     // Freezes a unit (a Piglin Brute can't be); during its own turn it stays Frozen through its next one too
     boolean freeze(int side, int index) {
         if (index < 0 || index >= this.sides[side].units.size()) return false;
         Unit u = this.sides[side].units.get(index);
-        if (u.card == TradingCard.PIGLIN_BRUTE) return false;
+        if (u.ability() == TradingCard.PIGLIN_BRUTE) return false;
         u.frozen = true;
         if (this.current == side) u.stayFrozen = true;
         this.mark(side, index, 0);
@@ -470,15 +491,15 @@ public final class CardGame {
         if (index < 0) s.life -= amount;
         else if (index < s.units.size()) {
             Unit u = s.units.get(index);
-            if (this.casting && u.card == TradingCard.CREAKING) {
+            if (this.casting && u.ability() == TradingCard.CREAKING) {
                 this.note += " The Creaking shrugs off the spell.";
                 return;
             }
             u.hp -= amount;
-            if (u.hp > 0 && CardAbilities.rage(u.card)) u.atk++;
+            if (u.hp > 0 && CardAbilities.rage(u.ability())) u.atk++;
             this.mark(side, index, -amount);
             // Payback (Chad-Steve): the enemy hero takes it too
-            if (u.card == TradingCard.BRAWLER) {
+            if (u.ability() == TradingCard.BRAWLER) {
                 this.hurt(1 - side, -1, amount);
                 this.note += " Payback: " + amount + " to " + this.obj(1 - side) + "!";
             }
@@ -558,7 +579,7 @@ public final class CardGame {
 
     // a unit of that card on side's table (not a Small one)
     boolean hasUnit(int side, TradingCard card) {
-        for (Unit u : this.sides[side].units) if (u.card == card && !u.small) return true;
+        for (Unit u : this.sides[side].units) if (u.card == card && !u.small && !u.silenced) return true;
         return false;
     }
 
@@ -621,14 +642,14 @@ public final class CardGame {
             List<Unit> units = this.sides[side].units;
             for (int i = units.size() - 1; i >= 0; i--) {
                 Unit u = units.get(i);
-                if (u.hp <= 0 && u.card == TradingCard.STEVE && !u.respawned && !u.erased) {
+                if (u.hp <= 0 && u.ability() == TradingCard.STEVE && !u.respawned && !u.erased) {
                     u.respawned = true;
                     u.hp = 1;
                     this.mark(side, i, u.hp);
                     caption += " Steve respawns with 1 heart!";
                     continue;
                 }
-                if (u.hp <= 0 && u.card == TradingCard.AXOLOTL && !u.respawned && !u.erased) {
+                if (u.hp <= 0 && u.ability() == TradingCard.AXOLOTL && !u.respawned && !u.erased) {
                     u.respawned = true;
                     u.hp = 1;
                     this.mark(side, i, 1);
@@ -644,7 +665,7 @@ public final class CardGame {
                 }
                 if (u.hp <= 0) {
                     units.remove(i);
-                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased, u.respawned, u.swallowed));
+                    this.deaths.add(new Death(side, i, u.card, u.small || u.erased || u.silenced, u.respawned, u.silenced ? null : u.swallowed));
                     caption += " " + u.name() + " is knocked out!";
                 }
             }
@@ -1011,7 +1032,7 @@ public final class CardGame {
         }
         // a Trapped Chest's meal: 3 of its turns in there and it's swallowed for good
         for (Unit u : s.units) {
-            if (u.swallowed != null && ++u.swallowTurns >= 3) {
+            if (u.swallowed != null && !u.silenced && ++u.swallowTurns >= 3) {
                 this.say("The Trapped Chest swallows " + u.swallowed.title + " for good!");
                 u.swallowed = null;
             }
@@ -1059,7 +1080,7 @@ public final class CardGame {
         for (Unit u : new ArrayList<>(s.units)) {
             if (this.over != 0) break;
             int i = s.units.indexOf(u);
-            if (i >= 0) CardAbilities.unitTurnStart(this, p, i, u.card);
+            if (i >= 0 && !u.silenced) CardAbilities.unitTurnStart(this, p, i, u.card);
         }
     }
 
@@ -1073,7 +1094,7 @@ public final class CardGame {
         for (Unit u : new ArrayList<>(this.sides[p].units)) {
             if (this.over != 0) break;
             int i = this.sides[p].units.indexOf(u);
-            if (i >= 0 && (!u.small || u.card == TradingCard.LLAMA_CARAVAN)) CardAbilities.unitTurnEnd(this, p, i, u.card);
+            if (i >= 0 && !u.silenced && (!u.small || u.card == TradingCard.LLAMA_CARAVAN)) CardAbilities.unitTurnEnd(this, p, i, u.card);
         }
         if (this.over != 0) return;
         for (Unit u : this.sides[p].units) {
@@ -1104,7 +1125,8 @@ public final class CardGame {
         if (card.isItem()) return a >= 0 && a < ITEM_SLOTS && s.items[a] == null;
         if (a < 0 || a > 1) return CardAbilities.target(card) == CardAbilities.Target.NONE;
         int n = this.sides[a].units.size();
-        if (b >= 0 && b < n && CardAbilities.spellProof(this.sides[a].units.get(b).card)) return false;
+        if (b >= 0 && b < n && CardAbilities.spellProof(this.sides[a].units.get(b).ability())) return false;
+        if (b >= 0 && b < n && this.sides[a].units.get(b).atk > CardAbilities.maxAttack(card)) return false;
         return switch (CardAbilities.target(card)) {
             case NONE -> true;
             case FRIENDLY_UNIT -> a == p && b >= 0 && b < n;
@@ -1166,16 +1188,16 @@ public final class CardGame {
         if (attacker < 0 || attacker >= s.units.size() || target < -1 || target >= enemy.units.size()) return;
         Unit a = s.units.get(attacker);
         if (!a.canAttack()) return;
-        if (!a.pierce && enemy.hasGuard() && (target < 0 || !CardAbilities.guard(enemy.units.get(target).card))) return;
+        if (!a.pierce && enemy.hasGuard() && (target < 0 || !CardAbilities.guard(enemy.units.get(target).ability()))) return;
         if (a.ready) a.ready = false;
         else a.extraAttacks--;
         String mine = this.mine(p) ? "Your " : this.name(p) + "'s ";
-        int look = a.card == TradingCard.BLAZE ? CardGamePacket.FX_FIRE : a.card == TradingCard.STRAY ? CardGamePacket.FX_FROST
-            : a.card == TradingCard.SNOW_GOLEM ? CardGamePacket.FX_SNOW
-            : CardAbilities.ranged(a.card) ? CardGamePacket.FX_ARROW : CardGamePacket.FX_HIT;
+        int look = a.ability() == TradingCard.BLAZE ? CardGamePacket.FX_FIRE : a.ability() == TradingCard.STRAY ? CardGamePacket.FX_FROST
+            : a.ability() == TradingCard.SNOW_GOLEM ? CardGamePacket.FX_SNOW
+            : CardAbilities.ranged(a.ability()) ? CardGamePacket.FX_ARROW : CardGamePacket.FX_HIT;
         this.from(p, attacker, a.card, look);
         this.at(e, target);
-        if (a.card == TradingCard.VAMPIRE_BAT && a.atk > 0) {
+        if (a.ability() == TradingCard.VAMPIRE_BAT && a.atk > 0) {
             this.heal(p, -1, a.atk);
             this.note += " Lifesteal: +" + a.atk + " hearts.";
         }
@@ -1185,45 +1207,54 @@ public final class CardGame {
             return;
         }
         Unit t = enemy.units.get(target);
+        // the Zombified Piglin: whatever attacks it takes 2 damage first (and may not live to swing)
+        if (t.ability() == TradingCard.ZOMBIFIED_PIGLIN) {
+            this.hurt(p, attacker, 2);
+            if (a.hp <= 0) {
+                this.event(mine + a.name() + " charges the Zombified Piglin, but the horde gets it first: 2 damage!", p, attacker);
+                return;
+            }
+            this.note += " The horde hits back first: 2 damage.";
+        }
         // the Guardian's Trove: whatever attacks it loses 1 attack for good, before it hits
         String guarded = "";
-        if (t.card == TradingCard.GUARDIANS_TROVE && a.atk > 0) {
+        if (t.ability() == TradingCard.GUARDIANS_TROVE && a.atk > 0) {
             a.atk--;
             guarded = " The Guardian's eye glares: it loses 1 attack.";
         }
-        int back = CardAbilities.ranged(a.card) ? 0 : t.atk;
+        int back = CardAbilities.ranged(a.ability()) ? 0 : t.atk;
         this.hurt(e, target, a.atk);
         if (back > 0) this.hurt(p, attacker, back);
         String extra = guarded;
-        if (a.card == TradingCard.HUSK && t.hp > 0 && t.atk > 0) {
+        if (a.ability() == TradingCard.HUSK && t.hp > 0 && t.atk > 0) {
             t.atk--;
             extra = " It loses 1 attack.";
         }
-        if ((a.card == TradingCard.STRAY || a.card == TradingCard.SNOW_GOLEM) && t.hp > 0) {
-            if (t.card == TradingCard.PIGLIN_BRUTE) extra = " The Brute shrugs off the cold.";
+        if ((a.ability() == TradingCard.STRAY || a.ability() == TradingCard.SNOW_GOLEM) && t.hp > 0) {
+            if (t.ability() == TradingCard.PIGLIN_BRUTE) extra = " The Brute shrugs off the cold.";
             else {
                 t.frozen = true;
                 extra = " It's Frozen!";
             }
         }
-        if ((a.card == TradingCard.CAVE_SPIDER || a.card == TradingCard.BOGGED) && t.hp > 0) {
+        if ((a.ability() == TradingCard.CAVE_SPIDER || a.ability() == TradingCard.BOGGED) && t.hp > 0) {
             t.poison = Math.max(t.poison, 3);
             extra += " It's Poisoned!";
         }
-        if (a.card == TradingCard.WITHER_SKELETON && t.hp > 0 && !t.withered) {
+        if (a.ability() == TradingCard.WITHER_SKELETON && t.hp > 0 && !t.withered) {
             t.withered = true;
             extra += " It's Withered!";
         }
         // Deadly (the Old Creeper): whatever it hits dies, and so does whatever hits it up close
-        if (a.card == TradingCard.OLD_CREEPER && t.hp > 0) {
+        if (a.ability() == TradingCard.OLD_CREEPER && t.hp > 0) {
             t.hp = 0;
             extra += " Deadly Touch: " + t.name() + " dies!";
         }
-        if (t.card == TradingCard.OLD_CREEPER && !CardAbilities.ranged(a.card) && a.hp > 0) {
+        if (t.ability() == TradingCard.OLD_CREEPER && !CardAbilities.ranged(a.ability()) && a.hp > 0) {
             a.hp = 0;
             extra += " Deadly Touch: " + a.name() + " dies!";
         }
-        if ((a.card == TradingCard.RAVAGER || a.card == TradingCard.HOGLIN || a.card == TradingCard.ZOGLIN || a.trample) && t.hp < 0) {
+        if ((a.ability() == TradingCard.RAVAGER || a.ability() == TradingCard.HOGLIN || a.ability() == TradingCard.ZOGLIN || a.trample) && t.hp < 0) {
             int through = -t.hp;
             this.hurt(e, -1, through);
             extra += " Trample: " + through + " damage goes through to " + (this.mine(e) ? "you!" : this.name(e) + "!");
@@ -1297,6 +1328,18 @@ public final class CardGame {
         Side me = this.sides[1], you = this.sides[0];
         if (c.cost > me.nether) return null;
         if (late != (c == TradingCard.POTION_OF_SWIFTNESS)) return null;
+        if (c == TradingCard.PARCHED_COLOSSUS) {
+            // worth it with few cards left in his hand (it shrinks by the rest)
+            int left = me.hand.size() - 1, size = 13 - left;
+            return me.units.size() < me.slots() && size >= 6 ? new Move(hand, me.units.size(), 0, size * 2.5) : null;
+        }
+        if (c == TradingCard.PLAGUE_VILLAGER) {
+            if (me.units.size() >= me.slots()) return null;
+            double score = 14;
+            for (Unit u : you.units) if (u.atk <= 2) score += 3 + u.card.cost;
+            for (Unit u : me.units) if (u.atk <= 2) score -= 3 + u.card.cost;
+            return new Move(hand, me.units.size(), 0, score);
+        }
         if (c == TradingCard.TRAPPED_CHEST) {
             // he eats your best unit (none to eat: hardly worth it)
             if (me.units.size() >= me.slots()) return null;
@@ -1391,6 +1434,22 @@ public final class CardGame {
                     }
                 }
                 return best < 0 || bestScore < 8 ? null : new Move(hand, 0, best, bestScore);
+            }
+            case FALLING_DRIPSTONE, MACE_SLAM, NETHER_SILENCE -> {
+                // the biggest unit of yours it can take (the Silence: the one whose abilities matter most)
+                int best = -1;
+                double bestScore = 0;
+                for (int i = 0; i < you.units.size(); i++) {
+                    Unit u = you.units.get(i);
+                    if (CardAbilities.spellProof(u.ability()) || u.atk > CardAbilities.maxAttack(c)) continue;
+                    if (c == TradingCard.NETHER_SILENCE && (u.silenced || u.card.moveText.isEmpty())) continue;
+                    double score = c == TradingCard.NETHER_SILENCE ? u.card.cost + (CardAbilities.guard(u.card) ? 3 : 0) : u.atk * 2 + u.hp + u.card.cost;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = i;
+                    }
+                }
+                return best < 0 || bestScore < 5 ? null : new Move(hand, 0, best, bestScore);
             }
             case FIREBALL -> {
                 // where the 8 burning through does the most: units it kills count big
@@ -1558,8 +1617,8 @@ public final class CardGame {
         for (int i = 0; i < s.units.size(); i++) {
             Unit u = s.units.get(i);
             int flags = (u.canAttack() ? CardGamePacket.READY : 0) | (u.frozen ? CardGamePacket.FROZEN : 0) | (u.small ? CardGamePacket.SMALL : 0)
-                | (CardAbilities.guard(u.card) ? CardGamePacket.GUARD : 0) | (CardAbilities.ranged(u.card) ? CardGamePacket.RANGED : 0)
-                | (CardAbilities.quick(u.card) ? CardGamePacket.QUICK : 0)
+                | (CardAbilities.guard(u.ability()) ? CardGamePacket.GUARD : 0) | (CardAbilities.ranged(u.ability()) ? CardGamePacket.RANGED : 0)
+                | (!u.silenced && CardAbilities.quick(u.card) ? CardGamePacket.QUICK : 0) | (u.silenced ? CardGamePacket.SILENCED : 0)
                 | (u.asleep && u.extraAttacks == 0 && (!u.card.isPassive() || u.homed) ? CardGamePacket.ASLEEP : 0)
                 | (u.card.isPassive() && !u.homed ? CardGamePacket.PASSIVE : 0)
                 | (u.poison > 0 ? CardGamePacket.POISON : 0) | (u.withered ? CardGamePacket.WITHER : 0) | (u.pierce ? CardGamePacket.PIERCE : 0);
