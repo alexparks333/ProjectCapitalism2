@@ -62,7 +62,7 @@ public final class CardAbilities {
     public static boolean quick(TradingCard card) {
         return card == TradingCard.SPIDER || card == TradingCard.ENDERMAN || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.CHICKEN_JOCKEY
             || card == TradingCard.VEX || card == TradingCard.ENDER_DRAGON || card == TradingCard.SILVERFISH || card == TradingCard.BREEZE
-            || card == TradingCard.PHANTOM || card == TradingCard.SKELETON_HORSE || card == TradingCard.NIGHT_RUNNER;
+            || card == TradingCard.PHANTOM || card == TradingCard.SKELETON_HORSE;
     }
 
     // +1 attack every time it's hurt and still standing
@@ -467,14 +467,21 @@ public final class CardAbilities {
                 g.event("Lightning! 3 damage to " + (g.mine(e) ? "you" : g.name(e) + "") + (came > 0 ? ", and " + came + " skeleton riders appear!" : "."), -1, -1);
             }
             case NIGHT_RUNNER -> {
+                // a spell: two Quick Creepers (asleep after all if the enemy has a Bed, like Skeleton Trap's riders)
+                g.from(p, CardGamePacket.CAST, card, FX_NONE);
                 int came = 0;
                 for (int k = 0; k < 2; k++) {
                     int at = g.summon(p, TradingCard.CREEPER, g.side(p).units.size());
                     if (at < 0) break;
+                    CardGame.Unit u = g.side(p).units.get(at);
+                    if (!g.has(e, TradingCard.BED)) {
+                        u.ready = true;
+                        u.asleep = false;
+                    }
                     g.from(p, at, TradingCard.CREEPER, FX_NONE);
                     came++;
                 }
-                if (came > 0) g.say(came == 2 ? "Two Creepers chase the Night Runner onto the table!" : "A Creeper chases the Night Runner onto the table!");
+                g.say(came == 2 ? "Run! Two Creepers come running, ready to go!" : came == 1 ? "Run! A Creeper comes running, ready to go!" : "Run! No room for the Creepers.");
             }
             // Miner Glory
             case BAT -> {

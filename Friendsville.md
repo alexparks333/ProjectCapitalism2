@@ -385,7 +385,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Llama Caravan | Epic | 6 | 3/5 | Guard; when played: two 1/2 Small Llama Caravans; end of your turn: each Llama spits 2 at a random enemy unit |
 | Skeleton Trap | Epic | 7 | spell | 3 to the enemy player; Skeleton Horses and Skeletons fill your empty spots (up to 4), Quick |
 | Busy Bee | Epic | 3 | 0/5 | Passive; end of your turn: heal your units 2 and your player 2; Death Knell: 4 to a random enemy unit |
-| Night Runner | Epic | 6 | 4/3 | Quick; when played: two Creepers join your side |
+| Night Runner | Epic | 6 | spell | Two Creepers join your side, Quick (asleep if the enemy has a Bed) |
 | Ender Snatch | Epic | 8 | spell | Take control of an enemy unit (asleep this turn; can't be cast with a full side; Beacon/Home Sweet Home bonuses stay behind) |
 | Cursed Tome | Epic | 5 | item, 3 turns | Start of your turn: Wither a random enemy unit and draw a card |
 | End City Looter | R | 4 | 3/3 | When played: a random item from your deck into your hand |
@@ -438,18 +438,18 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
     out of it, poppy petals. The Sword in the Stone: a giant sword slams into the stone (cracks, a gold shockwave). Home
     Sweet Home: a cottage builds itself block by block, windows light, then it shrinks into the card. The Undying
     Captain: a Totem of Undying spins up big in the middle and pops. The Llama Caravan: three llamas in red carpets
-    march in. The Busy Bee: flowers bloom along the table and the bee loops in on a dotted flight path. The Night
-    Runner: sprints in on speed lines, two Creepers chasing. The Cursed Tome: an old book falls open, runes pour out, a
+    march in. The Busy Bee: flowers bloom along the table and the bee loops in on a dotted flight path. The Cursed Tome: an old book falls open, runes pour out, a
     green eye opens in its pages. The spells: Herobrine puts the lights out (two white eyes, glitches), Bring the
     Night brings stars, the moon and eyes opening all over the dark, Skeleton Trap a lightning storm, Ender Snatch
-    black tendrils reaching in from the screen's edges and a red maw.
+    black tendrils reaching in from the screen's edges and a red maw, Night Runner a figure sprinting across the night
+    on speed lines, two Creepers hot on his heels.
   - **On the table** each keeps an aura: two pigbats looping round Pigbat over a lava glow, dropping nuggets;
     experience orbs round Steve; Chad-Steve's eyes flaring and a red pulse; the Charged Creeper's blue swirl and
     crackling ring; tears running down the Shrine's face into a ripple; the Dragon's burning eyes and breath; sculk
     veins with souls running along them round the Sculk Horror; three skulls circling the Wither; ooze off the Old
     Creeper; snow and frosty breath on the Goat; the Enderman's eyes and falling poppy petals; a beam of light and a
     glint down the Sword; chimney smoke and autumn leaves off Home; a little turning totem by the Captain; a tiny llama
-    trotting under the Caravan; bees and flowers round the Bee; rain and red eyes on the Runner; runes and a blinking
+    trotting under the Caravan; bees and flowers round the Bee; runes and a blinking
     green eye on the Tome.
   - **Powers and attacks**: the Charged Creeper's Death Knell swells, flashing white faster and faster, then a
     blue-white blast with lightning to everything it hits; the Wither's skulls fly on curving paths; the Dragon's eyes
