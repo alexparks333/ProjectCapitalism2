@@ -289,7 +289,7 @@ game is played on the classic mat.
 | Lingering Poison | 3 | spell | Every enemy unit Poisoned: 1 damage at the start of its next 3 turns |
 | Netherite Sword | 3 | spell | A unit of yours +3 attack for good, and it can attack past Guards |
 | **Epics** (the user's art, pixelated full art: `tools/epic_art/`, `DrawEpic`; gold and purple frame, gold shine) | | | |
-| Steve | 7 | 5/5 | Respawn: the first time he'd die he gets back up with 1 heart; when played: destroy every enemy item and draw a card |
+| Steve | 7 | 5/4 | Respawn: the first time he'd die he gets back up with 1 heart; when played: destroy every enemy item and draw a card |
 | Weeping Shrine | 6 | item, 4 turns | End of your turn: heal your hero 5 and each of your units 2; when its time runs out: a flood, 2 damage to every enemy unit (destroyed first: no flood) |
 | Herobrine | 6 | spell | Erase an enemy unit: not killed or hurt, just gone (no Death Knell; no Respawn, Totem or Respawn Anchor saves it; a Creaking too; Chad-Steve's Payback never fires), then heal your hero that unit's Nether cost |
 | Ender Dragon | 10 | 7/9 | Quick; when played: Dragon's Breath, 3 damage to every enemy unit and 3 to the enemy player |
@@ -313,7 +313,7 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Epic | Nether | Attack/Hearts | Ability |
 |---|---|---|---|
 | The Wither | 6 | 3/3 | When played: 3 damage to 3 different random enemy units |
-| Pigbat | 2 | 2/1 | Death Knell: +3 Nether this turn |
+| Pigbat | 2 | 2/1 | Death Knell: +2 Nether this turn |
 | Old Creeper | 6 | 1/8 | Deadly: a unit it hits dies, and so does one that attacks it up close (not Ranged) |
 | Mountain Goat | 4 | -/9 | Passive; end of your turn: heal your player 3 and draw a card |
 | Bring the Night | 6 | spell | Fill your empty unit spots with random Base Set Hostile Commons |

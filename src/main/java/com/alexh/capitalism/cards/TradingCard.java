@@ -63,7 +63,7 @@ public enum TradingCard {
     LINGERING_POISON("lingering_poison", "Lingering Poison", Kind.SPELL, 3, 0, 0, "Poison Cloud", "Every enemy unit is Poisoned: 1 damage at the start of its next 3 turns.", "The cloud hangs around. So does the cough."),
     NETHERITE_SWORD("netherite_sword", "Netherite Sword", Kind.SPELL, 3, 0, 0, "Netherite Edge", "A unit of yours: +3 attack for good, and it can attack past Guards.", "Forged from ancient debris and stubbornness."),
     // -- the Epics: full art (tools/epic_art), a purple and gold frame --
-    STEVE("steve", "Steve", Kind.NEUTRAL, 7, 5, 5, "Strip Mine", "Respawns once with 1 heart. When played: destroy every enemy item, and draw a card.", "Punched a tree once. Never stopped."),
+    STEVE("steve", "Steve", Kind.NEUTRAL, 7, 5, 4, "Strip Mine", "Respawns once with 1 heart. When played: destroy every enemy item, and draw a card.", "Punched a tree once. Never stopped."),
     WEEPING_SHRINE("weeping_shrine", "Weeping Shrine", Kind.BLOCK, 6, 0, 4, "Tears of the Mountain", "End of your turn: heal your hero 5 and your units 2. When its time runs out: a flood, 2 damage to every enemy unit.", "Nobody remembers who it mourns."),
     HEROBRINE("herobrine", "Herobrine", Kind.SPELL, 6, 0, 0, "Removed", "Erase an enemy unit: it isn't killed, it's gone. No Death Knell, nothing saves it or brings it back. Then heal your hero its Nether cost.", "He was never removed."),
     ENDER_DRAGON("ender_dragon", "Ender Dragon", Kind.HOSTILE, 10, 7, 9, "Dragon's Breath", "Quick. When played: 3 damage to every enemy unit, and 3 to the enemy player.", "The End was only ever the beginning."),
@@ -117,7 +117,7 @@ public enum TradingCard {
     CREAKING_HEART("creaking_heart", "Creaking Heart", Kind.BLOCK, 4, 0, 3, "Heartbeat", "Start of your turn: heal a unit of yours 2. When its time runs out: a 3/3 Creaking joins your side.", "Break it and its Creaking crumbles."),
     // Miner Glory's Epics (the user's art: tools/epic_art/)
     THE_WITHER("the_wither", "The Wither", Kind.HOSTILE, 6, 3, 3, "Triple Skull", "When played: 3 damage to 3 different random enemy units.", "Three heads. Three grudges. One very bad day."),
-    PIGBAT("pigbat", "Pigbat", Kind.NEUTRAL, 2, 2, 1, "Gold Rush", "Death Knell: +3 Nether this turn.", "Half bat, half piglin, all about the gold."),
+    PIGBAT("pigbat", "Pigbat", Kind.NEUTRAL, 2, 2, 1, "Gold Rush", "Death Knell: +2 Nether this turn.", "Half bat, half piglin, all about the gold."),
     OLD_CREEPER("old_creeper", "Old Creeper", Kind.HOSTILE, 6, 1, 8, "Deadly Touch", "Deadly: any unit it hits, or that hits it up close, dies.", "It never explodes. It doesn't need to."),
     MOUNTAIN_GOAT("mountain_goat", "Mountain Goat", Kind.PASSIVE, 4, 0, 9, "Snowy Peaks", "Passive. End of your turn: heal your player 3 and draw a card.", "Too fluffy to fall. Too stubborn to move."),
     BRING_THE_NIGHT("bring_the_night", "Bring the Night", Kind.SPELL, 6, 0, 0, "Nightfall", "Fill your empty unit spots with random Hostile Commons from the Base Set.", "The sun goes down. They all come out."),

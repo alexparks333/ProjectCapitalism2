@@ -1875,6 +1875,7 @@ final class EpicFx {
             case CURSED_TOME -> fx == FX_CURSE ? 700 : -1;
             case GENTLE_ENDERMAN -> fx == FX_DRAW ? 600 : -1;
             case MOUNTAIN_GOAT, HOME_SWEET_HOME -> fx == FX_HEAL ? 650 : -1;
+            case PIGBAT -> fx == FX_BUFF ? 500 : -1;
             default -> -1;
         };
     }
@@ -1902,6 +1903,7 @@ final class EpicFx {
             case GENTLE_ENDERMAN -> sound(SoundEvents.ENDERMAN_TELEPORT, 1.3F, 0.5F);
             case MOUNTAIN_GOAT -> sound(SoundEvents.GOAT_AMBIENT, 1.0F, 0.8F);
             case HOME_SWEET_HOME -> sound(SoundEvents.CAMPFIRE_CRACKLE, 1.0F, 1.0F);
+            case PIGBAT -> sound(SoundEvents.BAT_TAKEOFF, 1.2F, 0.8F);
             default -> {
                 return false;
             }
@@ -1982,7 +1984,7 @@ final class EpicFx {
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
             }
             case PIGBAT -> {
-                if (fx == FX_NONE) this.useGoldRush(side, src, ms, dt, tw);
+                if (fx == FX_BUFF) this.useGoldRush(side, src, ms, dt, tw);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
             }
             default -> this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);

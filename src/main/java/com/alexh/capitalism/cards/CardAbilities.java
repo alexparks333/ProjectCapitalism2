@@ -877,9 +877,9 @@ public final class CardAbilities {
                     g.say("Death Knell: the Pigbat drops its gold, but it's not " + (g.mine(p) ? "your" : g.name(p) + "'s") + " turn: it rolls away.");
                     break;
                 }
-                owner.nether += 3;
+                owner.nether += 2;
                 g.from(p, index, card, FX_BUFF);
-                g.say("Death Knell: the Pigbat drops its gold. " + (g.mine(p) ? "You get" : g.name(p) + " gets") + " +3 Nether this turn!");
+                g.say("Death Knell: the Pigbat drops its gold. " + (g.mine(p) ? "You get" : g.name(p) + " gets") + " +2 Nether this turn!");
             }
             // the Death Knell Rares
             case MAGMA_CUBE -> {
