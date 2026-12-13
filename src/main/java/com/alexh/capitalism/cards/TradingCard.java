@@ -172,7 +172,7 @@ public enum TradingCard {
     GRAVITY_FLIP("gravity_flip", "Gravity Flip", Kind.SPELL, 4, 0, 0, "Upside Down", "Every unit swaps its attack and hearts, yours too. A unit with 0 attack falls and dies.", "In the End, down is a suggestion."),
     EXILE("exile", "Exile to the End", Kind.SPELL, 5, 0, 0, "Banish", "Destroy an enemy unit. Its owner draws a card. Drop it on one.", "One way ticket. No return portal."),
     ECHO_SHARD("echo_shard", "Echo Shard", Kind.SPELL, 3, 0, 0, "Echo", "Copy a random card from the enemy's hand into yours.", "It remembers what it heard."),
-    ENDER_SNATCH("ender_snatch", "Ender Snatch", Kind.SPELL, 8, 0, 0, "Taken", "Take control of an enemy unit: it moves to your side (asleep this turn). Drop it on one.", "Never look it in the eyes."),
+    ENDER_SNATCH("ender_snatch", "Ender Snatch", Kind.SPELL, 7, 0, 0, "Taken", "Take control of an enemy unit: it moves to your side (asleep this turn). Drop it on one.", "Never look it in the eyes."),
     CURSED_TOME("cursed_tome", "Cursed Tome", Kind.BLOCK, 5, 0, 3, "Dark Pages", "Start of your turn: Wither a random enemy unit and draw a card.", "Nobody remembers writing it. It remembers all of them."),
     SSP_TECHNOBLADE("ssp_technoblade", "Technoblade Never Dies", Kind.ART, 0, 0, 0, "", "", "Long live the King."),
     SSP_CHICKEN_KING("ssp_chicken_king", "The Chicken King", Kind.ART, 0, 0, 0, "", "", "All hail. Bawk."),

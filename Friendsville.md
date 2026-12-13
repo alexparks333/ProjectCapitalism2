@@ -386,7 +386,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Skeleton Trap | Epic | 7 | spell | 3 to the enemy player; Skeleton Horses and Skeletons fill your empty spots (up to 4), Quick |
 | Busy Bee | Epic | 3 | 0/5 | Passive; end of your turn: heal your units 2 and your player 2; Death Knell: 4 to a random enemy unit |
 | Night Runner | Epic | 6 | spell | Two Creepers join your side, Quick (asleep if the enemy has a Bed) |
-| Ender Snatch | Epic | 8 | spell | Take control of an enemy unit (asleep this turn; can't be cast with a full side; Beacon/Home Sweet Home bonuses stay behind) |
+| Ender Snatch | Epic | 7 | spell | Take control of an enemy unit (asleep this turn; can't be cast with a full side; Beacon/Home Sweet Home bonuses stay behind) |
 | Cursed Tome | Epic | 5 | item, 3 turns | Start of your turn: Wither a random enemy unit and draw a card |
 | End City Looter | R | 4 | 3/3 | When played: a random item from your deck into your hand |
 | Chorus Plant | R | 4 | item, 3 turns | Start of your turn: draw a card. When its time runs out: 2 Chorus Fruits go into your hand |
