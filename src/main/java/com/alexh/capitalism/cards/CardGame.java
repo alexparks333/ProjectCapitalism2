@@ -619,9 +619,9 @@ public final class CardGame {
                 Unit u = units.get(i);
                 if (u.hp <= 0 && u.card == TradingCard.STEVE && !u.respawned && !u.erased) {
                     u.respawned = true;
-                    u.hp = Math.min(3, u.maxHp);
+                    u.hp = 1;
                     this.mark(side, i, u.hp);
-                    caption += " Steve respawns with " + u.hp + " hearts!";
+                    caption += " Steve respawns with 1 heart!";
                     continue;
                 }
                 if (u.hp <= 0 && u.card == TradingCard.AXOLOTL && !u.respawned && !u.erased) {

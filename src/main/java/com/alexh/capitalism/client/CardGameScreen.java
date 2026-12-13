@@ -118,6 +118,24 @@ public class CardGameScreen extends Screen {
     private int flashColor;
     private boolean epicBurst, epicHit;
     private static final int[] EPIC_COLORS = {0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF, 0xFFFF70C0, 0xFFE3B44C, 0xFF60E0FF};
+    // each Epic's own entrance, aura and power (EpicFx)
+    private final EpicFx epicFx = new EpicFx(new EpicFx.Host() {
+        public void shake(float amp) {
+            CardGameScreen.this.shake(amp);
+        }
+
+        public void flash(int color) {
+            CardGameScreen.this.flash(color);
+        }
+
+        public int width() {
+            return CardGameScreen.this.width;
+        }
+
+        public int height() {
+            return CardGameScreen.this.height;
+        }
+    });
     private boolean dragging, left;
     // the turn timer (CardGame.turnSeconds: longer as the game goes on): counting from when your turn could start (Shellby's played out)
     private long turnFrom;
@@ -167,12 +185,10 @@ public class CardGameScreen extends Screen {
         this.stepAt = Util.getMillis();
         this.epicBurst = false;
         this.epicHit = false;
-        if (this.epicPlay(s)) {
-            sound(SoundEvents.BEACON_ACTIVATE, 0.8F);
-            sound(SoundEvents.PORTAL_TRIGGER, 1.6F);
-        } else if (this.epicUser(s) >= 0) {
-            sound(SoundEvents.BEACON_POWER_SELECT, 1.4F);
-        }
+        this.epicFx.newStep();
+        // an Epic with its own show plays its own sound (the Charged Creeper hisses: the bang comes when it goes off)
+        boolean ownSound = this.epicUser(s) >= 0 && this.epicFx.startSound(TradingCard.values()[this.epicUser(s)], s.get(FX));
+        if (!ownSound && this.epicUser(s) >= 0) sound(SoundEvents.BEACON_POWER_SELECT, 1.4F);
         if (s.get(PLAYED) >= 0) {
             TradingCard c = TradingCard.values()[s.get(PLAYED)];
             sound(c.isSpell() ? SoundEvents.SPLASH_POTION_BREAK : c.isItem() ? SoundEvents.CHEST_CLOSE : SoundEvents.WOOD_PLACE, 1.1F);
@@ -196,7 +212,7 @@ public class CardGameScreen extends Screen {
             this.history.add(new Line(s.caption(), s.get(TURN)));
             if (this.history.size() > 60) this.history.removeFirst();
         }
-        switch (s.get(FX)) {
+        if (!ownSound) switch (s.get(FX)) {
             case FX_FIRE -> sound(SoundEvents.BLAZE_SHOOT, 1.0F);
             case FX_ARROW, FX_FROST, FX_RAID -> sound(SoundEvents.ARROW_SHOOT, 1.0F);
             case FX_POTION -> sound(SoundEvents.SPLASH_POTION_THROW, 1.0F);
@@ -232,6 +248,12 @@ public class CardGameScreen extends Screen {
 
     // how long a step's lead-in lasts (a wind-up and lunge, or a shot flying), before what it does shows
     private long lead(Step s) {
+        int epic = this.epicUser(s);
+        if (epic >= 0 && EpicFx.replaces(TradingCard.values()[epic], s.get(FX))) return EpicFx.lead(TradingCard.values()[epic], s.get(FX), 0);
+        return this.plainLead(s);
+    }
+
+    private long plainLead(Step s) {
         boolean his = his(s);
         if (s.get(ATK_SIDE) >= 0) return his ? 700 : 380;
         if (s.get(FX) == FX_DRAW) return 380;
@@ -241,13 +263,24 @@ public class CardGameScreen extends Screen {
 
     private long duration(Step s) {
         if (s.get(COIN) == 1) return VERSUS_MS + 2400;
-        if (this.epicPlay(s)) return 2600;
+        if (this.epicPlay(s)) return Math.max(this.playDur(s), this.entryStart(s) + EpicFx.ENTRY_MS);
         boolean his = his(s);
-        if (s.get(PLAYED) >= 0) return his ? 1700 : 600;
+        if (s.get(PLAYED) >= 0) return this.playDur(s);
         if (s.get(FX) == FX_DRAW) return 380 + 450;
         if (s.get(ATK_SIDE) >= 0 || s.get(FX) != FX_NONE || s.marks().length > 0) return this.lead(s) + (his ? 1000 : 750) + (this.epicUser(s) >= 0 ? 450 : 0);
         if (this.prev != null && this.prev.get(TURN) != s.get(TURN)) return 1100;
         return his ? 1100 : 700;
+    }
+
+    // how long a played card shows (Shellby's big on the left, then flying to its spot)
+    private long playDur(Step s) {
+        return his(s) ? 1700 : 600;
+    }
+
+    // when an Epic's entrance starts: a unit of his once his card has flown to its spot; yours, and spells, at once
+    private long entryStart(Step s) {
+        TradingCard c = TradingCard.values()[s.get(PLAYED)];
+        return s.get(PLAYED_SIDE) == 1 && !c.isSpell() ? this.playDur(s) : 0;
     }
 
     private boolean busy() {
@@ -690,7 +723,8 @@ public class CardGameScreen extends Screen {
         if (glow != 0) frame(g, x, y, w, h, 2, glow);
         // an Epic on the table: a gold and violet shimmer round it, a glint running round its edge
         if (card.rarity().ordinal() >= com.alexh.capitalism.cards.CardRarity.EPIC.ordinal()) {
-            int col = (now / 450) % 2 == 0 ? 0xFFD860 : 0xC080FF;
+            int[] ecol = EpicFx.colors(card);
+            int col = ((now / 450) % 2 == 0 ? ecol[0] : ecol[1]) & 0xFFFFFF;
             float pulse = 0.55F + 0.45F * (float) Math.sin(now / 220.0);
             frame(g, x, y, w + 4, h + 4, 1, ((int) (pulse * 200) << 24) | col);
             float per = 2 * (w + h), d = (now % 2000) / 2000F * per;
@@ -957,12 +991,34 @@ public class CardGameScreen extends Screen {
                     y += dy * f;
                     frame(g, x, y, this.tw, this.th, 3, 0xC0FFD040);
                 }
-                this.drawUnit(g, b, side, i, x, y, mouseX, mouseY, now);
+                TradingCard uc = TradingCard.values()[b.unit(side, i, 0)];
+                boolean entering = b == s && this.epicPlay(s) && s.get(PLAYED_SIDE) == side && s.get(SRC_INDEX) == i && !uc.isSpell();
+                if (entering) {
+                    // an Epic coming onto the table: its own way in (EpicFx)
+                    float[] pose = this.epicFx.entryPose(uc, ms - this.entryStart(s), this.width, this.height);
+                    if (pose[3] == 0) continue;
+                    g.pose().pushMatrix();
+                    g.pose().translate(x + pose[0], y + pose[1]);
+                    g.pose().scale(pose[2], pose[2]);
+                    g.pose().translate(-x, -y);
+                    this.drawUnit(g, b, side, i, x, y, mouseX, mouseY, now);
+                    g.pose().popMatrix();
+                } else {
+                    this.drawUnit(g, b, side, i, x, y, mouseX, mouseY, now);
+                }
+                if (EpicFx.epic(uc) && (!entering || ms - this.entryStart(s) > 500)) this.epicFx.aura(g, uc, x, y, this.tw, this.th, now, dt);
             }
         }
+        this.epicFx.draw(g, dt, false);
         // what's doing it, lit gold; what it's aimed at, bracketed; shots flying; blasts
         this.drawFx(g, s, b, ms, now);
         this.drawEpicUse(g, s, ms, now, dt);
+        if (this.epicPlay(s)) {
+            TradingCard ec = TradingCard.values()[s.get(PLAYED)];
+            int es = s.get(PLAYED_SIDE);
+            float[] at = ec.isSpell() ? this.castPos(es) : new float[]{this.slotX(s.get(SRC_INDEX), this.slots(s, es)), this.rowY(es)};
+            this.epicFx.entry(g, ec, at[0], at[1], this.tw, this.th, ms - this.entryStart(s), now, dt);
+        }
         // where a dragged unit would go
         if (dragUnit && this.onYourRow(mouseX, mouseY) && s.units(0) < s.get(YOU_SLOTS)) {
             int pos = this.dropPosition(mouseX), slots = this.slots(s, 0);
@@ -1039,9 +1095,8 @@ public class CardGameScreen extends Screen {
 
         // a card as it's played: big, then off to its spot (a spell stays while it's cast)
         this.drawPlayed(g, s, ms);
-        // an Epic played: the big show
-        this.drawEpicPlay(g, s, ms, now);
         this.drawSparks(g, dt);
+        this.epicFx.draw(g, dt, true);
         // a spell waiting for its target: up beside the table, glowing, a line from it to the mouse
         TradingCard casting = this.castingSpell();
         if (casting != null) {
@@ -1276,6 +1331,8 @@ public class CardGameScreen extends Screen {
             frame(g, src[0], src[1], isItem ? this.iw : this.tw, isItem ? this.ih : this.th, 2, ((int) (pulse * 255) << 24) | 0xFFD040);
         }
         if (fx == FX_NONE) return;
+        int epic = this.epicUser(s);
+        if (epic >= 0 && EpicFx.replaces(TradingCard.values()[epic], fx)) return;
         List<float[]> targets = this.targets(s);
         float t = lead <= 0 ? 1 : Math.min(1, ms / (float) lead);
         // the targets, bracketed while it's on its way
@@ -1411,8 +1468,10 @@ public class CardGameScreen extends Screen {
             card = s.get(SRC_CARD);
             side = s.get(SRC_SIDE);
         }
-        if (card < 0 || this.epicPlay(s)) return;
-        long dur = this.duration(s);
+        if (card < 0) return;
+        long dur = flies ? this.playDur(s) : this.duration(s);
+        // (gone once it's landed: it used to stay, small, on top of the unit)
+        if (flies && ms >= dur) return;
         float sc = this.castScale(side);
         float[] at = this.castPos(side);
         float x = at[0], y = at[1], alpha = 1;
@@ -1540,103 +1599,12 @@ public class CardGameScreen extends Screen {
         }
     }
 
-    // An Epic played (by either player): the table darkens, rainbow-gold rays turn, the card bursts up big in the
-    // middle (a flash, sparks, the table shakes, a fanfare) with an EPIC banner, then flies to its spot
-    private void drawEpicPlay(GuiGraphicsExtractor g, Step s, long ms, long now) {
-        if (!this.epicPlay(s)) return;
-        TradingCard c = TradingCard.values()[s.get(PLAYED)];
-        int side = s.get(PLAYED_SIDE);
-        long dur = this.duration(s);
-        float cx = this.width / 2F, cy = this.height / 2F - 8;
-        float big = Math.max(0.5F, Math.min(1.5F, (this.height - 90) / 176F));
-        float in = Math.min(1, ms / 260F), ease = 1 - (1 - in) * (1 - in) * (1 - in);
-        float pop = in < 1 ? ease * 1.12F : 1.12F - 0.12F * Math.min(1, (ms - 260) / 220F);
-        float out = ms > dur - 520 ? Math.min(1, (ms - (dur - 520)) / 520F) : 0;
-        g.fill(0, 0, this.width, this.height, ((int) (0xB0 * Math.min(1, ms / 220F) * (1 - out))) << 24);
-        int ra = (int) (95 * (1 - out) * Math.min(1, ms / 300F));
-        if (ra > 0) rays(g, cx, cy, 176 * big * 1.05F, 18, now / 1500F, new int[]{0xFFD860, 0xC080FF, 0xFF70C0, 0x60E0FF, 0xFFFFFF, 0x9A4FD6}, ra);
-        if (out < 1) PackScreen.glow(g, cx, cy, 128 * big * pop, 176 * big * pop, ((int) (0x70 * (1 - out)) << 24) | 0xFFD860);
-        if (!this.epicBurst && ms >= 220) {
-            this.epicBurst = true;
-            this.spray(cx, cy, 90, 380, 0, 4);
-            this.spray(cx, cy, 60, 260, 260, 3);
-            this.shake(9);
-            this.flash(0xFFE8A0);
-            sound(SoundEvents.TOTEM_USE, 1.0F);
-            sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.9F);
-            sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.2F);
-        }
-        // shockwaves
-        if (ms >= 220 && ms < 1000) {
-            float f = (ms - 220) / 780F;
-            int a = (int) (255 * (1 - f));
-            ring(g, cx, cy, 30 + f * this.width * 0.45F, (a << 24) | 0xFFD860, 64, 4);
-            ring(g, cx, cy, 20 + f * this.width * 0.3F, (a << 24) | 0x9A4FD6, 48, 3);
-            ring(g, cx, cy, 10 + f * this.width * 0.18F, (a << 24) | 0xFF70C0, 36, 3);
-        }
-        // confetti while it's up
-        if (out == 0 && ms > 220 && rnd() < 0.5F) this.spark(rnd() * this.width, -4, (rnd() - 0.5F) * 30, 40 + rnd() * 40, 4, 2 + rnd() * 2, EPIC_COLORS[(int) (rnd() * EPIC_COLORS.length)], 25);
-        float x = cx, y = cy, sc = big * pop;
-        if (out > 0) {
-            float[] to = c.isSpell() ? this.castPos(side) : this.pos(side, s.get(SRC_INDEX));
-            x += (to[0] - x) * out;
-            y += (to[1] - y) * out;
-            sc *= 1 - (c.isSpell() ? 0.35F : 0.8F) * out;
-        }
-        CardArt.draw(g, this.font, c, x, y, sc, 1, 1, false);
-        if (out < 1) {
-            int a = (int) (255 * (1 - out)) << 24;
-            float bounce = in < 1 ? ease * 1.2F : 1 + 0.06F * (float) Math.sin(ms / 90.0) * Math.max(0, 1 - ms / 1500F);
-            int col = (now / 120) % 2 == 0 ? 0xFFD860 : 0xFFF0B0;
-            CardArt.outlined(g, this.font, "★ EPIC ★", cx, cy - 176 * big / 2 - 18, 2.4F * bounce, a | col);
-            String who = (side == 0 ? "YOU PLAY " : this.foeName().toUpperCase() + " PLAYS ") + c.title.toUpperCase() + "!";
-            CardArt.outlined(g, this.font, who, cx, cy + 176 * big / 2 + 12, 1.3F, a | 0xFFFFFF);
-        }
-    }
-
-    // An Epic using its power or attacking: gold and violet rings turning round it, sparks trailing its shot, and a
-    // bigger burst where it lands (sparks, shockwaves, a little shake)
+    // An Epic using its power or attacking: its own show (EpicFx.use)
     private void drawEpicUse(GuiGraphicsExtractor g, Step s, long ms, long now, float dt) {
         if (this.epicUser(s) < 0 || this.prev == null) return;
         boolean atk = s.get(ATK_SIDE) >= 0;
         float[] src = atk ? this.pos(s.get(ATK_SIDE), s.get(ATK_INDEX)) : this.pos(s.get(SRC_SIDE), s.get(SRC_INDEX));
-        long lead = this.lead(s), dur = this.duration(s);
-        if (ms < dur) {
-            float r = Math.max(this.tw, this.th) * 0.62F, a0 = now / 300F;
-            for (int k = 0; k < 12; k++) {
-                double a = a0 + k * Math.PI * 2 / 12, b = -a0 * 1.4F + k * Math.PI * 2 / 12;
-                int x1 = (int) (src[0] + Math.cos(a) * r), y1 = (int) (src[1] + Math.sin(a) * r);
-                int x2 = (int) (src[0] + Math.cos(b) * r * 0.82F), y2 = (int) (src[1] + Math.sin(b) * r * 0.82F);
-                g.fill(x1 - 2, y1 - 2, x1 + 2, y1 + 2, 0xE0FFD860);
-                g.fill(x2 - 1, y2 - 1, x2 + 2, y2 + 2, 0xD0C080FF);
-            }
-            if (rnd() < dt * 30) this.spark(src[0] + (rnd() - 0.5F) * this.tw, src[1] + this.th / 2, (rnd() - 0.5F) * 12, -50 - rnd() * 40, 1.2F, 3,
-                rnd() < 0.5F ? 0xFFFFD860 : 0xFFC080FF, 0);
-        }
-        List<float[]> targets = this.targets(s);
-        if (lead > 0 && ms < lead) {
-            float t = ms / (float) lead;
-            for (float[] at : targets) if (rnd() < dt * 70)
-                this.spark(src[0] + (at[0] - src[0]) * t, src[1] + (at[1] - src[1]) * t, (rnd() - 0.5F) * 60, (rnd() - 0.5F) * 60, 0.5F, 2,
-                    EPIC_COLORS[(int) (rnd() * EPIC_COLORS.length)], 0);
-        }
-        if (!this.epicHit && ms >= lead) {
-            this.epicHit = true;
-            for (float[] at : targets) this.spray(at[0], at[1], 36, 240, 0, 3);
-            if (!targets.isEmpty()) {
-                this.shake(5);
-                sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F);
-                sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.1F);
-            }
-        }
-        if (ms >= lead && ms < lead + 650) {
-            float f = (ms - lead) / 650F;
-            int a = (int) (255 * (1 - f));
-            for (float[] at : targets) {
-                ring(g, at[0], at[1], 10 + 70 * f, (a << 24) | 0xFFD860, 40, 3);
-                ring(g, at[0], at[1], 6 + 45 * f, (a << 24) | 0x9A4FD6, 30, 2);
-            }
-        }
+        this.epicFx.use(g, TradingCard.values()[this.epicUser(s)], s.get(FX), src, this.targets(s), ms, this.lead(s), this.duration(s), now, dt, this.tw, this.th);
     }
 
     // "YOUR TURN" / "SHELLBY'S TURN" sweeping across the middle as a turn starts

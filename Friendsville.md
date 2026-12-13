@@ -249,7 +249,7 @@ game is played on the classic mat.
 | Drowned | 3 | 3/3 | When played: 1 damage to a random enemy |
 | Skeleton | 2 | 2/2 | Ranged |
 | Stray | 3 | 2/3 | Ranged; a unit it attacks is Frozen |
-| Creeper | 3 | 3/2 | Death Knell: 2 damage to every enemy unit |
+| Creeper | 3 | 3/2 | Death Knell: 2 damage to EVERY unit, its own side too |
 | Spider | 1 | 2/1 | Quick |
 | Enderman | 4 | 4/4 | Quick |
 | Slime | 2 | 1/3 | Death Knell: a 1/1 Small Slime takes its place |
@@ -289,7 +289,7 @@ game is played on the classic mat.
 | Lingering Poison | 3 | spell | Every enemy unit Poisoned: 1 damage at the start of its next 3 turns |
 | Netherite Sword | 3 | spell | A unit of yours +3 attack for good, and it can attack past Guards |
 | **Epics** (the user's art, pixelated full art: `tools/epic_art/`, `DrawEpic`; gold and purple frame, gold shine) | | | |
-| Steve | 7 | 5/5 | Respawn: the first time he'd die he gets back up with 3 hearts; when played: destroy every enemy item and draw a card |
+| Steve | 7 | 5/5 | Respawn: the first time he'd die he gets back up with 1 heart; when played: destroy every enemy item and draw a card |
 | Weeping Shrine | 6 | item, 4 turns | End of your turn: heal your hero 5 and each of your units 2; when its time runs out: a flood, 2 damage to every enemy unit (destroyed first: no flood) |
 | Herobrine | 6 | spell | Erase an enemy unit: not killed or hurt, just gone (no Death Knell; no Respawn, Totem or Respawn Anchor saves it; a Creaking too; Chad-Steve's Payback never fires), then heal your hero that unit's Nether cost |
 | Ender Dragon | 10 | 7/9 | Quick; when played: Dragon's Breath, 3 damage to every enemy unit and 3 to the enemy player |
@@ -304,7 +304,7 @@ game is played on the classic mat.
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 8 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
 `TradingCard` and the gallery (`tools/card_gallery.html`, which has a set toggle). Working so far: their keywords
-(Guard: Armadillo, Polar Bear, Creaking, Guardian, Mountain Goat; Ranged: Bogged; Quick: Silverfish, Breeze; Rage:
+(Guard: Armadillo, Polar Bear, Creaking, Guardian; Ranged: Bogged; Quick: Silverfish, Breeze; Rage:
 Zoglin); the Breeze's Wind Charge (when played: a random enemy unit back to its owner's hand); end of turn (the
 `unitTurnEnd` hook): Sniffer and Gentle Enderman draw, Copper Golem draws with 2 or fewer in hand, Glow Squid heals 2;
 the Death Knell Rares: Magma Cube (two 1/1 Small Magma Cubes), Allay (draw 2), Creaking Heart (item, 3 turns: start of
@@ -315,9 +315,9 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | The Wither | 6 | 3/3 | When played: 3 damage to 3 different random enemy units |
 | Pigbat | 2 | 2/1 | Death Knell: +3 Nether this turn |
 | Old Creeper | 6 | 1/8 | Deadly: a unit it hits dies, and so does one that attacks it up close (not Ranged) |
-| Mountain Goat | 4 | -/9 | Passive; Guard; end of your turn: heal your player 3 and draw a card |
+| Mountain Goat | 4 | -/9 | Passive; end of your turn: heal your player 3 and draw a card |
 | Bring the Night | 6 | spell | Fill your empty unit spots with random Base Set Hostile Commons |
-| Gentle Enderman | 3 | 1/4 | When played: draw a card; end of your turn: draw a card |
+| Gentle Enderman | 3 | 1/3 | When played: draw a card; end of your turn: draw a card |
 | Sword in the Stone | 5 | item, 3 turns | While it stands, your units' "When played" happens twice (`CardGame` play) |
 | Home Sweet Home | 3 | item, 3 turns | Your Passive units +2 attack and can attack while it stands (`Unit.homed`) |
 
@@ -423,12 +423,30 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
   the turn it's played and wakes on your next turn (Quick units never sleep). Then **attack** with each awake unit
   once (they glow green): drag it onto Shellby's plate or one of his units (lit red; a Guard first). Two units hit
   each other (a Ranged one takes none back); a unit at 0 hearts is knocked out. Then **End Turn** (or Space).
-- **Epic cards** get a show (`CardGameScreen.drawEpicPlay/drawEpicUse`): played (by either player) the table darkens,
-  rainbow-gold light rays turn, the card bursts up big in the middle with a bouncing **★ EPIC ★** banner and "YOU PLAY
-  ...!", a flash, sparks and confetti, shockwaves, the table shakes, the Totem of Undying and a fanfare; then it flies
-  to its spot. Using its power or attacking: gold and violet rings turn round it, sparks trail its shot, and where it
-  lands a burst of sparks and shockwaves with a little shake. On the table an Epic shimmers gold and violet, a glint
-  running round its edge. Commons, Uncommons and Rares play as before.
+- **Epic cards** each have their own show (`client/EpicFx`), on the table (no banner, no big card in the middle:
+  played, it goes to its spot like any card; Shellby's still shows big on the left first):
+  - **Entrance**: lightning strikes the Charged Creeper down; the Ender Dragon swoops in and bursts purple; the Wither
+    darkens the table and three skulls circle out of it; Steve lands in flying dirt and grass; rain pours on the Weeping
+    Shrine; Chad-Steve slams down (dust ring, big shake); the Sculk Horror shrieks rings across the table; gold rains on
+    Pigbat; a poison cloud round the Old Creeper; a snow burst for the Mountain Goat; for the Gentle Enderman the table
+    goes dark, a black void tears open, a towering shadow Enderman with glowing purple eyes rises out of it and blinks
+    into its card; a giant sword falls out of the sky into the Sword in the Stone (cracks across the table, a gold
+    shockwave, flying stone; the sword stays standing in it a moment); Home Sweet Home's warm glow and embers; a totem
+    burst for the Undying Captain; dust for the Llama Caravan; a bee swarm settles on the Busy Bee; the Night Runner
+    dashes in on speed lines; runes close in on the Cursed Tome. The spells: Herobrine puts the lights out (two white
+    eyes, static), Bring the Night brings stars and the moon, Skeleton Trap a lightning storm, Ender Snatch a pull of
+    End particles.
+  - **On the table** each keeps an aura in its colours: the Charged Creeper's blue swirl and a ring of crackling
+    electricity, End particles off the Dragon, smoke off the Wither, experience orbs round Steve, tears from the
+    Shrine, Chad-Steve's red pulse, the Sculk Horror's vibrations, gold glints on Pigbat, bubbles off the Old Creeper,
+    snow on the Goat, End particles drawn into the Enderman, a beam of light on the Sword, embers off Home, totem
+    sparkles round the Captain, dust round the Caravan, bees round the Bee, speed lines and red eyes on the Runner,
+    runes round the Tome.
+  - **Powers and attacks** in its colours and its own bits (snowflakes, drops, runes, smoke...). Their own shows: the
+    Charged Creeper's Death Knell swells, flashing white faster and faster with a hiss, then goes off in a blue-white
+    blast (lightning to everything it hits, huge shockwaves, smoke and rubble, a big shake); the Wither's skulls fly at
+    their targets; the Ender Dragon breathes a sweep of purple fire; Skeleton Trap's lightning strikes the enemy.
+  Commons, Uncommons and Rares play as before.
 - **Shellby** plays the cards he likes best (units, items, spells on good targets), then attacks: he goes for the win
   when he can, takes good trades, and otherwise hits you; then a Swiftness on a unit that's hit already.
 - **First to 0 hearts loses.** A game that runs to 80 turns ends: more hearts wins. Esc, walking more than 8 blocks
@@ -748,6 +766,8 @@ off the island) within 56 blocks of it, you're prey:
 - **Frenzy** (once, at half health): the water round it turns red and its boss bar goes red. It's faster, hits 30%
   harder, stalks for less time and is stunned for less.
 
+**Only players can hurt it** (and their tamed pets, their arrows; `/kill` still works): never the sea's pufferfish
+and their poison, guardians, the blocks it glides through, fire or drowning.
 **It only heals when nobody has hurt it for 10 seconds**, and slowly then (1 health a second; a full heal calms the
 frenzy). **Shooting it from land**: a player's arrow or other projectile always counts for at least 6 damage (arrows
 crawl through water); shot by someone up on the island's edge (anywhere on the outer half, not just the sand), it

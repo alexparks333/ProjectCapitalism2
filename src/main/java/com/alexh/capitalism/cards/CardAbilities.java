@@ -49,7 +49,7 @@ public final class CardAbilities {
     public static boolean guard(TradingCard card) {
         return card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
             || card == TradingCard.BRAWLER || card == TradingCard.ARMADILLO || card == TradingCard.POLAR_BEAR || card == TradingCard.CREAKING
-            || card == TradingCard.GUARDIAN || card == TradingCard.MOUNTAIN_GOAT || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN;
+            || card == TradingCard.GUARDIAN || card == TradingCard.SHULKER || card == TradingCard.SHULKER_SENTRY || card == TradingCard.LLAMA_CARAVAN;
     }
 
     // takes no damage back when it attacks
@@ -91,7 +91,7 @@ public final class CardAbilities {
             case BRAWLER -> out.add("Payback: every bit of damage he takes hits the enemy hero too.");
             case WITHER_SKELETON -> out.add("Wither: 1 damage at the start of each of its turns, for good.");
             case LINGERING_POISON -> out.add("Poison: 1 damage at the start of each of its turns, for 3 turns.");
-            case STEVE -> out.add("Respawn: the first time he'd die, he gets back up with 3 hearts.");
+            case STEVE -> out.add("Respawn: the first time he'd die, he gets back up with 1 heart.");
             case HEROBRINE -> out.add("Erase: it isn't killed or hurt, it's gone. No Death Knell, and no Respawn, Totem or Respawn Anchor saves it. Works on a Creaking too.");
             case EVOKER -> out.add("Vex: a 1/1 Quick unit. Summoned units appear beside it (if there's room).");
             case NETHERITE_SWORD -> out.add("Past Guards: it can attack anything, Guard or not.");
@@ -804,10 +804,12 @@ public final class CardAbilities {
         CardGame.Side owner = g.side(p);
         switch (card) {
             case CREEPER -> {
-                int e = 1 - p;
+                // it blows up its own side too
                 g.from(p, index, card, FX_BOOM);
-                for (int i = 0; i < g.side(e).units.size(); i++) g.hurt(e, i, 2);
-                g.event("The Creeper explodes! 2 damage to every enemy unit.", -1, -1);
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < g.side(side).units.size(); i++) g.hurt(side, i, 2);
+                }
+                g.event("The Creeper explodes! 2 damage to EVERY unit, its own side too.", -1, -1);
             }
             case SLIME -> {
                 if (owner.units.size() < owner.slots()) {
