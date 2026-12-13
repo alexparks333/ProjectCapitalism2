@@ -333,7 +333,7 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Bring the Night | 6 | spell | Fill your empty unit spots with random Base Set Hostile Commons |
 | Gentle Enderman | 3 | 1/3 | When played: draw a card; end of your turn: draw a card |
 | Sword in the Stone | 5 | item, 3 turns | While it stands, your units' "When played" happens twice (`CardGame` play) |
-| Home Sweet Home | 3 | item, 3 turns | Your Passive units +2 attack and can attack while it stands (`Unit.homed`) |
+| Home Sweet Home | 3 | item, 3 turns | Your Passive units +4 attack and can attack while it stands (`Unit.homed`) |
 | Unbroken Oak | 8 | 5/10 | Guard; can't be targeted by spells (`CardAbilities.spellProof`: no spell can be cast on it; random hits and every-unit spells still reach it) |
 | Zombified Piglin (Rare) | 7 | 8/4 | Whatever attacks it takes 2 damage first; if that kills it, the attack never lands |
 | Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |

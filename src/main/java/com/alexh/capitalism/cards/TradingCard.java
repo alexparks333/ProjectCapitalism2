@@ -129,7 +129,7 @@ public enum TradingCard {
     BRING_THE_NIGHT("bring_the_night", "Bring the Night", Kind.SPELL, 6, 0, 0, "Nightfall", "Fill your empty unit spots with random Hostile Commons from the Base Set.", "The sun goes down. They all come out."),
     GENTLE_ENDERMAN("gentle_enderman", "Gentle Enderman", Kind.NEUTRAL, 3, 1, 3, "A Gift", "When played: draw a card. End of your turn: draw a card.", "It only took the block to give it back."),
     SWORD_IN_THE_STONE("sword_in_the_stone", "Sword in the Stone", Kind.BLOCK, 5, 0, 3, "Worthy", "While it stands, your units' When played happens twice.", "Only the worthy can pull it. Everyone tries anyway."),
-    HOME_SWEET_HOME("home_sweet_home", "Home Sweet Home", Kind.BLOCK, 3, 0, 3, "Fireside", "Your Passive units get +2 attack and can attack while it stands.", "Even the sheep will fight for this place."),
+    HOME_SWEET_HOME("home_sweet_home", "Home Sweet Home", Kind.BLOCK, 3, 0, 3, "Fireside", "Your Passive units get +4 attack and can attack while it stands.", "Even the sheep will fight for this place."),
     UNBROKEN_OAK("unbroken_oak", "Unbroken Oak", Kind.NEUTRAL, 8, 5, 10, "Deep Roots", "Guard. Can't be targeted by spells.", "Every axe that tried it is still stuck in it."),
     ZOMBIFIED_PIGLIN("zombified_piglin", "Zombified Piglin", Kind.NEUTRAL, 7, 8, 4, "Angry Horde", "Anything that attacks it takes 2 damage first.", "Hit one and they all remember."),
     SCULK_SHRIEKER("sculk_shrieker", "Sculk Shrieker", Kind.BLOCK, 5, 0, 2, "Shriek", "Start of your turn: Silence a random enemy unit.", "Something deep down hears it too."),

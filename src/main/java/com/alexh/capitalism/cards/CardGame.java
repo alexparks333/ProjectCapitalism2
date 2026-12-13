@@ -69,7 +69,7 @@ public final class CardGame {
         boolean withered, pierce, beacon, respawned;
         // Trample from a card (Efficiency Pickaxe), on top of the Ravager's, Hoglin's and Zoglin's own
         boolean trample;
-        // a Passive unit made a fighter by Home Sweet Home (+2 attack while it stands)
+        // a Passive unit made a fighter by Home Sweet Home (+4 attack while it stands, CardAbilities.HOME_ATK)
         boolean homed;
         // +1 attack from a Torch (Ranged units) / a Heavy Core while it stands
         boolean torched, cored;
@@ -107,7 +107,7 @@ public final class CardGame {
 
         // the attack its side's items give it (Beacon, Home Sweet Home, Torch, Heavy Core)
         int bonus() {
-            return (this.beacon ? 1 : 0) + (this.homed ? 2 : 0) + (this.torched ? 1 : 0) + (this.cored ? 1 : 0);
+            return (this.beacon ? 1 : 0) + (this.homed ? CardAbilities.HOME_ATK : 0) + (this.torched ? 1 : 0) + (this.cored ? 1 : 0);
         }
     }
 
@@ -558,7 +558,7 @@ public final class CardGame {
             u.beacon = true;
         }
         if (card.isPassive() && this.has(side, TradingCard.HOME_SWEET_HOME)) {
-            u.atk += 2;
+            u.atk += CardAbilities.HOME_ATK;
             u.homed = true;
         }
         CardAbilities.auras(this, side, u);

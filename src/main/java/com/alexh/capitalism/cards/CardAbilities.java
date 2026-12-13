@@ -47,6 +47,9 @@ public final class CardAbilities {
     // ── keywords ──
 
     // must be attacked first
+    // Home Sweet Home's attack for each Passive unit of yours while it stands (Unit.homed)
+    public static final int HOME_ATK = 4;
+
     public static boolean guard(TradingCard card) {
         return card != null && card == TradingCard.ZOMBIE || card == TradingCard.SHEEP || card == TradingCard.IRON_GOLEM || card == TradingCard.ELDER_GUARDIAN
             || card == TradingCard.BRAWLER || card == TradingCard.ARMADILLO || card == TradingCard.POLAR_BEAR || card == TradingCard.CREAKING
@@ -846,11 +849,11 @@ public final class CardAbilities {
                     CardGame.Unit u = g.side(p).units.get(i);
                     if (u.card.isPassive() && !u.homed) {
                         u.homed = true;
-                        g.buff(p, i, 2, 0);
+                        g.buff(p, i, HOME_ATK, 0);
                         n++;
                     }
                 }
-                g.event("Home Sweet Home: " + g.your(p) + (n > 0 ? " Passive units get +2 attack and stand up to fight!" : " Passive units will fight for it."), -1, -1);
+                g.event("Home Sweet Home: " + g.your(p) + (n > 0 ? " Passive units get +" + HOME_ATK + " attack and stand up to fight!" : " Passive units will fight for it."), -1, -1);
             }
             case ENCHANTED_GOLDEN_APPLE -> {
                 g.from(p, CardGamePacket.CAST, card, FX_BUFF);
@@ -912,7 +915,7 @@ public final class CardAbilities {
         }
         if (played.card.isPassive() && !played.homed && g.has(p, TradingCard.HOME_SWEET_HOME)) {
             played.homed = true;
-            played.atk += 2;
+            played.atk += HOME_ATK;
         }
         auras(g, p, played);
         for (int spot = 0; spot < s.items.length; spot++) {
@@ -1328,11 +1331,11 @@ public final class CardAbilities {
             }
         }
         if (card == TradingCard.HOME_SWEET_HOME && !g.has(p, TradingCard.HOME_SWEET_HOME)) {
-            // its +2 attack goes with it, and they stop fighting
+            // its attack goes with it, and they stop fighting
             for (CardGame.Unit u : g.side(p).units) {
                 if (u.homed) {
                     u.homed = false;
-                    u.atk = Math.max(0, u.atk - 2);
+                    u.atk = Math.max(0, u.atk - HOME_ATK);
                 }
             }
         }
@@ -1390,11 +1393,11 @@ public final class CardAbilities {
     // A unit changes sides (Ender Snatch): the bonuses of the side it left stay there, the new side's it gets
     static void changeSides(CardGame g, int side, CardGame.Unit u) {
         if (u.beacon && !g.has(side, TradingCard.BEACON)) { u.beacon = false; u.atk = Math.max(0, u.atk - 1); }
-        if (u.homed && !g.has(side, TradingCard.HOME_SWEET_HOME)) { u.homed = false; u.atk = Math.max(0, u.atk - 2); }
+        if (u.homed && !g.has(side, TradingCard.HOME_SWEET_HOME)) { u.homed = false; u.atk = Math.max(0, u.atk - HOME_ATK); }
         if (u.torched && !g.has(side, TradingCard.TORCH)) { u.torched = false; u.atk = Math.max(0, u.atk - 1); }
         if (u.cored && !g.has(side, TradingCard.HEAVY_CORE)) { u.cored = false; u.atk = Math.max(0, u.atk - 1); }
         if (!u.beacon && g.has(side, TradingCard.BEACON)) { u.beacon = true; u.atk++; }
-        if (!u.homed && u.card.isPassive() && g.has(side, TradingCard.HOME_SWEET_HOME)) { u.homed = true; u.atk += 2; }
+        if (!u.homed && u.card.isPassive() && g.has(side, TradingCard.HOME_SWEET_HOME)) { u.homed = true; u.atk += HOME_ATK; }
         auras(g, side, u);
     }
 
