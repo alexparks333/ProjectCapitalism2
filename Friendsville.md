@@ -353,7 +353,7 @@ a dead unit left standing, more than 10 cards in hand, an item with no turns lef
 no more than 3 of a card).
 
 **Set 3, End Stone** (`CardSet.END_STONE`, the cards from `ENDERMITE` on in `TradingCard`; set mark an End Stone
-block; 14 Common, 9 Uncommon, 15 Rare, 7 Epic, 3 Secret Rares, 1 Ultra Rare; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
+block; 14 Common, 9 Uncommon, 14 Rare, 8 Epic, 3 Secret Rares, 1 Ultra Rare; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
 Death Knells). Every ability works (`CardAbilities` / `CardGame`). Shellby's deck is still Base Set only, but the
 Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he plays the easy spells (`consider`).
 
@@ -403,7 +403,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Gravity Flip | R | 4 | spell | Every unit swaps attack and hearts; 0 attack: it dies |
 | Exile to the End | R | 5 | spell | Destroy an enemy unit; its owner draws a card |
 | Echo Shard | R | 3 | spell | Copy a random card from the enemy's hand into yours |
-| Trapped Chest | R | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). Placed on the end of your row; on the screen you click it, then the unit it eats. No art yet: drawn from the vanilla trapped chest |
+| Trapped Chest | Epic | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). Placed on the end of your row; on the screen you click it, then the unit it eats. The user's art: a mimic chest, its mouth a green vortex |
 
 The Epics are the user's art (`tools/epic_art/`). Its **Secret Rares** (the user's art): Technoblade Never Dies,
 The Chicken King, Street Art Jockey. Its **Ultra Rare**: Time Forgotten (above).

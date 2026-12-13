@@ -102,6 +102,7 @@ final class EpicFx {
             case HEROBRINE -> new int[]{0xFFFFFFFF, 0xFF80E0FF, 0xFF202020};
             case GUARDIANS_TROVE -> new int[]{0xFFFFD84A, 0xFF60D8C8, 0xFFFFFFFF};
             case UNBROKEN_OAK -> new int[]{0xFF60E060, 0xFF8A5C34, 0xFFB8FF90};
+            case TRAPPED_CHEST -> new int[]{0xFF70FF60, 0xFFB07840, 0xFFFFD860};
             default -> new int[]{0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF};
         };
     }
@@ -970,6 +971,19 @@ final class EpicFx {
                 flare(g, ey[0], ey[1], 3 + w * 0.2F * lit, 0.4F + 0.6F * lit, 0x60FFE0);
                 if (ph < 600) line(g, ey[0], ey[1], ey[0] + w * 0.5F, ey[1] + h * 0.15F, 1, alpha(0x80FFF0, 0.7F * lit));
             }
+            case TRAPPED_CHEST -> {
+                // its green eyes burning, the vortex in its mouth turning, a splinter now and then
+                float pulse = 0.5F + 0.5F * (float) Math.sin(now / 300.0);
+                float[] e1 = onArt(x, y, w, h, 0.34F, 0.27F), e2 = onArt(x, y, w, h, 0.58F, 0.27F), m = onArt(x, y, w, h, 0.50F, 0.53F);
+                flare(g, e1[0], e1[1], 3 + 2 * pulse, 0.5F + 0.4F * pulse, 0x70FF60);
+                flare(g, e2[0], e2[1], 3 + 2 * pulse, 0.5F + 0.4F * pulse, 0x70FF60);
+                for (int k = 0; k < 3; k++) {
+                    double a0 = now / 260.0 + k * Math.PI * 2 / 3;
+                    float r = w * 0.12F;
+                    line(g, m[0], m[1], m[0] + (float) Math.cos(a0) * r, m[1] + (float) Math.sin(a0) * r, 1, alpha(k == 1 ? 0xFFD860 : 0x70FF60, 0.6F));
+                }
+                if (chance(1.5F, dt)) this.add(Kind.CHUNK, x0 + rnd() * w, y0 + rnd() * h, (rnd() - 0.5F) * 30, -20 - rnd() * 20, 0.8F, 2, 0xFFB07840, 300, false);
+            }
             case UNBROKEN_OAK -> {
                 // leaves drifting down off it, its green eyes glowing, its roots gripping the table
                 if (chance(3, dt)) {
@@ -1052,7 +1066,7 @@ final class EpicFx {
                 float jolt = e >= hit && e < hit + 120 ? (float) Math.sin((e - hit) / 12.0) * 3 * (1 - (e - hit) / 120F) : 0;
                 return new float[]{jolt, e >= hit && e < hit + 70 ? 2 : 0, e >= hit && e < hit + 90 ? 0.96F : 1, 1};
             }
-            case WEEPING_SHRINE, SCULK_HORROR, UNBROKEN_OAK -> {
+            case WEEPING_SHRINE, SCULK_HORROR, UNBROKEN_OAK, TRAPPED_CHEST -> {
                 // rising up out of the table, rumbling
                 t = Math.min(1, e / (float) hit);
                 float rumble = t < 1 ? (rnd() - 0.5F) * 2 : 0;
@@ -1102,6 +1116,7 @@ final class EpicFx {
             case CURSED_TOME -> 860;
             case GUARDIANS_TROVE -> 760;
             case UNBROKEN_OAK -> 720;
+            case TRAPPED_CHEST -> 700;
             default -> 300;
         };
     }
@@ -1138,6 +1153,7 @@ final class EpicFx {
             case BRING_THE_NIGHT -> this.entryNight(g, e, W, H, now);
             case SKELETON_TRAP -> this.entryStorm(g, e, W, H, dt);
             case GUARDIANS_TROVE -> this.entryTrove(g, x, y, w, h, e, hit, landed, after, before, W, H, dt, p);
+            case TRAPPED_CHEST -> this.entryMimic(g, x, y, w, h, e, landed, after, before, W, H, dt);
             case UNBROKEN_OAK -> this.entryOak(g, x, y, w, h, e, landed, after, before, W, H, dt);
             case ENDER_SNATCH -> this.entrySnatch(g, x, y, e, hit, landed, after, before, W, H, now, dt);
             default -> {
@@ -1781,6 +1797,43 @@ final class EpicFx {
             float f = after / 0.5F;
             ring(g, x, y, 10 + f * W * 0.3F, alpha(0xFFD84A, 1 - f), 70, 3);
             ring(g, x, y, 6 + f * W * 0.2F, alpha(0x60FFE0, 1 - f), 50, 2);
+        }
+    }
+
+    // a plain chest's creak in the dark; green eyes open over the spot; then it lunges down, jaws first, splinters and
+    // planks flying, and a green-gold vortex swirls where it bit
+    private void entryMimic(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, boolean landed, float after, float before, int W, int H, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.CHEST_OPEN, 1.0F, 0.6F);
+            sound(SoundEvents.CHEST_CLOSE, 0.8F, 0.5F);
+        }
+        float shade = landed ? Math.max(0, 1 - after * 1.3F) : before;
+        g.fill(0, 0, W, H, alpha(0x061006, 0.5F * shade));
+        if (!landed) {
+            float open = Math.min(1, e / 260F);
+            float ey = y - h * 0.9F;
+            flare(g, x - w * 0.22F, ey, 4 + w * 0.25F * open, open, 0x70FF60);
+            flare(g, x + w * 0.22F, ey, 4 + w * 0.25F * open, open, 0x70FF60);
+            if (e > 350 && this.once("growl")) sound(SoundEvents.RAVAGER_ROAR, 0.5F, 1.4F);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(12);
+            this.host.flash(0x70FF60);
+            sound(SoundEvents.CHEST_CLOSE, 1.0F, 0.5F);
+            sound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.9F, 0.8F);
+            sound(SoundEvents.PLAYER_BURP, 0.8F, 0.6F);
+            this.burst(x, y, 44, 260, 420, 3, new int[]{0xFFB07840, 0xFF8A5C34, 0xFFD0A060}, Kind.CHUNK, true);
+            this.burst(x, y, 20, 160, -20, 2, new int[]{0xFF70FF60, 0xFFFFD860}, Kind.STAR, true);
+        }
+        if (after < 0.6F) {
+            float f = after / 0.6F;
+            for (int k = 0; k < 4; k++) {
+                double a0 = f * 6 + k * Math.PI / 2;
+                float r = w * (0.2F + f * 0.8F);
+                line(g, x, y, x + (float) Math.cos(a0) * r, y + (float) Math.sin(a0) * r, 2, alpha(k % 2 == 0 ? 0x70FF60 : 0xFFD860, 1 - f));
+            }
+            ring(g, x, y, 8 + f * W * 0.25F, alpha(0x70FF60, 1 - f), 60, 3);
         }
     }
 

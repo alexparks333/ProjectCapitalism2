@@ -362,7 +362,7 @@ $cards = [ordered]@{
     # a Base Set Epic added later (last here so no other card's sparkles move)
     guardians_trove = @{ kind = 'hostile'; epic = 'guardians_trove.png'; crop = @(150, 0, 376, 526) }
     unbroken_oak    = @{ kind = 'neutral'; epic = 'unbroken_oak.png'; crop = @(230, 22, 516, 723) }
-    trapped_chest   = @{ kind = 'hostile'; boxes = @((Bx 'entity\chest\trapped.png' 0 19 14 10 14 0 0 0), (Bx 'entity\chest\trapped.png' 0 0 14 5 14 0 9 0), (Bx 'entity\chest\trapped.png' 0 0 2 4 1 6 7 14)) }
+    trapped_chest   = @{ kind = 'hostile'; epic = 'trapped_chest.png'; crop = @(47, 90, 391, 547) }
     time_forgotten  = @{ kind = 'art'; secret = $true; ultra = $true; epic = 'time_forgotten.png'; crop = @(0, 112, 756, 1058); bits = 32 }
 }
 
@@ -443,8 +443,8 @@ $endStone = @('endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_vill
     'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'ender_snatch', 'cursed_tome', 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey', 'time_forgotten', 'trapped_chest')
 foreach ($r in 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami', 'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg', 'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'trapped_chest') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome') { $rarityOf[$r] = 'epic' }
+foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard') { $rarityOf[$r] = 'rare' }
+foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome', 'trapped_chest') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey') { $rarityOf[$r] = 'secret' }
 $rarityOf['time_forgotten'] = 'ultra'
 function SetMark($g, [string]$id) {
