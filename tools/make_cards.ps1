@@ -373,7 +373,7 @@ function BgFx($g, [string]$kind, [int]$seed) {
             }
         }
         'lightning' {
-            foreach ($bx in @(26, 100)) {
+            foreach ($bx in @(46, 82)) {
                 $x = $bx + $rnd.Next(-4, 5); $y = 24
                 while ($y -lt 96) { $nx = $x + $rnd.Next(-6, 7); $ny = $y + $rnd.Next(5, 10)
                     $pen = New-Object Drawing.Pen (C '#B0E0FF' 120), 4; $g.DrawLine($pen, $x, $y, $nx, $ny); $pen.Dispose()
@@ -405,6 +405,24 @@ function BgFx($g, [string]$kind, [int]$seed) {
     }
 }
 
+# the effect in a round patch behind the head (not the whole window): its own ground colour, the pattern, a ring
+$bgLook = @{
+    flames = @('#3A0804', '#FF8A20'); frost = @('#1E4A7A', '#C8F0FF'); bubbles = @('#C87A28', '#FFF0C0'); void = @('#14061E', '#C040FF')
+    lightning = @('#101C30', '#B0E0FF'); gold = @('#4A3006', '#FFD040'); smoke = @('#2A2A2A', '#A0A0A0'); spores = @('#1A2A12', '#8ED060'); sparks = @('#2A1C10', '#FFB040')
+}
+function BgPatch($g, [string]$kind, [int]$seed) {
+    $look = $bgLook[$kind]
+    $x0 = 28; $y0 = 25; $d = 72
+    $path = New-Object Drawing.Drawing2D.GraphicsPath; $path.AddEllipse($x0, $y0, $d, $d)
+    $old = $g.Clip
+    $g.SetClip($path, [Drawing.Drawing2D.CombineMode]::Intersect)
+    $b = New-Object Drawing.SolidBrush (C $look[0]); $g.FillEllipse($b, $x0, $y0, $d, $d); $b.Dispose()
+    BgFx $g $kind $seed
+    $g.Clip = $old
+    $pen = New-Object Drawing.Pen (C $look[1] 230), 2; $g.DrawEllipse($pen, $x0, $y0, $d, $d); $pen.Dispose()
+    $pen = New-Object Drawing.Pen (C '#000000' 90), 1; $g.DrawEllipse($pen, $x0 - 1.5, $y0 - 1.5, $d + 3, $d + 3); $pen.Dispose()
+    $path.Dispose()
+}
 # a head with its own look
 function HeadFx([string]$t, $fx, [int]$w = 8, [int]$h = 8, [int]$d = 8) { $b = Head $t $w $h $d; $b.fx = $fx; $b.face = @($d, $d, $w, $h); $b }
 
@@ -623,7 +641,7 @@ $cards = [ordered]@{
     unbroken_oak    = @{ kind = 'neutral'; epic = 'unbroken_oak.png'; crop = @(230, 22, 516, 723) }
     trapped_chest   = @{ kind = 'hostile'; epic = 'trapped_chest.png'; crop = @(47, 90, 391, 547) }
     fireball        = @{ kind = 'spell'; epic = 'fireball.png'; crop = @(300, 28, 496, 694) }
-    falling_dripstone = @{ kind = 'spell'; sky = @('#6A5A4A', '#2A2018'); props = @(@{ f = @(@{ t = 'item\pointed_dripstone.png' }); x = 40; y = 40; s = 1.5 }, @{ f = @(@{ t = 'item\pointed_dripstone.png' }); x = 88; y = 34; s = 1.5 }); flat = @(@{ t = 'item\pointed_dripstone.png' }) }
+    falling_dripstone = @{ kind = 'spell'; props = @(@{ f = @(@{ t = 'item\pointed_dripstone.png' }); x = 40; y = 40; s = 1.5 }, @{ f = @(@{ t = 'item\pointed_dripstone.png' }); x = 88; y = 34; s = 1.5 }); flat = @(@{ t = 'item\pointed_dripstone.png' }) }
     nether_silence  = @{ kind = 'spell'; aura = '#A040FF'; sky = @('#3A1050', '#100418'); boxes = @((Blk 'crying_obsidian' 'crying_obsidian' 'crying_obsidian')) }
     parched_colossus = @{ kind = 'hostile'; aura = '#F0C060'; sky = @('#F8D890', '#C07838'); boxes = @((Head 'entity\skeleton\parched.png')) }
     zombified_piglin = @{ kind = 'neutral'; sky = @('#C04030', '#401010'); props = @(@{ f = @(@{ t = 'item\golden_axe.png' }); x = 101; y = 58; s = 2 }); boxes = @(
@@ -1120,7 +1138,7 @@ function DrawCard([string]$id, $card, [int]$seed) {
     }
     Rect $g $k.frame 8 23 119 23; Rect $g $k.frame 8 99 119 99; Rect $g $k.frame 8 23 8 99; Rect $g $k.frame 119 23 119 99
     $g.SetClip((New-Object Drawing.Rectangle 9, 24, 110, 75))
-    if ($card.bg) { BgFx $g $card.bg $seed }
+    if ($card.bg) { BgPatch $g $card.bg $seed }
     # its shadow on the ground, then it
     if ($card.scene) {
         $cx = if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }
@@ -1135,6 +1153,7 @@ function DrawCard([string]$id, $card, [int]$seed) {
     if ($card.scene -and $card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 $(if ($card.scene.cx) { $card.scene.cx } else { 64 }) $(if ($card.scene.fy) { $card.scene.fy } else { 56 }) $(if ($card.scene.fs) { $card.scene.fs } else { 3.5 }); $fa.Dispose() }
     elseif ($card.scene) { DrawModelOn $g $card.boxes $(if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }) ($sceneFloor + 4) 100 ($sceneFloor + 4 - 27) $(if ($card.scene.max) { [double]$card.scene.max } else { 2.4 }) | Out-Null }
     elseif ($card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 64 58 4; $fa.Dispose() }
+    elseif ($card.bg) { DrawModel $g $card.boxes 34 37 60 44 7.0 | Out-Null }
     else { DrawModel $g $card.boxes 18 30 92 58 7.0 | Out-Null }
     $g.ResetTransform()
     # its props: flat items around it (what it holds, what it's about), so no two cards look alike
@@ -1544,14 +1563,14 @@ if ($args[0] -eq 'samples') {
     $CR = 'entity\creeper\creeper.png'; $PG = 'entity\piglin\piglin.png'; $EN = 'entity\enderman\enderman.png'; $PL = 'entity\illager\pillager.png'
     $samples = [ordered]@{
         drunk_creeper = @{ kind = 'hostile'; tilt = 18; aura = '#FFB040'; bg = 'bubbles'; boxes = @((HeadFx $CR @{ hue = -75; sat = 1.3; bright = 1.1; cheeks = '#FF4070'; eyes = '#7A1020' })) }
-        frost_creeper = @{ card = 'creeper'; kind = 'hostile'; aura = '#A0E0FF'; bg = 'frost'; sky = @('#7AB8E8', '#2A5A90'); boxes = @((HeadFx $CR @{ hue = 95; sat = 1.1; eyes = '#E0F8FF' })) }
+        frost_creeper = @{ card = 'creeper'; kind = 'hostile'; aura = '#A0E0FF'; bg = 'frost'; boxes = @((HeadFx $CR @{ hue = 95; sat = 1.1; eyes = '#E0F8FF' })) }
         broken_creeper = @{ card = 'creeper'; kind = 'hostile'; bg = 'smoke'; boxes = @((HeadFx $CR @{ sat = 0.25; bright = 1.25; cracks = 16; broken = 22; seed = 4 })) }
-        mossy_creeper = @{ card = 'creeper'; kind = 'hostile'; bg = 'spores'; sky = @('#5A7A48', '#203018'); boxes = @((HeadFx $CR @{ sat = 0.1; bright = 1.15; moss = 260; cracks = 6; eyes = '#FFD040'; seed = 9 })) }
+        mossy_creeper = @{ card = 'creeper'; kind = 'hostile'; bg = 'spores'; boxes = @((HeadFx $CR @{ sat = 0.1; bright = 1.15; moss = 260; cracks = 6; eyes = '#FFD040'; seed = 9 })) }
         piglin_thief = @{ kind = 'hostile'; aura = '#FFD040'; bg = 'gold'; boxes = @((HeadFx $PG @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8)) }
-        scrapper = @{ kind = 'neutral'; bg = 'sparks'; sky = @('#6A5A4A', '#2A2018'); boxes = @((HeadFx $PG @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8 @{ fx = @{ sat = 0.35; tint = '#C8B8A8' } })) }
+        scrapper = @{ kind = 'neutral'; bg = 'sparks'; boxes = @((HeadFx $PG @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8 @{ fx = @{ sat = 0.35; tint = '#C8B8A8' } })) }
         void_walker = @{ kind = 'hostile'; aura = '#C040FF'; bg = 'void'; sky = @('#3A1858', '#0E0618'); boxes = @((HeadFx $EN @{ tint = '#B080FF'; cracks = 6; seed = 3 }), (Bx 'entity\enderman\enderman_eyes.png' 0 0 8 8 8 0 0 0 @{ glow = 1; fx = @{ hue = 40 } })) }
-        charged_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'lightning'; sky = @('#283850', '#0A1020'); boxes = @((HeadFx $CR @{ eyes = '#80E0FF' })) }
-        blaze_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'flames'; sky = @('#501008', '#200402'); boxes = @((HeadFx $CR @{ hue = -100; sat = 1.2; eyes = '#FFE040'; cracks = 5; seed = 6 })) }
+        charged_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'lightning'; boxes = @((HeadFx $CR @{ eyes = '#80E0FF' })) }
+        blaze_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'flames'; boxes = @((HeadFx $CR @{ hue = -100; sat = 1.2; eyes = '#FFE040'; cracks = 5; seed = 6 })) }
         pillager_scout = @{ kind = 'hostile'; sky = @('#F8C890', '#B86A48'); boxes = @((HeadFx $PL @{ patch = 'right'; seed = 1 } 8 10 8), (Bx $PL 24 0 2 4 2 3 1 8)) }
     }
     $outDir = Join-Path $PSScriptRoot 'card_samples'
