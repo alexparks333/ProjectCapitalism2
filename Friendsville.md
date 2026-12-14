@@ -347,7 +347,7 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |
 | Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
 | The Lost Miner (Epic) | 7 | 2/2 | When played: the top 3 cards of your deck come up; pick one to PLAY for free, one to DRAW, the last is discarded. Only 2 left: play one, draw the other; 1: it's played; none: nothing. Out of time: picked at random (see **Picks** below) |
-| Endless Minecart (Epic) | 6 | item, 3 turns | The start of each of your turns: 3 random units come up (not from your deck: any set's non-Epic units, an Epic 1 time in 20 per card, never a Secret/Ultra Rare); keep one in your hand (full hand: it rolls away) |
+| Endless Minecart (Epic) | 5 | item, 3 turns | The start of each of your turns: 3 random units come up (not from your deck: any set's non-Epic units, an Epic 1 time in 20 per card, never a Secret/Ultra Rare); keep one in your hand (full hand: it rolls away) |
 
 Its **Secret Rares** (the user's art, numbered past the set): The End Awaits, Into the Deep, Note Block Kid (names are Claude's; The Key Keeper was taken out, 2026-12-13: its art is still in tools/epic_art).
 

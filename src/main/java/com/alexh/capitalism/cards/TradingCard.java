@@ -139,7 +139,7 @@ public enum TradingCard {
     SCULK_SHRIEKER("sculk_shrieker", "Sculk Shrieker", Kind.BLOCK, 5, 0, 2, "Shriek", "Start of your turn: Silence a random enemy unit.", "Something deep down hears it too."),
     PLAGUE_VILLAGER("plague_villager", "Plague Villager", Kind.HOSTILE, 9, 7, 7, "Outbreak", "When played: destroy every unit with 2 attack or less, yours too.", "Nobody remembers who sneezed first."),
     LOST_MINER("lost_miner", "The Lost Miner", Kind.NEUTRAL, 7, 2, 2, "Which Way?", "When played: look at the top 3 cards of your deck. Play one for free, draw one, discard one.", "He's been down here since Tuesday. Which Tuesday, he isn't sure."),
-    ENDLESS_MINECART("endless_minecart", "Endless Minecart", Kind.BLOCK, 6, 0, 3, "All Aboard", "The start of each of your turns: it brings 3 random units. Keep one in your hand.", "It's never stopped. Nobody remembers starting it."),
+    ENDLESS_MINECART("endless_minecart", "Endless Minecart", Kind.BLOCK, 5, 0, 3, "All Aboard", "The start of each of your turns: it brings 3 random units. Keep one in your hand.", "It's never stopped. Nobody remembers starting it."),
     // Miner Glory's Secret Rares (art cards, numbered past the set, collected, never played)
     SSP_END_AWAITS("ssp_end_awaits", "The End Awaits", Kind.ART, 0, 0, 0, "", "", "One sword. One dragon. One way home."),
     SSP_DEEP_LIGHT("ssp_deep_light", "Into the Deep", Kind.ART, 0, 0, 0, "", "", "Look up. The light is further than you think."),
