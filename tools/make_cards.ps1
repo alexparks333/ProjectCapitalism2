@@ -149,6 +149,117 @@ function BlkAt([string]$top, [string]$front, [string]$side, [double]$w, [double]
     $b = Blk $top $front $side; $b.w = $w; $b.h = $h; $b.d = $d; $b.x = $x; $b.y = $y; $b.z = $z; if ($a -lt 1) { $b.a = $a }; $b
 }
 
+# ── scenes (the new look, `scene = @{...}` on a card): a real backdrop (a sky with its sun or moon, or a wall of blocks),
+# a floor of blocks, a whole mob standing on it and things around it, in place of the sky gradient and a floating head ──
+# a texture tiled pixel-sharp over a rect, its colours times k (tint: a biome colour, for grass)
+function TileDraw($g, $tex, [int]$x, [int]$y, [int]$w, [int]$h, [double]$k = 1.0, $tint = $null, [int]$th = 16) {
+    $cm = New-Object Drawing.Imaging.ColorMatrix
+    $r = $k; $gg = $k; $b = $k
+    if ($tint) { $r = $k * $tint.R / 255; $gg = $k * $tint.G / 255; $b = $k * $tint.B / 255 }
+    $cm.Matrix00 = $r; $cm.Matrix11 = $gg; $cm.Matrix22 = $b; $cm.Matrix33 = 1; $cm.Matrix44 = 1
+    $ia = New-Object Drawing.Imaging.ImageAttributes
+    $ia.SetColorMatrix($cm)
+    for ($ty = $y; $ty -lt $y + $h; $ty += $th) {
+        for ($tx = $x; $tx -lt $x + $w; $tx += 16) {
+            $dw = [Math]::Min(16, $x + $w - $tx); $dh = [Math]::Min($th, $y + $h - $ty)
+            $g.DrawImage($tex, (New-Object Drawing.Rectangle $tx, $ty, $dw, $dh), 0, 0, [int](16 * $dw / 16), [int](16 * $dh / $th), [Drawing.GraphicsUnit]::Pixel, $ia)
+        }
+    }
+}
+
+function SkyFill($g, $top, $bottom, [int]$y0, [int]$y1) {
+    for ($y = $y0; $y -le $y1; $y++) { Rect $g (Mix (C $top) (C $bottom) (($y - $y0) / [double]($y1 - $y0))) 9 $y 118 $y }
+}
+
+function DrawScene($g, $sc, [int]$seed) {
+    $fy = if ($sc.floorY) { [int]$sc.floorY } else { 82 }
+    $rnd = New-Object Random ($seed + 11)
+    switch ($sc.sky) {
+        'day' {
+            SkyFill $g '#5A98FF' '#CFE6FF' 24 $fy
+            Rect $g (C '#FFF4A0') 96 29 106 39; Rect $g (C '#FFFFFF') 98 31 104 37
+            foreach ($cl in @(@(14, 34, 22), @(52, 30, 16), @(70, 44, 20))) { Rect $g (C '#FFFFFF' 235) $cl[0] $cl[1] ($cl[0] + $cl[2]) ($cl[1] + 3); Rect $g (C '#FFFFFF' 235) ($cl[0] + 4) ($cl[1] - 2) ($cl[0] + $cl[2] - 6) $cl[1] }
+        }
+        'dusk' {
+            SkyFill $g '#26224E' '#F69A58' 24 $fy
+            Rect $g (C '#FFB868') 86 ($fy - 12) 102 $fy; Rect $g (C '#FFE0A0') 89 ($fy - 9) 99 $fy
+            for ($n = 0; $n -lt 12; $n++) { $sx = $rnd.Next(9, 119); $sy = $rnd.Next(24, 44); Rect $g ([Drawing.Color]::FromArgb(150, 255, 255, 255)) $sx $sy $sx $sy }
+        }
+        'night' {
+            SkyFill $g '#03060F' '#1A2A56' 24 $fy
+            for ($n = 0; $n -lt 40; $n++) { $sx = $rnd.Next(9, 119); $sy = $rnd.Next(24, $fy - 6); Rect $g ([Drawing.Color]::FromArgb($rnd.Next(90, 240), 255, 255, 255)) $sx $sy $sx $sy }
+            Rect $g (C '#E8ECF4') 95 29 104 38; Rect $g (C '#B4BCCC') 97 31 98 32; Rect $g (C '#B4BCCC') 101 34 102 36
+        }
+        'end' {
+            SkyFill $g '#07030E' '#2C1646' 24 $fy
+            for ($n = 0; $n -lt 30; $n++) { $sx = $rnd.Next(9, 119); $sy = $rnd.Next(24, $fy - 4); Rect $g ([Drawing.Color]::FromArgb($rnd.Next(80, 220), 230, 190, 255)) $sx $sy $sx $sy }
+        }
+        default { SkyFill $g '#101010' '#202020' 24 $fy }
+    }
+    if ($sc.wall) {
+        TileDraw $g (Tex $sc.wall) 9 24 110 ($fy - 24) $(if ($sc.wallK) { [double]$sc.wallK } else { 0.55 })
+        # light from the middle, dark at the edges
+        $path = New-Object Drawing.Drawing2D.GraphicsPath; $path.AddEllipse(-20, 10, 168, 100)
+        $pg = New-Object Drawing.Drawing2D.PathGradientBrush $path
+        $lc = if ($sc.light) { C $sc.light } else { C '#FFE8B0' }
+        $pg.CenterColor = [Drawing.Color]::FromArgb(70, $lc.R, $lc.G, $lc.B); $pg.SurroundColors = [Drawing.Color[]]@([Drawing.Color]::FromArgb(0, 0, 0, 0))
+        $g.FillEllipse($pg, -20, 10, 168, 100); $pg.Dispose(); $path.Dispose()
+    }
+    # far hills (outdoor): a row of dark blocks on the horizon
+    if ($sc.hills) {
+        $hc = C $sc.hills
+        $x = 9; while ($x -lt 119) { $hh = $rnd.Next(3, 12); Rect $g $hc $x ($fy - $hh) ([Math]::Min(118, $x + 7)) $fy; $x += 8 }
+    }
+    foreach ($bk in $sc.back) { $fa = FlatArt $bk.f; Sharp $g $fa 0 0 16 16 $bk.x $bk.y $bk.s; $fa.Dispose() }
+    if ($sc.floor) {
+        $top = Tex $(if ($sc.floorTop) { $sc.floorTop } else { $sc.floor })
+        $tint = if ($sc.topTint) { C $sc.topTint } else { $null }
+        TileDraw $g $top 9 $fy 110 6 1.05 $tint 6
+        TileDraw $g (Tex $sc.floor) 9 ($fy + 6) 110 (99 - $fy - 6) 0.72
+        Rect $g ([Drawing.Color]::FromArgb(90, 0, 0, 0)) 9 ($fy + 6) 118 ($fy + 6)
+    }
+    # the edges darkened
+    for ($n = 0; $n -lt 8; $n++) { $vb = [Drawing.Color]::FromArgb(14 * (8 - $n), 0, 0, 0); Rect $g $vb (9 + $n) 24 (9 + $n) 98; Rect $g $vb (118 - $n) 24 (118 - $n) 98 }
+    $fy
+}
+
+# draws a model with its feet at (cx, footY), as big as fits (maxW x maxH) up to maxScale
+function DrawModelOn($g, $boxes, [double]$cx, [double]$footY, [double]$maxW, [double]$maxH, [double]$maxScale) {
+    $bb = Bounds $boxes
+    $mw = $bb[2] - $bb[0]; $mh = $bb[3] - $bb[1]
+    $s = [Math]::Min($maxScale, [Math]::Min($maxW / $mw, $maxH / $mh))
+    $ox = $cx - ($bb[0] + $bb[2]) / 2 * $s
+    $oy = $footY - $bb[3] * $s
+    foreach ($b in $boxes) { DrawBox $g $b $s $ox $oy }
+    $mw * $s
+}
+
+# whole bodies (vanilla box layouts; y up, the front at +z)
+function Humanoid([string]$t, [switch]$zombie, [switch]$hat, [switch]$wide) {
+    $legL = if ($wide) { @(16, 48) } else { @(0, 16) }; $armL = if ($wide) { @(32, 48) } else { @(40, 16) }
+    $out = @((Bx $t 0 16 4 12 4 0 0 2), (Bx $t $legL[0] $legL[1] 4 12 4 4 0 2), (Bx $t 16 16 8 12 4 0 12 2))
+    if ($zombie) { $out += (Bx $t 40 16 4 4 4 -4 20 2 @{ gd = 12 }); $out += (Bx $t $armL[0] $armL[1] 4 4 4 8 20 2 @{ gd = 12 }) }
+    else { $out += (Bx $t 40 16 4 12 4 -4 12 2); $out += (Bx $t $armL[0] $armL[1] 4 12 4 8 12 2) }
+    $out += (Bx $t 0 0 8 8 8 0 24 0)
+    if ($hat) { $out += (Bx $t 32 0 8 8 8 0 24 0 @{ i = 0.5 }) }
+    $out
+}
+function SkeletonBody([string]$t) {
+    @((Bx $t 0 16 2 12 2 1 0 3), (Bx $t 0 16 2 12 2 5 0 3), (Bx $t 16 16 8 12 4 0 12 2), (Bx $t 40 16 2 12 2 -2 12 3), (Bx $t 40 16 2 12 2 8 12 3), (Bx $t 0 0 8 8 8 0 24 0))
+}
+function CreeperBody([string]$t) {
+    @((Bx $t 0 16 4 6 4 0 0 -2), (Bx $t 0 16 4 6 4 4 0 -2), (Bx $t 16 16 8 12 4 0 6 2), (Bx $t 0 16 4 6 4 0 0 6), (Bx $t 0 16 4 6 4 4 0 6), (Bx $t 0 0 8 8 8 0 18 0))
+}
+function EndermanBody([string]$t, [string]$eyes) {
+    @((Bx $t 56 0 2 30 2 1 0 3), (Bx $t 56 0 2 30 2 5 0 3), (Bx $t 32 16 8 12 4 0 30 2), (Bx $t 56 0 2 30 2 -2 12 3), (Bx $t 56 0 2 30 2 8 12 3),
+      (Bx $t 0 0 8 8 8 0 42 0), (Bx $eyes 0 0 8 8 8 0 42 0 @{ i = 0.05; glow = 1 }))
+}
+function SpiderBody([string]$t) {
+    $out = @((Bx $t 0 12 10 8 12 -1 2 -12), (Bx $t 0 0 6 6 6 1 3 0), (Bx $t 32 4 8 8 8 0 2 6))
+    foreach ($z in -8, -4, 0, 3) { $out += (Bx $t 18 0 16 2 2 -15 4 $z); $out += (Bx $t 18 0 16 2 2 7 4 $z) }
+    $out
+}
+
 $Z = 'entity\zombie\'; $S = 'entity\skeleton\'
 $cards = [ordered]@{
     zombie        = @{ kind = 'hostile'; props = @(@{ f = @(@{ t = 'item\rotten_flesh.png' }); x = 101; y = 58; s = 2 }); boxes = @((Head "${Z}zombie.png")) }
@@ -825,6 +936,9 @@ function DrawCard([string]$id, $card, [int]$seed) {
     Rect $g (Shade $k.plate 0.82) 7 20 103 20
     # the art window: a soft sky fading to ground, a bevelled edge
     Rect $g $k.frame 8 23 119 99
+    $sceneFloor = $null
+    if ($card.scene) { $g.SetClip((New-Object Drawing.Rectangle 9, 24, 110, 75)); $sceneFloor = DrawScene $g $card.scene $seed; $g.ResetClip() }
+    if (-not $card.scene) {
     $ksky = if ($card.sky) { C $card.sky[0] } else { $k.sky }; $kground = if ($card.sky) { C $card.sky[1] } else { $k.ground }
     for ($y = 24; $y -le 98; $y++) {
         $t = ($y - 24) / 74.0
@@ -855,14 +969,23 @@ function DrawCard([string]$id, $card, [int]$seed) {
         $a0 = $i * 30; $g.FillPie($rayBrush, -16, -18, 160, 160, $a0 - 90 + 3, 15)
     }
     $rayBrush.Dispose()
+    }
     Rect $g $k.frame 8 23 119 23; Rect $g $k.frame 8 99 119 99; Rect $g $k.frame 8 23 8 99; Rect $g $k.frame 119 23 119 99
     $g.SetClip((New-Object Drawing.Rectangle 9, 24, 110, 75))
     # its shadow on the ground, then it
+    if ($card.scene) {
+        $cx = if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }
+        $sw = if ($card.scene.shadow) { [double]$card.scene.shadow } else { 50 }
+        $sh = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(80, 0, 0, 0)); $g.FillEllipse($sh, [float]($cx - $sw / 2), [float]($sceneFloor + 1), [float]$sw, 7); $sh.Dispose()
+    } else {
     $sh = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(60, 0, 0, 0))
     $g.FillEllipse($sh, 30, 84, 68, 10)
     $sh.Dispose()
+    }
     if ($card.tilt) { $g.TranslateTransform(64, 60); $g.RotateTransform([float]$card.tilt); $g.TranslateTransform(-64, -60) }
-    if ($card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 64 58 4; $fa.Dispose() }
+    if ($card.scene -and $card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 $(if ($card.scene.cx) { $card.scene.cx } else { 64 }) $(if ($card.scene.fy) { $card.scene.fy } else { 56 }) $(if ($card.scene.fs) { $card.scene.fs } else { 3.5 }); $fa.Dispose() }
+    elseif ($card.scene) { DrawModelOn $g $card.boxes $(if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }) ($sceneFloor + 4) 100 ($sceneFloor + 4 - 27) $(if ($card.scene.max) { [double]$card.scene.max } else { 2.4 }) | Out-Null }
+    elseif ($card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 64 58 4; $fa.Dispose() }
     else { DrawModel $g $card.boxes 18 30 92 58 7.0 | Out-Null }
     $g.ResetTransform()
     # its props: flat items around it (what it holds, what it's about), so no two cards look alike
@@ -1265,6 +1388,55 @@ if ($args[0] -eq 'compare') {
     return
 }
 # â”€â”€ out â”€â”€
+# make_cards.ps1 samples: the new look tried on a few cards (tools/card_samples: each card's new face, and
+# compare.png: the old one left, the new one right), the real cards untouched
+if ($args[0] -eq 'samples') {
+    $G = 'entity\'
+    $samples = [ordered]@{
+        zombie = @{ kind = 'hostile'; scene = @{ sky = 'night'; floor = 'block\dirt.png'; floorTop = 'block\grass_block_top.png'; topTint = '#6AA84A'; hills = '#0C1420'; floorY = 80; shadow = 44
+            back = @(@{ f = @(@{ t = 'block\short_grass.png'; tint = '#5A9A3A' }); x = 22; y = 76; s = 1 }, @{ f = @(@{ t = 'block\short_grass.png'; tint = '#5A9A3A' }); x = 104; y = 76; s = 1 }) }
+            boxes = @(Humanoid "${G}zombie\zombie.png" -zombie); props = @(@{ f = @(@{ t = 'item\rotten_flesh.png' }); x = 96; y = 86; s = 1 }) }
+        skeleton = @{ kind = 'hostile'; scene = @{ sky = 'dusk'; floor = 'block\coarse_dirt.png'; floorTop = 'block\gravel.png'; hills = '#3A2A40'; floorY = 81; cx = 60; shadow = 36 }
+            boxes = @(SkeletonBody "${G}skeleton\skeleton.png"); props = @(@{ f = @(@{ t = 'item\bow.png' }); x = 86; y = 64; s = 1.5 }, @{ f = @(@{ t = 'item\arrow.png' }); x = 26; y = 82; s = 1 }, @{ f = @(@{ t = 'item\arrow.png' }); x = 36; y = 86; s = 1 }, @{ f = @(@{ t = 'item\bone.png' }); x = 100; y = 88; s = 1 }) }
+        creeper = @{ kind = 'hostile'; scene = @{ sky = 'day'; floor = 'block\dirt.png'; floorTop = 'block\grass_block_top.png'; topTint = '#7CBD5A'; hills = '#4E8A3E'; floorY = 80; shadow = 40
+            back = @(@{ f = @(@{ t = 'block\poppy.png' }); x = 24; y = 74; s = 1 }, @{ f = @(@{ t = 'block\dandelion.png' }); x = 100; y = 75; s = 1 }, @{ f = @(@{ t = 'block\short_grass.png'; tint = '#6AAE48' }); x = 88; y = 74; s = 1 }) }
+            boxes = @(CreeperBody "${G}creeper\creeper.png"); props = @(@{ f = @(@{ t = 'item\gunpowder.png' }); x = 30; y = 88; s = 1 }) }
+        enderman = @{ kind = 'hostile'; scene = @{ sky = 'end'; floor = 'block\end_stone.png'; floorY = 84; shadow = 30; max = 1.7 }
+            boxes = @((EndermanBody "${G}enderman\enderman.png" "${G}enderman\enderman_eyes.png") + @((Blk 'grass_block_top' 'grass_block_side' 'grass_block_side' | ForEach-Object { $_.w = 8; $_.h = 8; $_.d = 8; $_.x = 0; $_.y = 16; $_.z = 6; $_ })))
+            props = @(@{ f = @(@{ t = 'item\ender_pearl.png' }); x = 98; y = 88; s = 1 }) }
+        spider = @{ kind = 'hostile'; scene = @{ sky = 'cave'; wall = 'block\stone_bricks.png'; wallK = 0.7; light = '#FFE0A0'; floor = 'block\stone.png'; floorTop = 'block\cobblestone.png'; floorY = 82; shadow = 70; max = 1.6
+            back = @(@{ f = @(@{ t = 'block\cobweb.png' }); x = 22; y = 34; s = 1.5 }, @{ f = @(@{ t = 'block\cobweb.png' }); x = 106; y = 32; s = 1.2 }, @{ f = @(@{ t = 'block\torch.png' }); x = 90; y = 52; s = 1 }) }
+            boxes = @(SpiderBody "${G}spider\spider.png"); props = @(@{ f = @(@{ t = 'item\string.png' }); x = 24; y = 88; s = 1 }) }
+        potion_of_healing = @{ kind = 'spell'; scene = @{ sky = 'cave'; wall = 'block\bookshelf.png'; wallK = 0.5; light = '#FF8090'; floor = 'block\spruce_planks.png'; floorY = 84; shadow = 26; fy = 62; fs = 3
+            back = @(@{ f = @(@{ t = 'item\brewing_stand.png' }); x = 24; y = 74; s = 1.5 }, @{ f = @(@{ t = 'item\glistering_melon_slice.png' }); x = 102; y = 78; s = 1.2 }) }
+            flat = @(@{ t = 'item\potion_overlay.png'; tint = '#F82423' }, @{ t = 'item\potion.png' }) }
+        tnt = @{ kind = 'block'; scene = @{ sky = 'cave'; wall = 'block\stone.png'; wallK = 0.45; light = '#FFFFFF'; floor = 'block\stone.png'; floorTop = 'block\cobblestone.png'; floorY = 82; shadow = 40; max = 2.2
+            back = @(@{ f = @(@{ t = 'item\redstone.png' }); x = 26; y = 80; s = 1 }) }
+            boxes = @((Blk 'tnt_top' 'tnt_side' 'tnt_side')); props = @(@{ f = @(@{ t = 'item\flint_and_steel.png' }); x = 98; y = 84; s = 1.3 }) }
+        crafting_table = @{ kind = 'block'; scene = @{ sky = 'cave'; wall = 'block\spruce_planks.png'; wallK = 0.55; light = '#FFD890'; floor = 'block\oak_planks.png'; floorY = 82; shadow = 40; max = 2.2
+            back = @(@{ f = @(@{ t = 'item\iron_pickaxe.png' }); x = 26; y = 46; s = 1.2 }, @{ f = @(@{ t = 'item\iron_axe.png' }); x = 102; y = 46; s = 1.2 }) }
+            boxes = @((Blk 'crafting_table_top' 'crafting_table_front' 'crafting_table_side')); props = @(@{ f = @(@{ t = 'item\stick.png' }); x = 98; y = 88; s = 1 }) }
+    }
+    $outDir = Join-Path $PSScriptRoot 'card_samples'
+    if (-not (Test-Path $outDir)) { New-Item -ItemType Directory $outDir | Out-Null }
+    $keys = @($cards.Keys)
+    $cmp = New-Object Drawing.Bitmap (2 * 530 + 8), (([Math]::Ceiling($samples.Count / 2)) * 360 + 8)
+    $cg = [Drawing.Graphics]::FromImage($cmp); $cg.Clear((C '#30343A')); $cg.InterpolationMode = 'NearestNeighbor'
+    $n = 0
+    foreach ($id in $samples.Keys) {
+        $face = DrawCard $id $samples[$id] (1000 + [Array]::IndexOf($keys, $id) * 37)
+        $face.Save((Join-Path $outDir "$id.png"), [Drawing.Imaging.ImageFormat]::Png)
+        $old = [Drawing.Bitmap]::FromFile((Join-Path $guiOut "$id.png"))
+        # (not $px: PowerShell names ignore case, and $PX is the 3D projection)
+        $cmpX = 8 + ($n % 2) * 530; $cmpY = 8 + [Math]::Floor($n / 2) * 360
+        $cg.DrawImage($old, $cmpX, $cmpY, 256, 352); $cg.DrawImage($face, $cmpX + 262, $cmpY, 256, 352)
+        $old.Dispose(); $face.Dispose(); $n++
+    }
+    $cg.Dispose()
+    $cmp.Save((Join-Path $outDir 'compare.png'), [Drawing.Imaging.ImageFormat]::Png)
+    "samples: $n"
+    exit
+}
 $rows = [Math]::Ceiling($cards.Count / 8)
 $sheet = New-Object Drawing.Bitmap (8 * 132 + 4), (($rows + 2) * 180 + 4 + 40)
 $sg = [Drawing.Graphics]::FromImage($sheet)
