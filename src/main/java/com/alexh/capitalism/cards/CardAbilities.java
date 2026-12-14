@@ -79,7 +79,8 @@ public final class CardAbilities {
     // takes no damage back when it attacks
     public static boolean ranged(TradingCard card) {
         return card != null && card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
-            || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED || card == TradingCard.ILLUSIONER;
+            || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED || card == TradingCard.ILLUSIONER
+            || card == TradingCard.HAWKEYE_WITHER;
     }
 
     // extra damage past the unit it attacks hits that unit's player (and Efficiency Pickaxe's Unit.trample)
@@ -118,7 +119,7 @@ public final class CardAbilities {
                 out.add("Trample: damage past the hearts of a unit it attacks hits that unit's player.");
             }
             case BRAWLER -> out.add("Payback: every bit of damage he takes hits the enemy hero too.");
-            case WITHER_SKELETON -> out.add("Wither: 1 damage at the start of each of its turns, for good.");
+            case WITHER_SKELETON, HAWKEYE_WITHER -> out.add("Wither: 1 damage at the start of each of its turns, for good.");
             case LINGERING_POISON -> out.add("Poison: 1 damage at the start of each of its turns, for 3 turns.");
             case STEVE -> out.add("Respawn: the first time he'd die, he gets back up with 1 heart.");
             case HEROBRINE -> out.add("Erase: it isn't killed or hurt, it's gone. No Death Knell, and no Respawn, Totem or Respawn Anchor saves it. Works on a Creaking too.");
@@ -199,6 +200,19 @@ public final class CardAbilities {
                 String what = card == TradingCard.SHEPHERD ? "Passive units +2 hearts" : card == TradingCard.FLETCHER ? "Ranged units +1/+1" : "other units +1/+1";
                 if (n > 0) g.event(card.title + ": " + (g.mine(p) ? "your " : g.name(p) + "'s ") + what + "!", -1, -1);
                 else g.say(card.title + ": " + (g.mine(p) ? "your " : g.name(p) + "'s ") + what + ", from now on.");
+            }
+            case HAWKEYE_WITHER -> {
+                int i = strongest(g, e);
+                if (i >= 0) {
+                    g.from(p, index, card, FX_CURSE);
+                    CardGame.Unit hit = g.side(e).units.get(i);
+                    String name = hit.name();
+                    g.hurt(e, i, 3);
+                    if (hit.hp > 0) hit.withered = true;
+                    g.event("Wither Arrow! The Hawkeye Wither shoots " + name + " for 3" + (hit.hp > 0 ? ": it's Withered!" : "."), -1, -1);
+                } else {
+                    g.say("The Hawkeye Wither draws his bow... but there's nothing to shoot.");
+                }
             }
             case ILLUSIONER -> {
                 int made = 0;
@@ -1308,20 +1322,6 @@ public final class CardAbilities {
                 g.draw(p, 1);
                 g.say("The Chorus Plant grows: " + (g.mine(p) ? "you draw" : g.name(p) + " draws") + " a card.");
             }
-            case SCULK_SHRIEKER -> {
-                int e = 1 - p;
-                List<Integer> loud = new ArrayList<>();
-                for (int i = 0; i < g.side(e).units.size(); i++) if (!g.side(e).units.get(i).silenced) loud.add(i);
-                g.from(p, -10 - spot, card, FX_CURSE);
-                if (loud.isEmpty()) {
-                    g.event("The Sculk Shrieker shrieks, but nothing's left to silence.", -1, -1);
-                } else {
-                    int i = loud.get(g.random().nextInt(loud.size()));
-                    String name = g.side(e).units.get(i).name();
-                    g.silence(e, i);
-                    g.event("The Sculk Shrieker shrieks: " + name + " is Silenced!", -1, -1);
-                }
-            }
             case CURSED_TOME -> {
                 int e = 1 - p, i = randomUnit(g, e);
                 g.from(p, -10 - spot, card, FX_CURSE);
@@ -1365,6 +1365,22 @@ public final class CardAbilities {
     // the end of its owner's turn
     static void itemTurnEnd(CardGame g, int p, int spot, TradingCard card) {
         CardGame.Side s = g.side(p);
+        // the Sculk Shrieker: a random enemy unit Silenced
+        if (card == TradingCard.SCULK_SHRIEKER) {
+            int e = 1 - p;
+            List<Integer> loud = new ArrayList<>();
+            for (int i = 0; i < g.side(e).units.size(); i++) if (!g.side(e).units.get(i).silenced) loud.add(i);
+            g.from(p, -10 - spot, card, FX_CURSE);
+            if (loud.isEmpty()) {
+                g.event("The Sculk Shrieker shrieks, but nothing's left to silence.", -1, -1);
+            } else {
+                int i = loud.get(g.random().nextInt(loud.size()));
+                String name = g.side(e).units.get(i).name();
+                g.silence(e, i);
+                g.event("The Sculk Shrieker shrieks: " + name + " is Silenced!", -1, -1);
+            }
+            return;
+        }
         // the Bell: +1 attack for each unit you have, one at a time to a random fighter (not a Passive one)
         if (card == TradingCard.BELL) {
             List<Integer> fighters = new ArrayList<>();

@@ -111,6 +111,8 @@ final class EpicFx {
             case ENDLESS_MINECART -> new int[]{0xFFFF6040, 0xFFC0C0C8, 0xFFFFB040};
             case GHAST_MOTHER -> new int[]{0xFFFFFFFF, 0xFFFF8A20, 0xFFE03018};
             case WARDENS_HEARTBEAT -> new int[]{0xFF29DFEB, 0xFF0F6E73, 0xFFB0FFFF};
+            case RAID_CAPTAIN -> new int[]{0xFFFF5030, 0xFFFFA030, 0xFF3A3A3A};
+            case HAWKEYE_WITHER -> new int[]{0xFFB050FF, 0xFFE0B0FF, 0xFF2A2030};
             default -> new int[]{0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF};
         };
     }
@@ -1039,6 +1041,24 @@ final class EpicFx {
                 g.fill((int) sx - 2, (int) sy - 2, (int) sx + 2, (int) sy + 2, 0xFFFFC040);
                 if (chance(14, dt)) this.add(Kind.DOT, sx, sy, (rnd() - 0.5F) * 30, -10 - rnd() * 20, 0.4F, 1, rnd() < 0.5F ? 0xFFFFB040 : 0xFFFF6040, 120, false);
             }
+            case RAID_CAPTAIN -> {
+                // the village burning behind him: a red flicker, embers rising, his banner waving, a bolt now and then
+                float fl = 0.6F + 0.4F * (float) Math.sin(now / 110.0) * (float) Math.sin(now / 47.0);
+                PackScreen.glow(g, x, y1, w * 0.7F, h * 0.4F, alpha(0xFF5010, 0.16F + 0.12F * fl));
+                if (chance(5, dt)) this.add(Kind.DOT, x0 + rnd() * w, y1, (rnd() - 0.5F) * 8, -26, 1.0F, 1, rnd() < 0.5F ? 0xE0FF6020 : 0xE0FFC040, 0, false);
+                banner(g, x0 - 2, y1, Math.max(1, w / 60), now / 220F, 230);
+                long ph = now % 2600;
+                if (ph < 300) arrow(g, x0 - 10 + (w + 20) * ph / 300F, y0 + h * 0.2F, 0.15, 9, 0xFF8A5C34, 0xFFB0B0B8, 0xFFE0E0E0);
+            }
+            case HAWKEYE_WITHER -> {
+                // his violet eye burning, soul fire rising off him, the arrowhead glowing, purple lightning crackling
+                float pulse = 0.5F + 0.5F * (float) Math.sin(now / 300.0);
+                float[] ey = onArt(x, y, w, h, 0.48F, 0.32F), tip = onArt(x, y, w, h, 0.86F, 0.5F);
+                flare(g, ey[0], ey[1], 3 + w * 0.15F * pulse, 0.6F + 0.4F * pulse, 0xC070FF);
+                flare(g, tip[0], tip[1], 3 + 3 * pulse, 0.5F + 0.4F * pulse, 0xB050FF);
+                if (chance(4, dt)) this.add(Kind.SOUL, x0 + rnd() * w, y1, (rnd() - 0.5F) * 4, -16, 1.4F, 1.2F, 0xE0B050FF, -3, false);
+                if ((now / 1700) % 2 == 0 && now % 1700 < 140) bolt(g, ey[0] - w * 0.3F, ey[1] - h * 0.3F, ey[0] + w * 0.3F, ey[1] + h * 0.4F, now / 60, 0x80A040FF, 0xFFF0D8FF, 1);
+            }
             case UNBROKEN_OAK -> {
                 // leaves drifting down off it, its green eyes glowing, its roots gripping the table
                 if (chance(3, dt)) {
@@ -1099,7 +1119,7 @@ final class EpicFx {
                 t = Math.min(1, (e - hit) / 200F);
                 return new float[]{0, 0, 1.3F - 0.3F * t, 1};
             }
-            case PIGBAT, STEVE, GENTLE_ENDERMAN, GUARDIANS_TROVE, UNDYING_CAPTAIN, LLAMA_CARAVAN, BUSY_BEE, HOME_SWEET_HOME, CURSED_TOME, OLD_CREEPER, BRAWLER -> {
+            case PIGBAT, STEVE, GENTLE_ENDERMAN, GUARDIANS_TROVE, UNDYING_CAPTAIN, LLAMA_CARAVAN, BUSY_BEE, HOME_SWEET_HOME, CURSED_TOME, OLD_CREEPER, BRAWLER, HAWKEYE_WITHER -> {
                 // hidden until its show brings it in, then a little pop
                 if (e < hit) return new float[]{0, 0, 1, 0};
                 t = Math.min(1, (e - hit) / 180F);
@@ -1118,7 +1138,7 @@ final class EpicFx {
                 float ease = t * t;
                 return new float[]{(1 - ease) * width * 0.25F, -(1 - ease) * height * 0.5F, 1.6F - 0.6F * ease, 1};
             }
-            case NIGHT_RUNNER, RAGING_CHARLES, ENDLESS_MINECART -> {
+            case NIGHT_RUNNER, RAGING_CHARLES, ENDLESS_MINECART, RAID_CAPTAIN -> {
                 t = Math.min(1, e / (float) hit);
                 float ease = 1 - (1 - t) * (1 - t);
                 return new float[]{-(1 - ease) * width * 0.7F, 0, 1, 1};
@@ -1186,6 +1206,8 @@ final class EpicFx {
             case ENDLESS_MINECART -> 640;
             case GHAST_MOTHER -> 820;
             case WARDENS_HEARTBEAT -> 980;
+            case RAID_CAPTAIN -> 760;
+            case HAWKEYE_WITHER -> 900;
             default -> 300;
         };
     }
@@ -1233,6 +1255,8 @@ final class EpicFx {
             case ENDLESS_MINECART -> this.entryCart(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
             case GHAST_MOTHER -> this.entryGhast(g, x, y, w, h, e, landed, after, before, W, H, now, dt);
             case WARDENS_HEARTBEAT -> this.entryHeartbeat(g, x, y, w, e, hit, landed, after, before, W, H, now, dt);
+            case RAID_CAPTAIN -> this.entryRaid(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
+            case HAWKEYE_WITHER -> this.entryHawkeye(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
             default -> {
                 if (landed && this.once("land")) {
                     this.host.shake(6);
@@ -2131,6 +2155,8 @@ final class EpicFx {
             case GHAST_MOTHER -> fx == FX_FIRE ? 620 : -1;
             case VOLCANO -> fx == FX_BOOM ? 680 : -1;
             case WARDENS_HEARTBEAT -> fx == FX_CURSE ? 950 : -1;
+            case RAID_CAPTAIN -> fx == FX_BUFF ? 650 : -1;
+            case HAWKEYE_WITHER -> fx == FX_CURSE ? 760 : -1;
             case LOST_MINER, ENDLESS_MINECART -> fx == FX_DRAW ? 650 : -1;
             case TRAPPED_CHEST -> fx == FX_BUFF ? 720 : -1;
             case GUARDIANS_TROVE -> fx == FX_BUFF ? 760 : -1;
@@ -2166,6 +2192,8 @@ final class EpicFx {
             case GHAST_MOTHER -> sound(SoundEvents.GHAST_WARN, 0.6F, 1.0F);
             case VOLCANO -> sound(SoundEvents.LAVA_POP, 0.6F, 1.0F);
             case WARDENS_HEARTBEAT -> sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.2F);
+            case RAID_CAPTAIN -> sound(SoundEvents.PILLAGER_AMBIENT, 0.8F, 1.0F);
+            case HAWKEYE_WITHER -> sound(SoundEvents.WITHER_SKELETON_AMBIENT, 0.7F, 1.0F);
             case LOST_MINER -> sound(SoundEvents.STONE_BREAK, 0.8F, 1.0F);
             case ENDLESS_MINECART -> sound(SoundEvents.MINECART_RIDING, 1.2F, 0.8F);
             case TRAPPED_CHEST -> sound(SoundEvents.CHEST_OPEN, 0.5F, 1.0F);
@@ -2265,6 +2293,14 @@ final class EpicFx {
                 if (fx == FX_CURSE) this.useHeartbeat(g, src, targets, ms, lead, t, hit, now, dt, tw, th, W, H);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
             }
+            case RAID_CAPTAIN -> {
+                if (fx == FX_BUFF) this.useWarHorn(g, src, targets, ms, lead, t, hit, now, dt, tw, th);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case HAWKEYE_WITHER -> {
+                if (fx == FX_CURSE) this.useWitherArrow(g, src, targets, ms, lead, t, hit, now, dt, tw, th);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
             case LOST_MINER -> {
                 if (fx == FX_DRAW) this.useDig(g, src, ms, lead, t, hit, now, dt, tw, th);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
@@ -2305,6 +2341,19 @@ final class EpicFx {
                     float[] ax = onArt(src[0], src[1], tw, th, 0.22F, 0.12F);
                     if (chance(25, dt)) bolt(g, ax[0], ax[1], ax[0] + (rnd() - 0.5F) * 30, ax[1] + (rnd() - 0.5F) * 30, now / 40, 0x9060D0FF, 0xFFE0FFFF, 1);
                     if (chance(20, dt)) this.add(Kind.DOT, src[0] + (rnd() - 0.5F) * tw, src[1] + th * 0.4F, 0, -40, 0.6F, 1.5F, 0xFFFF6020, 0, true);
+                }
+                case RAID_CAPTAIN -> {
+                    // the war cry: a red glow, embers, his banner up behind him
+                    PackScreen.glow(g, src[0], src[1], tw, th * 0.8F, 0x50FF4020);
+                    banner(g, src[0] - tw * 0.5F, src[1] + th * 0.5F, Math.max(1, tw / 30), now / 120F, 220);
+                    if (chance(20, dt)) this.add(Kind.DOT, src[0] + (rnd() - 0.5F) * tw, src[1] + th * 0.4F, 0, -40, 0.6F, 1.5F, 0xFFFF6020, 0, true);
+                }
+                case HAWKEYE_WITHER -> {
+                    // drawing a bead on it: the bow pulled back, a thin violet line to the target
+                    double a = Math.atan2(at[1] - src[1], at[0] - src[0]);
+                    bow(g, src[0], src[1], a, th * 0.45F, 1, 255);
+                    line(g, src[0], src[1], at[0], at[1], 1, 0x60C070FF);
+                    flare(g, src[0], src[1], tw * 0.5F, 1, 0xB050FF);
                 }
                 case TRAPPED_CHEST -> {
                     float[] e1 = onArt(src[0], src[1], tw, th, 0.34F, 0.27F), e2 = onArt(src[0], src[1], tw, th, 0.58F, 0.27F);
@@ -2352,6 +2401,17 @@ final class EpicFx {
                     }
                     starburst(g, at[0], at[1], tw * (0.7F + f * 0.6F), 12, alpha(0xFF5030, 1 - f), 6);
                 }
+                case RAID_CAPTAIN -> {
+                    // an axe chop, and a crossbow bolt thudding in a beat behind it
+                    float len = tw * (0.9F + f * 0.3F);
+                    for (int k = -1; k <= 1; k++) line(g, at[0] + len * 0.5F + k * 2, at[1] - len * 0.6F, at[0] - len * 0.5F + k * 2, at[1] + len * 0.6F, k == 0 ? 3 : 1, alpha(k == 0 ? 0xFFFFFF : 0xB0B0B8, 1 - f));
+                    if (f > 0.2F) arrow(g, at[0] + 3, at[1] - 2, -0.5, 12, alpha(0x8A5C34, 1 - f), alpha(0xB0B0B8, 1 - f), alpha(0xE0E0E0, 1 - f));
+                    starburst(g, at[0], at[1], tw * (0.6F + f * 0.5F), 12, alpha(0xFF5030, 1 - f), 5);
+                }
+                case HAWKEYE_WITHER -> {
+                    skull(g, at[0], at[1] - th * 0.5F - f * 10, (int) Math.max(6, tw * 0.3F), false, (int) (255 * (1 - f)));
+                    ring(g, at[0], at[1], 6 + f * tw, alpha(0xB050FF, 1 - f), 40, 3);
+                }
                 case TRAPPED_CHEST -> jaws(g, at[0], at[1], tw * 1.2F, f < 0.35F ? 1 - f / 0.35F : 0, (int) (255 * Math.min(1, 2.2F - f * 2.2F)));
                 case UNBROKEN_OAK -> {
                     // roots smashing up out of the table round it
@@ -2374,6 +2434,21 @@ final class EpicFx {
         }
         if (!this.once("hit")) return;
         switch (c) {
+            case RAID_CAPTAIN -> {
+                this.host.shake(11);
+                sound(SoundEvents.VINDICATOR_CELEBRATE, 0.9F, 0.9F);
+                sound(SoundEvents.CROSSBOW_HIT, 0.8F, 1.0F);
+                this.burst(at[0], at[1], 20, 220, 380, 3, new int[]{0xFF8A5C34, 0xFF6A4424, 0xFF7F7F7F}, Kind.CHUNK, true);
+                this.burst(at[0], at[1], 16, 180, -40, 2, new int[]{0xFFFF6020, 0xFFFFC040}, Kind.DOT, true);
+            }
+            case HAWKEYE_WITHER -> {
+                this.host.shake(7);
+                this.host.flash(0xC090FF);
+                sound(SoundEvents.ARROW_HIT, 0.8F, 1.0F);
+                sound(SoundEvents.WITHER_SHOOT, 1.4F, 0.5F);
+                this.burst(at[0], at[1], 20, 180, 0, 2, new int[]{0xFFB050FF, 0xFFE0B0FF, 0xFF1A1020}, Kind.STAR, true);
+                this.burst(at[0], at[1], 6, 60, -30, 4, new int[]{0xA0201028}, Kind.SMOKE, true);
+            }
             case RAGING_CHARLES -> {
                 this.host.shake(13);
                 this.host.flash(0xFFB0A0);
@@ -3517,5 +3592,220 @@ final class EpicFx {
         float[] to = this.host.plate(side);
         if (ms < 650 && chance(30, dt)) this.toward(Kind.COIN, src[0] + (rnd() - 0.5F) * 10, src[1], to[0] + (rnd() - 0.5F) * 20, to[1], 0.45F, Math.max(2, tw / 18), 0xFFFFD84A);
         if (ms > 400 && this.once("ding")) sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 0.8F);
+    }
+
+    // ── the Raid Captain and the Hawkeye Wither ──
+
+    // a crossbow bolt / arrow: its tip at (x, y), pointing at angle a
+    private static void arrow(GuiGraphicsExtractor g, float x, float y, double a, float len, int shaft, int head, int fletch) {
+        float cx = (float) Math.cos(a), cy = (float) Math.sin(a);
+        line(g, x - cx * len, y - cy * len, x, y, 1, shaft);
+        line(g, x - cx * 3, y - cy * 3, x, y, 2, head);
+        float bx = x - cx * len, by = y - cy * len;
+        line(g, bx, by, bx - cx * 3 - cy * 2, by - cy * 3 + cx * 2, 1, fletch);
+        line(g, bx, by, bx - cx * 3 + cy * 2, by - cy * 3 - cx * 2, 1, fletch);
+    }
+
+    // the Raid Captain's banner (the Ominous Banner): a pole, black cloth with the grey illager face, waving
+    private static void banner(GuiGraphicsExtractor g, float x, float foot, float p, float wave, int a) {
+        if (a <= 0) return;
+        int A = a << 24;
+        int P = Math.max(1, (int) p);
+        int pole = (int) (34 * p);
+        g.fill((int) x - P, (int) foot - pole, (int) x + P, (int) foot, A | 0x6A4424);
+        g.fill((int) x - 6 * P, (int) foot - pole, (int) x + 9 * P, (int) foot - pole + P, A | 0x6A4424);
+        for (int col = 0; col < 14; col++) {
+            float sway = (float) Math.sin(wave + col * 0.5F) * col * 0.25F * p;
+            int cx = (int) (x - 5 * p + col * p), top = (int) (foot - pole + 2 * p + sway);
+            int len = (int) ((18 + (col % 3 == 0 ? 2 : 0)) * p);
+            g.fill(cx, top, cx + P, top + len, A | 0x1A1A1E);
+            // the face: grey, two dark eyes, a long nose
+            if (col >= 3 && col <= 10) g.fill(cx, top + (int) (4 * p), cx + P, top + (int) (11 * p), A | 0x9A9A9A);
+            if (col == 4 || col == 5 || col == 8 || col == 9) g.fill(cx, top + (int) (6 * p), cx + P, top + (int) (7 * p), A | 0xF0F0F0);
+            if (col == 6 || col == 7) g.fill(cx, top + (int) (7 * p), cx + P, top + (int) (10 * p), A | 0x6A6A6A);
+            if (col >= 4 && col <= 9) g.fill(cx, top + (int) (13 * p), cx + P, top + (int) (14 * p), A | 0x9A9A9A);
+        }
+    }
+
+    // a bow drawn back, its string pulled to (sx, sy), facing angle a
+    private static void bow(GuiGraphicsExtractor g, float x, float y, double a, float size, float pull, int a8) {
+        int A = a8 << 24;
+        float nx = (float) -Math.sin(a), ny = (float) Math.cos(a), fx = (float) Math.cos(a), fy = (float) Math.sin(a);
+        float tx1 = x + nx * size, ty1 = y + ny * size, tx2 = x - nx * size, ty2 = y - ny * size;
+        float mx = x + fx * size * 0.35F, my = y + fy * size * 0.35F;
+        line(g, tx1, ty1, mx, my, 2, A | 0x6A4424);
+        line(g, mx, my, tx2, ty2, 2, A | 0x6A4424);
+        float sx = x - fx * size * 0.6F * pull, sy = y - fy * size * 0.6F * pull;
+        line(g, tx1, ty1, sx, sy, 1, A | 0xE0D8F0);
+        line(g, sx, sy, tx2, ty2, 1, A | 0xE0D8F0);
+    }
+
+    // The Raid Captain: the sky goes red with fire; burning houses at both sides; the raid horn; a volley of crossbow
+    // bolts rains in; his banner plants itself and he storms in under it
+    private void entryRaid(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.RAID_HORN.value(), 1.0F, 0.9F);
+            sound(SoundEvents.PILLAGER_CELEBRATE, 0.8F, 0.9F);
+        }
+        float fire = landed ? Math.max(0, 1 - after * 1.1F) : before;
+        g.fillGradient(0, 0, W, H, alpha(0x200808, 0.55F * fire), alpha(0xD04010, 0.35F * fire));
+        // the burning village
+        for (int s = -1; s <= 1; s += 2) {
+            float hx = W / 2F + s * W * 0.36F, foot = H * 0.78F;
+            cottage(g, hx, foot, Math.max(1, W / 220F), Math.min(1, fire * 1.4F), true);
+            flames(g, hx, foot - 18 * Math.max(1, W / 220F), 44, 30 * fire, now, fire, 31 + s);
+            if (chance(10 * fire, dt)) this.add(Kind.DOT, hx + (rnd() - 0.5F) * 40, foot - 30, (rnd() - 0.5F) * 10, -40 - rnd() * 30, 1.2F, 1.5F, rnd() < 0.5F ? 0xFFFF8A20 : 0xFFFFD040, -10, true);
+            if (chance(4 * fire, dt)) this.add(Kind.SMOKE, hx, foot - 50, (rnd() - 0.5F) * 8, -16, 2.0F, 4, 0x80302020, -6, true);
+        }
+        flames(g, W / 2F, H + 2, W, H * 0.08F * fire, now, fire, 77);
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            // the volley: bolts streaking down from the top left, one wave after another
+            Random r = new Random(e / 160);
+            for (int k = 0; k < 7; k++) {
+                float sx = r.nextFloat() * W * 0.8F, prog = (e % 160) / 160F + k * 0.13F;
+                prog -= (float) Math.floor(prog);
+                float bx = sx + prog * W * 0.35F, by = -20 + prog * H * 0.9F;
+                arrow(g, bx, by, Math.atan2(H * 0.9F, W * 0.35F), 12, 0xFF8A5C34, 0xFFB0B0B8, 0xFFE0E0E0);
+            }
+            if (this.once("twang" + e / 220)) sound(SoundEvents.CROSSBOW_SHOOT, 1.0F + rnd() * 0.3F, 0.5F);
+            // the banner, swinging down into the ground behind his spot
+            float drop = 1 - t;
+            banner(g, x - w * 0.55F, y + h * 0.45F - drop * H * 0.5F, Math.max(1, w / 30), now / 180F, 255);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(13);
+            this.host.flash(0xFFB080);
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 0.5F);
+            sound(SoundEvents.VINDICATOR_CELEBRATE, 0.9F, 1.0F);
+            this.burst(x, y + h * 0.4F, 30, 280, 440, 3, new int[]{0xFF8A5C34, 0xFF6A4424, 0xFF5D9E3A, 0xFF7F7F7F}, Kind.CHUNK, true);
+            this.burst(x, y, 30, 240, -40, 2, new int[]{0xFFFF6020, 0xFFFFC040, 0xFFFF3020}, Kind.DOT, true);
+        }
+        banner(g, x - w * 0.55F, y + h * 0.45F, Math.max(1, w / 30), now / 180F, (int) (255 * Math.max(0, 1 - after * 1.3F)));
+        if (after < 0.45F) {
+            float f = after / 0.45F;
+            starburst(g, x, y, w * (0.8F + f), 14, alpha(0xFF5030, 1 - f), 4);
+            floorRing(g, x, y + h * 0.45F, 6 + f * w * 1.6F, alpha(0xFF8A20, 1 - f), 40, 2);
+        }
+    }
+
+    // The Hawkeye Wither: the lights die; Nether lava glows below, purple soul fire flickering; a violet eye opens in the
+    // dark; a crack of purple lightning splits it, the bowstring creaks back... and he looses, appearing with the shot
+    private void entryHawkeye(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.WITHER_SKELETON_AMBIENT, 0.6F, 1.0F);
+            sound(SoundEvents.AMBIENT_CAVE.value(), 0.8F, 0.6F);
+        }
+        float dark = landed ? Math.max(0, 1 - after * 1.1F) : before;
+        g.fill(0, 0, W, H, alpha(0x08040C, 0.7F * dark));
+        g.fillGradient(0, (int) (H * 0.7F), W, H, alpha(0x000000, 0), alpha(0xE05010, 0.45F * dark));
+        if (chance(10 * dark, dt)) this.add(Kind.SOUL, rnd() * W, H * (0.75F + rnd() * 0.2F), (rnd() - 0.5F) * 6, -22, 1.6F, 1.5F, 0xFFB050FF, -4, true);
+        if (chance(6 * dark, dt)) this.add(Kind.CHUNK, rnd() * W, -6, 0, 30 + rnd() * 20, 2.0F, 2, 0xFF3A2A30, 40, true);
+        float[] eye = {x, y - h * 0.2F};
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            float open = Math.min(1, t * 2.2F);
+            PackScreen.glow(g, eye[0], eye[1], 30 * open, 20 * open, alpha(0xB050FF, 0.5F * open));
+            flare(g, eye[0], eye[1], w * 0.6F * open, open, 0xC070FF);
+            if (t > 0.35F) {
+                // the purple lightning across his eye, as in the picture
+                float c = Math.min(1, (t - 0.35F) / 0.2F);
+                bolt(g, eye[0] - w * 0.9F * c, eye[1] - h * 0.9F * c, eye[0] + w * 0.9F * c, eye[1] + h * 0.9F * c, e / 70, 0x90A040FF, 0xFFF0D8FF, 1.5F);
+                if (this.once("crack")) sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.6F, 0.4F);
+            }
+            if (t > 0.55F) {
+                // the bow drawing back, the arrow's head burning violet
+                float pull = Math.min(1, (t - 0.55F) / 0.4F);
+                if (this.once("draw")) sound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 0.7F, 0.9F);
+                bow(g, x + w * 0.2F, y, 0, h * 0.55F, pull, 255);
+                float tipX = x + w * 0.2F + h * 0.3F;
+                arrow(g, tipX, y, 0, h * 0.3F + h * 0.33F * pull, 0xFF8A5C34, 0xFFE0B0FF, 0xFFD0D0D0);
+                flare(g, tipX, y, 6 + 10 * pull, pull, 0xB050FF);
+            }
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(9);
+            this.host.flash(0xD8A0FF);
+            sound(SoundEvents.ARROW_SHOOT, 0.6F, 1.0F);
+            sound(SoundEvents.WITHER_SHOOT, 1.2F, 0.6F);
+            this.burst(x, y, 36, 240, 0, 2, new int[]{0xFFB050FF, 0xFFE0B0FF, 0xFF2A2030}, Kind.STAR, true);
+            this.burst(x, y, 10, 90, -30, 5, new int[]{0xA0301838}, Kind.SMOKE, true);
+        }
+        if (after < 0.5F) {
+            float f = after / 0.5F;
+            // the shot leaving: a violet streak across the screen
+            float sx = x + w * 0.4F + f * W;
+            line(g, x + w * 0.4F + f * W * 0.6F, y, sx, y, 3, alpha(0xE0B0FF, 1 - f));
+            line(g, x + w * 0.4F + f * W * 0.3F, y, sx, y, 1, alpha(0xFFFFFF, 1 - f));
+            ring(g, x, y, 10 + f * w * 1.5F, alpha(0xB050FF, 1 - f), 50, 2);
+            skull(g, x, y - h * 0.7F - f * 10, (int) Math.max(6, w * 0.3F), false, (int) (255 * (1 - f)));
+        }
+    }
+
+    // the Raid Captain's Bad Omen: the raid horn, his banner flashes up over him, red war-light runs out to his units,
+    // each gets a flash of +1/+1
+    private void useWarHorn(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th) {
+        float p = Math.max(1, tw / 30);
+        if (!hit) {
+            banner(g, src[0], src[1] - th * 0.3F + (1 - t) * 20, p, now / 150F, (int) (255 * Math.min(1, t * 2)));
+            PackScreen.glow(g, src[0], src[1], tw * (0.6F + t), th * (0.5F + t), alpha(0xFF3020, 0.3F * t));
+            if (chance(30, dt)) this.add(Kind.DOT, src[0] + (rnd() - 0.5F) * tw, src[1] + th * 0.4F, (rnd() - 0.5F) * 10, -40, 0.7F, 1.5F, 0xFFFF6020, 0, true);
+            return;
+        }
+        if (this.once("hit")) {
+            this.host.shake(6);
+            sound(SoundEvents.RAID_HORN.value(), 1.2F, 0.6F);
+            sound(SoundEvents.PILLAGER_CELEBRATE, 1.0F, 0.8F);
+            for (float[] at : targets) {
+                this.burst(at[0], at[1], 14, 140, -30, 2, new int[]{0xFFFF5030, 0xFFFFA030}, Kind.DOT, true);
+                this.burst(at[0], at[1], 6, 90, 0, 2, new int[]{0xFFFFFFFF}, Kind.STAR, true);
+            }
+        }
+        float f = Math.min(1, (ms - lead) / 600F);
+        if (f >= 1) return;
+        banner(g, src[0], src[1] - th * 0.3F, p, now / 150F, (int) (255 * (1 - f)));
+        var font = Minecraft.getInstance().font;
+        for (float[] at : targets) {
+            line(g, src[0], src[1], src[0] + (at[0] - src[0]) * Math.min(1, f * 3), src[1] + (at[1] - src[1]) * Math.min(1, f * 3), 2, alpha(0xFF4020, 0.8F * (1 - f)));
+            CardArt.outlined(g, font, "+1/+1", at[0], at[1] - th * 0.5F - f * 14, 1.0F, alpha(0xFF7050, 1 - f));
+        }
+    }
+
+    // the Hawkeye Wither's Wither Arrow: he draws, a violet arrow streaks to its target trailing soul fire; it hits with
+    // a wither skull and the unit goes black at the edges
+    private void useWitherArrow(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th) {
+        if (targets.isEmpty()) return;
+        float[] at = targets.getFirst();
+        double a = Math.atan2(at[1] - src[1], at[0] - src[0]);
+        if (!hit) {
+            float draw = Math.min(1, t * 2.5F);
+            if (t < 0.4F) {
+                bow(g, src[0], src[1], a, th * 0.45F, draw, 255);
+                flare(g, src[0], src[1], tw * 0.5F * draw, draw, 0xB050FF);
+                return;
+            }
+            float f = (t - 0.4F) / 0.6F;
+            float x = src[0] + (at[0] - src[0]) * f, y = src[1] + (at[1] - src[1]) * f;
+            arrow(g, x, y, a, 16, 0xFF8A5C34, 0xFFE0B0FF, 0xFFD0D0D0);
+            flare(g, x, y, 10, 1, 0xB050FF);
+            if (chance(90, dt)) this.add(Kind.SOUL, x, y, (rnd() - 0.5F) * 10, -10, 0.5F, 1.2F, 0xFFB050FF, 0, true);
+            if (this.once("loose")) sound(SoundEvents.ARROW_SHOOT, 0.7F, 1.0F);
+            return;
+        }
+        if (this.once("hit")) {
+            this.host.shake(8);
+            this.host.flash(0xC090FF);
+            sound(SoundEvents.ARROW_HIT, 0.8F, 1.0F);
+            sound(SoundEvents.WITHER_SHOOT, 1.4F, 0.6F);
+            this.burst(at[0], at[1], 24, 200, 0, 2, new int[]{0xFFB050FF, 0xFFE0B0FF, 0xFF1A1020}, Kind.STAR, true);
+            this.burst(at[0], at[1], 8, 70, -30, 4, new int[]{0xA0201028}, Kind.SMOKE, true);
+        }
+        float f = Math.min(1, (ms - lead) / 500F);
+        if (f >= 1) return;
+        skull(g, at[0], at[1] - th * 0.5F - f * 12, (int) Math.max(6, tw * 0.3F), false, (int) (255 * (1 - f)));
+        ring(g, at[0], at[1], 6 + f * tw, alpha(0x8040C0, 1 - f), 40, 3);
+        frame(g, at[0], at[1], tw * (1 + f * 0.1F), th * (1 + f * 0.1F), 2, alpha(0x1A1020, 0.8F * (1 - f)));
     }
 }

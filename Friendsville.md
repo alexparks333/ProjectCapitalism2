@@ -327,7 +327,7 @@ game is played on the classic mat.
 | Fox | 2 | 2/1 | Sneaky: attacks past Guards (`Unit.pierces`) |
 | Shepherd (Uncommon) | 3 | 2/3 | Leader: your Passive units +2 hearts (see **Leaders** below) |
 | Fletcher (Rare) | 3 | 1/3 | Leader: your Ranged units +1/+1 |
-| Raid Captain (Epic; a Pillager head until the user's art) | 5 | 4/4 | Leader: your other units +1/+1 |
+| Raid Captain (Epic; the user's art, `tools/epic_art/raid_captain.png`) | 5 | 4/4 | Leader: your other units +1/+1. His own animations (`EpicFx`: the burning village, the raid horn, a volley of bolts, his banner; Bad Omen's war horn; an axe chop and a bolt when he attacks) |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
@@ -350,11 +350,11 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Home Sweet Home | 3 | item, 3 turns | Your Passive units +4 attack and can attack while it stands (`Unit.homed`) |
 | Unbroken Oak | 8 | 5/10 | Guard; can't be targeted by spells (`CardAbilities.spellProof`: no spell can be cast on it; random hits and every-unit spells still reach it) |
 | Zombified Piglin (Rare) | 7 | 8/4 | Whatever attacks it takes 2 damage first; if that kills it, the attack never lands |
-| Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |
+| Sculk Shrieker (Rare) | 3 | item, 2 turns | End of your turn: Silence a random enemy unit that isn't already |
 | Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
 | The Lost Miner (Epic) | 7 | 2/2 | When played: the top 3 cards of your deck come up; pick one to PLAY for free, one to DRAW, the last is discarded. Only 2 left: play one, draw the other; 1: it's played; none: nothing. Out of time: picked at random (see **Picks** below) |
 | Endless Minecart (Epic) | 5 | item, 3 turns | The start of each of your turns: 3 random units come up (not from your deck: any set's non-Epic units, an Epic 1 time in 20 per card, never a Secret/Ultra Rare); keep one in your hand (full hand: it rolls away) |
-| Lightning Strike (Uncommon) | 3 | spell | 3 damage to an enemy unit or the enemy player (drop it on their name: `Target.ENEMY`) |
+| Lightning Strike (Uncommon) | 2 | spell | 3 damage to an enemy unit or the enemy player (drop it on their name: `Target.ENEMY`) |
 | Zombie Horse (Uncommon) | 5 | 5/4 | Trample |
 | Farmer (Uncommon) | 3 | 2/3 | A Passive unit of his side dies (not erased, not Small): draw a card (one per Farmer) |
 | Bell (Rare) | 5 | item, 2 turns | End of your turn: +1 attack for each unit you have, one at a time to a random fighter (not Passive ones, unless Home Sweet Home) |
@@ -381,7 +381,7 @@ a dead unit left standing, more than 10 cards in hand, an item with no turns lef
 no more than 3 of a card).
 
 **Set 3, End Stone** (`CardSet.END_STONE`, the cards from `ENDERMITE` on in `TradingCard`; set mark an End Stone
-block; 14 Common, 9 Uncommon, 14 Rare, 8 Epic, 3 Secret Rares, 1 Ultra Rare; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
+block; 14 Common, 9 Uncommon, 14 Rare, 9 Epic, 3 Secret Rares, 1 Ultra Rare; tech and meta: stealing, recycling, tutoring, paying hearts for cards,
 Death Knells). Every ability works (`CardAbilities` / `CardGame`). Shellby's deck is still Base Set only, but the
 Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he plays the easy spells (`consider`).
 
@@ -440,6 +440,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Killer Bunny | Common | 3 | 4/2 | Trample |
 | Breeding | Uncommon | 2 | spell | A fresh copy of a Passive unit of yours joins beside it (needs a free spot) |
 | Illusioner | Rare | 5 | 3/4 | Ranged. When played: two 2/1 Small Illusioners, Ranged too (Small: no Death Knell of their own) |
+| Hawkeye Wither | Epic | 6 | 5/5 | Ranged. When played: 3 damage to the strongest enemy unit, and it's Withered (1 damage at the start of each of its turns, for good). Whatever he attacks is Withered too. The user's art (`tools/epic_art/hawkeye_wither.png`); his own animations (`EpicFx`: the dark, the violet eye, the purple lightning, the bow drawn; the Wither Arrow) |
 
 **Leaders** (Shepherd, Fletcher, Raid Captain; `CardAbilities.lift`, `auras`): when played, the units of their side that
 fit get the bonus; so does every unit that joins that side while the leader stands (played, summoned, a Small one,

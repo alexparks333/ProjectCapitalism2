@@ -1635,7 +1635,7 @@ public final class CardGame {
             t.poison = Math.max(t.poison, 3);
             extra += " It's Poisoned!";
         }
-        if (a.ability() == TradingCard.WITHER_SKELETON && t.hp > 0 && !t.withered) {
+        if ((a.ability() == TradingCard.WITHER_SKELETON || a.ability() == TradingCard.HAWKEYE_WITHER) && t.hp > 0 && !t.withered) {
             t.withered = true;
             extra += " It's Withered!";
         }

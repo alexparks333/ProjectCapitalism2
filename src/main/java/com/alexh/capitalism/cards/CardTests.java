@@ -157,6 +157,33 @@ public final class CardTests {
         g.testEndTurn(0);
         c.check(z1.atk + z2.atk == 4 + 3 && pig.atk == 0, "Bell: +3 attack (3 units) spread over the 2 Zombies (" + z1.atk + ", " + z2.atk + ", Pig " + pig.atk + ")");
 
+        // the Sculk Shrieker: at the END of your turn, not the start
+        g = table(List.of(), List.of(TradingCard.SCULK_SHRIEKER));
+        CardGame.Unit loud = put(g, 1, TradingCard.ZOMBIE);
+        g.testPlay(0, 0, 0, 0);
+        c.check(!loud.silenced, "Sculk Shrieker: nothing Silenced when it's played");
+        g.testEndTurn(0);
+        c.check(loud.silenced, "Sculk Shrieker: the end of your turn, a random enemy unit Silenced");
+        c.check(TradingCard.SCULK_SHRIEKER.cost == 3 && TradingCard.LIGHTNING_STRIKE.cost == 2, "the Sculk Shrieker costs 3, Lightning Strike 2");
+
+        // the Hawkeye Wither: when played, 3 to the strongest enemy unit and it's Withered; his attacks Wither too
+        g = table(List.of(), List.of(TradingCard.HAWKEYE_WITHER));
+        CardGame.Unit golem = put(g, 1, TradingCard.IRON_GOLEM);
+        CardGame.Unit small = put(g, 1, TradingCard.PIG);
+        int golemHp = golem.hp;
+        g.testPlay(0, 0, 0, -1);
+        c.check(golem.hp == golemHp - 3 && golem.withered && !small.withered, "Hawkeye Wither: 3 to the Iron Golem (the strongest), Withered (" + golem.hp + "/" + golemHp + ")");
+        CardGame.Unit hawk = g.side(0).units.getFirst();
+        c.check(hawk.atk == 5 && hawk.hp == 5 && CardAbilities.ranged(hawk.ability()), "Hawkeye Wither: a 5/5, Ranged");
+        g = table(List.of(), List.of());
+        put(g, 0, TradingCard.HAWKEYE_WITHER);
+        CardGame.Unit shot = put(g, 1, TradingCard.IRON_GOLEM);
+        g.testAttack(0, 0, 0);
+        c.check(shot.withered, "Hawkeye Wither: whatever he attacks is Withered");
+        g = table(List.of(), List.of(TradingCard.HAWKEYE_WITHER));
+        g.testPlay(0, 0, 0, -1);
+        c.check(g.side(0).units.size() == 1, "Hawkeye Wither: played with no enemy units, no crash");
+
         // Breeding: a fresh Passive copy; not on a fighter, not with a full row
         g = table(List.of(), List.of(TradingCard.BREEDING, TradingCard.BREEDING));
         put(g, 0, TradingCard.ZOMBIE);

@@ -142,11 +142,11 @@ public enum TradingCard {
     HOME_SWEET_HOME("home_sweet_home", "Home Sweet Home", Kind.BLOCK, 3, 0, 3, "Fireside", "Your Passive units get +4 attack and can attack while it stands.", "Even the sheep will fight for this place."),
     UNBROKEN_OAK("unbroken_oak", "Unbroken Oak", Kind.NEUTRAL, 8, 5, 10, "Deep Roots", "Guard. Can't be targeted by spells.", "Every axe that tried it is still stuck in it."),
     ZOMBIFIED_PIGLIN("zombified_piglin", "Zombified Piglin", Kind.NEUTRAL, 7, 8, 4, "Angry Horde", "Anything that attacks it takes 2 damage first.", "Hit one and they all remember."),
-    SCULK_SHRIEKER("sculk_shrieker", "Sculk Shrieker", Kind.BLOCK, 5, 0, 2, "Shriek", "Start of your turn: Silence a random enemy unit.", "Something deep down hears it too."),
+    SCULK_SHRIEKER("sculk_shrieker", "Sculk Shrieker", Kind.BLOCK, 3, 0, 2, "Shriek", "End of your turn: Silence a random enemy unit.", "Something deep down hears it too."),
     PLAGUE_VILLAGER("plague_villager", "Plague Villager", Kind.HOSTILE, 9, 7, 7, "Outbreak", "When played: destroy every unit with 2 attack or less, yours too.", "Nobody remembers who sneezed first."),
     LOST_MINER("lost_miner", "The Lost Miner", Kind.NEUTRAL, 7, 2, 2, "Which Way?", "When played: look at the top 3 cards of your deck. Play one for free, draw one, discard one.", "He's been down here since Tuesday. Which Tuesday, he isn't sure."),
     ENDLESS_MINECART("endless_minecart", "Endless Minecart", Kind.BLOCK, 5, 0, 3, "All Aboard", "The start of each of your turns: it brings 3 random units. Keep one in your hand.", "It's never stopped. Nobody remembers starting it."),
-    LIGHTNING_STRIKE("lightning_strike", "Lightning Strike", Kind.SPELL, 3, 0, 0, "Thunderbolt", "3 damage to an enemy unit or the enemy player.", "Never stand under a tree in a storm."),
+    LIGHTNING_STRIKE("lightning_strike", "Lightning Strike", Kind.SPELL, 2, 0, 0, "Thunderbolt", "3 damage to an enemy unit or the enemy player.", "Never stand under a tree in a storm."),
     ZOMBIE_HORSE("zombie_horse", "Zombie Horse", Kind.HOSTILE, 5, 5, 4, "Dead Gallop", "Trample: extra damage hits the player.", "It doesn't stop. It doesn't need to."),
     FARMER("farmer", "Farmer", Kind.NEUTRAL, 3, 2, 3, "Harvest", "When a Passive unit of yours dies: draw a card.", "Nothing goes to waste on his farm."),
     BELL("bell", "Bell", Kind.BLOCK, 5, 0, 2, "Ring the Bell", "End of your turn: +1 attack for each unit you have, spread at random over your fighters.", "When it rings, the whole village comes running."),
@@ -208,6 +208,7 @@ public enum TradingCard {
     KILLER_BUNNY("killer_bunny", "Killer Bunny", Kind.HOSTILE, 3, 4, 2, "Vicious Hop", "Trample: extra damage hits the player.", "Cute. Fluffy. Absolutely lethal."),
     BREEDING("breeding", "Breeding", Kind.SPELL, 2, 0, 0, "Love Hearts", "Copy a Passive unit of yours: a fresh one joins your side. Drop it on one.", "Two wheat and a little patience."),
     ILLUSIONER("illusioner", "Illusioner", Kind.HOSTILE, 5, 3, 4, "Mirror Image", "Ranged. When played: two 2/1 Small Illusioners join your side, Ranged too.", "Which one is real? Yes."),
+    HAWKEYE_WITHER("hawkeye_wither", "Hawkeye Wither", Kind.HOSTILE, 6, 5, 5, "Wither Arrow", "Ranged. When played: 3 damage to the strongest enemy unit, and it's Withered. Whatever he attacks is Withered too.", "He never misses. The wound never closes."),
     SSP_TECHNOBLADE("ssp_technoblade", "Technoblade Never Dies", Kind.ART, 0, 0, 0, "", "", "Long live the King."),
     SSP_CHICKEN_KING("ssp_chicken_king", "The Chicken King", Kind.ART, 0, 0, 0, "", "", "All hail. Bawk."),
     SSP_STREET_JOCKEY("ssp_street_jockey", "Street Art Jockey", Kind.ART, 0, 0, 0, "", "", "Found on a wall in Friendsville. Nobody saw who painted it."),
@@ -301,10 +302,10 @@ public enum TradingCard {
             case BOGGED, POLAR_BEAR, SMELT, CAVE_IN, FURNACE, CHEST_MINECART, ANVIL, MOB_SPAWNER, CAMPFIRE, LIGHTNING_STRIKE, ZOMBIE_HORSE, FARMER -> CardRarity.UNCOMMON;
             case WARDEN, ZOGLIN, CREAKING, SNIFFER, BREEZE, LUCKY_FIND, DIAMONDS, EFFICIENCY_PICKAXE, TRIAL_SPAWNER, HEAVY_CORE,
                  MAGMA_CUBE, ALLAY, CREAKING_HEART, ZOMBIFIED_PIGLIN, SCULK_SHRIEKER, PLAGUE_VILLAGER, BELL -> CardRarity.RARE;
-            // End Stone: 14 Common, 9 Uncommon, 14 Rare, 8 Epic
+            // End Stone: 14 Common, 9 Uncommon, 14 Rare, 9 Epic
             case PILLAGER_SCOUT, SHULKER_SENTRY, COPYCAT, TSUNAMI, MILK_BUCKET, LEVITATION, ELYTRA, END_CRYSTAL, BED, BREEDING -> CardRarity.UNCOMMON;
             case PIGLIN_THIEF, VAMPIRE_BAT, WANDERING_TRADER, MAD_BREWER, DRAGON_EGG, VOID, DRAGONS_BREATH, ENDERMITE_SWARM, ENDER_CHEST_HEIST, ILLUSIONER -> CardRarity.RARE;
-            case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME, TRAPPED_CHEST, GHAST_MOTHER, WARDENS_HEARTBEAT -> CardRarity.EPIC;
+            case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME, TRAPPED_CHEST, GHAST_MOTHER, WARDENS_HEARTBEAT, HAWKEYE_WITHER -> CardRarity.EPIC;
             case END_CITY_LOOTER, CHORUS_PLANT, GRAVITY_FLIP, EXILE, ECHO_SHARD, MACE_SLAM, ALPHA_WOLF, ALEX -> CardRarity.RARE;
             case SSP_TECHNOBLADE, SSP_CHICKEN_KING, SSP_STREET_JOCKEY -> CardRarity.SECRET;
             case TIME_FORGOTTEN -> CardRarity.ULTRA;

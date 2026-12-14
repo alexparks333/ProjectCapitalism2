@@ -21,7 +21,7 @@ function Shade($c, [double]$k) { [Drawing.Color]::FromArgb($c.A, [Math]::Min(255
 
 $texCache = @{}
 function Tex([string]$rel) {
-    if (-not $texCache.ContainsKey($rel)) { $texCache[$rel] = [Drawing.Bitmap]::FromFile((Join-Path $vr $rel)) }
+    if (-not $texCache.ContainsKey($rel)) { $texCache[$rel] = [Drawing.Bitmap]::FromFile($(if ($rel.StartsWith('@')) { Join-Path $PSScriptRoot $rel.Substring(1) } else { Join-Path $vr $rel })) }
     $texCache[$rel]
 }
 
@@ -697,13 +697,14 @@ $cards = [ordered]@{
     shepherd        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\shepherd.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\shepherd.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
     fletcher        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\fletcher.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\fletcher.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
     raid_captain    = @{ kind = 'hostile'; epic = 'raid_captain.png'; crop = @(110, 8, 493, 690) }
-    lightning_strike = @{ kind = 'spell'; sky = @('#3A3A60', '#0A0A18'); flat = @(@{ t = 'block\lightning_rod.png' }) }
+    lightning_strike = @{ kind = 'spell'; sky = @('#3A3A60', '#0A0A18'); flat = @(@{ t = '@card_icons\lightning_bolt.png' }) }
     zombie_horse    = @{ kind = 'hostile'; boxes = @((Bx 'entity\horse\horse_zombie.png' 0 35 4 6 7 1 0 0), (Bx 'entity\horse\horse_zombie.png' 0 13 6 5 7 0 6 0), (Bx 'entity\horse\horse_zombie.png' 0 25 4 5 5 1 6 7), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 0.5 11 0), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 3.5 11 0)) }
     farmer          = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\farmer.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\farmer.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
     bell            = @{ kind = 'block'; flat = @(@{ t = 'item\bell.png' }) }
     killer_bunny    = @{ kind = 'hostile'; boxes = @((Bx 'entity\rabbit\rabbit_caerbannog.png' 0 16 5 4 5 0 0 0)) }
     breeding        = @{ kind = 'spell'; flat = @(@{ t = 'item\wheat.png' }) }
     illusioner      = @{ kind = 'hostile'; aura = '#60A0FF'; boxes = @((Head 'entity\illager\illusioner.png' 8 10 8), (Bx 'entity\illager\illusioner.png' 24 0 2 4 2 3 1 8)) }
+    hawkeye_wither  = @{ kind = 'hostile'; epic = 'hawkeye_wither.png'; crop = @(105, 20, 500, 700) }
 }
 
 # ── the head look (the user's pick, 2026-12): no props round the icon; each card's own head (fx) where two share a mob,
@@ -794,7 +795,7 @@ $minerGlory = @('silverfish', 'bat', 'cave_spider', 'axolotl', 'goat', 'armadill
     'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'unbroken_oak', 'zombified_piglin', 'sculk_shrieker', 'plague_villager',
     'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'lost_miner', 'endless_minecart', 'lightning_strike', 'zombie_horse', 'farmer', 'bell')
 # End Stone's cards (their set mark: an End Stone block)
-$endStone = @('killer_bunny', 'breeding', 'illusioner', 'endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
+$endStone = @('killer_bunny', 'breeding', 'illusioner', 'hawkeye_wither', 'endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
     'eye_of_ender', 'splash_regeneration', 'golden_carrot_feast', 'end_rod', 'purpur_pillar', 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami',
     'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed', 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg',
     'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist', 'undying_captain',
@@ -802,7 +803,7 @@ $endStone = @('killer_bunny', 'breeding', 'illusioner', 'endermite', 'drunk_cree
 foreach ($r in 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami', 'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed', 'breeding') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg', 'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist', 'illusioner') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome', 'trapped_chest', 'ghast_mother', 'wardens_heartbeat') { $rarityOf[$r] = 'epic' }
+foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome', 'trapped_chest', 'ghast_mother', 'wardens_heartbeat', 'hawkeye_wither') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey') { $rarityOf[$r] = 'secret' }
 $rarityOf['time_forgotten'] = 'ultra'
 foreach ($id in @($cards.Keys)) {
