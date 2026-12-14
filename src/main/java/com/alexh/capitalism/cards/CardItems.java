@@ -104,7 +104,7 @@ public final class CardItems {
             List<Integer> serials = new java.util.ArrayList<>();
             for (TradingCard c : pulled) {
                 // (in creative the pack isn't used up, so it never takes a real serial from the server's pool)
-                Serial serial = sp.isCreative() ? null : pool.roll(c, sp.getRandom());
+                Serial serial = sp.isCreative() ? null : pool.roll(c, sp.getRandom(), luck(sp));
                 serials.add(serial == null ? 0 : serial.pack());
                 IslandNpcs.give(sp, SerialPool.stack(c, serial));
                 if (serial == null && c.rarity() == CardRarity.ULTRA) {
@@ -135,6 +135,14 @@ public final class CardItems {
     // The Legendary Pack (Friendsville.md > The Legendary Pack): never sold, only found in Friendsville's Sunken Tiki
     // Chest (friendsville/IslandFinds.TikiChest). LEGENDARY_CARDS cards from all the sets, each one Rare, Epic or
     // Secret Rare by LEGENDARY_ODDS, no card twice; Epics and Secret Rares roll numbered like any other pack's.
+    // the Lucky Card book (librarian/Skill.LUCKY_CARD, a lesson): while it lasts, Rare-or-better cards and numbered
+    // Epics come this many times as often (the same from a Rough or a Delicate Book; a Delicate one lasts longer)
+    public static final float LUCKY_CARD_LUCK = 1.5F;
+
+    public static float luck(net.minecraft.world.entity.player.Player player) {
+        return com.alexh.capitalism.librarian.Skills.has(player, com.alexh.capitalism.librarian.Skill.LUCKY_CARD) ? LUCKY_CARD_LUCK : 1;
+    }
+
     public static final String LEGENDARY = "legendary";
     public static final int LEGENDARY_CARDS = 2;
     // Rare, Epic, Secret Rare
@@ -142,11 +150,17 @@ public final class CardItems {
     static final CardRarity[] LEGENDARY_RARITIES = {CardRarity.RARE, CardRarity.EPIC, CardRarity.SECRET};
 
     public static List<TradingCard> rollLegendary(net.minecraft.util.RandomSource random) {
+        return rollLegendary(random, 1);
+    }
+
+    // luck > 1 (the Lucky Card book): Epics and Secret Rares luck times as likely, Rares less
+    public static List<TradingCard> rollLegendary(net.minecraft.util.RandomSource random, float luck) {
+        float[] odds = TradingCard.CardSet.lucky(LEGENDARY_ODDS, luck, 1);
         List<TradingCard> out = new java.util.ArrayList<>();
         for (int i = 0; i < LEGENDARY_CARDS; i++) {
             float r = random.nextFloat();
             int pick = 0;
-            while (pick < LEGENDARY_ODDS.length - 1 && r >= LEGENDARY_ODDS[pick]) r -= LEGENDARY_ODDS[pick++];
+            while (pick < odds.length - 1 && r >= odds[pick]) r -= odds[pick++];
             // that rarity, any set (none left of it: the next one down)
             List<TradingCard> pool = new java.util.ArrayList<>();
             for (int k = pick; pool.isEmpty() && k >= 0; k--)
@@ -181,8 +195,8 @@ public final class CardItems {
     // up and its cards go in (Pack.open answers with the cards). Anything else (it was moved, dropped...): nothing.
     public static void rip(ServerPlayer sp, boolean offhand) {
         ItemStack stack = sp.getItemInHand(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-        if (stack.getItem() instanceof Pack pack) Pack.open(sp, stack, pack.set.roll(sp.getRandom()), pack.set.id);
-        else if (stack.getItem() instanceof LegendaryPack) Pack.open(sp, stack, rollLegendary(sp.getRandom()), LEGENDARY);
+        if (stack.getItem() instanceof Pack pack) Pack.open(sp, stack, pack.set.roll(sp.getRandom(), luck(sp)), pack.set.id);
+        else if (stack.getItem() instanceof LegendaryPack) Pack.open(sp, stack, rollLegendary(sp.getRandom(), luck(sp)), LEGENDARY);
         else PacketDistributor.sendToPlayer(sp, new CardPackPacket("", List.of(), List.of()));
     }
 

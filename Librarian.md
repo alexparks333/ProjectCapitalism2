@@ -100,7 +100,7 @@ Never hidden in the guide (`ClientDiscoveries.foundNotMade`).
   burst of sparkles. JSON by `tools/make_knowledge_assets.js`.
 
 ### Skill books (`librarian/Skill`, `SkillBookItem`, `SkillBook` component)
-**Every book, what it does and its odds: `LibrarianBooks.md`** (23 lessons, 1 instant book, 14 traits). Keep it matching `Skill`.
+**Every book, what it does and its odds: `LibrarianBooks.md`** (24 lessons, 1 instant book, 14 traits). Keep it matching `Skill`.
 - One item (`capitalism:skill_book`, stacks to 1) holding which `Skill` and Rough / Delicate. Named after the skill.
   **Every book has its own cover**: `items/skill_book.json` picks `item/skill_books/<skill>` by the CUSTOM_MODEL_DATA
   string (the skill's color and an emblem, drawn by `tools/make_librarian_textures.ps1`; models and lang by

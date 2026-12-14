@@ -318,6 +318,10 @@ game is played on the classic mat.
 | Falling Dripstone | 2 | spell | Destroy a unit (either side) with 3 attack or less (`CardAbilities.maxAttack`) |
 | Nether Silence | 3 | spell | Silence an enemy unit (`CardGame.silence`, below) |
 | Parched Colossus | 10 | 13/13 | When played: -1/-1 for each other card in your hand (counted once, when it's played) |
+| **Epics added 2026-12-13** (the user's art, `tools/epic_art/`) | | | |
+| Volcano | 7 | item, 3 turns | The start of your next 2 turns: 1 damage to EVERY unit, both sides; when its time runs out it blows its top: 4 to every unit (destroyed early: no eruption) |
+| Herobrine's Shadow | 4 | spell | Casts a copy of the last spell your opponent cast this game, for free (only the 4 for the Shadow); can't be cast before they've cast one; aimed like that spell (`CardGame.rules`); a Shadow never copies a Shadow |
+| Raging Charles (a Steve-like skin) | 5 | 5/4 | Rampage: every time he kills a unit (attacking, or hitting back while he survives) a random non-Epic spell goes into your hand (`CardGame.rampage`; lost if the hand is full) |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
@@ -342,6 +346,8 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Zombified Piglin (Rare) | 7 | 8/4 | Whatever attacks it takes 2 damage first; if that kills it, the attack never lands |
 | Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |
 | Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
+| The Lost Miner (Epic) | 7 | 2/2 | When played: the top 3 cards of your deck come up; pick one to PLAY for free, one to DRAW, the last is discarded. Only 2 left: play one, draw the other; 1: it's played; none: nothing. Out of time: picked at random (see **Picks** below) |
+| Endless Minecart (Epic) | 6 | item, 3 turns | The start of each of your turns: 3 random units come up (not from your deck: any set's non-Epic units, an Epic 1 time in 20 per card, never a Secret/Ultra Rare); keep one in your hand (full hand: it rolls away) |
 
 Its **Secret Rares** (the user's art, numbered past the set): The End Awaits, Into the Deep, Note Block Kid (names are Claude's; The Key Keeper was taken out, 2026-12-13: its art is still in tools/epic_art).
 
@@ -419,6 +425,15 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Mace Slam | R | 4 | spell | Destroy an enemy unit with 5 attack or less |
 | Alpha Wolf | R | 6 | 5/4 | Quick. When played: your other units +1 attack |
 | Alex | R | 8 | 6/7 | When played: draw 2 cards |
+| Ghast Mother | Epic | 9 | 4/10 | **Flying**: only Ranged units can attack her (spells still can), and they deal her double damage. End of your turn: a fireball tear, 2 damage to a random enemy unit |
+| Warden's Heartbeat | Epic | 6 | spell | Only if your opponent played 2 or more cards on their last turn: destroy their strongest unit (most attack, then most hearts; one spells can't target is skipped) |
+
+**Picks** (the Lost Miner, the Endless Minecart; `CardGame.Pick`): the cards come up over the table for that player only
+(the other sees "X is picking..."), with the turn clock still running. The Miner: click the one to PLAY, then the one to
+DRAW (click the PLAY one again, or right-click, to undo); the Minecart: click the one to keep. A card played off the
+Miner that needs aiming (a targeted spell, the Trapped Chest...) asks for its target the same way; with nowhere to go
+(a full row, no target) it goes into the hand. If the turn ends first, every open pick is made at random. Shellby picks
+at once, and well; the self-test plays every third game through these screens with random (and wrong) clicks.
 
 The Epics are the user's art (`tools/epic_art/`). Its **Secret Rares** (the user's art): Technoblade Never Dies,
 The Chicken King, Street Art Jockey. Its **Ultra Rare**: Time Forgotten (above).
@@ -469,6 +484,7 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
     Night brings stars, the moon and eyes opening all over the dark, Skeleton Trap a lightning storm, Ender Snatch
     black tendrils reaching in from the screen's edges and a red maw, Fireball the sky reddening and a fireball swelling out of a ring of fire.
   - **The newer Epics' own moments** (2026-12-13): Fireball's 8 roars over in an arc and bursts on the first unit, the fire leaping on down the row to each one it burns through, each left burning (`useFireball`). The Trapped Chest's gulp: a maw of fangs yawns over it, a green vortex inside, its tongue lashes across the table and drags the meal in; CHOMP, chomp, a burp of coins (`useGulp`); attacking, its jaws snap shut on the target. The Guardian's Trove's hoard: the Guardian's eye opens over it and the Nether streams in as gold and cyan shards, spiralling down into it (`useHoard`); attacking, its laser locks on and sears. The Unbroken Oak attacking: roots smash up out of the table round its target, leaves flying.
+  - **The 2026-12-13 Epics** (`EpicFx` entryVolcano ... useCartRun): the Volcano cracks the table, a black mountain heaves up with lava down its face and ERUPTS (bombs, chunks, flames); on the table it smokes and spits embers, its every-unit hits are lava bombs arcing out of it. Herobrine's Shadow puts the lights out, black cubes swirl in and a shadow rises with two white eyes, then the air cracks like a mirror. Raging Charles charges in on speed lines, the sky burning, smashing through a stone wall, a blue-white axe arc; on the table he seethes red, his axe glinting; his attacks are a huge diamond-axe cleave. The Lost Miner: a dark cave, torches flicker on, a pickaxe digs a hole and he climbs out with a "?"; his dig hacks up three cards. The Endless Minecart lays its rails tie by tie and roars in throwing sparks; each turn it rockets across the table. The Ghast Mother: the sky goes Nether-red, she drifts down sobbing, fireball tears raining, baby ghasts circling; her end-of-turn tear arcs from her eye and bursts in flames. Warden's Heartbeat: black, a heartbeat thumping louder and faster with cyan pulses, sculk veins creeping in from the edges, then the SONIC BOOM, a beam of rings onto its prey.
   - **On the table** each keeps an aura: two pigbats looping round Pigbat over a lava glow, dropping nuggets;
     experience orbs round Steve; Chad-Steve's eyes flaring and a red pulse; the Charged Creeper's blue swirl and
     crackling ring; tears running down the Shrine's face into a ripple; the Dragon's burning eyes and breath; sculk

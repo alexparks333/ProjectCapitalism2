@@ -191,8 +191,25 @@ public final class CardGame {
     private TradingCard played;
     private int playedSide;
     private boolean coin;
+    // the last spell each side cast (Herobrine's Shadow copies the other side's; a Shadow counts as what it copied)
+    private final TradingCard[] lastSpell = new TradingCard[2];
+    // how many cards each side has played in its turn (this one, or its last: Warden's Heartbeat looks at the other's)
+    private final int[] playedTurn = new int[2];
+    // which sides pick for themselves on the screen (a player); the others (Shellby, the self-test) pick at once
+    private final boolean[] human = new boolean[2];
+
+    // ── picking (the Lost Miner's dig, the Endless Minecart's units, a free card's target) ──
+    // A pick waits for its player's screen; nothing else can be done until it's picked (their turn ends: picked at
+    // random, so a clock running out picks at random). Picks come in order (one can make another).
+    static final int PICK_MINER = 1, PICK_CART = 2, PICK_TARGET = 3;
+
+    record Pick(int side, int kind, List<TradingCard> cards) {
+    }
+
+    private final java.util.ArrayDeque<Pick> picks = new java.util.ArrayDeque<>();
 
     private CardGame(ServerPlayer sp, BlockPos table, List<TradingCard> deck, Challenger foe) {
+        this.human[0] = true;
         this.table = table.immutable();
         this.dimension = sp.level().dimension();
         this.mat = CardTableBlock.matAt(sp.level(), table);
@@ -211,6 +228,8 @@ public final class CardGame {
 
     // a Player vs Player game: a (who sat down first, side 0) against b (who joined, side 1)
     private CardGame(ServerPlayer a, ServerPlayer b, BlockPos table, List<TradingCard> deckA, List<TradingCard> deckB) {
+        this.human[0] = true;
+        this.human[1] = true;
         this.table = table.immutable();
         this.dimension = a.level().dimension();
         this.mat = CardTableBlock.matAt(a.level(), table);
@@ -285,6 +304,10 @@ public final class CardGame {
             CardGame game = new CardGame(a, b);
             String doing = "starting";
             boolean both = n % 2 == 1;
+            // every third game, picks wait as on a player's screen (side 0; both sides in a both-random game)
+            boolean screens = n % 3 == 0;
+            game.human[0] = screens;
+            game.human[1] = screens && both;
             try {
                 if (both) {
                     // (begin() lets Shellby play if he goes first: not in a both-random game)
@@ -300,7 +323,23 @@ public final class CardGame {
                     int me = both ? game.current : 0;
                     Side s = game.sides[me];
                     int roll = r.nextInt(10);
-                    if (roll < 6 && !s.hand.isEmpty()) {
+                    if (game.picking()) {
+                        // a pick waiting: picked (right or wrong), or the clock runs out
+                        Pick pick = game.picks.peek();
+                        if (pick.side() != game.current) {
+                            problems.add("game " + n + ", after " + doing + ": a pick waits for side " + pick.side() + " on side " + game.current + "'s turn");
+                            break;
+                        }
+                        me = pick.side();
+                        if (roll < 8) {
+                            doing = "side " + me + " picks (" + pick.kind() + ", " + pick.cards() + ")";
+                            game.choose(me, r.nextInt(5) - 1, r.nextInt(5) - 1, 0);
+                        } else {
+                            doing = "side " + me + " runs out of time picking";
+                            game.endTurn(me);
+                            if (game.over == 0 && !both) game.shellby();
+                        }
+                    } else if (roll < 6 && !s.hand.isEmpty()) {
                         int h = r.nextInt(s.hand.size());
                         TradingCard c = s.hand.get(h);
                         int x, y;
@@ -337,6 +376,55 @@ public final class CardGame {
             }
         }
         return problems;
+    }
+
+    // ── for CardTests' rule checks: an empty table, set up by hand ──
+
+    // no decks, no hands; side 0's turn with 10 Nether; side 0 picks on its "screen" (human), side 1 at once
+    static CardGame testGame() {
+        CardGame g = new CardGame(new ArrayList<>(), new ArrayList<>());
+        g.human[0] = true;
+        g.current = 0;
+        g.sides[0].nether = g.sides[0].maxNether = MAX_NETHER;
+        g.sides[1].nether = g.sides[1].maxNether = MAX_NETHER;
+        return g;
+    }
+
+    void testPlay(int p, int hand, int a, int b) {
+        this.play(p, hand, a, b);
+        this.steps.clear();
+    }
+
+    void testAttack(int p, int attacker, int target) {
+        this.attack(p, attacker, target);
+        this.steps.clear();
+    }
+
+    void testEndTurn(int p) {
+        this.endTurn(p);
+        this.sides[this.current].nether = MAX_NETHER;
+        this.steps.clear();
+    }
+
+    void testChoose(int p, int a, int b) {
+        this.choose(p, a, b, 0);
+        this.steps.clear();
+    }
+
+    Pick testPick() {
+        return this.picks.peek();
+    }
+
+    int testCurrent() {
+        return this.current;
+    }
+
+    void testPlayedLastTurn(int p, int n) {
+        this.playedTurn[p] = n;
+    }
+
+    String testBroken() {
+        return this.broken(true);
     }
 
     // ── who wins more: going first or second (CardTests: card_first_player_odds) ──
@@ -404,9 +492,16 @@ public final class CardGame {
                 if (u.small && u.card != TradingCard.SLIME && u.card != TradingCard.MAGMA_CUBE && u.card != TradingCard.LLAMA_CARAVAN) return "Small " + u.card;
             }
             for (Item i : s.items) if (i != null && i.turns <= 0) return i.card + " has " + i.turns + " turns left";
-            if (s.units.size() > s.slots() + 1) return "side " + p + " has " + s.units.size() + " units in " + s.slots() + " spots";
+            // (each item spot can hold a +1 spot item: when they break, the units stay; so never more than 7)
+            if (s.units.size() > BASE_SLOTS + ITEM_SLOTS) return "side " + p + " has " + s.units.size() + " units in " + s.slots() + " spots";
         }
         if (this.over == 0 && this.current != 0 && !both) return "it's Shellby's turn after a move";
+        for (Pick pick : this.picks) {
+            if (this.over != 0) return "a pick still waiting after the game";
+            if (pick.side() != this.current) return "a pick waiting for side " + pick.side() + " on side " + this.current + "'s turn";
+            if (!this.human[pick.side()]) return "a pick waiting for side " + pick.side() + ", who picks at once";
+            if (pick.cards().isEmpty() || pick.cards().size() > 3) return "a pick of " + pick.cards().size() + " cards";
+        }
         return null;
     }
 
@@ -436,6 +531,253 @@ public final class CardGame {
     // whose turn it is
     boolean turnOf(int p) {
         return this.current == p;
+    }
+
+    // the Warden's Heartbeat's prey: p's enemy's strongest unit (most attack, then most hearts) a spell can reach; -1
+    int heartbeatTarget(int p) {
+        List<Unit> us = this.sides[1 - p].units;
+        int best = -1;
+        for (int i = 0; i < us.size(); i++) {
+            Unit u = us.get(i);
+            if (CardAbilities.spellProof(u.ability())) continue;
+            if (best < 0 || u.atk > us.get(best).atk || (u.atk == us.get(best).atk && u.hp > us.get(best).hp)) best = i;
+        }
+        return best;
+    }
+
+    // the card whose rules a card follows when played: Herobrine's Shadow is the other side's last spell (null: none)
+    TradingCard rules(int p, TradingCard card) {
+        return card == TradingCard.HEROBRINES_SHADOW ? this.lastSpell[1 - p] : card;
+    }
+
+    // a pick is waiting (for anyone)
+    boolean picking() {
+        return !this.picks.isEmpty();
+    }
+
+    // The Lost Miner: the top 3 cards of p's deck (fewer if that's all there is): one to play for free, one to draw,
+    // the rest discarded. One card: it's played. None: nothing.
+    void minerDig(int p, int index) {
+        Side s = this.sides[p];
+        List<TradingCard> dug = new ArrayList<>();
+        while (dug.size() < 3 && !s.deck.isEmpty()) dug.add(s.deck.removeLast());
+        this.from(p, index, TradingCard.LOST_MINER, CardGamePacket.FX_DRAW);
+        if (dug.isEmpty()) {
+            this.say("The Lost Miner digs... and finds nothing. " + (this.mine(p) ? "Your" : this.name(p) + "'s") + " deck is empty.");
+            return;
+        }
+        if (dug.size() == 1) {
+            this.say("The Lost Miner digs up " + dug.getFirst().title + ": the only card left. It's played for free!");
+            this.freePlay(p, dug.getFirst());
+            return;
+        }
+        this.ask(new Pick(p, PICK_MINER, dug), (this.mine(p) ? "The Lost Miner digs up " + dug.size() + " cards: pick one to play for free" + (dug.size() == 3 ? ", then one to draw." : " (the other's drawn).")
+            : "The Lost Miner digs up " + dug.size() + " cards for " + this.name(p) + "..."));
+    }
+
+    // The Endless Minecart: 3 different random units (not from a deck: every set's; now and then an Epic), keep one
+    void cartPick(int p, int spot) {
+        List<TradingCard> common = new ArrayList<>(), epic = new ArrayList<>();
+        for (TradingCard c : TradingCard.values()) {
+            if (!c.isUnit() || c.isToken() || c.set() == null) continue;
+            if (c.rarity() == CardRarity.EPIC) epic.add(c);
+            else if (!c.rarity().pastSet()) common.add(c);
+        }
+        List<TradingCard> cart = new ArrayList<>();
+        for (int guard = 0; cart.size() < 3 && guard < 100; guard++) {
+            List<TradingCard> from = this.random.nextInt(20) == 0 ? epic : common;
+            TradingCard c = from.get(this.random.nextInt(from.size()));
+            if (!cart.contains(c)) cart.add(c);
+        }
+        this.from(p, -10 - spot, TradingCard.ENDLESS_MINECART, CardGamePacket.FX_DRAW);
+        this.ask(new Pick(p, PICK_CART, cart), this.mine(p) ? "The Endless Minecart rolls in with 3 units: pick one to keep." : "The Endless Minecart rolls in for " + this.name(p) + "...");
+    }
+
+    // A pick: a player's waits for their screen (shown with this caption); anyone else's is picked now
+    private void ask(Pick pick, String caption) {
+        if (this.human[pick.side()]) {
+            // (a free card's target comes first: the board can't change under it; only the first waiting one is shown)
+            if (pick.kind() == PICK_TARGET) this.picks.addFirst(pick);
+            else this.picks.add(pick);
+            this.say(caption);
+        } else {
+            this.say(caption);
+            this.autoPick(pick, pick.side() == 1 && !this.pvp && this.player != null);
+        }
+    }
+
+    // picked for them: Shellby picks well (smart), else at random (a clock that ran out; the self-test)
+    private void autoPick(Pick pick, boolean smart) {
+        int n = pick.cards().size();
+        switch (pick.kind()) {
+            case PICK_MINER -> {
+                int play = 0, draw = n > 1 ? 1 : -1;
+                if (smart) {
+                    // play the best card that can be played now; draw the best of the rest
+                    play = -1;
+                    for (int i = 0; i < n; i++) {
+                        TradingCard c = pick.cards().get(i);
+                        if (!this.options(pick.side(), c).isEmpty() && (play < 0 || c.cost > pick.cards().get(play).cost)) play = i;
+                    }
+                    if (play < 0) play = 0;
+                    draw = -1;
+                    for (int i = 0; i < n; i++) if (i != play && (draw < 0 || pick.cards().get(i).cost > pick.cards().get(draw).cost)) draw = i;
+                } else {
+                    play = this.random.nextInt(n);
+                    draw = n == 3 ? (play + 1 + this.random.nextInt(2)) % 3 : 1 - play;
+                }
+                this.resolveMiner(pick, play, draw);
+            }
+            case PICK_CART -> {
+                int keep = this.random.nextInt(n);
+                if (smart) for (int i = 0; i < n; i++) if (pick.cards().get(i).cost * 2 + pick.cards().get(i).power > pick.cards().get(keep).cost * 2 + pick.cards().get(keep).power) keep = i;
+                this.resolveCart(pick, keep);
+            }
+            default -> {
+                TradingCard card = pick.cards().getFirst();
+                List<int[]> opts = this.options(pick.side(), card);
+                if (opts.isEmpty()) {
+                    this.toHand(pick.side(), card);
+                    return;
+                }
+                int[] o = opts.get(this.random.nextInt(opts.size()));
+                if (smart) {
+                    Move m = this.consider(-1, this.rules(pick.side(), card), false, true);
+                    if (m != null) for (int[] x : opts) if (x[0] == m.a() && x[1] == m.b()) o = x;
+                }
+                this.put(pick.side(), card, o[0], o[1], true);
+            }
+        }
+    }
+
+    private void resolveMiner(Pick pick, int play, int draw) {
+        int p = pick.side();
+        List<TradingCard> cards = pick.cards();
+        TradingCard toPlay = cards.get(play), toDraw = draw >= 0 && draw < cards.size() ? cards.get(draw) : null;
+        List<String> gone = new ArrayList<>();
+        for (int i = 0; i < cards.size(); i++) if (i != play && i != draw) gone.add(cards.get(i).title);
+        String discard = gone.isEmpty() ? "" : ", and " + (this.mine(p) ? "discard " : "discards ") + String.join(", ", gone);
+        if (toDraw != null) {
+            if (this.sides[p].hand.size() < HAND_MAX) {
+                this.sides[p].hand.add(toDraw);
+                this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
+                this.say((this.mine(p) ? "You draw " + toDraw.title : this.name(p) + " draws a card") + discard + ".");
+            } else {
+                this.say((this.mine(p) ? "Your" : this.name(p) + "'s") + " hand is full: " + toDraw.title + " is lost" + discard + ".");
+            }
+        } else if (!discard.isEmpty()) {
+            this.say((this.mine(p) ? "You" : this.name(p)) + discard.substring(5) + ".");
+        }
+        this.freePlay(p, toPlay);
+    }
+
+    private void resolveCart(Pick pick, int keep) {
+        int p = pick.side();
+        TradingCard c = pick.cards().get(keep);
+        if (this.sides[p].hand.size() < HAND_MAX) {
+            this.sides[p].hand.add(c);
+            this.from(p, CardGamePacket.DECK, null, CardGamePacket.FX_DRAW);
+            this.say(this.mine(p) ? "You keep " + c.title + " off the Endless Minecart." : this.name(p) + " keeps " + c.title + " off the Endless Minecart.");
+        } else {
+            this.say((this.mine(p) ? "Your" : this.name(p) + "'s") + " hand is full: " + c.title + " rolls away on the Endless Minecart.");
+        }
+    }
+
+    // every way p could play this card now for free: {a, b} as canPlay takes them (a unit: its spot at the end of the
+    // row; an item: the first free spot; a spell: each target it can take)
+    List<int[]> options(int p, TradingCard card) {
+        List<int[]> out = new ArrayList<>();
+        Side s = this.sides[p];
+        if (card.isUnit()) {
+            if (card == TradingCard.TRAPPED_CHEST && !this.sides[1 - p].units.isEmpty()) {
+                for (int b = 0; b < this.sides[1 - p].units.size(); b++) if (this.canPlay(p, card, s.units.size(), b, true)) out.add(new int[]{s.units.size(), b});
+            } else if (this.canPlay(p, card, s.units.size(), -1, true)) out.add(new int[]{s.units.size(), -1});
+        } else if (card.isItem()) {
+            int spot = s.freeItemSlot();
+            if (spot >= 0 && this.canPlay(p, card, spot, 0, true)) out.add(new int[]{spot, 0});
+        } else {
+            TradingCard r = this.rules(p, card);
+            if (r == null) return out;
+            if (CardAbilities.target(r) == CardAbilities.Target.NONE) {
+                if (this.canPlay(p, card, -1, -1, true)) out.add(new int[]{-1, -1});
+            } else {
+                for (int a = 0; a < 2; a++) for (int b = -1; b < this.sides[a].units.size(); b++) if (this.canPlay(p, card, a, b, true)) out.add(new int[]{a, b});
+            }
+        }
+        return out;
+    }
+
+    // a card p gets to play for free: played if it can be (a card with a target: they pick it), else to their hand
+    void freePlay(int p, TradingCard card) {
+        List<int[]> opts = this.options(p, card);
+        if (opts.isEmpty()) {
+            this.say(card.title + " can't be played now: it goes to " + (this.mine(p) ? "your" : this.name(p) + "'s") + " hand.");
+            this.toHand(p, card);
+            return;
+        }
+        TradingCard r = this.rules(p, card);
+        boolean aimed = card == TradingCard.TRAPPED_CHEST ? opts.getFirst()[1] >= 0 : !card.isUnit() && !card.isItem() && CardAbilities.target(r) != CardAbilities.Target.NONE;
+        if (aimed && opts.size() > 1) {
+            this.ask(new Pick(p, PICK_TARGET, List.of(card)), this.mine(p) ? "Pick a target for " + card.title + " (free)." : this.name(p) + " aims " + card.title + "...");
+            return;
+        }
+        this.put(p, card, opts.getFirst()[0], opts.getFirst()[1], true);
+    }
+
+    private void toHand(int p, TradingCard card) {
+        if (this.sides[p].hand.size() < HAND_MAX) this.sides[p].hand.add(card);
+        else this.say((this.mine(p) ? "Your" : this.name(p) + "'s") + " hand is full: " + card.title + " is lost.");
+    }
+
+    // A player's pick from their screen (a, b, c: see CardGameActionPacket.CHOOSE); a wrong one does nothing
+    void choose(int p, int a, int b, int c) {
+        Pick pick = this.picks.peek();
+        if (pick == null || pick.side() != p || this.over != 0) return;
+        int n = pick.cards().size();
+        switch (pick.kind()) {
+            case PICK_MINER -> {
+                if (a < 0 || a >= n) return;
+                if (n == 3 && (b < 0 || b >= 3 || b == a)) return;
+                if (n == 2) b = 1 - a;
+                this.picks.poll();
+                this.resolveMiner(pick, a, b);
+            }
+            case PICK_CART -> {
+                if (a < 0 || a >= n) return;
+                this.picks.poll();
+                this.resolveCart(pick, a);
+            }
+            default -> {
+                TradingCard card = pick.cards().getFirst();
+                // (the Trapped Chest: b is the enemy unit; it goes on the end of the row)
+                int x = card == TradingCard.TRAPPED_CHEST ? this.sides[p].units.size() : a;
+                if (!this.canPlay(p, card, x, b, true)) return;
+                this.picks.poll();
+                this.put(p, card, x, b, true);
+            }
+        }
+    }
+
+    // every pick p still has waiting, picked at random (their turn's over); nothing waits past a turn
+    private void pickRest(int p) {
+        boolean any = false;
+        for (int guard = 0; guard < 40 && !this.picks.isEmpty() && this.over == 0; guard++) {
+            Pick pick = this.picks.poll();
+            if (!any) this.say("Out of time: picked at random.");
+            any = true;
+            this.autoPick(pick, false);
+        }
+        this.picks.clear();
+    }
+
+    // Raging Charles killed a unit: a random spell (not an Epic) into side's hand
+    private String rampage(int side) {
+        List<TradingCard> spells = new ArrayList<>();
+        for (TradingCard c : TradingCard.values()) if (c.isSpell() && !c.isToken() && c.set() != null && c.rarity() != CardRarity.EPIC) spells.add(c);
+        TradingCard got = spells.get(this.random.nextInt(spells.size()));
+        if (this.sides[side].hand.size() >= HAND_MAX) return " Rampage! But " + (this.mine(side) ? "your" : this.name(side) + "'s") + " hand is full.";
+        this.sides[side].hand.add(got);
+        return " Rampage! " + (this.mine(side) ? "You get " + got.title : this.name(side) + " gets a spell") + ".";
     }
 
     // Silences a unit: its own keywords, effects, Death Knell and the effects on it (Netherite, Trample, Withered,
@@ -993,6 +1335,14 @@ public final class CardGame {
                 game.play(me, packet.a(), targetSide, packet.c());
             }
             case CardGameActionPacket.ATTACK -> game.attack(me, packet.a(), packet.b());
+            case CardGameActionPacket.CHOOSE -> {
+                game.timeouts[me] = 0;
+                // (a target pick from side 1's screen: its side comes in mirrored)
+                Pick pick = game.picks.peek();
+                int a = packet.a();
+                if (me == 1 && pick != null && pick.kind() == PICK_TARGET && (a == 0 || a == 1)) a = 1 - a;
+                game.choose(me, a, packet.b(), packet.c());
+            }
             case CardGameActionPacket.END_TURN -> {
                 // (c = 1: the screen's clock ran out, not a click) two in a row in PvP: they've gone
                 if (game.pvp && packet.c() == 1 && ++game.timeouts[me] >= MAX_TIMEOUTS) {
@@ -1021,6 +1371,7 @@ public final class CardGame {
         Side s = this.sides[p];
         s.turns++;
         this.totalTurns++;
+        this.playedTurn[p] = 0;
         // 2 on the first turn, then +1 a turn; going second, 3 on the first turn (then 3 again, and up with the other)
         s.maxNether = Math.min(MAX_NETHER, 1 + s.turns + (!s.first && s.turns == 1 ? this.secondNether : 0));
         s.nether = s.maxNether;
@@ -1085,6 +1436,9 @@ public final class CardGame {
     }
 
     private void endTurn(int p) {
+        // (a pick still waiting: picked at random)
+        this.pickRest(p);
+        if (this.over != 0) return;
         // the items' end of turn
         for (int spot = 0; spot < ITEM_SLOTS && this.over == 0; spot++) {
             Item item = this.sides[p].items[spot];
@@ -1115,19 +1469,23 @@ public final class CardGame {
     // ── playing a card ──
 
     // a: a unit's board position, an item's spot, a spell's target side; b: a spell's target index (-1 a player)
-    private boolean canPlay(int p, TradingCard card, int a, int b) {
+    private boolean canPlay(int p, TradingCard card, int a, int b, boolean free) {
         Side s = this.sides[p];
-        if (card.cost > s.nether) return false;
-        if (card == TradingCard.ENDER_SNATCH && s.units.size() >= s.slots()) return false;
+        if (!free && card.cost > s.nether) return false;
+        // Herobrine's Shadow: played as the other side's last spell (none yet: it can't be)
+        TradingCard rules = this.rules(p, card);
+        if (rules == null) return false;
+        if (rules == TradingCard.WARDENS_HEARTBEAT && (this.playedTurn[1 - p] < 2 || this.heartbeatTarget(p) < 0)) return false;
+        if (rules == TradingCard.ENDER_SNATCH && s.units.size() >= s.slots()) return false;
         // the Trapped Chest: b is the enemy unit it eats (any one, if they have any)
         if (card == TradingCard.TRAPPED_CHEST && !this.sides[1 - p].units.isEmpty() && (b < 0 || b >= this.sides[1 - p].units.size())) return false;
         if (card.isUnit()) return s.units.size() < s.slots();
         if (card.isItem()) return a >= 0 && a < ITEM_SLOTS && s.items[a] == null;
-        if (a < 0 || a > 1) return CardAbilities.target(card) == CardAbilities.Target.NONE;
+        if (a < 0 || a > 1) return CardAbilities.target(rules) == CardAbilities.Target.NONE;
         int n = this.sides[a].units.size();
         if (b >= 0 && b < n && CardAbilities.spellProof(this.sides[a].units.get(b).ability())) return false;
-        if (b >= 0 && b < n && this.sides[a].units.get(b).atk > CardAbilities.maxAttack(card)) return false;
-        return switch (CardAbilities.target(card)) {
+        if (b >= 0 && b < n && this.sides[a].units.get(b).atk > CardAbilities.maxAttack(rules)) return false;
+        return switch (CardAbilities.target(rules)) {
             case NONE -> true;
             case FRIENDLY_UNIT -> a == p && b >= 0 && b < n;
             case ENEMY_UNIT -> a != p && b >= 0 && b < n;
@@ -1138,14 +1496,24 @@ public final class CardGame {
 
     private void play(int p, int handIndex, int a, int b) {
         Side s = this.sides[p];
+        // (a pick waiting: nothing else till it's picked)
+        if (this.picking() || this.over != 0) return;
         if (handIndex < 0 || handIndex >= s.hand.size()) return;
         TradingCard card = s.hand.get(handIndex);
-        if (!this.canPlay(p, card, a, b)) return;
+        if (!this.canPlay(p, card, a, b, false)) return;
         s.hand.remove(handIndex);
         s.nether -= card.cost;
+        this.put(p, card, a, b, false);
+    }
+
+    // a card goes into play (from the hand, paid for; or free: the Lost Miner)
+    private void put(int p, TradingCard card, int a, int b, boolean free) {
+        Side s = this.sides[p];
+        this.playedTurn[p]++;
         this.played = card;
         this.playedSide = p;
-        String who = this.mine(p) ? "You " : this.name(p) + " ";
+        String who = (this.mine(p) ? "You " : this.name(p) + " ");
+        String forFree = free ? " for free" : "";
         if (card.isUnit()) {
             Unit u = new Unit(card);
             u.ready = (CardAbilities.quick(card) || this.has(p, TradingCard.RAIL)) && !this.has(1 - p, TradingCard.BED);
@@ -1153,7 +1521,7 @@ public final class CardGame {
             int at = Math.max(0, Math.min(a, s.units.size()));
             s.units.add(at, u);
             this.from(p, at, card, CardGamePacket.FX_NONE);
-            this.step(who + (this.mine(p) ? "play " : "plays ") + card.title + (u.ready ? ". It's Quick!" : ". It's asleep this turn."));
+            this.step(who + (this.mine(p) ? "play " : "plays ") + card.title + forFree + (u.ready ? ". It's Quick!" : ". It's asleep this turn."));
             this.played = null;
             CardAbilities.unitPlayed(this, p, at);
             if (this.over == 0) CardAbilities.played(this, p, card, s.units.indexOf(u), card == TradingCard.TRAPPED_CHEST ? 1 - p : -1, card == TradingCard.TRAPPED_CHEST ? b : -1);
@@ -1165,16 +1533,19 @@ public final class CardGame {
         } else if (card.isItem()) {
             s.items[a] = new Item(card);
             this.from(p, -10 - a, card, CardGamePacket.FX_NONE);
-            this.step(who + (this.mine(p) ? "place " : "places ") + card.title + ". It lasts " + card.turns() + (card.turns() == 1 ? " turn." : " turns."));
+            this.step(who + (this.mine(p) ? "place " : "places ") + card.title + forFree + ". It lasts " + card.turns() + (card.turns() == 1 ? " turn." : " turns."));
             this.played = null;
             CardAbilities.played(this, p, card, a, -1, -1);
         } else {
             this.from(p, CardGamePacket.CAST, card, CardGamePacket.FX_NONE);
             if (a >= 0) this.at(a, b);
-            this.step(who + (this.mine(p) ? "cast " : "casts ") + card.title + ".");
+            // Herobrine's Shadow: it becomes the other side's last spell
+            TradingCard rules = this.rules(p, card);
+            this.step(who + (this.mine(p) ? "cast " : "casts ") + card.title + forFree + (rules != card ? ": it becomes " + rules.title + "!" : "."));
             this.played = null;
+            this.lastSpell[p] = rules;
             this.casting = true;
-            CardAbilities.played(this, p, card, -1, a, b);
+            CardAbilities.played(this, p, rules, -1, a, b);
             this.casting = false;
         }
     }
@@ -1187,7 +1558,10 @@ public final class CardGame {
         Side enemy = this.sides[e];
         if (attacker < 0 || attacker >= s.units.size() || target < -1 || target >= enemy.units.size()) return;
         Unit a = s.units.get(attacker);
+        if (this.picking() || this.over != 0) return;
         if (!a.canAttack()) return;
+        // the Ghast Mother flies: only Ranged units reach her
+        if (target >= 0 && CardAbilities.flying(enemy.units.get(target).ability()) && !CardAbilities.ranged(a.ability())) return;
         if (!a.pierce && enemy.hasGuard() && (target < 0 || !CardAbilities.guard(enemy.units.get(target).ability()))) return;
         if (a.ready) a.ready = false;
         else a.extraAttacks--;
@@ -1223,7 +1597,8 @@ public final class CardGame {
             guarded = " The Guardian's eye glares: it loses 1 attack.";
         }
         int back = CardAbilities.ranged(a.ability()) ? 0 : t.atk;
-        this.hurt(e, target, a.atk);
+        // (Ranged units deal the Ghast Mother double)
+        this.hurt(e, target, CardAbilities.flying(t.ability()) ? a.atk * 2 : a.atk);
         if (back > 0) this.hurt(p, attacker, back);
         String extra = guarded;
         if (a.ability() == TradingCard.HUSK && t.hp > 0 && t.atk > 0) {
@@ -1259,6 +1634,9 @@ public final class CardGame {
             this.hurt(e, -1, through);
             extra += " Trample: " + through + " damage goes through to " + (this.mine(e) ? "you!" : this.name(e) + "!");
         }
+        // Raging Charles: every unit he kills, a random spell
+        if (a.ability() == TradingCard.RAGING_CHARLES && t.hp <= 0) extra += this.rampage(p);
+        if (t.ability() == TradingCard.RAGING_CHARLES && a.hp <= 0 && t.hp > 0) extra += this.rampage(e);
         this.event(mine + a.name() + " attacks " + t.name() + "." + extra, p, attacker);
     }
 
@@ -1273,6 +1651,7 @@ public final class CardGame {
 
     private void finish(int result, String caption) {
         this.over = result;
+        this.picks.clear();
         this.deaths.clear();
         this.step(caption);
         if (result == 1 && this.player != null && !this.pvp) CardLadder.won(this.player, this.challenger);
@@ -1325,9 +1704,27 @@ public final class CardGame {
 
     // how Shellby would play a card now (null: he wouldn't); late: after his attacks (only Swiftness then)
     private Move consider(int hand, TradingCard c, boolean late) {
+        return this.consider(hand, c, late, false);
+    }
+
+    // (free: the Lost Miner's card, not paid for)
+    private Move consider(int hand, TradingCard c, boolean late, boolean free) {
         Side me = this.sides[1], you = this.sides[0];
-        if (c.cost > me.nether) return null;
+        if (!free && c.cost > me.nether) return null;
+        // Herobrine's Shadow: as good as your last spell is to him (paid for as the Shadow)
+        if (c == TradingCard.HEROBRINES_SHADOW) {
+            TradingCard r = this.rules(1, c);
+            if (r == null || r == TradingCard.HEROBRINES_SHADOW) return null;
+            Move m = this.consider(hand, r, late, true);
+            return m == null ? null : new Move(hand, m.a(), m.b(), m.score());
+        }
         if (late != (c == TradingCard.POTION_OF_SWIFTNESS)) return null;
+        if (c == TradingCard.WARDENS_HEARTBEAT) {
+            int i = this.heartbeatTarget(1);
+            if (this.playedTurn[0] < 2 || i < 0) return null;
+            Unit u = you.units.get(i);
+            return new Move(hand, -1, -1, 6 + u.atk * 2 + u.card.cost);
+        }
         if (c == TradingCard.PARCHED_COLOSSUS) {
             // worth it with few cards left in his hand (it shrinks by the rest)
             int left = me.hand.size() - 1, size = 13 - left;
@@ -1367,6 +1764,14 @@ public final class CardGame {
                 case BEACON -> me.units.size() >= 2 ? 3 + me.units.size() : 0;
                 case TOTEM_OF_UNDYING, RESPAWN_ANCHOR -> me.units.size() >= 2 ? 4 : 0;
                 case WEEPING_SHRINE -> 6;
+                case ENDLESS_MINECART -> 5;
+                case VOLCANO -> {
+                    // 6 damage to everything in all, over 3 turns: good when your units are small and his aren't
+                    int gain = 0;
+                    for (Unit u : you.units) gain += u.hp <= 6 ? 3 + u.atk : 1;
+                    for (Unit u : me.units) gain -= u.hp <= 6 ? 3 + u.atk : 1;
+                    yield gain >= 6 ? gain : 0;
+                }
                 case TNT -> {
                     int gain = 0;
                     for (Unit u : you.units) gain += u.hp <= 3 ? 3 + u.atk : 1;
@@ -1538,7 +1943,8 @@ public final class CardGame {
         for (int i = 0; i < you.units.size(); i++) {
             Unit t = you.units.get(i);
             if (guard && !CardAbilities.guard(t.card)) continue;
-            boolean kills = a.atk >= t.hp;
+            if (CardAbilities.flying(t.ability()) && !CardAbilities.ranged(a.ability())) continue;
+            boolean kills = (CardAbilities.flying(t.ability()) ? a.atk * 2 : a.atk) >= t.hp;
             boolean survives = CardAbilities.ranged(a.card) || t.atk < a.hp;
             double score = (kills ? 6 + t.atk * 2 + t.card.cost : 0) + (survives ? 4 : -a.card.cost * 1.5) + this.random.nextDouble();
             if (score > bestScore) {
@@ -1597,6 +2003,12 @@ public final class CardGame {
         head[CardGamePacket.TGT_SIDE] = flip(this.tgtSide, v);
         head[CardGamePacket.TGT_INDEX] = this.tgtIndex;
         head[CardGamePacket.YOU_TURNS] = you.turns;
+        // the waiting pick: its cards to the one picking; the other only sees that they're picking
+        Pick pick = this.picks.peek();
+        head[CardGamePacket.PICK] = pick == null ? 0 : pick.side() == v ? pick.kind() : -pick.kind();
+        for (int i = 0; i < 3; i++) head[CardGamePacket.PICK_A + i] = pick != null && pick.side() == v && i < pick.cards().size() ? pick.cards().get(i).ordinal() : -1;
+        head[CardGamePacket.FOE_SPELL] = this.lastSpell[1 - v] == null ? -1 : this.lastSpell[1 - v].ordinal();
+        head[CardGamePacket.FOE_PLAYED] = this.playedTurn[1 - v];
         int[] items = new int[ITEM_SLOTS * 4];
         for (int k = 0; k < 2; k++) {
             Side side = k == 0 ? you : him;
@@ -1622,7 +2034,8 @@ public final class CardGame {
                 | (u.asleep && u.extraAttacks == 0 && (!u.card.isPassive() || u.homed) ? CardGamePacket.ASLEEP : 0)
                 | (u.card.isPassive() && !u.homed ? CardGamePacket.PASSIVE : 0)
                 | (u.poison > 0 ? CardGamePacket.POISON : 0) | (u.withered ? CardGamePacket.WITHER : 0) | (u.pierce ? CardGamePacket.PIERCE : 0)
-                | (u.swallowed != null && !u.silenced ? Math.max(1, Math.min(3, 3 - u.swallowTurns)) << CardGamePacket.SWALLOW_SHIFT : 0);
+                | (u.swallowed != null && !u.silenced ? Math.max(1, Math.min(3, 3 - u.swallowTurns)) << CardGamePacket.SWALLOW_SHIFT : 0)
+                | (CardAbilities.flying(u.ability()) ? CardGamePacket.FLYING : 0);
             int o = i * CardGamePacket.UNIT;
             out[o] = u.card.ordinal();
             out[o + 1] = u.atk;

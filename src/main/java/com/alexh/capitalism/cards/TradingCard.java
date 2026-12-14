@@ -81,6 +81,10 @@ public enum TradingCard {
     FALLING_DRIPSTONE("falling_dripstone", "Falling Dripstone", Kind.SPELL, 2, 0, 0, "Drop", "Destroy a unit with 3 attack or less.", "Look up."),
     NETHER_SILENCE("nether_silence", "Nether Silence", Kind.SPELL, 3, 0, 0, "Hush", "Silence an enemy unit: its keywords, effects and Death Knell stop working, for good.", "The Nether goes quiet. So does it."),
     PARCHED_COLOSSUS("parched_colossus", "Parched Colossus", Kind.HOSTILE, 10, 13, 13, "Sandstorm", "When played: -1/-1 for each other card in your hand.", "The desert dried it out. It just kept growing."),
+    // more Base Set Epics (the user's art, 2026-12-13)
+    VOLCANO("volcano", "Volcano", Kind.BLOCK, 7, 0, 3, "Eruption", "The start of your next 2 turns: 1 damage to every unit, both sides. Then it blows its top: 4 damage to every unit.", "The ground's been grumbling for weeks."),
+    HEROBRINES_SHADOW("herobrines_shadow", "Herobrine's Shadow", Kind.SPELL, 4, 0, 0, "Mirror Dark", "Cast a copy of the last spell your opponent cast this game, for free.", "It saw what you did. It can do it too."),
+    RAGING_CHARLES("raging_charles", "Raging Charles", Kind.NEUTRAL, 5, 5, 4, "Rampage", "Every time he kills a unit, you get a random spell.", "Nobody knows what set him off. Nobody asks."),
     SSP_BURNING_SKULL("ssp_burning_skull", "The Burning Skull", Kind.ART, 0, 0, 0, "", "", "Painted by hand. Set alight by choice."),
     SSP_OVERWORLD_SUNSET("ssp_overworld_sunset", "Overworld Sunset", Kind.ART, 0, 0, 0, "", "", "Every adventure should end with a view like this."),
     SSP_THE_MINER("ssp_the_miner", "The Miner", Kind.ART, 0, 0, 0, "", "", "Before the legends, there was a pickaxe."),
@@ -134,6 +138,8 @@ public enum TradingCard {
     ZOMBIFIED_PIGLIN("zombified_piglin", "Zombified Piglin", Kind.NEUTRAL, 7, 8, 4, "Angry Horde", "Anything that attacks it takes 2 damage first.", "Hit one and they all remember."),
     SCULK_SHRIEKER("sculk_shrieker", "Sculk Shrieker", Kind.BLOCK, 5, 0, 2, "Shriek", "Start of your turn: Silence a random enemy unit.", "Something deep down hears it too."),
     PLAGUE_VILLAGER("plague_villager", "Plague Villager", Kind.HOSTILE, 9, 7, 7, "Outbreak", "When played: destroy every unit with 2 attack or less, yours too.", "Nobody remembers who sneezed first."),
+    LOST_MINER("lost_miner", "The Lost Miner", Kind.NEUTRAL, 7, 2, 2, "Which Way?", "When played: look at the top 3 cards of your deck. Play one for free, draw one, discard one.", "He's been down here since Tuesday. Which Tuesday, he isn't sure."),
+    ENDLESS_MINECART("endless_minecart", "Endless Minecart", Kind.BLOCK, 6, 0, 3, "All Aboard", "The start of each of your turns: it brings 3 random units. Keep one in your hand.", "It's never stopped. Nobody remembers starting it."),
     // Miner Glory's Secret Rares (art cards, numbered past the set, collected, never played)
     SSP_END_AWAITS("ssp_end_awaits", "The End Awaits", Kind.ART, 0, 0, 0, "", "", "One sword. One dragon. One way home."),
     SSP_DEEP_LIGHT("ssp_deep_light", "Into the Deep", Kind.ART, 0, 0, 0, "", "", "Look up. The light is further than you think."),
@@ -187,6 +193,8 @@ public enum TradingCard {
     MACE_SLAM("mace_slam", "Mace Slam", Kind.SPELL, 4, 0, 0, "Smash", "Destroy an enemy unit with 5 attack or less.", "The higher you jump, the harder it lands."),
     ALPHA_WOLF("alpha_wolf", "Alpha Wolf", Kind.NEUTRAL, 6, 5, 4, "Pack Howl", "Quick. When played: your other units get +1 attack.", "Where it goes, the pack follows."),
     ALEX("alex", "Alex", Kind.NEUTRAL, 8, 6, 7, "Prepared", "When played: draw 2 cards.", "Steve's not the only one who came prepared."),
+    GHAST_MOTHER("ghast_mother", "Ghast Mother", Kind.HOSTILE, 9, 4, 10, "Burning Tears", "Flying: only Ranged units can attack her, and they deal double damage. End of your turn: 2 damage to a random enemy unit.", "Every tear's a fireball. She cries a lot."),
+    WARDENS_HEARTBEAT("wardens_heartbeat", "Warden's Heartbeat", Kind.SPELL, 6, 0, 0, "It Hears You", "Only if your opponent played 2 or more cards last turn: destroy their strongest unit.", "Too much noise. It's coming."),
     SSP_TECHNOBLADE("ssp_technoblade", "Technoblade Never Dies", Kind.ART, 0, 0, 0, "", "", "Long live the King."),
     SSP_CHICKEN_KING("ssp_chicken_king", "The Chicken King", Kind.ART, 0, 0, 0, "", "", "All hail. Bawk."),
     SSP_STREET_JOCKEY("ssp_street_jockey", "Street Art Jockey", Kind.ART, 0, 0, 0, "", "", "Found on a wall in Friendsville. Nobody saw who painted it."),
@@ -272,7 +280,8 @@ public enum TradingCard {
                  TOTEM_OF_UNDYING, BEACON, RESPAWN_ANCHOR, ENCHANTED_GOLDEN_APPLE, LINGERING_POISON, NETHERITE_SWORD, PHANTOM, SKELETON_HORSE, GUARDIAN,
                  FALLING_DRIPSTONE, NETHER_SILENCE, PARCHED_COLOSSUS -> CardRarity.RARE;
             case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE, FIREBALL,
-                 THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK -> CardRarity.EPIC;
+                 THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK,
+                 VOLCANO, HEROBRINES_SHADOW, RAGING_CHARLES, LOST_MINER, ENDLESS_MINECART -> CardRarity.EPIC;
             case SSP_BURNING_SKULL, SSP_OVERWORLD_SUNSET, SSP_THE_MINER,
                  SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK -> CardRarity.SECRET;
             // Miner Glory: 14 Common, 9 Uncommon, 13 Rare, 9 Epic
@@ -282,7 +291,7 @@ public enum TradingCard {
             // End Stone: 14 Common, 9 Uncommon, 14 Rare, 8 Epic
             case PILLAGER_SCOUT, SHULKER_SENTRY, COPYCAT, TSUNAMI, MILK_BUCKET, LEVITATION, ELYTRA, END_CRYSTAL, BED -> CardRarity.UNCOMMON;
             case PIGLIN_THIEF, VAMPIRE_BAT, WANDERING_TRADER, MAD_BREWER, DRAGON_EGG, VOID, DRAGONS_BREATH, ENDERMITE_SWARM, ENDER_CHEST_HEIST -> CardRarity.RARE;
-            case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME, TRAPPED_CHEST -> CardRarity.EPIC;
+            case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME, TRAPPED_CHEST, GHAST_MOTHER, WARDENS_HEARTBEAT -> CardRarity.EPIC;
             case END_CITY_LOOTER, CHORUS_PLANT, GRAVITY_FLIP, EXILE, ECHO_SHARD, MACE_SLAM, ALPHA_WOLF, ALEX -> CardRarity.RARE;
             case SSP_TECHNOBLADE, SSP_CHICKEN_KING, SSP_STREET_JOCKEY -> CardRarity.SECRET;
             case TIME_FORGOTTEN -> CardRarity.ULTRA;
@@ -384,6 +393,20 @@ public enum TradingCard {
             return out;
         }
 
+        // odds from index `from` up made luck times as likely, taken from the ones below it (in proportion); nothing
+        // ever goes past 100% in all
+        public static float[] lucky(float[] odds, float luck, int from) {
+            if (luck == 1) return odds;
+            float[] out = odds.clone();
+            float low = 0, high = 0;
+            for (int i = 0; i < out.length; i++) if (i < from) low += out[i]; else high += out[i];
+            float boosted = Math.min(high * luck, low + high);
+            if (high <= 0 || low <= 0) return out;
+            float k = boosted / high, lowK = (low + high - boosted) / low;
+            for (int i = 0; i < out.length; i++) out[i] *= i < from ? lowK : k;
+            return out;
+        }
+
         private static CardRarity pick(float[] odds, RandomSource random) {
             float r = random.nextFloat();
             for (int i = 0; i < odds.length; i++) {
@@ -396,8 +419,13 @@ public enum TradingCard {
         // One pack's cards, in slot order (they're revealed in order: the last slot's the "hit"), no card twice in a
         // pack. Four to a pack, each slot by SLOTS: 1 Common or Uncommon; 2 up to Rare; 3 up to Epic (2%); 4 anything, Secret Rare 1%.
         public List<TradingCard> roll(RandomSource random) {
+            return this.roll(random, 1);
+        }
+
+        // luck > 1 (the Lucky Card book, CardItems.luck): every Rare-or-better rarity luck times as likely in each slot
+        public List<TradingCard> roll(RandomSource random, float luck) {
             List<CardRarity> slots = new ArrayList<>();
-            for (int i = 0; i < this.perPack; i++) slots.add(pick(this.slotOdds(i), random));
+            for (int i = 0; i < this.perPack; i++) slots.add(pick(lucky(this.slotOdds(i), luck, CardRarity.RARE.ordinal()), random));
             List<TradingCard> out = new ArrayList<>();
             for (CardRarity want : slots) {
                 List<TradingCard> pool = new ArrayList<>();

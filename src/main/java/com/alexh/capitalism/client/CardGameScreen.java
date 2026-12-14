@@ -75,6 +75,7 @@ public class CardGameScreen extends Screen {
     private static final Identifier CLOCK = Identifier.withDefaultNamespace("textures/item/clock_00.png");
     private static final Identifier BOW = Identifier.withDefaultNamespace("textures/item/bow.png");
     private static final Identifier FEATHER = Identifier.withDefaultNamespace("textures/item/feather.png");
+    private static final Identifier PHANTOM_MEMBRANE = Identifier.withDefaultNamespace("textures/item/phantom_membrane.png");
     private static final Identifier ICE = Identifier.withDefaultNamespace("textures/block/ice.png");
     private static Identifier item(String name) {
         return Identifier.withDefaultNamespace("textures/item/" + name + ".png");
@@ -311,13 +312,28 @@ public class CardGameScreen extends Screen {
         return Math.max(CardGame.BASE_SLOTS, Math.max(s.get(side == 0 ? YOU_SLOTS : FOE_SLOTS), s.units(side)));
     }
 
+    // the card whose rules it follows: Herobrine's Shadow is the other side's last spell (null: none yet)
+    private TradingCard rules(TradingCard c) {
+        if (c != TradingCard.HEROBRINES_SHADOW) return c;
+        int last = this.step.get(FOE_SPELL);
+        return last >= 0 && last < TradingCard.values().length ? TradingCard.values()[last] : null;
+    }
+
     private boolean canAfford(int handIndex) {
         Step s = this.step;
         TradingCard c = this.handCard(handIndex);
         if (c.cost > s.get(YOU_NETHER)) return false;
         if (c.isUnit()) return s.units(0) < s.get(YOU_SLOTS);
         if (c.isItem()) return s.item(0, 0) < 0 || s.item(0, 1) < 0;
-        return switch (CardAbilities.target(c)) {
+        TradingCard r = this.rules(c);
+        if (r == null) return false;
+        if (r == TradingCard.WARDENS_HEARTBEAT) {
+            if (s.get(FOE_PLAYED) < 2) return false;
+            boolean prey = false;
+            for (int i = 0; i < s.units(1); i++) if ((s.unit(1, i, 4) & SILENCED) != 0 || !CardAbilities.spellProof(TradingCard.values()[s.unit(1, i, 0)])) prey = true;
+            return prey;
+        }
+        return switch (CardAbilities.target(r)) {
             case FRIENDLY_UNIT -> s.units(0) > 0;
             case ENEMY_UNIT -> s.units(1) > 0;
             case ANY_UNIT -> s.units(0) + s.units(1) > 0;
@@ -332,6 +348,9 @@ public class CardGameScreen extends Screen {
 
     // a target your aiming unit may hit (-1: Shellby)
     private boolean validTarget(int index) {
+        // the Ghast Mother flies: only a Ranged unit reaches her
+        boolean ranged = this.aiming >= 0 && this.aiming < this.step.units(0) && (this.step.unit(0, this.aiming, 4) & RANGED) != 0;
+        if (index >= 0 && index < this.step.units(1) && (this.step.unit(1, index, 4) & FLYING) != 0 && !ranged) return false;
         if (!this.foeHasGuard()) return true;
         if (this.aiming >= 0 && this.aiming < this.step.units(0) && (this.step.unit(0, this.aiming, 4) & PIERCE) != 0) return true;
         return index >= 0 && (this.step.unit(1, index, 4) & GUARD) != 0;
@@ -339,10 +358,12 @@ public class CardGameScreen extends Screen {
 
     // a unit the selected spell may go on
     private boolean spellTarget(TradingCard spell, int side, int index) {
-        if (index < 0) return CardAbilities.target(spell) == CardAbilities.Target.ANY;
+        TradingCard r = this.rules(spell);
+        if (r == null) return false;
+        if (index < 0) return CardAbilities.target(r) == CardAbilities.Target.ANY;
         if (spell.isSpell() && index < this.step.units(side) && (this.step.unit(side, index, 4) & SILENCED) == 0 && CardAbilities.spellProof(TradingCard.values()[this.step.unit(side, index, 0)])) return false;
-        if (index < this.step.units(side) && this.step.unit(side, index, 1) > CardAbilities.maxAttack(spell)) return false;
-        return switch (CardAbilities.target(spell)) {
+        if (index < this.step.units(side) && this.step.unit(side, index, 1) > CardAbilities.maxAttack(r)) return false;
+        return switch (CardAbilities.target(r)) {
             case FRIENDLY_UNIT -> side == 0;
             case ENEMY_UNIT -> side == 1;
             case ANY_UNIT, ANY -> true;
@@ -364,7 +385,155 @@ public class CardGameScreen extends Screen {
     private boolean targeted(TradingCard c) {
         // (the Trapped Chest too: it picks the enemy unit it eats, if there's one)
         if (c == TradingCard.TRAPPED_CHEST) return this.step.units(1) > 0;
-        return c.isSpell() && CardAbilities.target(c) != CardAbilities.Target.NONE;
+        TradingCard r = this.rules(c);
+        return c.isSpell() && r != null && CardAbilities.target(r) != CardAbilities.Target.NONE;
+    }
+
+    // ── a pick (the Lost Miner's dig, the Endless Minecart, a free card's target): it waits on your screen ──
+
+    // the Lost Miner: the card picked to play (then one to draw); what pick it's for (a new one starts over)
+    private int pickPlay = -1;
+    private String pickKey = "";
+
+    // the pick waiting for you now (0: none): PICK_MINER 1, PICK_CART 2, PICK_TARGET 3
+    private int myPick() {
+        if (this.step == null || !this.myTurn()) return 0;
+        int k = this.step.get(PICK);
+        String key = k + ":" + this.step.get(PICK_A) + ":" + this.step.get(PICK_B) + ":" + this.step.get(PICK_C);
+        if (!key.equals(this.pickKey)) {
+            this.pickKey = key;
+            this.pickPlay = -1;
+        }
+        return Math.max(0, k);
+    }
+
+    private List<TradingCard> pickCards() {
+        List<TradingCard> out = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            int c = this.step.get(PICK_A + i);
+            if (c >= 0 && c < TradingCard.values().length) out.add(TradingCard.values()[c]);
+        }
+        return out;
+    }
+
+    private float pickScale() {
+        return Math.min(this.height * 0.42F / CardArt.H, this.width * 0.2F / CardArt.W);
+    }
+
+    private float pickX(int i, int n) {
+        return this.width / 2F + (i - (n - 1) / 2F) * (CardArt.W * this.pickScale() + 16);
+    }
+
+    private float pickY() {
+        return this.height * 0.48F;
+    }
+
+    // the pick's card under the mouse, -1 none
+    private int pickAt(double mx, double my, int n) {
+        float sc = this.pickScale();
+        for (int i = 0; i < n; i++) if (this.in(mx, my, this.pickX(i, n), this.pickY(), CardArt.W * sc, CardArt.H * sc)) return i;
+        return -1;
+    }
+
+    // a click while a pick waits (true: it's used)
+    private boolean pickClick(double mx, double my) {
+        int kind = this.myPick();
+        if (kind == 0) return false;
+        if (kind == 3) {
+            TradingCard card = this.pickCards().isEmpty() ? null : this.pickCards().getFirst();
+            int[] t = card == null ? null : this.castTargetAt(card, mx, my);
+            if (t != null) {
+                this.send(CardGameActionPacket.CHOOSE, t[0], t[1], 0);
+                sound(SoundEvents.EVOKER_CAST_SPELL, 1.4F);
+            } else sound(SoundEvents.VILLAGER_NO, 1.4F);
+            return true;
+        }
+        List<TradingCard> cards = this.pickCards();
+        int i = this.pickAt(mx, my, cards.size());
+        if (i < 0) return true;
+        if (kind == 2) {
+            this.send(CardGameActionPacket.CHOOSE, i, 0, 0);
+            sound(SoundEvents.MINECART_RIDING, 1.4F);
+            return true;
+        }
+        if (cards.size() == 2) {
+            this.send(CardGameActionPacket.CHOOSE, i, 1 - i, 0);
+            sound(SoundEvents.BOOK_PAGE_TURN, 1.2F);
+        } else if (this.pickPlay < 0) {
+            this.pickPlay = i;
+            sound(SoundEvents.BOOK_PAGE_TURN, 1.4F);
+        } else if (this.pickPlay == i) {
+            this.pickPlay = -1;
+            sound(SoundEvents.BOOK_PUT, 1.2F);
+        } else {
+            this.send(CardGameActionPacket.CHOOSE, this.pickPlay, i, 0);
+            this.pickPlay = -1;
+            sound(SoundEvents.BOOK_PAGE_TURN, 1.0F);
+        }
+        return true;
+    }
+
+    private void drawPick(GuiGraphicsExtractor g, int mouseX, int mouseY, long now) {
+        int k = this.step.get(PICK);
+        if (k < 0 && this.queue.isEmpty() && this.step.get(OVER) == 0) {
+            // the other player's picking
+            String who = this.rival.isEmpty() ? this.foeName() : this.rival;
+            g.fill(0, (int) this.midY - 9, this.width, (int) this.midY + 9, 0xA0000000);
+            this.centered(g, who + " is picking" + ".".repeat((int) (now / 400 % 4)), this.width / 2F, this.midY - 4, 0.9F, 0xFFF4D58A);
+            return;
+        }
+        int kind = this.myPick();
+        if (kind == 0) return;
+        List<TradingCard> cards = this.pickCards();
+        if (kind == 3) {
+            // aiming a free card: the card on the left, each target it can take bracketed
+            TradingCard card = cards.isEmpty() ? null : cards.getFirst();
+            if (card == null) return;
+            g.fill(0, 0, this.width, 18, 0xB0000000);
+            this.centered(g, "Pick a target for " + card.title + " (free)", this.width / 2F, 5, 1.0F, 0xFFF4D58A);
+            CardArt.draw(g, this.font, card, 60, this.height / 2F, 0.55F, 0, 1);
+            int pulse = (int) (155 + 100 * Math.abs(Math.sin(now / 250.0)));
+            for (int side = 0; side < 2; side++) {
+                for (int i = 0; i < this.step.units(side); i++) {
+                    if (!this.spellTarget(card, side, i)) continue;
+                    float[] at = this.markPos(this.step, side, i);
+                    this.brackets(g, at[0], at[1], this.tw * 0.62F, (pulse << 24) | 0xFFD860);
+                }
+                if (this.spellTarget(card, side, -1)) this.brackets(g, this.rowCx, this.plateY(side), this.plateH * 0.7F, (pulse << 24) | 0xFFD860);
+            }
+            return;
+        }
+        g.fill(0, 0, this.width, this.height, 0xB0000000);
+        float sc = this.pickScale(), top = this.pickY() - CardArt.H * sc / 2;
+        String title = kind == 2 ? "The Endless Minecart: pick a unit to keep"
+            : this.pickPlay < 0 ? "The Lost Miner: pick a card to PLAY for free" : "Now pick one to DRAW" + (cards.size() == 3 ? " (the last is discarded)" : "");
+        this.centered(g, title, this.width / 2F, top - 26, 1.4F, 0xFFF4D58A);
+        if (kind == 1 && this.pickPlay >= 0) this.centered(g, "(click the PLAY card again to change it)", this.width / 2F, top - 12, 0.7F, 0xFFB0B0B0);
+        int hover = this.pickAt(mouseX, mouseY, cards.size());
+        for (int i = 0; i < cards.size(); i++) {
+            float x = this.pickX(i, cards.size()), y = this.pickY() - (i == hover ? 6 : 0);
+            if (i == hover || i == this.pickPlay) PackScreen.glow(g, x, y, CardArt.W * sc * 0.75F, CardArt.H * sc * 0.6F, i == this.pickPlay ? 0x7060FF60 : 0x60FFE070);
+            CardArt.draw(g, this.font, cards.get(i), x, y, sc, 0, 1);
+            // what happens to it
+            String tag = null;
+            int color = 0;
+            if (kind == 1) {
+                if (i == this.pickPlay) { tag = "PLAY"; color = 0xFF40A040; }
+                else if (this.pickPlay >= 0 && i == hover) { tag = "DRAW"; color = 0xFF3A70C0; }
+                else if (this.pickPlay >= 0 && hover >= 0 && hover != this.pickPlay && cards.size() == 3) { tag = "DISCARD"; color = 0xFFB03030; }
+                else if (this.pickPlay < 0 && i == hover) { tag = "PLAY"; color = 0xFF40A040; }
+            } else if (i == hover) { tag = "KEEP"; color = 0xFFC08A20; }
+            if (tag != null) {
+                float ty = y + CardArt.H * sc / 2 + 10;
+                int w = this.font.width(tag) + 12;
+                g.fill((int) (x - w / 2F), (int) ty - 7, (int) (x + w / 2F), (int) ty + 7, color);
+                this.centered(g, tag, x, ty - 4, 1.0F, 0xFFFFFFFF);
+            }
+        }
+        if (this.turnFrom > 0) {
+            int secs = (int) Math.max(0, Math.ceil((this.turnMs() - (now - this.turnFrom)) / 1000.0));
+            this.centered(g, "Out of time: it's picked at random  ·  " + secs + "s", this.width / 2F, this.pickY() + CardArt.H * sc / 2 + 24, 0.75F, secs <= 10 ? 0xFFFF8060 : 0xFFB0B0B0);
+        }
     }
 
     private void startCasting(int hand) {
@@ -518,6 +687,11 @@ public class CardGameScreen extends Screen {
         if (this.step == null) return super.mouseClicked(event, doubleClick);
         double mx = event.x(), my = event.y();
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (this.pickPlay >= 0) {
+                this.pickPlay = -1;
+                sound(SoundEvents.BOOK_PUT, 1.2F);
+                return true;
+            }
             if (this.casting >= 0) sound(SoundEvents.BOOK_PUT, 1.2F);
             this.selected = -1;
             this.aiming = -1;
@@ -535,6 +709,8 @@ public class CardGameScreen extends Screen {
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F);
             return true;
         }
+        // a pick waiting: the click is for it
+        if (this.pickClick(mx, my)) return true;
         // a spell waiting for its target: this click picks it (or, on your hand, puts it back)
         TradingCard spell = this.castingSpell();
         if (spell != null) {
@@ -586,6 +762,10 @@ public class CardGameScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         double mx = event.x(), my = event.y();
+        if (this.myPick() != 0) {
+            this.dragging = false;
+            return super.mouseReleased(event);
+        }
         boolean moved = Math.abs(mx - this.pressX) + Math.abs(my - this.pressY) > 6;
         if (this.dragging) {
             this.dragging = false;
@@ -618,7 +798,7 @@ public class CardGameScreen extends Screen {
         } else if (c.isItem()) {
             int spot = this.itemSpotAt(0, mx, my);
             if (spot >= 0 && this.step.item(0, spot) < 0) this.send(CardGameActionPacket.PLAY, h, spot, 0);
-        } else if (CardAbilities.target(c) == CardAbilities.Target.NONE) {
+        } else if (this.rules(c) != null && CardAbilities.target(this.rules(c)) == CardAbilities.Target.NONE) {
             if (this.onTable(mx, my)) this.send(CardGameActionPacket.PLAY, h, -1, -1);
         } else {
             this.startCasting(h);
@@ -778,6 +958,10 @@ public class CardGameScreen extends Screen {
         }
         if ((flags & QUICK) != 0) {
             icon(g, FEATHER, ix, y0 + 2 + ik / 2 + 1, ik, 16, 16, 0xFFFFFFFF);
+            ix += ik;
+        }
+        if ((flags & FLYING) != 0) {
+            icon(g, PHANTOM_MEMBRANE, ix, y0 + 2 + ik / 2 + 1, ik, 16, 16, 0xFFFFFFFF);
             ix += ik;
         }
         if ((flags & PIERCE) != 0) icon(g, NETHERITE, ix, y0 + 2 + ik / 2 + 1, ik, 16, 16, 0xFFFFFFFF);
@@ -984,7 +1168,7 @@ public class CardGameScreen extends Screen {
         boolean dragUnit = this.selected >= 0 && this.selected < s.hand().length && this.handCard(this.selected).isUnit() && this.myTurn();
         boolean dragItem = this.selected >= 0 && this.selected < s.hand().length && this.handCard(this.selected).isItem() && this.myTurn();
         boolean dragField = this.selected >= 0 && this.selected < s.hand().length && this.handCard(this.selected).isSpell()
-            && CardAbilities.target(this.handCard(this.selected)) == CardAbilities.Target.NONE && this.myTurn();
+            && this.rules(this.handCard(this.selected)) != null && CardAbilities.target(this.rules(this.handCard(this.selected))) == CardAbilities.Target.NONE && this.myTurn();
         if (dragField) g.fill(4, (int) (this.foeRowY - this.th / 2 - 4), this.width - 86, (int) (this.youRowY + this.th / 2 + 6), this.onTable(mouseX, mouseY) ? 0x308050C0 : 0x188050C0);
 
         for (int side = 1; side >= 0; side--) {
@@ -1185,6 +1369,9 @@ public class CardGameScreen extends Screen {
             float f = (now - this.flashAt) / 450F;
             g.fill(0, 0, this.width, this.height, ((int) (0xB0 * (1 - f) * (1 - f)) << 24) | (this.flashColor & 0xFFFFFF));
         }
+
+        // a pick waiting (yours: the cards; theirs: "picking...")
+        this.drawPick(g, mouseX, mouseY, now);
 
         // who goes first: the arrow spins, then points at them (up: Shellby, down: you)
         if (s.get(COIN) == 1 && ms < VERSUS_MS) {
@@ -1725,6 +1912,7 @@ public class CardGameScreen extends Screen {
                 if ((flags & WITHER) != 0) lines.add("Withered: 1 damage at the start of each of its turns.");
                 if ((flags & PIERCE) != 0) lines.add("Netherite: it can attack past Guards.");
                 if ((flags & SILENCED) != 0) lines.add("Silenced: its abilities and Death Knell don't work.");
+                if ((flags & FLYING) != 0) lines.add("Flying: only Ranged units can attack it, and they deal it double damage.");
                 int gulp = (flags >> SWALLOW_SHIFT) & 7;
                 if (gulp > 0) lines.add("Something's inside: swallowed for good in " + gulp + (gulp == 1 ? " turn" : " turns") + " (kill it first to get it back).");
                 if (side == 0 && (flags & READY) != 0 && this.myTurn()) lines.add("Ready! Drag it onto a target.");

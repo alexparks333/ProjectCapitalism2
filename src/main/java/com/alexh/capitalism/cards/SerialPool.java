@@ -90,8 +90,13 @@ public class SerialPool extends SavedData {
 
     // an Epic just pulled: numbered or not. Rolls the tier (fixed odds), then takes from it (all out: plain).
     public Serial roll(TradingCard card, RandomSource random) {
+        return this.roll(card, random, 1);
+    }
+
+    // luck > 1 (the Lucky Card book): every tier luck times as likely
+    public Serial roll(TradingCard card, RandomSource random, float luck) {
         if (!numbered(card)) return null;
-        float r = random.nextFloat(), sum = 0;
+        float r = random.nextFloat() / luck, sum = 0;
         int rolled = -1;
         // rarest first: 1/1 0.5%, /5 2%, /10 4%, /25 8%
         for (int i = Serial.TIERS.length - 1; i >= 0; i--) {

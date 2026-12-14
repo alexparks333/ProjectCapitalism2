@@ -104,6 +104,13 @@ final class EpicFx {
             case UNBROKEN_OAK -> new int[]{0xFF60E060, 0xFF8A5C34, 0xFFB8FF90};
             case TRAPPED_CHEST -> new int[]{0xFF70FF60, 0xFFB07840, 0xFFFFD860};
             case FIREBALL -> new int[]{0xFFFF8A20, 0xFFFFE060, 0xFFB02010};
+            case VOLCANO -> new int[]{0xFFFF6A10, 0xFFFFC040, 0xFF3A2018};
+            case HEROBRINES_SHADOW -> new int[]{0xFFFFFFFF, 0xFF505060, 0xFF101014};
+            case RAGING_CHARLES -> new int[]{0xFFFF5030, 0xFF8AE8FF, 0xFFFFC040};
+            case LOST_MINER -> new int[]{0xFFFFC860, 0xFF60D8FF, 0xFF8A6A40};
+            case ENDLESS_MINECART -> new int[]{0xFFFF6040, 0xFFC0C0C8, 0xFFFFB040};
+            case GHAST_MOTHER -> new int[]{0xFFFFFFFF, 0xFFFF8A20, 0xFFE03018};
+            case WARDENS_HEARTBEAT -> new int[]{0xFF29DFEB, 0xFF0F6E73, 0xFFB0FFFF};
             default -> new int[]{0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF};
         };
     }
@@ -985,6 +992,53 @@ final class EpicFx {
                 }
                 if (chance(1.5F, dt)) this.add(Kind.CHUNK, x0 + rnd() * w, y0 + rnd() * h, (rnd() - 0.5F) * 30, -20 - rnd() * 20, 0.8F, 2, 0xFFB07840, 300, false);
             }
+            case GHAST_MOTHER -> {
+                // burning tears running from her eyes and dripping off, embers rising, a little ghast drifting round
+                float[] e1 = onArt(x, y, w, h, 0.36F, 0.30F), e2 = onArt(x, y, w, h, 0.62F, 0.30F);
+                float pulse = 0.5F + 0.5F * (float) Math.sin(now / 350.0);
+                flare(g, e1[0], e1[1], 3 + 2 * pulse, 0.6F + 0.4F * pulse, 0xFF8A20);
+                flare(g, e2[0], e2[1], 3 + 2 * pulse, 0.6F + 0.4F * pulse, 0xFF8A20);
+                if (chance(4, dt)) this.add(Kind.DROP, (rnd() < 0.5F ? e1 : e2)[0], e1[1] + 4, 0, 10, 1.0F, 1.5F, 0xFFFF7A18, 160, false);
+                if (chance(3, dt)) this.add(Kind.DOT, x0 + rnd() * w, y1, 0, -20, 1.0F, 1, 0xC0FF8A20, 0, false);
+                double a = now / 900.0;
+                float gx = x + (float) Math.cos(a) * w * 0.7F, gy = y0 + (float) Math.sin(a) * h * 0.2F;
+                g.fill((int) gx - 3, (int) gy - 3, (int) gx + 3, (int) gy + 3, 0xE0F0F0F0);
+                g.fill((int) gx - 2, (int) gy - 1, (int) gx - 1, (int) gy, 0xFF404040);
+                g.fill((int) gx + 1, (int) gy - 1, (int) gx + 2, (int) gy, 0xFF404040);
+                for (int k = -1; k <= 1; k++) g.fill((int) gx + k * 2, (int) gy + 3, (int) gx + k * 2 + 1, (int) gy + 6, 0xC0E0E0E0);
+            }
+            case RAGING_CHARLES -> {
+                // seething: a red heat-shimmer round him, embers, his axe glinting
+                float pulse = 0.5F + 0.5F * (float) Math.sin(now / 200.0);
+                PackScreen.glow(g, x, y, w * 0.7F, h * 0.55F, alpha(0xFF3020, 0.12F + 0.12F * pulse));
+                if (chance(4, dt)) this.add(Kind.DOT, x0 + rnd() * w, y1, (rnd() - 0.5F) * 6, -24, 1.0F, 1, 0xE0FF6020, 0, false);
+                if ((now / 1300) % 2 == 0 && now % 1300 < 160) {
+                    float[] ax = onArt(x, y, w, h, 0.22F, 0.12F);
+                    flare(g, ax[0], ax[1], w * 0.3F, 1 - (now % 1300) / 160F, 0x8AE8FF);
+                }
+            }
+            case LOST_MINER -> {
+                // his torchlight flickering, dust trickling down, an ore sparkling now and then
+                float fl = 0.7F + 0.3F * (float) Math.sin(now / 90.0) * (float) Math.sin(now / 37.0);
+                float[] tc = onArt(x, y, w, h, 0.12F, 0.18F);
+                PackScreen.glow(g, tc[0], tc[1], w * 0.35F * fl, w * 0.3F * fl, alpha(0xFFB040, 0.3F * fl));
+                if (chance(3, dt)) this.add(Kind.DOT, x0 + rnd() * w, y0, 0, 14, 1.4F, 1, 0xA0B09070, 30, false);
+                if (chance(1.5F, dt)) this.add(Kind.STAR, x0 + rnd() * w, y0 + rnd() * h, 0, 0, 0.4F, 2, rnd() < 0.5F ? 0xFF60D8FF : 0xFF40E060, 0, false);
+            }
+            case VOLCANO -> {
+                // smoke rolling up off it, its lava glowing and bubbling, embers spat out
+                float pulse = 0.5F + 0.5F * (float) Math.sin(now / 260.0);
+                PackScreen.glow(g, x, y0 + h * 0.3F, w * 0.6F, h * 0.4F, alpha(0xFF6010, 0.18F + 0.14F * pulse));
+                if (chance(5, dt)) this.add(Kind.SMOKE, x + (rnd() - 0.5F) * w * 0.3F, y0, (rnd() - 0.5F) * 8, -18, 1.6F, 3, 0x90403028, -6, false);
+                if (chance(4, dt)) this.add(Kind.DOT, x, y0 + h * 0.2F, (rnd() - 0.5F) * 50, -50 - rnd() * 30, 0.9F, 1.5F, rnd() < 0.5F ? 0xFFFF8A20 : 0xFFFFD040, 160, false);
+            }
+            case ENDLESS_MINECART -> {
+                // sparks off its wheels, round and round it
+                double a = now / 260.0;
+                float sx = x + (float) Math.cos(a) * w * 0.55F, sy = y + (float) Math.sin(a) * h * 0.45F;
+                g.fill((int) sx - 2, (int) sy - 2, (int) sx + 2, (int) sy + 2, 0xFFFFC040);
+                if (chance(14, dt)) this.add(Kind.DOT, sx, sy, (rnd() - 0.5F) * 30, -10 - rnd() * 20, 0.4F, 1, rnd() < 0.5F ? 0xFFFFB040 : 0xFFFF6040, 120, false);
+            }
             case UNBROKEN_OAK -> {
                 // leaves drifting down off it, its green eyes glowing, its roots gripping the table
                 if (chance(3, dt)) {
@@ -1052,13 +1106,19 @@ final class EpicFx {
                 boolean flick = c == TradingCard.GENTLE_ENDERMAN && t < 1 && ((e / 40) % 2 == 0);
                 return new float[]{flick ? (rnd() - 0.5F) * 8 : 0, 0, 1.25F - 0.25F * t, flick ? 0 : 1};
             }
+            case GHAST_MOTHER -> {
+                // drifting down from high above, slowly
+                t = Math.min(1, e / (float) hit);
+                float ease = 1 - (1 - t) * (1 - t);
+                return new float[]{(float) Math.sin(e / 300.0) * 6 * (1 - t), -(1 - ease) * height * 0.6F, 1.3F - 0.3F * ease, 1};
+            }
             case ENDER_DRAGON -> {
                 if (e < hit - 300) return new float[]{0, 0, 1, 0};
                 t = Math.min(1, (e - (hit - 300)) / 300F);
                 float ease = t * t;
                 return new float[]{(1 - ease) * width * 0.25F, -(1 - ease) * height * 0.5F, 1.6F - 0.6F * ease, 1};
             }
-            case NIGHT_RUNNER -> {
+            case NIGHT_RUNNER, RAGING_CHARLES, ENDLESS_MINECART -> {
                 t = Math.min(1, e / (float) hit);
                 float ease = 1 - (1 - t) * (1 - t);
                 return new float[]{-(1 - ease) * width * 0.7F, 0, 1, 1};
@@ -1067,7 +1127,7 @@ final class EpicFx {
                 float jolt = e >= hit && e < hit + 120 ? (float) Math.sin((e - hit) / 12.0) * 3 * (1 - (e - hit) / 120F) : 0;
                 return new float[]{jolt, e >= hit && e < hit + 70 ? 2 : 0, e >= hit && e < hit + 90 ? 0.96F : 1, 1};
             }
-            case WEEPING_SHRINE, SCULK_HORROR, UNBROKEN_OAK, TRAPPED_CHEST -> {
+            case WEEPING_SHRINE, SCULK_HORROR, UNBROKEN_OAK, TRAPPED_CHEST, VOLCANO, LOST_MINER -> {
                 // rising up out of the table, rumbling
                 t = Math.min(1, e / (float) hit);
                 float rumble = t < 1 ? (rnd() - 0.5F) * 2 : 0;
@@ -1119,6 +1179,13 @@ final class EpicFx {
             case UNBROKEN_OAK -> 720;
             case TRAPPED_CHEST -> 700;
             case FIREBALL -> 680;
+            case VOLCANO -> 780;
+            case HEROBRINES_SHADOW -> 760;
+            case RAGING_CHARLES -> 380;
+            case LOST_MINER -> 820;
+            case ENDLESS_MINECART -> 640;
+            case GHAST_MOTHER -> 820;
+            case WARDENS_HEARTBEAT -> 980;
             default -> 300;
         };
     }
@@ -1159,6 +1226,13 @@ final class EpicFx {
             case UNBROKEN_OAK -> this.entryOak(g, x, y, w, h, e, landed, after, before, W, H, dt);
             case ENDER_SNATCH -> this.entrySnatch(g, x, y, e, hit, landed, after, before, W, H, now, dt);
             case FIREBALL -> this.entryFireball(g, x, y, w, e, hit, landed, after, before, W, H, now, dt);
+            case VOLCANO -> this.entryVolcano(g, x, y, w, h, e, landed, after, before, W, H, now, dt);
+            case HEROBRINES_SHADOW -> this.entryShadow(g, x, y, w, e, hit, landed, after, before, W, H, now, dt);
+            case RAGING_CHARLES -> this.entryCharles(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
+            case LOST_MINER -> this.entryMiner(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
+            case ENDLESS_MINECART -> this.entryCart(g, x, y, w, h, e, hit, landed, after, before, W, H, now, dt);
+            case GHAST_MOTHER -> this.entryGhast(g, x, y, w, h, e, landed, after, before, W, H, now, dt);
+            case WARDENS_HEARTBEAT -> this.entryHeartbeat(g, x, y, w, e, hit, landed, after, before, W, H, now, dt);
             default -> {
                 if (landed && this.once("land")) {
                     this.host.shake(6);
@@ -2054,6 +2128,10 @@ final class EpicFx {
             case MOUNTAIN_GOAT, HOME_SWEET_HOME -> fx == FX_HEAL ? 650 : -1;
             case PIGBAT -> fx == FX_BUFF ? 500 : -1;
             case FIREBALL -> fx == FX_FIRE ? 720 : -1;
+            case GHAST_MOTHER -> fx == FX_FIRE ? 620 : -1;
+            case VOLCANO -> fx == FX_BOOM ? 680 : -1;
+            case WARDENS_HEARTBEAT -> fx == FX_CURSE ? 950 : -1;
+            case LOST_MINER, ENDLESS_MINECART -> fx == FX_DRAW ? 650 : -1;
             case TRAPPED_CHEST -> fx == FX_BUFF ? 720 : -1;
             case GUARDIANS_TROVE -> fx == FX_BUFF ? 760 : -1;
             default -> -1;
@@ -2085,6 +2163,11 @@ final class EpicFx {
             case HOME_SWEET_HOME -> sound(SoundEvents.CAMPFIRE_CRACKLE, 1.0F, 1.0F);
             case PIGBAT -> sound(SoundEvents.BAT_TAKEOFF, 1.2F, 0.8F);
             case FIREBALL -> sound(SoundEvents.GHAST_SHOOT, 0.8F, 1.0F);
+            case GHAST_MOTHER -> sound(SoundEvents.GHAST_WARN, 0.6F, 1.0F);
+            case VOLCANO -> sound(SoundEvents.LAVA_POP, 0.6F, 1.0F);
+            case WARDENS_HEARTBEAT -> sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.2F);
+            case LOST_MINER -> sound(SoundEvents.STONE_BREAK, 0.8F, 1.0F);
+            case ENDLESS_MINECART -> sound(SoundEvents.MINECART_RIDING, 1.2F, 0.8F);
             case TRAPPED_CHEST -> sound(SoundEvents.CHEST_OPEN, 0.5F, 1.0F);
             case GUARDIANS_TROVE -> sound(SoundEvents.GUARDIAN_AMBIENT, 0.7F, 1.0F);
             default -> {
@@ -2170,6 +2253,26 @@ final class EpicFx {
                 if (fx == FX_BUFF) this.useGoldRush(side, src, ms, dt, tw);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
             }
+            case GHAST_MOTHER -> {
+                if (fx == FX_FIRE) this.useGhastTear(g, src, targets, ms, lead, t, hit, now, dt, tw, th);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case VOLCANO -> {
+                if (fx == FX_BOOM) this.useEruption(g, src, targets, ms, lead, t, hit, now, dt, tw, th, W, H);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case WARDENS_HEARTBEAT -> {
+                if (fx == FX_CURSE) this.useHeartbeat(g, src, targets, ms, lead, t, hit, now, dt, tw, th, W, H);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case LOST_MINER -> {
+                if (fx == FX_DRAW) this.useDig(g, src, ms, lead, t, hit, now, dt, tw, th);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case ENDLESS_MINECART -> {
+                if (fx == FX_DRAW) this.useCartRun(g, src, ms, lead, t, hit, dt, th, W);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
             case FIREBALL -> {
                 if (fx == FX_FIRE) this.useFireball(g, src, targets, ms, lead, t, hit, now, dt, tw, th, W, H);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
@@ -2195,6 +2298,13 @@ final class EpicFx {
                     float[] e1 = onArt(src[0], src[1], tw, th, 0.43F, 0.07F), e2 = onArt(src[0], src[1], tw, th, 0.56F, 0.07F);
                     flare(g, e1[0], e1[1], tw * 0.4F, 0.9F, 0xFFFFFF);
                     flare(g, e2[0], e2[1], tw * 0.4F, 0.9F, 0xFFFFFF);
+                }
+                case RAGING_CHARLES -> {
+                    // seeing red: a red glow off him, his axe crackling
+                    PackScreen.glow(g, src[0], src[1], tw, th * 0.8F, 0x50FF3020);
+                    float[] ax = onArt(src[0], src[1], tw, th, 0.22F, 0.12F);
+                    if (chance(25, dt)) bolt(g, ax[0], ax[1], ax[0] + (rnd() - 0.5F) * 30, ax[1] + (rnd() - 0.5F) * 30, now / 40, 0x9060D0FF, 0xFFE0FFFF, 1);
+                    if (chance(20, dt)) this.add(Kind.DOT, src[0] + (rnd() - 0.5F) * tw, src[1] + th * 0.4F, 0, -40, 0.6F, 1.5F, 0xFFFF6020, 0, true);
                 }
                 case TRAPPED_CHEST -> {
                     float[] e1 = onArt(src[0], src[1], tw, th, 0.34F, 0.27F), e2 = onArt(src[0], src[1], tw, th, 0.58F, 0.27F);
@@ -2233,6 +2343,15 @@ final class EpicFx {
                     skull(g, at[0], at[1] - th * 0.6F - f * 10, (int) Math.max(6, tw * 0.3F), false, (int) (255 * (1 - f)));
                     ring(g, at[0], at[1], 8 + f * tw, alpha(0x60E060, 1 - f), 30, 2);
                 }
+                case RAGING_CHARLES -> {
+                    // a huge diamond-axe cleave, top left to bottom right, blue-white and burning at the edge
+                    float len = tw * (1.0F + f * 0.4F);
+                    for (int k = -2; k <= 2; k++) {
+                        float o = k * 2.5F;
+                        line(g, at[0] - len * 0.6F + o, at[1] - len * 0.6F - o, at[0] + len * 0.6F + o, at[1] + len * 0.6F - o, k == 0 ? 3 : 1, alpha(k == 0 ? 0xFFFFFF : Math.abs(k) == 1 ? 0x8AE8FF : 0xFF6030, 1 - f));
+                    }
+                    starburst(g, at[0], at[1], tw * (0.7F + f * 0.6F), 12, alpha(0xFF5030, 1 - f), 6);
+                }
                 case TRAPPED_CHEST -> jaws(g, at[0], at[1], tw * 1.2F, f < 0.35F ? 1 - f / 0.35F : 0, (int) (255 * Math.min(1, 2.2F - f * 2.2F)));
                 case UNBROKEN_OAK -> {
                     // roots smashing up out of the table round it
@@ -2255,6 +2374,16 @@ final class EpicFx {
         }
         if (!this.once("hit")) return;
         switch (c) {
+            case RAGING_CHARLES -> {
+                this.host.shake(13);
+                this.host.flash(0xFFB0A0);
+                sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.7F, 1.0F);
+                sound(SoundEvents.ANVIL_LAND, 1.6F, 0.4F);
+                sound(SoundEvents.VINDICATOR_CELEBRATE, 0.8F, 0.8F);
+                this.burst(at[0], at[1], 24, 260, 420, 3, new int[]{0xFF7F7F7F, 0xFF5D9E3A, 0xFF8A5C34, 0xFF6A6A70}, Kind.CHUNK, true);
+                this.burst(at[0], at[1], 20, 200, -40, 2, new int[]{0xFFFF6020, 0xFFFFC040}, Kind.DOT, true);
+                this.burst(at[0], at[1], 10, 160, 0, 2, new int[]{0xFF8AE8FF, 0xFFFFFFFF}, Kind.STAR, true);
+            }
             case TRAPPED_CHEST -> {
                 this.host.shake(10);
                 sound(SoundEvents.CHEST_CLOSE, 0.6F, 1.0F);
@@ -2791,6 +2920,421 @@ final class EpicFx {
             ring(g, src[0], src[1], 5 + f * W * 0.18F, alpha(0x60FFE0, 1 - f), 50, 2);
             eye(g, ex, ey, Math.max(6, tw * 0.3F), 1 - f, 0xFFE8A040);
             starburst(g, src[0], src[1], tw * (0.6F + f * 0.8F), 12, alpha(0xFFE070, 1 - f), 4);
+        }
+    }
+
+    // ── the Epics of 2026-12-13 ──
+
+    // the Volcano: the table cracks, lava glowing in the cracks; a black mountain heaves up at its spot; it ERUPTS:
+    // lava bombs arcing everywhere, the screen orange
+    private void entryVolcano(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.LAVA_AMBIENT, 0.6F, 1.0F);
+            sound(SoundEvents.DEEPSLATE_BREAK, 0.5F, 1.0F);
+        }
+        float heat = landed ? Math.max(0, 1 - after * 1.1F) : before;
+        g.fillGradient(0, 0, W, H, alpha(0x200400, 0.5F * heat), alpha(0xA03008, 0.45F * heat));
+        cracks(g, x, y + h / 2, W * 0.35F, landed ? 1 : before, alpha(0x1A0804, 0.8F * heat), 0xFF6010, 0.8F * heat, 4242);
+        if (!landed) {
+            // the mountain rising: dark stepped blocks, lava running down its face
+            float base = y + h / 2, peak = base - h * 1.1F * before;
+            for (int k = 0; k < 6; k++) {
+                float lv = k / 6F, half = w * 0.9F * (1 - lv);
+                float yy = base - (base - peak) * lv;
+                g.fill((int) (x - half), (int) (yy - (base - peak) / 6 - 1), (int) (x + half), (int) yy, k % 2 == 0 ? 0xFF2A1C18 : 0xFF3A2620);
+            }
+            g.fill((int) x - 2, (int) peak, (int) x + 2, (int) base, 0xC0FF6010);
+            if (chance(40 * before, dt)) this.add(Kind.SMOKE, x + (rnd() - 0.5F) * 8, peak, (rnd() - 0.5F) * 10, -30, 1.2F, 4, 0xA0302018, -8, true);
+            if ((e / 130) % 2 == 0 && this.once("rumble" + e / 260)) this.host.shake(3);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.flash(0xFF8030);
+            this.host.shake(16);
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 1.0F);
+            sound(SoundEvents.LAVA_POP, 0.5F, 1.0F);
+            this.fountain(x, y - h * 0.5F, 40, 380, 520, 2.5F, new int[]{0xFFFF8A20, 0xFFFFD040, 0xFFFF4010}, Kind.DOT);
+            this.fountain(x, y - h * 0.5F, 18, 320, 600, 3, new int[]{0xFF2A1C18, 0xFF5A3A28}, Kind.CHUNK);
+            this.burst(x, y - h * 0.4F, 20, 120, -40, 6, new int[]{0xA0302018, 0x90503828}, Kind.SMOKE, true);
+        }
+        if (after < 0.6F) {
+            float f = after / 0.6F;
+            ring(g, x, y, 10 + f * W * 0.35F, alpha(0xFF6010, 1 - f), 80, 3);
+            starburst(g, x, y - h * 0.5F, w * (0.8F + f * 1.2F), 16, alpha(0xFFD040, 1 - f), 13);
+            flames(g, x, y + h / 2, w * 1.6F, h * 0.9F * (1 - f), now, 1 - f, 77);
+        }
+    }
+
+    // Herobrine's Shadow: the lights go out; black cubes swirl in to where it's cast and a shape of shadow rises with
+    // two white eyes; the air CRACKS like a mirror and the cubes blow out
+    private void entryShadow(GuiGraphicsExtractor g, float x, float y, float w, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.AMBIENT_CAVE.value(), 0.7F, 1.0F);
+            sound(SoundEvents.ENDERMAN_STARE, 0.5F, 0.8F);
+        }
+        float dark = landed ? Math.max(0, 1 - after * 1.2F) : before;
+        g.fill(0, 0, W, H, alpha(0x000000, 0.75F * dark));
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            Random r = new Random(66);
+            for (int k = 0; k < 26; k++) {
+                double a = r.nextFloat() * Math.PI * 2 + t * 3;
+                float d = W * (0.55F - 0.45F * t) * (0.5F + r.nextFloat() * 0.5F);
+                float cx = x + (float) Math.cos(a) * d, cy = y + (float) Math.sin(a) * d * 0.7F;
+                int sz = 2 + r.nextInt(4);
+                g.fill((int) cx - sz, (int) cy - sz, (int) cx + sz, (int) cy + sz, 0xF0141418);
+                g.fill((int) cx - sz, (int) cy - sz, (int) cx + sz, (int) cy - sz + 1, 0xF0303038);
+            }
+            // the shape: a tall smoke-dark figure, two white eyes
+            float rise = t * t, fh = w * 1.6F * rise;
+            disk(g, x, y - fh * 0.3F, w * 0.4F * rise + 1, fh * 0.6F + 1, alpha(0x060608, 0.9F));
+            disk(g, x, y - fh * 0.8F, w * 0.25F * rise + 1, w * 0.25F * rise + 1, alpha(0x060608, 0.95F));
+            flare(g, x - w * 0.09F, y - fh * 0.82F, 3 + w * 0.3F * rise, rise, 0xFFFFFF);
+            flare(g, x + w * 0.09F, y - fh * 0.82F, 3 + w * 0.3F * rise, rise, 0xFFFFFF);
+            if (t > 0.6F && this.once("glitch")) this.host.shake(4);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.flash(0xFFFFFF);
+            this.host.shake(10);
+            sound(SoundEvents.GLASS_BREAK, 0.6F, 1.0F);
+            sound(SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.0F);
+            this.burst(x, y, 40, 300, 200, 3, new int[]{0xFF141418, 0xFF303038, 0xFF505060}, Kind.CHUNK, true);
+            this.burst(x, y, 20, 120, -10, 5, new int[]{0xC0000000}, Kind.SMOKE, true);
+        }
+        if (after < 0.6F) {
+            float f = after / 0.6F;
+            // the mirror crack: jagged white lines from the middle
+            Random r = new Random(919);
+            for (int k = 0; k < 9; k++) {
+                double a = r.nextFloat() * Math.PI * 2;
+                float len = W * (0.15F + r.nextFloat() * 0.25F) * Math.min(1, f * 4);
+                float mx = x + (float) Math.cos(a + 0.2) * len * 0.5F, my = y + (float) Math.sin(a + 0.2) * len * 0.5F;
+                line(g, x, y, mx, my, 1, alpha(0xFFFFFF, 1 - f));
+                line(g, mx, my, x + (float) Math.cos(a) * len, y + (float) Math.sin(a) * len, 1, alpha(0xD0D0E0, 1 - f));
+            }
+            ring(g, x, y, 8 + f * W * 0.3F, alpha(0xFFFFFF, 1 - f), 60, 2);
+        }
+    }
+
+    // Raging Charles: the sky burns; he CHARGES in from the left on speed lines, roaring, smashing through a wall of
+    // blocks that bursts apart; a crackling diamond-axe swing as he lands
+    private void entryCharles(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.RAVAGER_ROAR, 1.3F, 0.7F);
+            sound(SoundEvents.VINDICATOR_CELEBRATE, 0.8F, 1.0F);
+        }
+        float heat = landed ? Math.max(0, 1 - after * 1.3F) : before;
+        g.fillGradient(0, 0, W, H, alpha(0x401008, 0.5F * heat), alpha(0xC05010, 0.3F * heat));
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            for (int k = 0; k < 9; k++) {
+                float ly = y - h * 0.6F + k * h * 0.15F;
+                float lx = x - W * 0.5F * (1 - t) - (k % 3) * 20;
+                line(g, lx - W * 0.25F, ly, lx, ly, 1, alpha(k % 2 == 0 ? 0xFFFFFF : 0xFF8040, 0.6F));
+            }
+            // the wall he's about to smash through
+            for (int k = 0; k < 4; k++) block(g, x + w * 0.7F, y - h * 0.45F + k * h * 0.3F, h * 0.28F, 0xFF7F7F7F, 0xFF5A5A5A, 0xFF6A6A6A, 0);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(15);
+            this.host.flash(0xFFC0A0);
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 1.3F, 0.6F);
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.0F);
+            this.burst(x + w * 0.7F, y, 36, 320, 460, 3.5F, new int[]{0xFF7F7F7F, 0xFF5A5A5A, 0xFF5D9E3A, 0xFF8A5C34}, Kind.CHUNK, true);
+            this.burst(x, y, 24, 220, -40, 2, new int[]{0xFFFF6020, 0xFFFFC040}, Kind.DOT, true);
+        }
+        if (after < 0.45F) {
+            float f = after / 0.45F;
+            // the axe's arc: a sweep of blue-white over him
+            for (int k = 0; k < 12; k++) {
+                double a = Math.PI * (1.15 + f * 0.9 + k * 0.03);
+                float r = w * 1.1F;
+                float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
+                g.fill((int) px - 2, (int) py - 2, (int) px + 2, (int) py + 2, alpha(k < 4 ? 0xFFFFFF : 0x8AE8FF, (1 - f) * (1 - k / 12F)));
+            }
+            starburst(g, x, y, w * (0.8F + f), 14, alpha(0xFF5030, 1 - f), 3);
+        }
+    }
+
+    // The Lost Miner: a dark cave; torches flicker on at both sides; a pickaxe digs down into the table, stone and ore
+    // flying; he climbs up out of the hole, a "?" over his head
+    private void entryMiner(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) sound(SoundEvents.AMBIENT_CAVE.value(), 1.0F, 0.8F);
+        float dark = landed ? Math.max(0, 1 - after * 1.2F) : before;
+        g.fill(0, 0, W, H, alpha(0x0A0806, 0.6F * dark));
+        float fl = 0.75F + 0.25F * (float) Math.sin(now / 80.0) * (float) Math.sin(now / 31.0);
+        for (int side = -1; side <= 1; side += 2) {
+            float tx = x + side * W * 0.22F, ty = y - h * 0.3F;
+            PackScreen.glow(g, tx, ty, 50 * fl, 40 * fl, alpha(0xFFB040, 0.45F * dark));
+            g.fill((int) tx - 1, (int) ty, (int) tx + 1, (int) ty + 10, alpha(0x8A5C34, dark));
+            g.fill((int) tx - 2, (int) ty - 3, (int) tx + 2, (int) ty + 1, alpha(0xFFD060, dark));
+        }
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            // the pickaxe, swinging down again and again
+            double ang = -0.9 + Math.abs(Math.sin(e / 120.0)) * 1.4;
+            pickaxe(g, x + w * 0.3F, y - h * 0.2F, w * 0.6F, (float) ang);
+            if (this.once("chip" + e / 240)) {
+                sound(SoundEvents.STONE_HIT, 0.8F + t * 0.4F, 0.8F);
+                this.host.shake(3);
+                this.burst(x, y + h / 2, 10, 160, 380, 2.5F, new int[]{0xFF7F7F7F, 0xFF5A5A5A, 0xFF60D8FF, 0xFF40E060}, Kind.CHUNK, true);
+            }
+            disk(g, x, y + h / 2, w * 0.6F * t + 1, h * 0.12F * t + 1, 0xF0080604);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(9);
+            sound(SoundEvents.STONE_BREAK, 0.7F, 1.0F);
+            sound(SoundEvents.VILLAGER_AMBIENT, 0.7F, 0.8F);
+            this.fountain(x, y + h / 2, 24, 260, 480, 3, new int[]{0xFF7F7F7F, 0xFF5A5A5A, 0xFF60D8FF, 0xFF40E060, 0xFFFFD060}, Kind.CHUNK);
+            this.burst(x, y + h / 2, 12, 80, -10, 5, new int[]{0x90706050}, Kind.SMOKE, true);
+        }
+        if (after < 0.6F) {
+            float f = after / 0.6F;
+            CardArt.outlined(g, net.minecraft.client.Minecraft.getInstance().font, "?", x, y - h * 0.62F - f * 8, 1.6F, alpha(0xFFE070, 1 - f));
+        }
+    }
+
+    // The Endless Minecart: rails lay themselves across the table to its spot, tie by tie; the cart ROARS in along
+    // them, sparks streaming off its wheels; it slams into place
+    private void entryCart(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) sound(SoundEvents.MINECART_RIDING, 1.0F, 1.0F);
+        float lay = Math.min(1, e / (hit * 0.6F));
+        float railY = y + h * 0.42F, endX = x + w * 0.6F;
+        float to = endX * lay;
+        float rails = landed ? Math.max(0, 1 - after * 1.4F) : 1;
+        for (float tx = 0; tx < to; tx += 7) g.fill((int) tx, (int) railY - 3, (int) tx + 3, (int) railY + 4, alpha(0x8A5C34, rails));
+        g.fill(0, (int) railY - 2, (int) to, (int) railY - 1, alpha(0xB0B0B8, rails));
+        g.fill(0, (int) railY + 2, (int) to, (int) railY + 3, alpha(0xB0B0B8, rails));
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            if (t > 0.35F) {
+                float cx = x * ((t - 0.35F) / 0.65F);
+                if (chance(70, dt)) this.add(Kind.DOT, cx - 8, railY, -80 - rnd() * 60, -20 - rnd() * 40, 0.4F, 1.5F, rnd() < 0.5F ? 0xFFFFC040 : 0xFFFF6040, 200, true);
+            }
+            return;
+        }
+        if (this.once("land")) {
+            this.host.shake(11);
+            sound(SoundEvents.ANVIL_LAND, 1.4F, 0.5F);
+            sound(SoundEvents.MINECART_INSIDE, 1.2F, 0.6F);
+            this.burst(x, railY, 30, 240, 300, 2, new int[]{0xFFFFC040, 0xFFFF6040, 0xFFFFFFFF}, Kind.DOT, true);
+            this.burst(x, railY, 10, 160, 400, 3, new int[]{0xFF8A5C34, 0xFFB0B0B8}, Kind.CHUNK, true);
+        }
+        if (after < 0.4F) {
+            float f = after / 0.4F;
+            starburst(g, x, y, w * (0.7F + f), 12, alpha(0xFFC040, 1 - f), 8);
+            floorRing(g, x, railY, 6 + f * w * 1.5F, alpha(0xFF6040, 1 - f), 40, 2);
+        }
+    }
+
+    // The Ghast Mother: the sky turns Nether-red; a mournful wail; she drifts down from high above, sobbing; her
+    // tears fall as fireballs all round; little ghasts circle her
+    private void entryGhast(GuiGraphicsExtractor g, float x, float y, float w, float h, long e, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.GHAST_SCREAM, 0.6F, 1.0F);
+            sound(SoundEvents.GHAST_AMBIENT, 0.5F, 0.8F);
+        }
+        float red = landed ? Math.max(0, 1 - after) : before;
+        g.fillGradient(0, 0, W, H, alpha(0x300404, 0.55F * red), alpha(0x902010, 0.4F * red));
+        flames(g, W / 2F, H + 2, W, H * 0.12F * red, now, red, 91);
+        // the babies, circling
+        int a8 = (int) (230 * red);
+        for (int k = 0; k < 4 && a8 > 0; k++) {
+            double a = now / 600.0 + k * Math.PI / 2;
+            float bx = x + (float) Math.cos(a) * w * 1.2F, by = y - h * 0.3F + (float) Math.sin(a) * h * 0.3F;
+            g.fill((int) bx - 4, (int) by - 4, (int) bx + 4, (int) by + 4, (a8 << 24) | 0xF0F0F0);
+            g.fill((int) bx - 2, (int) by - 1, (int) bx - 1, (int) by, (a8 << 24) | 0x303030);
+            g.fill((int) bx + 1, (int) by - 1, (int) bx + 2, (int) by, (a8 << 24) | 0x303030);
+            for (int j = -1; j <= 1; j++) g.fill((int) bx + j * 3, (int) by + 4, (int) bx + j * 3 + 1, (int) by + 8, (a8 << 24) | 0xD0D0D0);
+        }
+        if (chance(20 * red, dt)) {
+            P q = this.add(Kind.DROP, rnd() * W, -6, 0, 120 + rnd() * 60, 1.5F, 2.5F, rnd() < 0.5F ? 0xFFFF7A18 : 0xFFFFC040, 200, true);
+            if (q != null) q.drag = 0;
+        }
+        if (!landed) return;
+        if (this.once("land")) {
+            this.host.shake(10);
+            this.host.flash(0xFFA060);
+            sound(SoundEvents.GHAST_SHOOT, 0.6F, 1.0F);
+            sound(SoundEvents.FIRECHARGE_USE, 0.7F, 0.8F);
+            this.burst(x, y, 40, 240, 120, 2, new int[]{0xFFFF8A20, 0xFFFFD040, 0xFFFFFFFF}, Kind.DOT, true);
+            this.burst(x, y, 12, 90, -30, 5, new int[]{0xA0402010}, Kind.SMOKE, true);
+        }
+        if (after < 0.5F) {
+            float f = after / 0.5F;
+            ring(g, x, y, 10 + f * W * 0.3F, alpha(0xFF8A20, 1 - f), 70, 3);
+        }
+    }
+
+    // Warden's Heartbeat: everything goes black; a heartbeat thumps, louder and faster, cyan pulses beating out with
+    // it; sculk veins creep in from the edges; then the SONIC BOOM
+    private void entryHeartbeat(GuiGraphicsExtractor g, float x, float y, float w, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        float dark = landed ? Math.max(0, 1 - after * 1.1F) : before;
+        g.fill(0, 0, W, H, alpha(0x000408, 0.82F * dark));
+        if (!landed) {
+            float t = Math.min(1, e / (float) hit);
+            // beats coming faster: at 0, 40%, 65%, 82%, 94%
+            float[] beats = {0F, 0.4F, 0.65F, 0.82F, 0.94F};
+            for (int k = 0; k < beats.length; k++) {
+                if (t >= beats[k] && this.once("beat" + k)) {
+                    sound(SoundEvents.WARDEN_HEARTBEAT, 1.0F + k * 0.08F, 0.8F + k * 0.15F);
+                    this.host.shake(2 + k * 2);
+                }
+                float since = (t - beats[k]) * hit;
+                if (since >= 0 && since < 380) {
+                    float f = since / 380F;
+                    ring(g, x, y, 6 + f * W * (0.15F + k * 0.04F), alpha(0x29DFEB, (1 - f) * 0.9F), 60, 2 + k / 2);
+                    PackScreen.glow(g, x, y, w * (1 + k * 0.2F), w * (0.8F + k * 0.15F), alpha(0x29DFEB, 0.25F * (1 - f)));
+                }
+            }
+            // the veins from the four sides
+            for (int k = 0; k < 8; k++) {
+                float sx = k % 2 == 0 ? (k < 4 ? 0 : W) : W * (k / 8F + 0.06F);
+                float sy = k % 2 == 0 ? H * (k / 8F + 0.06F) : (k < 4 ? 0 : H);
+                float ex = sx + (x - sx) * 0.4F * t, ey = sy + (y - sy) * 0.4F * t;
+                if (t > 0.02F) tendril(g, sx, sy, ex, ey, 3, now / 300F + k, alpha(0x0F6E73, 0.9F));
+                if (chance(6, dt)) this.add(Kind.SOUL, ex, ey, 0, -10, 0.6F, 1, 0xFF29DFEB, 0, true);
+            }
+            return;
+        }
+        if (this.once("land")) {
+            this.host.flash(0xB0FFFF);
+            this.host.shake(16);
+            sound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 1.0F);
+            this.burst(x, y, 40, 300, 0, 2, new int[]{0xFF29DFEB, 0xFFB0FFFF}, Kind.SOUL, true);
+        }
+        if (after < 0.6F) {
+            float f = after / 0.6F;
+            for (int k = 0; k < 3; k++) ring(g, x, y, 8 + (f + k * 0.12F) * W * 0.45F, alpha(k == 0 ? 0xFFFFFF : 0x29DFEB, Math.max(0, 1 - f - k * 0.15F)), 90, 3);
+        }
+    }
+
+    // the Ghast Mother's end-of-turn tear: a fireball drops from her eye in a long arc, a trail of burning tears, and
+    // bursts on its target
+    private void useGhastTear(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th) {
+        if (targets.isEmpty()) return;
+        float[] at = targets.getFirst();
+        float[] eye = onArt(src[0], src[1], tw, th, 0.36F, 0.30F);
+        if (!hit) {
+            float x = eye[0] + (at[0] - eye[0]) * t, y = eye[1] + (at[1] - eye[1]) * t - (float) Math.sin(t * Math.PI) * th * 0.8F;
+            if (chance(60, dt)) this.add(Kind.DROP, x, y, (rnd() - 0.5F) * 10, 20, 0.5F, 1.5F, 0xFFFF7A18, 300, true);
+            fireball(g, x, y, tw * 0.18F, now);
+            return;
+        }
+        if (this.once("hit")) {
+            this.host.shake(7);
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 1.4F, 0.5F);
+            this.burst(at[0], at[1], 30, 220, -40, 2, new int[]{0xFFFFB040, 0xFFFF6010, 0xFFFFE060}, Kind.DOT, true);
+            this.burst(at[0], at[1], 8, 80, -30, 5, new int[]{0xA0402010}, Kind.SMOKE, true);
+        }
+        float f = Math.min(1, (ms - lead) / 400F);
+        if (f < 1) ring(g, at[0], at[1], 6 + f * tw, alpha(0xFF8A20, 1 - f), 40, 3);
+        flames(g, at[0], at[1] + th * 0.5F, tw * 0.8F, th * 0.5F, now, Math.max(0, 1 - (ms - lead) / 800F), 13);
+    }
+
+    // the Volcano erupting (and blowing its top): lava bombs arc out of it to every unit it hits, the screen glowing
+    private void useEruption(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th, int W, int H) {
+        float heat = !hit ? t : Math.max(0, 1 - (ms - lead) / 700F);
+        g.fillGradient(0, 0, W, H, alpha(0x300800, 0.3F * heat), alpha(0xA03008, 0.3F * heat));
+        if (!hit) {
+            if (chance(30, dt)) this.add(Kind.SMOKE, src[0], src[1] - th * 0.3F, (rnd() - 0.5F) * 20, -40, 1.0F, 4, 0xA0302018, -8, true);
+            int k = 0;
+            for (float[] at : targets) {
+                float tt = Math.max(0, Math.min(1, t * 1.3F - (k++ % 5) * 0.06F));
+                float x = src[0] + (at[0] - src[0]) * tt, y = src[1] + (at[1] - src[1]) * tt - (float) Math.sin(tt * Math.PI) * H * 0.3F;
+                fireball(g, x, y, tw * 0.1F, now);
+            }
+            if (this.once("blow")) this.host.shake(5);
+            return;
+        }
+        if (this.once("hit")) {
+            this.host.shake(12);
+            this.host.flash(0xFF8030);
+            sound(SoundEvents.GENERIC_EXPLODE.value(), 0.7F, 0.8F);
+            sound(SoundEvents.LAVA_POP, 0.6F, 1.0F);
+            this.fountain(src[0], src[1] - th * 0.3F, 20, 300, 500, 2, new int[]{0xFFFF8A20, 0xFFFFD040}, Kind.DOT);
+            for (float[] at : targets) this.burst(at[0], at[1], 14, 160, 200, 2, new int[]{0xFFFF8A20, 0xFFFFD040, 0xFFFF4010}, Kind.DOT, true);
+        }
+        for (float[] at : targets) flames(g, at[0], at[1] + th * 0.5F, tw * 0.7F, th * 0.45F, now, heat, (long) at[0]);
+    }
+
+    // Warden's Heartbeat on its prey: the dark, its heart pounding (cyan rings off it), then the SONIC BOOM: a beam of
+    // rings tearing down onto it
+    private void useHeartbeat(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th, int W, int H) {
+        if (targets.isEmpty()) return;
+        float[] at = targets.getFirst();
+        float dark = !hit ? t : Math.max(0, 1 - (ms - lead) / 700F);
+        g.fill(0, 0, W, H, alpha(0x000408, 0.7F * dark));
+        if (!hit) {
+            int beat = (int) (t * 4);
+            if (this.once("b" + beat)) sound(SoundEvents.WARDEN_HEARTBEAT, 1.0F + beat * 0.1F, 1.0F);
+            float f = (t * 4) % 1;
+            ring(g, at[0], at[1], tw * 0.4F + f * tw, alpha(0x29DFEB, 1 - f), 50, 2);
+            PackScreen.glow(g, at[0], at[1], tw * (0.8F + 0.3F * (1 - f)), th * 0.6F, alpha(0x29DFEB, 0.3F * (1 - f)));
+            return;
+        }
+        if (this.once("boom")) {
+            this.host.shake(15);
+            this.host.flash(0xB0FFFF);
+            sound(SoundEvents.WARDEN_SONIC_BOOM, 1.0F, 1.0F);
+            this.burst(at[0], at[1], 40, 260, 0, 2, new int[]{0xFF29DFEB, 0xFFB0FFFF, 0xFFFFFFFF}, Kind.SOUL, true);
+        }
+        float f = Math.min(1, (ms - lead) / 500F);
+        if (f < 1) {
+            // the beam of rings from the top of the screen down onto it
+            for (int k = 0; k < 7; k++) ring(g, at[0], at[1] * (k / 7F), tw * 0.25F + k * 2, alpha(0x29DFEB, (1 - f) * (0.4F + k * 0.08F)), 30, 2);
+            line(g, at[0], 0, at[0], at[1], Math.max(1, (int) (6 * (1 - f))), alpha(0xB0FFFF, 1 - f));
+            ring(g, at[0], at[1], 8 + f * tw * 1.6F, alpha(0xFFFFFF, 1 - f), 60, 3);
+        }
+    }
+
+    // the Lost Miner's dig: his pickaxe hacks at the table, stone and ore flying, and three cards come up out of it
+    private void useDig(GuiGraphicsExtractor g, float[] src, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th) {
+        float bx = src[0], by = src[1] + th * 0.55F;
+        if (!hit) {
+            double ang = -0.9 + Math.abs(Math.sin(ms / 110.0)) * 1.4;
+            pickaxe(g, bx + tw * 0.3F, by - th * 0.4F, tw * 0.6F, (float) ang);
+            if (this.once("chip" + ms / 220)) {
+                sound(SoundEvents.STONE_HIT, 0.9F, 0.8F);
+                this.burst(bx, by, 8, 140, 380, 2, new int[]{0xFF7F7F7F, 0xFF5A5A5A, 0xFF60D8FF, 0xFFFFD060}, Kind.CHUNK, true);
+            }
+            return;
+        }
+        if (this.once("dug")) {
+            sound(SoundEvents.STONE_BREAK, 0.8F, 1.0F);
+            sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F, 0.6F);
+            this.burst(bx, by, 20, 200, 300, 2, new int[]{0xFFFFD060, 0xFF60D8FF, 0xFF40E060}, Kind.STAR, true);
+        }
+        float f = Math.min(1, (ms - lead) / 500F);
+        int a8 = (int) (255 * Math.max(0, Math.min(1, 2 - f * 2)));
+        for (int k = -1; k <= 1 && a8 > 0; k++) {
+            float cx = bx + k * tw * 0.45F, cy = by - f * th * (0.8F + (k == 0 ? 0.2F : 0));
+            g.fill((int) (cx - tw * 0.16F), (int) (cy - th * 0.22F), (int) (cx + tw * 0.16F), (int) (cy + th * 0.22F), (a8 << 24) | 0x3A2A5A);
+            g.fill((int) (cx - tw * 0.13F), (int) (cy - th * 0.19F), (int) (cx + tw * 0.13F), (int) (cy + th * 0.19F), (a8 << 24) | 0x7A5AB0);
+        }
+    }
+
+    // the Endless Minecart's run: it rockets across the table along its rails, sparks streaming, and a card flies off it
+    private void useCartRun(GuiGraphicsExtractor g, float[] src, long ms, long lead, float t, boolean hit, float dt, float th, int W) {
+        float railY = src[1] + th * 0.45F;
+        g.fill(0, (int) railY - 2, W, (int) railY - 1, 0xC0B0B0B8);
+        g.fill(0, (int) railY + 2, W, (int) railY + 3, 0xC0B0B0B8);
+        if (!hit) {
+            float x = -20 + (W + 40) * t;
+            // the cart: an iron box on wheels
+            g.fill((int) x - 12, (int) railY - 16, (int) x + 12, (int) railY - 2, 0xFF6A6A72);
+            g.fill((int) x - 10, (int) railY - 14, (int) x + 10, (int) railY - 8, 0xFF2A2A30);
+            g.fill((int) x - 9, (int) railY - 2, (int) x - 5, (int) railY + 2, 0xFF202020);
+            g.fill((int) x + 5, (int) railY - 2, (int) x + 9, (int) railY + 2, 0xFF202020);
+            if (chance(90, dt)) this.add(Kind.DOT, x - 10, railY, -60 - rnd() * 60, -20 - rnd() * 30, 0.35F, 1.5F, rnd() < 0.5F ? 0xFFFFC040 : 0xFFFF6040, 200, true);
+            return;
+        }
+        if (this.once("off")) {
+            sound(SoundEvents.ITEM_PICKUP, 0.8F, 1.0F);
+            this.burst(src[0], src[1], 16, 160, 100, 2, new int[]{0xFFFFC040, 0xFFFFFFFF}, Kind.STAR, true);
         }
     }
 

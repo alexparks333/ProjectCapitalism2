@@ -649,6 +649,34 @@
         }
       },
       {
+        "when": "lucky_card",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:custom_model_data",
+          "index": 1,
+          "cases": [
+            {
+              "when": "i",
+              "model": {
+                "type": "minecraft:model",
+                "model": "capitalism:item/skill_books/lucky_card_i"
+              }
+            },
+            {
+              "when": "ii",
+              "model": {
+                "type": "minecraft:model",
+                "model": "capitalism:item/skill_books/lucky_card_ii"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "capitalism:item/skill_books/lucky_card"
+          }
+        }
+      },
+      {
         "when": "revenants_bane",
         "model": {
           "type": "minecraft:model",

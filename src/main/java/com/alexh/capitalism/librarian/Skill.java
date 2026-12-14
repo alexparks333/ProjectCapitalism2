@@ -54,6 +54,8 @@ public enum Skill {
     REACHING_FURTHER("Reaching Further", 0x9A6AD0, false, true, "Reach {1 block|2 blocks} further when mining and building.", Attributes.BLOCK_INTERACTION_RANGE, 1.0, ADD_VALUE),
     ICE_IN_THE_PANTS("Ice In The Pants", 0x8FD8F0, false, false, "You never get hot."),
     HOT_PEPPER("Hot Pepper", 0xD8361E, false, false, "You never get cold."),
+    // card packs you open roll Rare-or-better 1.5x as often, numbered Epics too (cards/CardItems.LUCKY_CARD_LUCK)
+    LUCKY_CARD("Lucky Card", 0xFF70C8, false, true, "Luckier card packs: Rare and better cards, and numbered Epics, come 1.5 times as often."),
     // ── Blood Moon Books (timed: one night long, BLOOD_NIGHT_TICKS; rarer than lessons, a little less rare than traits;
     // the same from a Rough or a Delicate Book). Their effects are in SkillEffects. ──
     REVENANTS_BANE("Revenant's Bane", 0x9A1020, false, false, "Hit the Crimson Revenant 75% harder."),

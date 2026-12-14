@@ -67,6 +67,11 @@ public final class CardAbilities {
         return card == TradingCard.UNBROKEN_OAK;
     }
 
+    // only Ranged units can attack it (and they deal it double damage)
+    public static boolean flying(TradingCard card) {
+        return card == TradingCard.GHAST_MOTHER;
+    }
+
     // takes no damage back when it attacks
     public static boolean ranged(TradingCard card) {
         return card != null && card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
@@ -113,6 +118,11 @@ public final class CardAbilities {
             case VAMPIRE_BAT -> out.add("Lifesteal: the damage it deals when it attacks heals your player.");
             case BED -> out.add("Asleep: a unit can't attack the turn it's played. The Bed makes even Quick enemies sleep.");
             case OLD_CREEPER -> out.add("Deadly: a unit it hits dies, and so does one that attacks it up close (Ranged ones are safe).");
+            case GHAST_MOTHER -> out.add("Flying: only Ranged units can attack her, and they deal her double damage.");
+            case HEROBRINES_SHADOW -> out.add("Copy: it becomes the last spell your opponent cast (aimed like that spell). None cast yet: it can't be played.");
+            case WARDENS_HEARTBEAT -> out.add("Only playable if your opponent played 2 or more cards on their last turn. Spell-proof units are skipped.");
+            case LOST_MINER -> out.add("Dig: you pick from the top 3 cards of your deck. Out of time: picked at random. A card that can't be played goes to your hand.");
+            case ENDLESS_MINECART -> out.add("Lucky draw: 3 random units from every set, not your deck. Out of time: picked at random.");
             default -> {
             }
         }
@@ -229,6 +239,27 @@ public final class CardAbilities {
                     chest.swallowTurns = 0;
                     g.from(p, index, card, FX_BUFF);
                     g.event("Gulp! The Trapped Chest eats " + food.name() + ": +" + atk + "/+" + hp + "!", -1, -1);
+                }
+            }
+            case LOST_MINER -> g.minerDig(p, index);
+            case VOLCANO -> {
+                g.from(p, -10 - index, card, FX_BOOM);
+                g.say("The Volcano rumbles... it erupts at the start of " + (g.mine(p) ? "your" : g.name(p) + "'s") + " next 2 turns, then blows its top!");
+            }
+            case ENDLESS_MINECART -> {
+                g.from(p, -10 - index, card, FX_DRAW);
+                g.say("The Endless Minecart rattles in: 3 random units at the start of each of " + (g.mine(p) ? "your" : g.name(p) + "'s") + " turns, pick one.");
+            }
+            case WARDENS_HEARTBEAT -> {
+                int i = g.heartbeatTarget(p);
+                g.from(p, CardGamePacket.CAST, card, FX_CURSE);
+                if (i >= 0) {
+                    CardGame.Unit u = g.side(e).units.get(i);
+                    int before = u.hp;
+                    g.hurt(e, i, Math.max(1, u.hp));
+                    g.event(u.hp < before ? "Warden's Heartbeat: too much noise! The Warden takes " + u.name() + "." : u.name() + " shrugs off the spell!", -1, -1);
+                } else {
+                    g.say("Warden's Heartbeat: nothing for the Warden to take.");
                 }
             }
             case GUARDIANS_TROVE -> {
@@ -1103,6 +1134,16 @@ public final class CardAbilities {
                 g.draw(p, 1);
                 g.event(whose + "Mountain Goat: +3 hearts, and " + draws + " a card.", -1, -1);
             }
+            case GHAST_MOTHER -> {
+                int e = 1 - p;
+                if (!g.side(e).units.isEmpty()) {
+                    int i = g.random().nextInt(g.side(e).units.size());
+                    String name = g.side(e).units.get(i).name();
+                    g.from(p, index, card, FX_FIRE);
+                    g.hurt(e, i, 2);
+                    g.event(whose + "Ghast Mother cries a fireball: 2 damage to " + name + "!", -1, -1);
+                }
+            }
             case GENTLE_ENDERMAN, SNIFFER -> {
                 g.from(p, index, card, FX_DRAW);
                 g.draw(p, 1);
@@ -1172,6 +1213,16 @@ public final class CardAbilities {
 
     static void itemTurnStart(CardGame g, int p, int spot, TradingCard card) {
         switch (card) {
+            case VOLCANO -> {
+                // (its last turn: no rumble, it blows its top as it breaks: itemBroke)
+                CardGame.Item it = g.side(p).items[spot];
+                if (it != null && it.turns > 1) {
+                    g.from(p, -10 - spot, card, FX_BOOM);
+                    everyUnit(g, 1);
+                    g.event("The Volcano erupts: 1 damage to every unit!", -1, -1);
+                }
+            }
+            case ENDLESS_MINECART -> g.cartPick(p, spot);
             case ENDER_CHEST -> {
                 g.draw(p, 1);
                 g.from(p, -10 - spot, card, FX_DRAW);
@@ -1285,7 +1336,18 @@ public final class CardAbilities {
         }
     }
 
+    // damage to every unit on the table, both sides
+    static void everyUnit(CardGame g, int n) {
+        for (int side = 0; side < 2; side++) for (int i = 0; i < g.side(side).units.size(); i++) g.hurt(side, i, n);
+    }
+
     static void itemBroke(CardGame g, int p, int spot, TradingCard card, boolean destroyed) {
+        // the Volcano, its time up: it blows its top (broken early, it just goes out)
+        if (card == TradingCard.VOLCANO && !destroyed) {
+            g.from(p, -10 - spot, card, FX_BOOM);
+            everyUnit(g, 4);
+            g.event("The Volcano blows its top: 4 damage to every unit!", -1, -1);
+        }
         // the Chorus Plant, its time up: 2 Chorus Fruits into its owner's hand
         if (card == TradingCard.CHORUS_PLANT && !destroyed) {
             int n = 0;

@@ -20,7 +20,12 @@ public record CardGamePacket(List<Step> steps, String rival) implements CustomPa
     // head: the numbers
     public static final int YOU_LIFE = 0, YOU_NETHER = 1, YOU_MAX = 2, FOE_LIFE = 3, FOE_NETHER = 4, FOE_MAX = 5, YOU_DECK = 6, FOE_DECK = 7,
         FOE_HAND = 8, TURN = 9, OVER = 10, FIRST = 11, ATK_SIDE = 12, ATK_INDEX = 13, PLAYED = 14, PLAYED_SIDE = 15, COIN = 16, YOU_SLOTS = 17, FOE_SLOTS = 18,
-        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, MAT = 26, YOU_TURNS = 27, HEAD = 28;
+        SRC_SIDE = 19, SRC_INDEX = 20, SRC_CARD = 21, FX = 22, TGT_SIDE = 23, TGT_INDEX = 24, FOE = 25, MAT = 26, YOU_TURNS = 27,
+        PICK = 28, PICK_A = 29, PICK_B = 30, PICK_C = 31, FOE_SPELL = 32, FOE_PLAYED = 33, HEAD = 34;
+    // PICK: a pick waiting (cards/CardGame.PICK_...: 1 the Lost Miner's dig, 2 the Endless Minecart, 3 a free card's
+    // target); less than 0: the other player's picking. PICK_A-C: its cards (-1: none, or not yours to see).
+    // FOE_SPELL: the other side's last spell (Herobrine's Shadow copies it; -1 none); FOE_PLAYED: how many cards they
+    // played on their last turn (Warden's Heartbeat)
     // YOU_TURNS: how many turns you've had (this one too): how long your turn's timer is (CardGame.turnSeconds)
     // MAT: the table's mat (cards/CardTableBlock.MATS; 0 the classic one)
     // What made a step happen, for the screen to show it: SRC_SIDE/SRC_INDEX where it came from (a unit's index, -1
@@ -35,6 +40,8 @@ public record CardGamePacket(List<Step> steps, String rival) implements CustomPa
     public static final int READY = 1, FROZEN = 2, SMALL = 4, GUARD = 8, RANGED = 16, QUICK = 32, ASLEEP = 64, PASSIVE = 128, POISON = 256, WITHER = 512, PIERCE = 1024, SILENCED = 2048;
     // a Trapped Chest's meal: its own turns left before it's swallowed for good (1-3; 0: nothing inside), in bits 12-14
     public static final int SWALLOW_SHIFT = 12;
+    // flies (the Ghast Mother): only Ranged units can attack it
+    public static final int FLYING = 1 << 15;
     // items: for each side (you, then Shellby), each item spot: its card's ordinal (-1 empty), its turns left
 
     // over: 0 playing, 1 you won, 2 you lost, 3 a draw. marks: triples (side, unit or -1 for the player, amount:

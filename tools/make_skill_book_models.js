@@ -12,7 +12,7 @@ const lessons = {
   fishermans_patience: 'Fisherman’s Patience', stonemasons_guide: 'Stonemason’s Guide', first_aid_basics: 'First Aid Basics',
   trail_rations: 'Trail Rations', beekeepers_notes: 'Beekeeper’s Notes', lucky_librarian: 'Lucky Librarian',
   merchants_ledger: 'Merchant’s Ledger', brawlers_handbook: 'The Brawler’s Handbook', reaching_further: 'Reaching Further',
-  ice_in_the_pants: 'Ice In The Pants', hot_pepper: 'Hot Pepper'
+  ice_in_the_pants: 'Ice In The Pants', hot_pepper: 'Hot Pepper', lucky_card: 'Lucky Card'
 };
 const traits = ['iron_stomach', 'nimble', 'night_owl', 'bookworm', 'steady_aim', 'sure_footed', 'light_footed', 'deep_lungs',
   'born_miner', 'lucky_star', 'fast_learner', 'camel', 'used_to_hell', 'winter_survival'];

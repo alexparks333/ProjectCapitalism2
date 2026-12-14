@@ -16,37 +16,38 @@ x2, Radiant x3, and Lucky Librarian doubles that again (no cap). The tables belo
 Each percentage below is both steps multiplied together: the real chance that one written book is that book. Each
 column adds up to 100%.
 
-## Lessons (timed) — 23 books (16 common, 7 rare), plus 1 instant book (common) drawn with them
+## Lessons (timed) — 24 books (16 common, 8 rare), plus 1 instant book (common) drawn with them
 Read it and you get an effect. **Rough Book: level I for 1 Minecraft day (20 minutes). Delicate Book: level II (the
 numbers in brackets) for 2 days (40 minutes).** Gone on death, but milk and Totems don't clear them. Bookworm makes them last longer.
 
 | Lesson                 | Tier   | Effect: level I (level II)                                               | Rough | Delicate | Rough + Lucky Librarian | Delicate + Lucky Librarian |
 |------------------------|--------|--------------------------------------------------------------------------|-------|----------|-------------------------|----------------------------|
-| Running Club           | common | Walk 10% faster (20%)                                                    | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Swimming Lessons       | common | Swim 33% faster (66%)                                                    | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Soft Landings          | common | 25% less fall damage (50%)                                               | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Holding Your Breath    | common | Air lasts about twice as long underwater (3x)                            | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| The Angler's Almanac   | common | +1 Luck: better fishing and loot (+2)                                    | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Butchery Basics        | common | 25% chance of extra meat from animals you kill (50%)                     | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Lumberjack's Log       | common | Chop logs 25% faster (50%)                                               | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Archery Drills         | common | Your arrows hit 15% harder (30%)                                         | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Horse Whispering       | common | Horses you ride run 15% faster (30%)                                     | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Quiet Steps            | common | Mobs notice you from 20% closer (40%)                                    | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Fisherman's Patience   | common | Fish bite faster, like Lure I (Lure II)                                  | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Stonemason's Guide     | common | Stone, deepslate and other rock break 25% faster (50%)                   | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Trail Rations          | common | Sprinting makes you 30% less hungry (60%)                                | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Beekeeper's Notes      | common | Bees never get angry at you (same)                                       | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Ice In The Pants       | common | You never get hot (same)                                                 | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Hot Pepper             | common | You never get cold (same)                                                | 5.00% | 4.42%    | 4.95%                   | 3.79%                      |
-| Mining Monthly         | RARE   | Mine everything 15% faster (30%)                                         | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| Water Rationing        | RARE   | Thirst drains 25% slower (50%)                                           | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| First Aid Basics       | RARE   | Heal 25% faster on your own (50%)                                        | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| Lucky Librarian        | RARE   | Librarians only: books you write are twice as likely to be traits (same) | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| Merchant's Ledger      | RARE   | NPC shop prices 7.5% cheaper (15%)                                       | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| The Brawler's Handbook | RARE   | +1 attack damage (+2)                                                    | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
-| Reaching Further       | RARE   | Reach 1 block further when mining and building (2)                      | 2.00% | 1.77%    | 1.98%                   | 1.52%                      |
+| Running Club           | common | Walk 10% faster (20%)                                                    | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Swimming Lessons       | common | Swim 33% faster (66%)                                                    | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Soft Landings          | common | 25% less fall damage (50%)                                               | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Holding Your Breath    | common | Air lasts about twice as long underwater (3x)                            | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| The Angler's Almanac   | common | +1 Luck: better fishing and loot (+2)                                    | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Butchery Basics        | common | 25% chance of extra meat from animals you kill (50%)                     | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Lumberjack's Log       | common | Chop logs 25% faster (50%)                                               | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Archery Drills         | common | Your arrows hit 15% harder (30%)                                         | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Horse Whispering       | common | Horses you ride run 15% faster (30%)                                     | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Quiet Steps            | common | Mobs notice you from 20% closer (40%)                                    | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Fisherman's Patience   | common | Fish bite faster, like Lure I (Lure II)                                  | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Stonemason's Guide     | common | Stone, deepslate and other rock break 25% faster (50%)                   | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Trail Rations          | common | Sprinting makes you 30% less hungry (60%)                                | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Beekeeper's Notes      | common | Bees never get angry at you (same)                                       | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Ice In The Pants       | common | You never get hot (same)                                                 | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Hot Pepper             | common | You never get cold (same)                                                | 4.90% | 4.33%    | 4.85%                   | 3.71%                      |
+| Mining Monthly         | RARE   | Mine everything 15% faster (30%)                                         | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| Water Rationing        | RARE   | Thirst drains 25% slower (50%)                                           | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| First Aid Basics       | RARE   | Heal 25% faster on your own (50%)                                        | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| Lucky Librarian        | RARE   | Librarians only: books you write are twice as likely to be traits (same) | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| Merchant's Ledger      | RARE   | NPC shop prices 7.5% cheaper (15%)                                       | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| The Brawler's Handbook | RARE   | +1 attack damage (+2)                                                    | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| Reaching Further       | RARE   | Reach 1 block further when mining and building (2)                      | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
+| Lucky Card             | RARE   | Card packs you open: Rare and better cards, and numbered Epics, 1.5x as often (same) | 1.96% | 1.73%    | 1.94%                   | 1.49%                      |
 
-## Instant — 1 book (common, drawn with the lessons: same odds as a common lesson, 5.00% / 4.42% / 4.95% / 3.79%)
+## Instant — 1 book (common, drawn with the lessons: same odds as a common lesson, 4.90% / 4.33% / 4.85% / 3.71%)
 **A Fresh Start**: your body starts over. Diet back to the balanced head start, water full at the starting purity,
 body heat 70% and dry (`WellnessEvents.freshStart`). Happens once, right away, when read; Rough and Delicate are the same.
 
