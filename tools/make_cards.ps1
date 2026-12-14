@@ -65,7 +65,7 @@ function DrawBox($g, $b, [double]$s, [double]$ox, [double]$oy) {
         Face $g $tt $tr[0] $tr[1] $tr[2] $tr[3] (Proj $x0 $y1 $z0) (Proj $x1 $y1 $z0) (Proj $x0 $y1 $z1) $kTop $a $s $ox $oy
         return
     }
-    $t = Tex $b.t
+    $t = if ($b.fx) { FxTex $b.t $b.fx $(if ($b.face) { $b.face } else { @(($b.u + $b.d), ($b.v + $b.d), $b.w, $b.h) }) } else { Tex $b.t }
     $u = $b.u; $v = $b.v; $w = $b.w; $h = $b.h; $d = $b.d
     # the left side of the texture (u+d+w) is the box's +x side as we see it; the front is (u+d, v+d); the top (u+d, v)
     Face $g $t ($u + $d + $w) ($v + $d) $d $h (Proj $x1 $y1 $z1) (Proj $x1 $y1 $z0) (Proj $x1 $y0 $z1) $kSide $a $s $ox $oy
@@ -259,6 +259,82 @@ function SpiderBody([string]$t) {
     foreach ($z in -8, -4, 0, 3) { $out += (Bx $t 18 0 16 2 2 -15 4 $z); $out += (Bx $t 18 0 16 2 2 7 4 $z) }
     $out
 }
+
+# ── head looks: a mob's own texture changed so each card's head is its own (fx = @{...} on a box) ──
+#   hue (degrees round the colour wheel), sat (x), bright (x), tint '#RRGGBB' (multiplied), cracks n, broken n (chunks
+#   knocked out, dark holes), moss n, eyes '#RRGGBB' (the face's dark pixels lit that colour), cheeks '#RRGGBB',
+#   mask '#RRGGBB' (a band across the eyes, rows maskRows of the face), patch 'left'/'right' (an eyepatch and its strap),
+#   bandage 1 (a strip across the face), scar 1, seed
+function HslToRgb([double]$h, [double]$s, [double]$l) {
+    if ($s -le 0) { $v = [int][Math]::Round($l * 255); return @($v, $v, $v) }
+    $q = if ($l -lt 0.5) { $l * (1 + $s) } else { $l + $s - $l * $s }; $p = 2 * $l - $q
+    $out = @()
+    foreach ($t0 in @(($h / 360 + 1 / 3), ($h / 360), ($h / 360 - 1 / 3))) {
+        $t = $t0; if ($t -lt 0) { $t += 1 }; if ($t -gt 1) { $t -= 1 }
+        $c = if ($t -lt 1 / 6) { $p + ($q - $p) * 6 * $t } elseif ($t -lt 0.5) { $q } elseif ($t -lt 2 / 3) { $p + ($q - $p) * (2 / 3 - $t) * 6 } else { $p }
+        $out += [int][Math]::Max(0, [Math]::Min(255, [Math]::Round($c * 255)))
+    }
+    $out
+}
+function FxTex([string]$rel, $fx, $face) {
+    $key = $rel + '|' + (($fx.Keys | Sort-Object | ForEach-Object { "$_=$($fx[$_] -join ',')" }) -join ';')
+    if ($texCache.ContainsKey($key)) { return $texCache[$key] }
+    $src = Tex $rel
+    $bmp = New-Object Drawing.Bitmap $src.Width, $src.Height
+    $rnd = New-Object Random $(if ($fx.seed) { [int]$fx.seed } else { 7 })
+    $tint = if ($fx.tint) { C $fx.tint } else { $null }
+    for ($y = 0; $y -lt $src.Height; $y++) { for ($x = 0; $x -lt $src.Width; $x++) {
+        $c = $src.GetPixel($x, $y)
+        if ($c.A -eq 0) { continue }
+        if ($fx.hue -or $fx.sat -or $fx.bright) {
+            $h = ([double]$c.GetHue() + $(if ($fx.hue) { [double]$fx.hue } else { 0 })) % 360
+            $s = [Math]::Min(1.0, [double]$c.GetSaturation() * $(if ($fx.sat) { [double]$fx.sat } else { 1 }))
+            $l = [Math]::Min(1.0, [double]$c.GetBrightness() * $(if ($fx.bright) { [double]$fx.bright } else { 1 }))
+            $rgb = HslToRgb $h $s $l
+            $c = [Drawing.Color]::FromArgb($c.A, $rgb[0], $rgb[1], $rgb[2])
+        }
+        if ($tint) { $c = [Drawing.Color]::FromArgb($c.A, [int]($c.R * $tint.R / 255), [int]($c.G * $tint.G / 255), [int]($c.B * $tint.B / 255)) }
+        $bmp.SetPixel($x, $y, $c)
+    } }
+    $W = $src.Width; $H = $src.Height
+    function Put([int]$x, [int]$y, $c) { if ($x -ge 0 -and $y -ge 0 -and $x -lt $W -and $y -lt $H -and $bmp.GetPixel($x, $y).A -gt 0) { $bmp.SetPixel($x, $y, $c) } }
+    # the face: where the eyes and mouth are (u+d, v+d, w, h of the head box)
+    $fx0 = $face[0]; $fy0 = $face[1]; $fw = $face[2]; $fh = $face[3]
+    if ($fx.moss) { for ($n = 0; $n -lt [int]$fx.moss; $n++) { $x = $rnd.Next(0, $W); $y = $rnd.Next(0, [int]($H / 2)); $mc = @((C '#4A7A2A'), (C '#5E9434'), (C '#3A6020'))[$rnd.Next(0, 3)]; Put $x $y $mc; if ($rnd.Next(0, 2) -eq 0) { Put ($x + 1) $y $mc } } }
+    if ($fx.cracks) {
+        for ($n = 0; $n -lt [int]$fx.cracks; $n++) {
+            $x = $rnd.Next(0, $W); $y = $rnd.Next(0, [int]($H / 2))
+            for ($k = 0; $k -lt $rnd.Next(5, 10); $k++) { Put $x $y (C '#1A1612'); Put ($x + 1) $y (C '#3A342C'); $x += $rnd.Next(-1, 2); $y += 1 }
+        }
+    }
+    if ($fx.broken) {
+        for ($n = 0; $n -lt [int]$fx.broken; $n++) {
+            $x = $rnd.Next(0, $W - 2); $y = $rnd.Next(0, [int]($H / 2) - 2)
+            for ($a = 0; $a -lt 2; $a++) { for ($b = 0; $b -lt 2; $b++) { Put ($x + $a) ($y + $b) (C '#0E0C0A') } }
+            Put ($x + 2) $y (C '#5A544A'); Put $x ($y + 2) (C '#5A544A')
+        }
+    }
+    if ($fx.eyes) {
+        $ec = C $fx.eyes
+        for ($y = $fy0; $y -lt $fy0 + $fh; $y++) { for ($x = $fx0; $x -lt $fx0 + $fw; $x++) { $c = $bmp.GetPixel($x, $y); if ($c.A -gt 0 -and $c.GetBrightness() -lt 0.22) { $bmp.SetPixel($x, $y, $ec) } } }
+    }
+    if ($fx.mask) {
+        $mc = C $fx.mask; $rows = if ($fx.maskRows) { $fx.maskRows } else { @(2, 4) }
+        for ($y = $fy0 + $rows[0]; $y -lt $fy0 + $rows[1]; $y++) { for ($x = $fx0; $x -lt $fx0 + $fw; $x++) { $c = $bmp.GetPixel($x, $y); if ($c.GetBrightness() -lt 0.75) { $bmp.SetPixel($x, $y, $mc) } } }
+    }
+    if ($fx.patch) {
+        $px0 = if ($fx.patch -eq 'left') { $fx0 + 1 } else { $fx0 + $fw - 4 }
+        for ($x = $fx0; $x -lt $fx0 + $fw; $x++) { $bmp.SetPixel($x, $fy0 + 2, (C '#2A1A10')) }
+        for ($y = $fy0 + 2; $y -lt $fy0 + 5; $y++) { for ($x = $px0; $x -lt $px0 + 3; $x++) { $bmp.SetPixel($x, $y, (C '#141010')) } }
+    }
+    if ($fx.cheeks) { $cc = C $fx.cheeks; foreach ($x in @(($fx0), ($fx0 + 1), ($fx0 + $fw - 2), ($fx0 + $fw - 1))) { $bmp.SetPixel($x, $fy0 + $fh - 3, $cc) } }
+    if ($fx.bandage) { for ($k = 0; $k -lt $fw; $k++) { $x = $fx0 + $k; $y = $fy0 + [int]($k * ($fh - 2) / $fw); $bmp.SetPixel($x, $y, (C '#E8DCC0')); if ($y + 1 -lt $fy0 + $fh) { $bmp.SetPixel($x, $y + 1, (C '#C8B898')) } } }
+    if ($fx.scar) { for ($k = 0; $k -lt 4; $k++) { $bmp.SetPixel($fx0 + $fw - 3 + [int]($k / 2), $fy0 + 1 + $k, (C '#8A2A2A')) } }
+    $texCache[$key] = $bmp
+    $bmp
+}
+# a head with its own look
+function HeadFx([string]$t, $fx, [int]$w = 8, [int]$h = 8, [int]$d = 8) { $b = Head $t $w $h $d; $b.fx = $fx; $b.face = @($d, $d, $w, $h); $b }
 
 $Z = 'entity\zombie\'; $S = 'entity\skeleton\'
 $cards = [ordered]@{
@@ -1392,30 +1468,16 @@ if ($args[0] -eq 'compare') {
 # compare.png: the old one left, the new one right), the real cards untouched
 if ($args[0] -eq 'samples') {
     $G = 'entity\'
+    $CR = 'entity\creeper\creeper.png'; $PG = 'entity\piglin\piglin.png'; $EN = 'entity\enderman\enderman.png'; $PL = 'entity\illager\pillager.png'
     $samples = [ordered]@{
-        zombie = @{ kind = 'hostile'; scene = @{ sky = 'night'; floor = 'block\dirt.png'; floorTop = 'block\grass_block_top.png'; topTint = '#6AA84A'; hills = '#0C1420'; floorY = 80; shadow = 44
-            back = @(@{ f = @(@{ t = 'block\short_grass.png'; tint = '#5A9A3A' }); x = 22; y = 76; s = 1 }, @{ f = @(@{ t = 'block\short_grass.png'; tint = '#5A9A3A' }); x = 104; y = 76; s = 1 }) }
-            boxes = @(Humanoid "${G}zombie\zombie.png" -zombie); props = @(@{ f = @(@{ t = 'item\rotten_flesh.png' }); x = 96; y = 86; s = 1 }) }
-        skeleton = @{ kind = 'hostile'; scene = @{ sky = 'dusk'; floor = 'block\coarse_dirt.png'; floorTop = 'block\gravel.png'; hills = '#3A2A40'; floorY = 81; cx = 60; shadow = 36 }
-            boxes = @(SkeletonBody "${G}skeleton\skeleton.png"); props = @(@{ f = @(@{ t = 'item\bow.png' }); x = 86; y = 64; s = 1.5 }, @{ f = @(@{ t = 'item\arrow.png' }); x = 26; y = 82; s = 1 }, @{ f = @(@{ t = 'item\arrow.png' }); x = 36; y = 86; s = 1 }, @{ f = @(@{ t = 'item\bone.png' }); x = 100; y = 88; s = 1 }) }
-        creeper = @{ kind = 'hostile'; scene = @{ sky = 'day'; floor = 'block\dirt.png'; floorTop = 'block\grass_block_top.png'; topTint = '#7CBD5A'; hills = '#4E8A3E'; floorY = 80; shadow = 40
-            back = @(@{ f = @(@{ t = 'block\poppy.png' }); x = 24; y = 74; s = 1 }, @{ f = @(@{ t = 'block\dandelion.png' }); x = 100; y = 75; s = 1 }, @{ f = @(@{ t = 'block\short_grass.png'; tint = '#6AAE48' }); x = 88; y = 74; s = 1 }) }
-            boxes = @(CreeperBody "${G}creeper\creeper.png"); props = @(@{ f = @(@{ t = 'item\gunpowder.png' }); x = 30; y = 88; s = 1 }) }
-        enderman = @{ kind = 'hostile'; scene = @{ sky = 'end'; floor = 'block\end_stone.png'; floorY = 84; shadow = 30; max = 1.7 }
-            boxes = @((EndermanBody "${G}enderman\enderman.png" "${G}enderman\enderman_eyes.png") + @((Blk 'grass_block_top' 'grass_block_side' 'grass_block_side' | ForEach-Object { $_.w = 8; $_.h = 8; $_.d = 8; $_.x = 0; $_.y = 16; $_.z = 6; $_ })))
-            props = @(@{ f = @(@{ t = 'item\ender_pearl.png' }); x = 98; y = 88; s = 1 }) }
-        spider = @{ kind = 'hostile'; scene = @{ sky = 'cave'; wall = 'block\stone_bricks.png'; wallK = 0.7; light = '#FFE0A0'; floor = 'block\stone.png'; floorTop = 'block\cobblestone.png'; floorY = 82; shadow = 70; max = 1.6
-            back = @(@{ f = @(@{ t = 'block\cobweb.png' }); x = 22; y = 34; s = 1.5 }, @{ f = @(@{ t = 'block\cobweb.png' }); x = 106; y = 32; s = 1.2 }, @{ f = @(@{ t = 'block\torch.png' }); x = 90; y = 52; s = 1 }) }
-            boxes = @(SpiderBody "${G}spider\spider.png"); props = @(@{ f = @(@{ t = 'item\string.png' }); x = 24; y = 88; s = 1 }) }
-        potion_of_healing = @{ kind = 'spell'; scene = @{ sky = 'cave'; wall = 'block\bookshelf.png'; wallK = 0.5; light = '#FF8090'; floor = 'block\spruce_planks.png'; floorY = 84; shadow = 26; fy = 62; fs = 3
-            back = @(@{ f = @(@{ t = 'item\brewing_stand.png' }); x = 24; y = 74; s = 1.5 }, @{ f = @(@{ t = 'item\glistering_melon_slice.png' }); x = 102; y = 78; s = 1.2 }) }
-            flat = @(@{ t = 'item\potion_overlay.png'; tint = '#F82423' }, @{ t = 'item\potion.png' }) }
-        tnt = @{ kind = 'block'; scene = @{ sky = 'cave'; wall = 'block\stone.png'; wallK = 0.45; light = '#FFFFFF'; floor = 'block\stone.png'; floorTop = 'block\cobblestone.png'; floorY = 82; shadow = 40; max = 2.2
-            back = @(@{ f = @(@{ t = 'item\redstone.png' }); x = 26; y = 80; s = 1 }) }
-            boxes = @((Blk 'tnt_top' 'tnt_side' 'tnt_side')); props = @(@{ f = @(@{ t = 'item\flint_and_steel.png' }); x = 98; y = 84; s = 1.3 }) }
-        crafting_table = @{ kind = 'block'; scene = @{ sky = 'cave'; wall = 'block\spruce_planks.png'; wallK = 0.55; light = '#FFD890'; floor = 'block\oak_planks.png'; floorY = 82; shadow = 40; max = 2.2
-            back = @(@{ f = @(@{ t = 'item\iron_pickaxe.png' }); x = 26; y = 46; s = 1.2 }, @{ f = @(@{ t = 'item\iron_axe.png' }); x = 102; y = 46; s = 1.2 }) }
-            boxes = @((Blk 'crafting_table_top' 'crafting_table_front' 'crafting_table_side')); props = @(@{ f = @(@{ t = 'item\stick.png' }); x = 98; y = 88; s = 1 }) }
+        drunk_creeper = @{ kind = 'hostile'; tilt = 18; aura = '#FFB040'; boxes = @((HeadFx $CR @{ hue = -75; sat = 1.3; bright = 1.1; cheeks = '#FF4070'; eyes = '#7A1020' })) }
+        frost_creeper = @{ card = 'creeper'; kind = 'hostile'; aura = '#A0E0FF'; boxes = @((HeadFx $CR @{ hue = 95; sat = 1.1; eyes = '#E0F8FF' })) }
+        broken_creeper = @{ card = 'creeper'; kind = 'hostile'; boxes = @((HeadFx $CR @{ sat = 0.25; bright = 1.25; cracks = 16; broken = 22; seed = 4 })) }
+        mossy_creeper = @{ card = 'creeper'; kind = 'hostile'; boxes = @((HeadFx $CR @{ sat = 0.1; bright = 1.15; moss = 260; cracks = 6; eyes = '#FFD040'; seed = 9 })) }
+        piglin_thief = @{ kind = 'hostile'; aura = '#FFD040'; boxes = @((HeadFx $PG @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8)) }
+        scrapper = @{ kind = 'neutral'; boxes = @((HeadFx $PG @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8 @{ fx = @{ sat = 0.35; tint = '#C8B8A8' } })) }
+        void_walker = @{ kind = 'hostile'; aura = '#C040FF'; sky = @('#3A1858', '#0E0618'); boxes = @((HeadFx $EN @{ tint = '#B080FF'; cracks = 6; seed = 3 }), (Bx 'entity\enderman\enderman_eyes.png' 0 0 8 8 8 0 0 0 @{ glow = 1; fx = @{ hue = 40 } })) }
+        pillager_scout = @{ kind = 'hostile'; sky = @('#F8C890', '#B86A48'); boxes = @((HeadFx $PL @{ patch = 'right'; seed = 1 } 8 10 8), (Bx $PL 24 0 2 4 2 3 1 8)) }
     }
     $outDir = Join-Path $PSScriptRoot 'card_samples'
     if (-not (Test-Path $outDir)) { New-Item -ItemType Directory $outDir | Out-Null }
@@ -1424,9 +1486,10 @@ if ($args[0] -eq 'samples') {
     $cg = [Drawing.Graphics]::FromImage($cmp); $cg.Clear((C '#30343A')); $cg.InterpolationMode = 'NearestNeighbor'
     $n = 0
     foreach ($id in $samples.Keys) {
-        $face = DrawCard $id $samples[$id] (1000 + [Array]::IndexOf($keys, $id) * 37)
+        $as = if ($samples[$id].card) { $samples[$id].card } else { $id }
+        $face = DrawCard $as $samples[$id] (1000 + [Array]::IndexOf($keys, $as) * 37)
         $face.Save((Join-Path $outDir "$id.png"), [Drawing.Imaging.ImageFormat]::Png)
-        $old = [Drawing.Bitmap]::FromFile((Join-Path $guiOut "$id.png"))
+        $old = [Drawing.Bitmap]::FromFile((Join-Path $guiOut "$as.png"))
         # (not $px: PowerShell names ignore case, and $PX is the 3D projection)
         $cmpX = 8 + ($n % 2) * 530; $cmpY = 8 + [Math]::Floor($n / 2) * 360
         $cg.DrawImage($old, $cmpX, $cmpY, 256, 352); $cg.DrawImage($face, $cmpX + 262, $cmpY, 256, 352)
