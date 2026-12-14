@@ -30,12 +30,16 @@ public final class CardAbilities {
         ENEMY_UNIT,
         ANY_UNIT,
         // a unit or a player
-        ANY
+        ANY,
+        // an enemy unit or the enemy player
+        ENEMY
     }
 
     public static Target target(TradingCard card) {
         return switch (card) {
             case SPLASH_POTION_OF_HARMING -> Target.ANY_UNIT;
+            case LIGHTNING_STRIKE -> Target.ENEMY;
+            case BREEDING -> Target.FRIENDLY_UNIT;
             case HEROBRINE, LEVITATION, DRAGONS_BREATH, EXILE, ENDER_SNATCH, TRAPPED_CHEST, FIREBALL, NETHER_SILENCE, MACE_SLAM -> Target.ENEMY_UNIT;
             case FALLING_DRIPSTONE -> Target.ANY_UNIT;
             case POTION_OF_LEAPING, CHORUS_FRUIT, ELYTRA, RAW_IRON, EFFICIENCY_PICKAXE -> Target.FRIENDLY_UNIT;
@@ -75,7 +79,12 @@ public final class CardAbilities {
     // takes no damage back when it attacks
     public static boolean ranged(TradingCard card) {
         return card != null && card == TradingCard.SKELETON || card == TradingCard.STRAY || card == TradingCard.PILLAGER || card == TradingCard.BLAZE
-            || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED;
+            || card == TradingCard.SPIDER_JOCKEY || card == TradingCard.SNOW_GOLEM || card == TradingCard.BOGGED || card == TradingCard.ILLUSIONER;
+    }
+
+    // extra damage past the unit it attacks hits that unit's player (and Efficiency Pickaxe's Unit.trample)
+    public static boolean trample(TradingCard card) {
+        return card == TradingCard.RAVAGER || card == TradingCard.HOGLIN || card == TradingCard.ZOGLIN || card == TradingCard.ZOMBIE_HORSE || card == TradingCard.KILLER_BUNNY;
     }
 
     // not asleep the turn it's played
@@ -98,7 +107,7 @@ public final class CardAbilities {
         if (quick(card)) out.add("Quick: never asleep, attacks the turn it's played.");
         if (card.isPassive()) out.add("Passive: never attacks (unless Home Sweet Home stands).");
         switch (card) {
-            case RAVAGER, HOGLIN, EFFICIENCY_PICKAXE -> out.add("Trample: damage past the hearts of a unit it attacks hits that unit's player.");
+            case RAVAGER, HOGLIN, EFFICIENCY_PICKAXE, ZOMBIE_HORSE, KILLER_BUNNY -> out.add("Trample: damage past the hearts of a unit it attacks hits that unit's player.");
             case CAVE_SPIDER, BOGGED -> out.add("Poison: 1 damage at the start of each of its next 3 turns.");
             case AXOLOTL -> out.add("Play Dead: the first time it would die, it lives on 1 heart.");
             case CREAKING -> out.add("Spell-proof: spells can't hurt it.");
@@ -123,6 +132,12 @@ public final class CardAbilities {
             case WARDENS_HEARTBEAT -> out.add("Only playable if your opponent played 2 or more cards on their last turn. Spell-proof units are skipped.");
             case LOST_MINER -> out.add("Dig: you pick from the top 3 cards of your deck. Out of time: picked at random. A card that can't be played goes to your hand.");
             case ENDLESS_MINECART -> out.add("Lucky draw: 3 random units from every set, not your deck. Out of time: picked at random.");
+            case FOX -> out.add("Sneaky: it can attack anything, Guard or not.");
+            case SHEPHERD, FLETCHER, RAID_CAPTAIN -> out.add("Leader: the bonus is for good. Units that join later (played, summoned, taken) get it too while he's on your side.");
+            case FARMER -> out.add("Harvest: one card for each Passive unit of yours that dies (not Small ones, not erased).");
+            case BELL -> out.add("Fighters: your units that can attack (not Passive ones, unless Home Sweet Home stands).");
+            case ILLUSIONER -> out.add("Small: a Small unit's own Death Knell doesn't happen.");
+            case LIGHTNING_STRIKE -> out.add("Drop it on an enemy unit, or on the enemy player's name.");
             default -> {
             }
         }
@@ -134,6 +149,7 @@ public final class CardAbilities {
             case ENEMY_UNIT -> "an enemy unit";
             case ANY_UNIT -> "any unit";
             case ANY -> "a unit or a player";
+            case ENEMY -> "an enemy unit or the enemy player";
         } + " to cast it.");
         int slots = extraSlots(card);
         if (slots > 0) out.add("+" + slots + " unit spot while it stands.");
@@ -148,6 +164,57 @@ public final class CardAbilities {
         int e = 1 - p;
         String who = g.mine(p) ? "you" : g.name(p) + "";
         switch (card) {
+            case FLINT_AND_STEEL -> {
+                g.from(p, CardGamePacket.CAST, card, FX_FIRE);
+                g.hurt(e, -1, 2);
+                g.event("Flint and Steel! 2 damage to " + (g.mine(e) ? "you." : g.name(e) + "."), -1, -1);
+            }
+            case LIGHTNING_STRIKE -> {
+                g.from(p, CardGamePacket.CAST, card, FX_BOOM);
+                g.hurt(targetSide, targetIndex, 3);
+                g.event("Lightning Strike! 3 damage to " + (targetIndex < 0 ? (g.mine(targetSide) ? "you." : g.name(targetSide) + ".") : g.side(targetSide).units.get(targetIndex).name() + "."), -1, -1);
+            }
+            case BREEDING -> {
+                TradingCard kind = g.side(targetSide).units.get(targetIndex).card;
+                g.from(p, CardGamePacket.CAST, card, FX_HEAL);
+                int at = g.summon(p, kind, targetIndex + 1);
+                if (at >= 0) {
+                    g.at(p, at);
+                    g.event("Breeding: a baby " + kind.title + " joins " + (g.mine(p) ? "your" : g.name(p) + "'s") + " side!", -1, -1);
+                } else {
+                    g.say("Breeding: ...but there's no room.");
+                }
+            }
+            case SHEPHERD, FLETCHER, RAID_CAPTAIN -> {
+                CardGame.Unit me = findUnit(g, p, card, index);
+                int n = 0;
+                for (int i = 0; i < g.side(p).units.size(); i++) {
+                    CardGame.Unit u = g.side(p).units.get(i);
+                    int[] lift = lift(card, u);
+                    if (u == me || lift == null) continue;
+                    g.buff(p, i, lift[0], lift[1]);
+                    n++;
+                }
+                g.from(p, g.side(p).units.indexOf(me), card, FX_BUFF);
+                String what = card == TradingCard.SHEPHERD ? "Passive units +2 hearts" : card == TradingCard.FLETCHER ? "Ranged units +1/+1" : "other units +1/+1";
+                if (n > 0) g.event(card.title + ": " + (g.mine(p) ? "your " : g.name(p) + "'s ") + what + "!", -1, -1);
+                else g.say(card.title + ": " + (g.mine(p) ? "your " : g.name(p) + "'s ") + what + ", from now on.");
+            }
+            case ILLUSIONER -> {
+                int made = 0;
+                for (int k = 0; k < 2; k++) {
+                    int at = g.summon(p, TradingCard.ILLUSIONER, Math.min(index + 1 + k, g.side(p).units.size()));
+                    if (at < 0) break;
+                    CardGame.Unit m = g.side(p).units.get(at);
+                    m.small = true;
+                    m.atk = 2 + m.bonus();
+                    m.hp = 1 + m.ledHp;
+                    m.maxHp = 1 + m.ledHp;
+                    made++;
+                }
+                g.from(p, index, card, FX_CURSE);
+                g.say(made == 2 ? "Mirror Image! Two Small Illusioners appear. Which one is real?" : made == 1 ? "Mirror Image! A Small Illusioner appears (no room for two)." : "Mirror Image! ...but there's no room.");
+            }
             case FALLING_DRIPSTONE, MACE_SLAM -> {
                 CardGame.Unit u = g.side(targetSide).units.get(targetIndex);
                 g.from(p, CardGamePacket.CAST, card, card == TradingCard.MACE_SLAM ? FX_HIT : FX_ARROW);
@@ -498,8 +565,8 @@ public final class CardAbilities {
                     if (at < 0) break;
                     CardGame.Unit m = g.side(p).units.get(at);
                     m.atk = 1 + m.bonus();
-                    m.hp = 1;
-                    m.maxHp = 1;
+                    m.hp = 1 + m.ledHp;
+                    m.maxHp = 1 + m.ledHp;
                     if (!g.has(e, TradingCard.BED)) {
                         m.ready = true;
                         m.asleep = false;
@@ -594,8 +661,8 @@ public final class CardAbilities {
                     CardGame.Unit l = g.side(p).units.get(at);
                     l.small = true;
                     l.atk = 1 + l.bonus();
-                    l.hp = 2;
-                    l.maxHp = 2;
+                    l.hp = 2 + l.ledHp;
+                    l.maxHp = 2 + l.ledHp;
                     g.from(p, at, card, FX_NONE);
                     made++;
                 }
@@ -977,8 +1044,8 @@ public final class CardAbilities {
                     CardGame.Unit small = owner.units.get(at);
                     small.small = true;
                     small.atk = 1 + small.bonus();
-                    small.hp = 1;
-                    small.maxHp = 1;
+                    small.hp = 1 + small.ledHp;
+                    small.maxHp = 1 + small.ledHp;
                     g.from(p, at, card, FX_NONE);
                     g.say("A Small Slime bounces out!");
                 }
@@ -1049,8 +1116,8 @@ public final class CardAbilities {
                     CardGame.Unit small = owner.units.get(at);
                     small.small = true;
                     small.atk = 1 + small.bonus();
-                    small.hp = 1;
-                    small.maxHp = 1;
+                    small.hp = 1 + small.ledHp;
+                    small.maxHp = 1 + small.ledHp;
                     g.from(p, at, card, FX_FIRE);
                     made++;
                 }
@@ -1298,6 +1365,17 @@ public final class CardAbilities {
     // the end of its owner's turn
     static void itemTurnEnd(CardGame g, int p, int spot, TradingCard card) {
         CardGame.Side s = g.side(p);
+        // the Bell: +1 attack for each unit you have, one at a time to a random fighter (not a Passive one)
+        if (card == TradingCard.BELL) {
+            List<Integer> fighters = new ArrayList<>();
+            for (int i = 0; i < s.units.size(); i++) if (!s.units.get(i).card.isPassive() || s.units.get(i).homed) fighters.add(i);
+            if (!fighters.isEmpty()) {
+                int rings = s.units.size();
+                g.from(p, -10 - spot, card, FX_BUFF);
+                for (int k = 0; k < rings; k++) g.buff(p, fighters.get(g.random().nextInt(fighters.size())), 1, 0);
+                g.event("The Bell rings: +" + rings + " attack spread over " + (g.mine(p) ? "your" : g.name(p) + "'s") + " units!", -1, -1);
+            }
+        }
         // the Volcano: lava, 1 damage to every unit (both sides) at the end of each of its owner's turns, the one it's
         // played on too; at the start of the third it breaks and blows its top (itemBroke)
         if (card == TradingCard.VOLCANO) {
@@ -1421,8 +1499,8 @@ public final class CardAbilities {
             if (at >= 0) {
                 CardGame.Unit c = g.side(p).units.get(at);
                 c.atk = 3 + c.bonus();
-                c.hp = 3;
-                c.maxHp = 3;
+                c.hp = 3 + c.ledHp;
+                c.maxHp = 3 + c.ledHp;
                 g.from(p, at, TradingCard.CREAKING, FX_NONE);
                 g.say("The Creaking Heart wakes: a 3/3 Creaking joins " + (g.mine(p) ? "your" : g.name(p) + "'s") + " side!");
             }
@@ -1441,6 +1519,17 @@ public final class CardAbilities {
     // A unit joins side: the +attack of side's Torch (Ranged units) and Heavy Core (the Beacon and Home Sweet Home
     // are done where units come in)
     static void auras(CardGame g, int side, CardGame.Unit u) {
+        // the leaders on its side (not Silenced): Raid Captain, Fletcher, Shepherd. Theirs for good (Unit.ledAtk/ledHp)
+        for (CardGame.Unit l : new ArrayList<>(g.side(side).units)) {
+            if (l == u || l.ability() == null) continue;
+            int[] lift = lift(l.ability(), u);
+            if (lift == null) continue;
+            u.atk += lift[0];
+            u.hp += lift[1];
+            u.maxHp += lift[1];
+            u.ledAtk += lift[0];
+            u.ledHp += lift[1];
+        }
         if (!u.torched && ranged(u.card) && g.has(side, TradingCard.TORCH)) {
             u.torched = true;
             u.atk++;
@@ -1460,6 +1549,14 @@ public final class CardAbilities {
         if (!u.beacon && g.has(side, TradingCard.BEACON)) { u.beacon = true; u.atk++; }
         if (!u.homed && u.card.isPassive() && g.has(side, TradingCard.HOME_SWEET_HOME)) { u.homed = true; u.atk += HOME_ATK; }
         auras(g, side, u);
+    }
+
+    // what a leader gives a unit of its side: {attack, hearts}, or null if nothing
+    static int[] lift(TradingCard leader, CardGame.Unit u) {
+        if (leader == TradingCard.RAID_CAPTAIN) return new int[]{1, 1};
+        if (leader == TradingCard.FLETCHER && ranged(u.ability())) return new int[]{1, 1};
+        if (leader == TradingCard.SHEPHERD && u.card.isPassive()) return new int[]{0, 2};
+        return null;
     }
 
     // the strongest (most attack) unit of side's, -1 if none

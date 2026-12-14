@@ -85,6 +85,12 @@ public enum TradingCard {
     VOLCANO("volcano", "Volcano", Kind.BLOCK, 6, 0, 2, "Eruption", "End of your turn: 1 damage to every unit, both sides. The start of your third turn: it blows its top, 4 damage to every unit.", "The ground's been grumbling for weeks."),
     HEROBRINES_SHADOW("herobrines_shadow", "Herobrine's Shadow", Kind.SPELL, 4, 0, 0, "Mirror Dark", "Cast a copy of the last spell your opponent cast this game, for free.", "It saw what you did. It can do it too."),
     RAGING_CHARLES("raging_charles", "Raging Charles", Kind.NEUTRAL, 5, 5, 4, "Rampage", "Every time he kills a unit, you get a random spell.", "Nobody knows what set him off. Nobody asks."),
+    // the aggro, Ranged and Passive cards (2026-12-13): reach, a Guard-dodger, leaders that lift a kind of unit
+    FLINT_AND_STEEL("flint_and_steel", "Flint and Steel", Kind.SPELL, 1, 0, 0, "Spark", "2 damage to the enemy player.", "Small, cheap, and never stops being useful."),
+    FOX("fox", "Fox", Kind.NEUTRAL, 2, 2, 1, "Sneak Past", "Sneaky: can attack past Guards.", "In and out before anyone looks up."),
+    SHEPHERD("shepherd", "Shepherd", Kind.NEUTRAL, 3, 2, 3, "Tend the Flock", "Your Passive units get +2 hearts, and so do Passive units that join your side while he's here.", "Counts his sheep every night. Still awake."),
+    FLETCHER("fletcher", "Fletcher", Kind.NEUTRAL, 3, 1, 3, "Fresh Arrows", "Your Ranged units get +1/+1, and so do Ranged units that join your side while he's here.", "Every arrow fletched by hand. Every one."),
+    RAID_CAPTAIN("raid_captain", "Raid Captain", Kind.HOSTILE, 5, 4, 4, "Bad Omen", "Your other units get +1/+1, and so do units that join your side while he's here.", "Where the banner goes, the raid follows."),
     SSP_BURNING_SKULL("ssp_burning_skull", "The Burning Skull", Kind.ART, 0, 0, 0, "", "", "Painted by hand. Set alight by choice."),
     SSP_OVERWORLD_SUNSET("ssp_overworld_sunset", "Overworld Sunset", Kind.ART, 0, 0, 0, "", "", "Every adventure should end with a view like this."),
     SSP_THE_MINER("ssp_the_miner", "The Miner", Kind.ART, 0, 0, 0, "", "", "Before the legends, there was a pickaxe."),
@@ -140,6 +146,10 @@ public enum TradingCard {
     PLAGUE_VILLAGER("plague_villager", "Plague Villager", Kind.HOSTILE, 9, 7, 7, "Outbreak", "When played: destroy every unit with 2 attack or less, yours too.", "Nobody remembers who sneezed first."),
     LOST_MINER("lost_miner", "The Lost Miner", Kind.NEUTRAL, 7, 2, 2, "Which Way?", "When played: look at the top 3 cards of your deck. Play one for free, draw one, discard one.", "He's been down here since Tuesday. Which Tuesday, he isn't sure."),
     ENDLESS_MINECART("endless_minecart", "Endless Minecart", Kind.BLOCK, 5, 0, 3, "All Aboard", "The start of each of your turns: it brings 3 random units. Keep one in your hand.", "It's never stopped. Nobody remembers starting it."),
+    LIGHTNING_STRIKE("lightning_strike", "Lightning Strike", Kind.SPELL, 3, 0, 0, "Thunderbolt", "3 damage to an enemy unit or the enemy player.", "Never stand under a tree in a storm."),
+    ZOMBIE_HORSE("zombie_horse", "Zombie Horse", Kind.HOSTILE, 5, 5, 4, "Dead Gallop", "Trample: extra damage hits the player.", "It doesn't stop. It doesn't need to."),
+    FARMER("farmer", "Farmer", Kind.NEUTRAL, 3, 2, 3, "Harvest", "When a Passive unit of yours dies: draw a card.", "Nothing goes to waste on his farm."),
+    BELL("bell", "Bell", Kind.BLOCK, 5, 0, 2, "Ring the Bell", "End of your turn: +1 attack for each unit you have, spread at random over your fighters.", "When it rings, the whole village comes running."),
     // Miner Glory's Secret Rares (art cards, numbered past the set, collected, never played)
     SSP_END_AWAITS("ssp_end_awaits", "The End Awaits", Kind.ART, 0, 0, 0, "", "", "One sword. One dragon. One way home."),
     SSP_DEEP_LIGHT("ssp_deep_light", "Into the Deep", Kind.ART, 0, 0, 0, "", "", "Look up. The light is further than you think."),
@@ -195,6 +205,9 @@ public enum TradingCard {
     ALEX("alex", "Alex", Kind.NEUTRAL, 8, 6, 7, "Prepared", "When played: draw 2 cards.", "Steve's not the only one who came prepared."),
     GHAST_MOTHER("ghast_mother", "Ghast Mother", Kind.HOSTILE, 9, 4, 10, "Burning Tears", "Flying: only Ranged units can attack her, and they deal double damage. End of your turn: 2 damage to a random enemy unit.", "Every tear's a fireball. She cries a lot."),
     WARDENS_HEARTBEAT("wardens_heartbeat", "Warden's Heartbeat", Kind.SPELL, 6, 0, 0, "It Hears You", "Only if your opponent played 2 or more cards last turn: destroy their strongest unit.", "Too much noise. It's coming."),
+    KILLER_BUNNY("killer_bunny", "Killer Bunny", Kind.HOSTILE, 3, 4, 2, "Vicious Hop", "Trample: extra damage hits the player.", "Cute. Fluffy. Absolutely lethal."),
+    BREEDING("breeding", "Breeding", Kind.SPELL, 2, 0, 0, "Love Hearts", "Copy a Passive unit of yours: a fresh one joins your side. Drop it on one.", "Two wheat and a little patience."),
+    ILLUSIONER("illusioner", "Illusioner", Kind.HOSTILE, 5, 3, 4, "Mirror Image", "Ranged. When played: two 2/1 Small Illusioners join your side, Ranged too.", "Which one is real? Yes."),
     SSP_TECHNOBLADE("ssp_technoblade", "Technoblade Never Dies", Kind.ART, 0, 0, 0, "", "", "Long live the King."),
     SSP_CHICKEN_KING("ssp_chicken_king", "The Chicken King", Kind.ART, 0, 0, 0, "", "", "All hail. Bawk."),
     SSP_STREET_JOCKEY("ssp_street_jockey", "Street Art Jockey", Kind.ART, 0, 0, 0, "", "", "Found on a wall in Friendsville. Nobody saw who painted it."),
@@ -275,22 +288,22 @@ public enum TradingCard {
     // the Base Set's 54: 19 Common, 9 Uncommon, 18 Rare, 8 Epic; and past them its 3 Secret Rares
     public CardRarity rarity() {
         return switch (this) {
-            case WITCH, BLAZE, GHAST, ENDERMAN, PIGLIN, IRON_GOLEM, ENDER_CHEST, SHULKER_BOX, POTION_OF_SWIFTNESS -> CardRarity.UNCOMMON;
+            case WITCH, BLAZE, GHAST, ENDERMAN, PIGLIN, IRON_GOLEM, ENDER_CHEST, SHULKER_BOX, POTION_OF_SWIFTNESS, SHEPHERD -> CardRarity.UNCOMMON;
             case SPIDER_JOCKEY, CHICKEN_JOCKEY, WITHER_SKELETON, EVOKER, RAVAGER, PIGLIN_BRUTE, ELDER_GUARDIAN, SNOW_GOLEM, MOOSHROOM,
                  TOTEM_OF_UNDYING, BEACON, RESPAWN_ANCHOR, ENCHANTED_GOLDEN_APPLE, LINGERING_POISON, NETHERITE_SWORD, PHANTOM, SKELETON_HORSE, GUARDIAN,
-                 FALLING_DRIPSTONE, NETHER_SILENCE, PARCHED_COLOSSUS -> CardRarity.RARE;
+                 FALLING_DRIPSTONE, NETHER_SILENCE, PARCHED_COLOSSUS, FLETCHER -> CardRarity.RARE;
             case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE, FIREBALL,
                  THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK,
-                 VOLCANO, HEROBRINES_SHADOW, RAGING_CHARLES, LOST_MINER, ENDLESS_MINECART -> CardRarity.EPIC;
+                 VOLCANO, HEROBRINES_SHADOW, RAGING_CHARLES, LOST_MINER, ENDLESS_MINECART, RAID_CAPTAIN -> CardRarity.EPIC;
             case SSP_BURNING_SKULL, SSP_OVERWORLD_SUNSET, SSP_THE_MINER,
                  SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK -> CardRarity.SECRET;
             // Miner Glory: 14 Common, 9 Uncommon, 13 Rare, 9 Epic
-            case BOGGED, POLAR_BEAR, SMELT, CAVE_IN, FURNACE, CHEST_MINECART, ANVIL, MOB_SPAWNER, CAMPFIRE -> CardRarity.UNCOMMON;
+            case BOGGED, POLAR_BEAR, SMELT, CAVE_IN, FURNACE, CHEST_MINECART, ANVIL, MOB_SPAWNER, CAMPFIRE, LIGHTNING_STRIKE, ZOMBIE_HORSE, FARMER -> CardRarity.UNCOMMON;
             case WARDEN, ZOGLIN, CREAKING, SNIFFER, BREEZE, LUCKY_FIND, DIAMONDS, EFFICIENCY_PICKAXE, TRIAL_SPAWNER, HEAVY_CORE,
-                 MAGMA_CUBE, ALLAY, CREAKING_HEART, ZOMBIFIED_PIGLIN, SCULK_SHRIEKER, PLAGUE_VILLAGER -> CardRarity.RARE;
+                 MAGMA_CUBE, ALLAY, CREAKING_HEART, ZOMBIFIED_PIGLIN, SCULK_SHRIEKER, PLAGUE_VILLAGER, BELL -> CardRarity.RARE;
             // End Stone: 14 Common, 9 Uncommon, 14 Rare, 8 Epic
-            case PILLAGER_SCOUT, SHULKER_SENTRY, COPYCAT, TSUNAMI, MILK_BUCKET, LEVITATION, ELYTRA, END_CRYSTAL, BED -> CardRarity.UNCOMMON;
-            case PIGLIN_THIEF, VAMPIRE_BAT, WANDERING_TRADER, MAD_BREWER, DRAGON_EGG, VOID, DRAGONS_BREATH, ENDERMITE_SWARM, ENDER_CHEST_HEIST -> CardRarity.RARE;
+            case PILLAGER_SCOUT, SHULKER_SENTRY, COPYCAT, TSUNAMI, MILK_BUCKET, LEVITATION, ELYTRA, END_CRYSTAL, BED, BREEDING -> CardRarity.UNCOMMON;
+            case PIGLIN_THIEF, VAMPIRE_BAT, WANDERING_TRADER, MAD_BREWER, DRAGON_EGG, VOID, DRAGONS_BREATH, ENDERMITE_SWARM, ENDER_CHEST_HEIST, ILLUSIONER -> CardRarity.RARE;
             case UNDYING_CAPTAIN, LLAMA_CARAVAN, SKELETON_TRAP, BUSY_BEE, NIGHT_RUNNER, ENDER_SNATCH, CURSED_TOME, TRAPPED_CHEST, GHAST_MOTHER, WARDENS_HEARTBEAT -> CardRarity.EPIC;
             case END_CITY_LOOTER, CHORUS_PLANT, GRAVITY_FLIP, EXILE, ECHO_SHARD, MACE_SLAM, ALPHA_WOLF, ALEX -> CardRarity.RARE;
             case SSP_TECHNOBLADE, SSP_CHICKEN_KING, SSP_STREET_JOCKEY -> CardRarity.SECRET;

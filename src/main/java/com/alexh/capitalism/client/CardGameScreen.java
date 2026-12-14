@@ -327,6 +327,11 @@ public class CardGameScreen extends Screen {
         if (c.isItem()) return s.item(0, 0) < 0 || s.item(0, 1) < 0;
         TradingCard r = this.rules(c);
         if (r == null) return false;
+        if (r == TradingCard.BREEDING) {
+            if (s.units(0) >= s.get(YOU_SLOTS)) return false;
+            for (int i = 0; i < s.units(0); i++) if ((s.unit(0, i, 4) & PASSIVE) != 0) return true;
+            return false;
+        }
         if (r == TradingCard.WARDENS_HEARTBEAT) {
             if (s.get(FOE_PLAYED) < 2) return false;
             boolean prey = false;
@@ -360,12 +365,13 @@ public class CardGameScreen extends Screen {
     private boolean spellTarget(TradingCard spell, int side, int index) {
         TradingCard r = this.rules(spell);
         if (r == null) return false;
-        if (index < 0) return CardAbilities.target(r) == CardAbilities.Target.ANY;
+        if (index < 0) return CardAbilities.target(r) == CardAbilities.Target.ANY || (CardAbilities.target(r) == CardAbilities.Target.ENEMY && side == 1);
+        if (r == TradingCard.BREEDING && (side != 0 || index >= this.step.units(0) || (this.step.unit(0, index, 4) & PASSIVE) == 0)) return false;
         if (spell.isSpell() && index < this.step.units(side) && (this.step.unit(side, index, 4) & SILENCED) == 0 && CardAbilities.spellProof(TradingCard.values()[this.step.unit(side, index, 0)])) return false;
         if (index < this.step.units(side) && this.step.unit(side, index, 1) > CardAbilities.maxAttack(r)) return false;
         return switch (CardAbilities.target(r)) {
             case FRIENDLY_UNIT -> side == 0;
-            case ENEMY_UNIT -> side == 1;
+            case ENEMY_UNIT, ENEMY -> side == 1;
             case ANY_UNIT, ANY -> true;
             case NONE -> false;
         };

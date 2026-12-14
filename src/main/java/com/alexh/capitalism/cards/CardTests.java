@@ -16,6 +16,7 @@ public final class CardTests {
         GameTests.register("card_challenger_decks", CardTests::decks);
         GameTests.register("card_first_player_odds", CardTests::firstOdds);
         GameTests.register("card_new_epics", CardTests::newEpics);
+        GameTests.register("card_new_cards", CardTests::newCards);
     }
 
     private CardTests() {
@@ -51,6 +52,124 @@ public final class CardTests {
     private static boolean onTable(CardGame g, int side, TradingCard c) {
         for (CardGame.Unit u : g.side(side).units) if (u.card == c) return true;
         return false;
+    }
+
+    // a unit already on side's table, awake
+    private static CardGame.Unit put(CardGame g, int side, TradingCard card) {
+        CardGame.Unit u = new CardGame.Unit(card);
+        u.ready = true;
+        g.side(side).units.add(u);
+        return u;
+    }
+
+    // The aggro, Ranged and Passive cards (2026-12-13), one by one
+    private static void newCards(GameTests.Checks c) {
+        // Flint and Steel: 2 to the enemy player
+        CardGame g = table(List.of(), List.of(TradingCard.FLINT_AND_STEEL));
+        g.testPlay(0, 0, -1, -1);
+        c.check(g.side(1).life == CardGame.START_HP - 2, "Flint and Steel: 2 damage to the enemy player (" + g.side(1).life + ")");
+
+        // Lightning Strike: the enemy player, or an enemy unit; never your own
+        g = table(List.of(), List.of(TradingCard.LIGHTNING_STRIKE, TradingCard.LIGHTNING_STRIKE, TradingCard.LIGHTNING_STRIKE));
+        put(g, 0, TradingCard.PIG);
+        put(g, 1, TradingCard.IRON_GOLEM);
+        g.testPlay(0, 0, 0, 0);
+        c.check(g.side(0).hand.size() == 3 && g.side(0).units.getFirst().hp == 3, "Lightning Strike: can't hit your own unit");
+        g.testPlay(0, 0, 1, -1);
+        c.check(g.side(1).life == CardGame.START_HP - 3, "Lightning Strike: 3 to the enemy player (" + g.side(1).life + ")");
+        g.testPlay(0, 0, 1, 0);
+        c.check(g.side(1).units.getFirst().hp == 8 - 3, "Lightning Strike: 3 to an enemy unit");
+
+        // the Fox: past a Guard, straight at the player
+        g = CardGame.testGame();
+        put(g, 0, TradingCard.FOX);
+        put(g, 1, TradingCard.ZOMBIE);
+        g.testAttack(0, 0, -1);
+        c.check(g.side(1).life == CardGame.START_HP - 2, "Fox: attacks the player past a Guard (" + g.side(1).life + ")");
+        g = CardGame.testGame();
+        put(g, 0, TradingCard.SPIDER);
+        put(g, 1, TradingCard.ZOMBIE);
+        g.testAttack(0, 0, -1);
+        c.check(g.side(1).life == CardGame.START_HP, "...a Spider can't");
+
+        // Trample: the Zombie Horse and the Killer Bunny
+        for (TradingCard t : List.of(TradingCard.ZOMBIE_HORSE, TradingCard.KILLER_BUNNY)) {
+            g = CardGame.testGame();
+            put(g, 0, t);
+            put(g, 1, TradingCard.SPIDER);
+            g.testAttack(0, 0, 0);
+            c.check(g.side(1).life == CardGame.START_HP - (t.power - 1), t.title + ": Trample, " + (t.power - 1) + " through to the player (" + g.side(1).life + ")");
+        }
+
+        // the Raid Captain: the ones there, and the ones that come later (a Small summon too)
+        g = table(List.of(), List.of(TradingCard.RAID_CAPTAIN, TradingCard.ILLUSIONER));
+        CardGame.Unit zombie = put(g, 0, TradingCard.ZOMBIE);
+        g.testPlay(0, 0, 1, -1);
+        CardGame.Unit captain = g.side(0).units.get(1);
+        c.check(zombie.atk == 3 && zombie.hp == 4 && captain.atk == 4 && captain.hp == 4, "Raid Captain: the Zombie +1/+1, not himself (" + zombie.atk + "/" + zombie.hp + ")");
+        g.testEndTurn(0);
+        g.testEndTurn(1);
+        g.testPlay(0, 0, 2, -1);
+        c.check(g.side(0).units.size() == 5, "Illusioner: two Small Illusioners join (" + g.side(0).units.size() + " units)");
+        int smalls = 0;
+        for (CardGame.Unit u : g.side(0).units) {
+            if (u.card == TradingCard.ILLUSIONER && !u.small) c.check(u.atk == 4 && u.hp == 5, "Raid Captain: the Illusioner played later +1/+1 (" + u.atk + "/" + u.hp + ")");
+            if (u.small) {
+                smalls++;
+                c.check(u.atk == 3 && u.hp == 2 && CardAbilities.ranged(u.ability()), "Raid Captain: a Small Illusioner keeps it, 3/2 and Ranged (" + u.atk + "/" + u.hp + ")");
+            }
+        }
+        c.check(smalls == 2, "Illusioner: 2 Small ones");
+
+        // the Fletcher: Ranged units only
+        g = table(List.of(), List.of(TradingCard.FLETCHER));
+        CardGame.Unit skeleton = put(g, 0, TradingCard.SKELETON);
+        zombie = put(g, 0, TradingCard.ZOMBIE);
+        g.testPlay(0, 0, 2, -1);
+        c.check(skeleton.atk == 3 && skeleton.hp == 3 && zombie.atk == 2 && zombie.hp == 3, "Fletcher: the Skeleton +1/+1, the Zombie nothing");
+
+        // the Shepherd: Passive units +2 hearts, also one that comes later
+        g = table(List.of(), List.of(TradingCard.SHEPHERD, TradingCard.COW));
+        CardGame.Unit pig = put(g, 0, TradingCard.PIG);
+        g.testPlay(0, 0, 1, -1);
+        g.testPlay(0, 0, 2, -1);
+        c.check(pig.hp == 5 && g.side(0).units.get(2).hp == 6, "Shepherd: the Pig 3 -> 5 hearts, a Cow played after 4 -> 6");
+
+        // a Silenced leader gives nothing more
+        g = table(List.of(), List.of(TradingCard.ZOMBIE));
+        put(g, 0, TradingCard.RAID_CAPTAIN);
+        g.side(0).units.getFirst().silenced = true;
+        g.testPlay(0, 0, 1, -1);
+        c.check(g.side(0).units.get(1).atk == 2, "Raid Captain Silenced: no more bonus");
+
+        // the Farmer: a Passive unit of his side dies, a card
+        g = table(List.of(TradingCard.ZOMBIE, TradingCard.ZOMBIE), List.of(TradingCard.SPLASH_POTION_OF_HARMING));
+        put(g, 0, TradingCard.FARMER);
+        put(g, 0, TradingCard.PIG);
+        g.testPlay(0, 0, 0, 1);
+        c.check(!onTable(g, 0, TradingCard.PIG) && g.side(0).hand.size() == 1, "Farmer: the Pig dies, a card drawn (" + g.side(0).hand + ")");
+
+        // the Bell: +1 attack per unit, over the fighters (the Pig gets none)
+        g = table(List.of(), List.of(TradingCard.BELL));
+        CardGame.Unit z1 = put(g, 0, TradingCard.ZOMBIE), z2 = put(g, 0, TradingCard.ZOMBIE);
+        pig = put(g, 0, TradingCard.PIG);
+        g.testPlay(0, 0, 0, 0);
+        g.testEndTurn(0);
+        c.check(z1.atk + z2.atk == 4 + 3 && pig.atk == 0, "Bell: +3 attack (3 units) spread over the 2 Zombies (" + z1.atk + ", " + z2.atk + ", Pig " + pig.atk + ")");
+
+        // Breeding: a fresh Passive copy; not on a fighter, not with a full row
+        g = table(List.of(), List.of(TradingCard.BREEDING, TradingCard.BREEDING));
+        put(g, 0, TradingCard.ZOMBIE);
+        CardGame.Unit cow = put(g, 0, TradingCard.COW);
+        cow.hp = 1;
+        g.testPlay(0, 0, 0, 0);
+        c.check(g.side(0).units.size() == 2, "Breeding: not on a Zombie");
+        g.testPlay(0, 0, 0, 1);
+        c.check(g.side(0).units.size() == 3 && g.side(0).units.get(2).card == TradingCard.COW && g.side(0).units.get(2).hp == 4, "Breeding: a fresh Cow beside it (4 hearts)");
+        g = table(List.of(), List.of(TradingCard.BREEDING));
+        for (int i = 0; i < 5; i++) put(g, 0, TradingCard.PIG);
+        g.testPlay(0, 0, 0, 0);
+        c.check(g.side(0).units.size() == 5 && g.side(0).hand.size() == 1, "Breeding: not with a full row");
     }
 
     // The Epics added 2026-12-13, rule by rule (the Lost Miner's every case, the Endless Minecart, Herobrine's Shadow,

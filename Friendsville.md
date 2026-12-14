@@ -322,6 +322,12 @@ game is played on the classic mat.
 | Volcano | 6 | item, 2 turns | End of your turn (the one it's played on too): 1 damage to EVERY unit, both sides; the start of your third turn it breaks and blows its top: 4 to every unit, clearing the table (destroyed early: no eruption) |
 | Herobrine's Shadow | 4 | spell | Casts a copy of the last spell your opponent cast this game, for free (only the 4 for the Shadow); can't be cast before they've cast one; aimed like that spell (`CardGame.rules`); a Shadow never copies a Shadow |
 | Raging Charles (a Steve-like skin) | 5 | 5/4 | Rampage: every time he kills a unit (attacking, or hitting back while he survives) a random non-Epic spell goes into your hand (`CardGame.rampage`; lost if the hand is full) |
+| **Added 2026-12-13 for aggro, Ranged and Passive decks** (heads from the vanilla textures) | | | |
+| Flint and Steel | 1 | spell | 2 damage to the enemy player |
+| Fox | 2 | 2/1 | Sneaky: attacks past Guards (`Unit.pierces`) |
+| Shepherd (Uncommon) | 3 | 2/3 | Leader: your Passive units +2 hearts (see **Leaders** below) |
+| Fletcher (Rare) | 3 | 1/3 | Leader: your Ranged units +1/+1 |
+| Raid Captain (Epic; a Pillager head until the user's art) | 5 | 4/4 | Leader: your other units +1/+1 |
 
 **Set 2, Miner Glory** (`CardSet.MINER_GLORY`, the cards from `SILVERFISH` on in `TradingCard`; set mark a pickaxe; 14
 Common, 9 Uncommon, 13 Rare, 9 Epic; card draw at every rarity, many end-of-turn effects). Their words are in
@@ -348,6 +354,10 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
 | The Lost Miner (Epic) | 7 | 2/2 | When played: the top 3 cards of your deck come up; pick one to PLAY for free, one to DRAW, the last is discarded. Only 2 left: play one, draw the other; 1: it's played; none: nothing. Out of time: picked at random (see **Picks** below) |
 | Endless Minecart (Epic) | 5 | item, 3 turns | The start of each of your turns: 3 random units come up (not from your deck: any set's non-Epic units, an Epic 1 time in 20 per card, never a Secret/Ultra Rare); keep one in your hand (full hand: it rolls away) |
+| Lightning Strike (Uncommon) | 3 | spell | 3 damage to an enemy unit or the enemy player (drop it on their name: `Target.ENEMY`) |
+| Zombie Horse (Uncommon) | 5 | 5/4 | Trample |
+| Farmer (Uncommon) | 3 | 2/3 | A Passive unit of his side dies (not erased, not Small): draw a card (one per Farmer) |
+| Bell (Rare) | 5 | item, 2 turns | End of your turn: +1 attack for each unit you have, one at a time to a random fighter (not Passive ones, unless Home Sweet Home) |
 
 Its **Secret Rares** (the user's art, numbered past the set): The End Awaits, Into the Deep, Note Block Kid (names are Claude's; The Key Keeper was taken out, 2026-12-13: its art is still in tools/epic_art).
 
@@ -427,6 +437,14 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Alex | R | 8 | 6/7 | When played: draw 2 cards |
 | Ghast Mother | Epic | 9 | 4/10 | **Flying**: only Ranged units can attack her (spells still can), and they deal her double damage. End of your turn: a fireball tear, 2 damage to a random enemy unit |
 | Warden's Heartbeat | Epic | 6 | spell | Only if your opponent played 2 or more cards on their last turn: destroy their strongest unit (most attack, then most hearts; one spells can't target is skipped) |
+| Killer Bunny | Common | 3 | 4/2 | Trample |
+| Breeding | Uncommon | 2 | spell | A fresh copy of a Passive unit of yours joins beside it (needs a free spot) |
+| Illusioner | Rare | 5 | 3/4 | Ranged. When played: two 2/1 Small Illusioners, Ranged too (Small: no Death Knell of their own) |
+
+**Leaders** (Shepherd, Fletcher, Raid Captain; `CardAbilities.lift`, `auras`): when played, the units of their side that
+fit get the bonus; so does every unit that joins that side while the leader stands (played, summoned, a Small one,
+taken with Ender Snatch). The bonus is theirs for good (`Unit.ledAtk/ledHp`, kept when a summon sets its stats): the
+leader dying doesn't take it back. A Silenced leader gives no more.
 
 **Picks** (the Lost Miner, the Endless Minecart; `CardGame.Pick`): the cards come up over the table for that player only
 (the other sees "X is picking..."), with the turn clock still running. The Miner: click the one to PLAY, then the one to

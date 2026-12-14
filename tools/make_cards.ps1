@@ -691,6 +691,19 @@ $cards = [ordered]@{
     endless_minecart = @{ kind = 'block'; epic = 'endless_minecart.png'; crop = @(184, 0, 332, 465) }
     ghast_mother    = @{ kind = 'hostile'; epic = 'ghast_mother.png'; crop = @(76, 0, 448, 626) }
     wardens_heartbeat = @{ kind = 'spell'; epic = 'wardens_heartbeat.png'; crop = @(153, 0, 354, 495) }
+    # the aggro, Ranged and Passive cards (2026-12-13)
+    flint_and_steel = @{ kind = 'spell'; flat = @(@{ t = 'item\flint_and_steel.png' }) }
+    fox             = @{ kind = 'neutral'; boxes = @((Bx 'entity\fox\fox.png' 1 5 8 6 6 0 0 0), (Bx 'entity\fox\fox.png' 8 1 2 2 1 0 6 4), (Bx 'entity\fox\fox.png' 15 1 2 2 1 6 6 4), (Bx 'entity\fox\fox.png' 6 18 4 2 3 2 0 6)) }
+    shepherd        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\shepherd.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\shepherd.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
+    fletcher        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\fletcher.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\fletcher.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
+    raid_captain    = @{ kind = 'hostile'; aura = '#FF5040'; boxes = @((Head 'entity\illager\pillager.png' 8 10 8), (Bx 'entity\illager\pillager.png' 24 0 2 4 2 3 1 8)) }
+    lightning_strike = @{ kind = 'spell'; sky = @('#3A3A60', '#0A0A18'); flat = @(@{ t = 'block\lightning_rod.png' }) }
+    zombie_horse    = @{ kind = 'hostile'; boxes = @((Bx 'entity\horse\horse_zombie.png' 0 35 4 6 7 1 0 0), (Bx 'entity\horse\horse_zombie.png' 0 13 6 5 7 0 6 0), (Bx 'entity\horse\horse_zombie.png' 0 25 4 5 5 1 6 7), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 0.5 11 0), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 3.5 11 0)) }
+    farmer          = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\farmer.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\farmer.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
+    bell            = @{ kind = 'block'; flat = @(@{ t = 'item\bell.png' }) }
+    killer_bunny    = @{ kind = 'hostile'; boxes = @((Bx 'entity\rabbit\rabbit_caerbannog.png' 0 16 5 4 5 0 0 0)) }
+    breeding        = @{ kind = 'spell'; flat = @(@{ t = 'item\wheat.png' }) }
+    illusioner      = @{ kind = 'hostile'; aura = '#60A0FF'; boxes = @((Head 'entity\illager\illusioner.png' 8 10 8), (Bx 'entity\illager\illusioner.png' 24 0 2 4 2 3 1 8)) }
 }
 
 # ── the head look (the user's pick, 2026-12): no props round the icon; each card's own head (fx) where two share a mob,
@@ -705,6 +718,7 @@ $restyle = [ordered]@{
     scrapper = @{ bg = 'sparks'; fx = @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } }
     piglin_thief = @{ bg = 'gold'; fx = @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } }
     pillager_scout = @{ fx = @{ patch = 'right'; seed = 1 } }
+    raid_captain = @{ bg = 'flames' }; illusioner = @{ bg = 'stars' }; breeding = @{ bg = 'hearts' }; lightning_strike = @{ bg = 'lightning' }
     evoker = @{ bg = 'runes'; fx = @{ hue = 25; sat = 0.8; eyes = '#C070FF'; seed = 4 } }
     mad_brewer = @{ bg = 'bubbles'; fx = @{ hue = 110; sat = 1.2; eyes = '#80FF40'; seed = 8 } }
 }
@@ -764,29 +778,29 @@ $rarities = @{
     secret   = @{ c = (C '#FF70C8'); d = (C '#FFFFFF') }
     ultra    = @{ c = (C '#FFB040'); d = (C '#5A3008') }
 }
-$rarityOf = @{ witch = 'uncommon'; blaze = 'uncommon'; ghast = 'uncommon'; enderman = 'uncommon'; piglin = 'uncommon'; iron_golem = 'uncommon'; ender_chest = 'uncommon'; shulker_box = 'uncommon'; potion_of_swiftness = 'uncommon' }
+$rarityOf = @{ shepherd = 'uncommon'; witch = 'uncommon'; blaze = 'uncommon'; ghast = 'uncommon'; enderman = 'uncommon'; piglin = 'uncommon'; iron_golem = 'uncommon'; ender_chest = 'uncommon'; shulker_box = 'uncommon'; potion_of_swiftness = 'uncommon' }
 foreach ($r in 'spider_jockey', 'chicken_jockey', 'wither_skeleton', 'evoker', 'ravager', 'piglin_brute', 'elder_guardian', 'snow_golem', 'mooshroom',
-    'totem_of_undying', 'beacon', 'respawn_anchor', 'enchanted_golden_apple', 'lingering_poison', 'netherite_sword') { $rarityOf[$r] = 'rare' }
-foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak', 'fireball', 'volcano', 'herobrines_shadow', 'raging_charles', 'lost_miner', 'endless_minecart') { $rarityOf[$r] = 'epic' }
+    'totem_of_undying', 'beacon', 'respawn_anchor', 'enchanted_golden_apple', 'lingering_poison', 'netherite_sword', 'fletcher') { $rarityOf[$r] = 'rare' }
+foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak', 'fireball', 'volcano', 'herobrines_shadow', 'raging_charles', 'lost_miner', 'endless_minecart', 'raid_captain') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_burning_skull', 'ssp_overworld_sunset', 'ssp_the_miner', 'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block') { $rarityOf[$r] = 'secret' }
-foreach ($r in 'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire') { $rarityOf[$r] = 'uncommon' }
+foreach ($r in 'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire', 'lightning_strike', 'zombie_horse', 'farmer') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core',
-    'phantom', 'skeleton_horse', 'guardian', 'magma_cube', 'allay', 'creaking_heart') { $rarityOf[$r] = 'rare' }
+    'phantom', 'skeleton_horse', 'guardian', 'magma_cube', 'allay', 'creaking_heart', 'bell') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'falling_dripstone', 'nether_silence', 'parched_colossus', 'zombified_piglin', 'sculk_shrieker', 'plague_villager', 'mace_slam', 'alpha_wolf', 'alex') { $rarityOf[$r] = 'rare' }
 # Miner Glory's cards (their set mark: a pickaxe, not the shell)
 $minerGlory = @('silverfish', 'bat', 'cave_spider', 'axolotl', 'goat', 'armadillo', 'copper_golem', 'glow_squid', 'hoglin', 'strip_mine', 'coal', 'raw_iron', 'torch', 'rail',
     'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire',
     'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core', 'magma_cube', 'allay', 'creaking_heart',
     'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'unbroken_oak', 'zombified_piglin', 'sculk_shrieker', 'plague_villager',
-    'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'lost_miner', 'endless_minecart')
+    'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'lost_miner', 'endless_minecart', 'lightning_strike', 'zombie_horse', 'farmer', 'bell')
 # End Stone's cards (their set mark: an End Stone block)
-$endStone = @('endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
+$endStone = @('killer_bunny', 'breeding', 'illusioner', 'endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
     'eye_of_ender', 'splash_regeneration', 'golden_carrot_feast', 'end_rod', 'purpur_pillar', 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami',
     'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed', 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg',
     'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist', 'undying_captain',
     'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard', 'ender_snatch', 'cursed_tome', 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey', 'time_forgotten', 'trapped_chest', 'mace_slam', 'alpha_wolf', 'alex', 'ghast_mother', 'wardens_heartbeat')
-foreach ($r in 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami', 'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed') { $rarityOf[$r] = 'uncommon' }
-foreach ($r in 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg', 'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist') { $rarityOf[$r] = 'rare' }
+foreach ($r in 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami', 'milk_bucket', 'levitation', 'elytra', 'end_crystal', 'bed', 'breeding') { $rarityOf[$r] = 'uncommon' }
+foreach ($r in 'piglin_thief', 'vampire_bat', 'wandering_trader', 'mad_brewer', 'dragon_egg', 'void', 'dragons_breath', 'endermite_swarm', 'ender_chest_heist', 'illusioner') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo_shard') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome', 'trapped_chest', 'ghast_mother', 'wardens_heartbeat') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey') { $rarityOf[$r] = 'secret' }
