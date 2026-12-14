@@ -1766,7 +1766,7 @@ public final class CardGame {
                 case WEEPING_SHRINE -> 6;
                 case ENDLESS_MINECART -> 5;
                 case VOLCANO -> {
-                    // 6 damage to everything in all, over 3 turns: good when your units are small and his aren't
+                    // 6 damage to everything in all (1, 1, then 4): good when your units are small and his aren't
                     int gain = 0;
                     for (Unit u : you.units) gain += u.hp <= 6 ? 3 + u.atk : 1;
                     for (Unit u : me.units) gain -= u.hp <= 6 ? 3 + u.atk : 1;

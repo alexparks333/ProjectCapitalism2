@@ -319,7 +319,7 @@ game is played on the classic mat.
 | Nether Silence | 3 | spell | Silence an enemy unit (`CardGame.silence`, below) |
 | Parched Colossus | 10 | 13/13 | When played: -1/-1 for each other card in your hand (counted once, when it's played) |
 | **Epics added 2026-12-13** (the user's art, `tools/epic_art/`) | | | |
-| Volcano | 7 | item, 3 turns | The start of your next 2 turns: 1 damage to EVERY unit, both sides; when its time runs out it blows its top: 4 to every unit (destroyed early: no eruption) |
+| Volcano | 6 | item, 2 turns | End of your turn (the one it's played on too): 1 damage to EVERY unit, both sides; the start of your third turn it breaks and blows its top: 4 to every unit, clearing the table (destroyed early: no eruption) |
 | Herobrine's Shadow | 4 | spell | Casts a copy of the last spell your opponent cast this game, for free (only the 4 for the Shadow); can't be cast before they've cast one; aimed like that spell (`CardGame.rules`); a Shadow never copies a Shadow |
 | Raging Charles (a Steve-like skin) | 5 | 5/4 | Rampage: every time he kills a unit (attacking, or hitting back while he survives) a random non-Epic spell goes into your hand (`CardGame.rampage`; lost if the hand is full) |
 

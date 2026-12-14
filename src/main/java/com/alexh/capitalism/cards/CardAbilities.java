@@ -244,7 +244,7 @@ public final class CardAbilities {
             case LOST_MINER -> g.minerDig(p, index);
             case VOLCANO -> {
                 g.from(p, -10 - index, card, FX_BOOM);
-                g.say("The Volcano rumbles... it erupts at the start of " + (g.mine(p) ? "your" : g.name(p) + "'s") + " next 2 turns, then blows its top!");
+                g.say("The Volcano rumbles... it spits lava at the end of each of " + (g.mine(p) ? "your" : g.name(p) + "'s") + " turns, and blows its top at the start of the third!");
             }
             case ENDLESS_MINECART -> {
                 g.from(p, -10 - index, card, FX_DRAW);
@@ -1213,15 +1213,6 @@ public final class CardAbilities {
 
     static void itemTurnStart(CardGame g, int p, int spot, TradingCard card) {
         switch (card) {
-            case VOLCANO -> {
-                // (its last turn: no rumble, it blows its top as it breaks: itemBroke)
-                CardGame.Item it = g.side(p).items[spot];
-                if (it != null && it.turns > 1) {
-                    g.from(p, -10 - spot, card, FX_BOOM);
-                    everyUnit(g, 1);
-                    g.event("The Volcano erupts: 1 damage to every unit!", -1, -1);
-                }
-            }
             case ENDLESS_MINECART -> g.cartPick(p, spot);
             case ENDER_CHEST -> {
                 g.draw(p, 1);
@@ -1307,6 +1298,14 @@ public final class CardAbilities {
     // the end of its owner's turn
     static void itemTurnEnd(CardGame g, int p, int spot, TradingCard card) {
         CardGame.Side s = g.side(p);
+        // the Volcano: lava, 1 damage to every unit (both sides) at the end of each of its owner's turns, the one it's
+        // played on too; at the start of the third it breaks and blows its top (itemBroke)
+        if (card == TradingCard.VOLCANO) {
+            g.from(p, -10 - spot, card, FX_BOOM);
+            everyUnit(g, 1);
+            g.event("The Volcano spits lava: 1 damage to every unit!", -1, -1);
+            if (g.isOver()) return;
+        }
         if (card == TradingCard.FURNACE && !s.units.isEmpty()) {
             int i = g.random().nextInt(s.units.size());
             g.from(p, -10 - spot, card, FX_FIRE);

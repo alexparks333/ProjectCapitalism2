@@ -215,18 +215,21 @@ public final class CardTests {
         g.testAttack(0, 1, 0);
         c.check(g.side(1).units.getFirst().hp == 10 - archer.atk * 2, "Ghast Mother: a Ranged unit deals her double (" + g.side(1).units.getFirst().hp + ")");
 
-        // ── the Volcano: 1, 1, then 4 to every unit ──
+        // ── the Volcano: 1 at the end of the turn it's played, 1 the next, then 4 at the start of the third ──
         g = table(List.of(), List.of(TradingCard.VOLCANO));
         g.testPlay(0, 0, 0, 0);
         g.side(0).units.add(new CardGame.Unit(TradingCard.UNBROKEN_OAK));
         g.side(1).units.add(new CardGame.Unit(TradingCard.PARCHED_COLOSSUS));
         int[] oak = new int[3];
-        for (int turn = 0; turn < 3; turn++) {
-            g.testEndTurn(0);
-            g.testEndTurn(1);
-            oak[turn] = g.side(0).units.isEmpty() ? -1 : g.side(0).units.getFirst().hp;
-        }
-        c.check(oak[0] == 9 && oak[1] == 8 && oak[2] == 4, "Volcano: 1, then 1, then 4 to every unit (the Oak: " + oak[0] + ", " + oak[1] + ", " + oak[2] + ")");
+        g.testEndTurn(0);
+        oak[0] = g.side(0).units.getFirst().hp;
+        g.testEndTurn(1);
+        g.testEndTurn(0);
+        oak[1] = g.side(0).units.getFirst().hp;
+        c.check(g.side(0).items[0] != null, "Volcano: still standing after 2 of its owner's turns");
+        g.testEndTurn(1);
+        oak[2] = g.side(0).units.isEmpty() ? -1 : g.side(0).units.getFirst().hp;
+        c.check(oak[0] == 9 && oak[1] == 8 && oak[2] == 4, "Volcano: 1 at the end of the turn, 1 the next, then 4 at the start of the third (the Oak: " + oak[0] + ", " + oak[1] + ", " + oak[2] + ")");
         c.check(g.side(0).items[0] == null && g.side(1).units.getFirst().hp == 13 - 6, "Volcano: gone, and it hit the other side too");
 
         // ── Raging Charles: a kill, a spell ──

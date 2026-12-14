@@ -82,7 +82,7 @@ public enum TradingCard {
     NETHER_SILENCE("nether_silence", "Nether Silence", Kind.SPELL, 3, 0, 0, "Hush", "Silence an enemy unit: its keywords, effects and Death Knell stop working, for good.", "The Nether goes quiet. So does it."),
     PARCHED_COLOSSUS("parched_colossus", "Parched Colossus", Kind.HOSTILE, 10, 13, 13, "Sandstorm", "When played: -1/-1 for each other card in your hand.", "The desert dried it out. It just kept growing."),
     // more Base Set Epics (the user's art, 2026-12-13)
-    VOLCANO("volcano", "Volcano", Kind.BLOCK, 7, 0, 3, "Eruption", "The start of your next 2 turns: 1 damage to every unit, both sides. Then it blows its top: 4 damage to every unit.", "The ground's been grumbling for weeks."),
+    VOLCANO("volcano", "Volcano", Kind.BLOCK, 6, 0, 2, "Eruption", "End of your turn: 1 damage to every unit, both sides. The start of your third turn: it blows its top, 4 damage to every unit.", "The ground's been grumbling for weeks."),
     HEROBRINES_SHADOW("herobrines_shadow", "Herobrine's Shadow", Kind.SPELL, 4, 0, 0, "Mirror Dark", "Cast a copy of the last spell your opponent cast this game, for free.", "It saw what you did. It can do it too."),
     RAGING_CHARLES("raging_charles", "Raging Charles", Kind.NEUTRAL, 5, 5, 4, "Rampage", "Every time he kills a unit, you get a random spell.", "Nobody knows what set him off. Nobody asks."),
     SSP_BURNING_SKULL("ssp_burning_skull", "The Burning Skull", Kind.ART, 0, 0, 0, "", "", "Painted by hand. Set alight by choice."),
