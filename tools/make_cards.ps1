@@ -406,6 +406,8 @@ function BgFx($g, [string]$kind, [int]$seed) {
 }
 
 # the effect in a round patch behind the head (not the whole window): its own ground colour, the pattern, a ring
+# how solid the patch is (0.5: half see-through)
+$patchAlpha = 0.5
 $bgLook = @{
     flames = @('#3A0804', '#FF8A20'); frost = @('#1E4A7A', '#C8F0FF'); bubbles = @('#C87A28', '#FFF0C0'); void = @('#14061E', '#C040FF')
     lightning = @('#101C30', '#B0E0FF'); gold = @('#4A3006', '#FFD040'); smoke = @('#2A2A2A', '#A0A0A0'); spores = @('#1A2A12', '#8ED060'); sparks = @('#2A1C10', '#FFB040')
@@ -413,15 +415,20 @@ $bgLook = @{
 function BgPatch($g, [string]$kind, [int]$seed) {
     $look = $bgLook[$kind]
     $x0 = 28; $y0 = 25; $d = 72
+    # drawn on its own, then laid on the card half see-through ($patchAlpha)
+    $pb = New-Object Drawing.Bitmap 128, 176
+    $pgr = NewGraphics $pb
     $path = New-Object Drawing.Drawing2D.GraphicsPath; $path.AddEllipse($x0, $y0, $d, $d)
-    $old = $g.Clip
-    $g.SetClip($path, [Drawing.Drawing2D.CombineMode]::Intersect)
-    $b = New-Object Drawing.SolidBrush (C $look[0]); $g.FillEllipse($b, $x0, $y0, $d, $d); $b.Dispose()
-    BgFx $g $kind $seed
-    $g.Clip = $old
-    $pen = New-Object Drawing.Pen (C $look[1] 230), 2; $g.DrawEllipse($pen, $x0, $y0, $d, $d); $pen.Dispose()
-    $pen = New-Object Drawing.Pen (C '#000000' 90), 1; $g.DrawEllipse($pen, $x0 - 1.5, $y0 - 1.5, $d + 3, $d + 3); $pen.Dispose()
-    $path.Dispose()
+    $pgr.SetClip($path)
+    $b = New-Object Drawing.SolidBrush (C $look[0]); $pgr.FillEllipse($b, $x0, $y0, $d, $d); $b.Dispose()
+    BgFx $pgr $kind $seed
+    $pgr.ResetClip()
+    $pen = New-Object Drawing.Pen (C $look[1] 230), 2; $pgr.DrawEllipse($pen, $x0, $y0, $d, $d); $pen.Dispose()
+    $pgr.Dispose(); $path.Dispose()
+    $cm = New-Object Drawing.Imaging.ColorMatrix; $cm.Matrix33 = $patchAlpha
+    $ia = New-Object Drawing.Imaging.ImageAttributes; $ia.SetColorMatrix($cm)
+    $g.DrawImage($pb, (New-Object Drawing.Rectangle 0, 0, 128, 176), 0, 0, 128, 176, [Drawing.GraphicsUnit]::Pixel, $ia)
+    $pb.Dispose()
 }
 # a head with its own look
 function HeadFx([string]$t, $fx, [int]$w = 8, [int]$h = 8, [int]$d = 8) { $b = Head $t $w $h $d; $b.fx = $fx; $b.face = @($d, $d, $w, $h); $b }
