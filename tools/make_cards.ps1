@@ -697,19 +697,8 @@ $restyle = [ordered]@{
     scrapper = @{ bg = 'sparks'; fx = @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } }
     piglin_thief = @{ bg = 'gold'; fx = @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } }
     pillager_scout = @{ fx = @{ patch = 'right'; seed = 1 } }
+    evoker = @{ bg = 'runes'; fx = @{ hue = 25; sat = 0.8; eyes = '#C070FF'; seed = 4 } }
     mad_brewer = @{ bg = 'bubbles'; fx = @{ hue = 110; sat = 1.2; eyes = '#80FF40'; seed = 8 } }
-}
-foreach ($id in @($cards.Keys)) {
-    $rsCard = $cards[$id]
-    if ($rsCard.epic -or $rsCard.secret) { continue }
-    $rsCard.Remove('props')
-    if (-not $restyle.Contains($id)) { continue }
-    $rsLook = $restyle[$id]
-    if ($rsLook.bg) { $rsCard.bg = $rsLook.bg }
-    if ($rsLook.fx -and $rsCard.boxes) {
-        $rsTex = ($rsCard.boxes | Where-Object { $_.t } | Select-Object -First 1).t
-        foreach ($rsBox in $rsCard.boxes) { if ($rsBox.t -and $rsBox.t -eq $rsTex) { $rsBox.fx = $rsLook.fx } }
-    }
 }
 
 # a flat item picture (its layers, a tinted one multiplied by its colour), 16 x 16
@@ -794,6 +783,20 @@ foreach ($r in 'end_city_looter', 'chorus_plant', 'gravity_flip', 'exile', 'echo
 foreach ($r in 'undying_captain', 'llama_caravan', 'skeleton_trap', 'busy_bee', 'night_runner', 'ender_snatch', 'cursed_tome', 'trapped_chest') { $rarityOf[$r] = 'epic' }
 foreach ($r in 'ssp_technoblade', 'ssp_chicken_king', 'ssp_street_jockey') { $rarityOf[$r] = 'secret' }
 $rarityOf['time_forgotten'] = 'ultra'
+foreach ($id in @($cards.Keys)) {
+    $rsCard = $cards[$id]
+    if ($rsCard.epic -or $rsCard.secret) { continue }
+    $rsCard.Remove('props')
+    # (a common keeps the plain background: its own dark sky made it look Rare)
+    if (-not $rarityOf.Contains($id)) { $rsCard.Remove('sky') }
+    if (-not $restyle.Contains($id)) { continue }
+    $rsLook = $restyle[$id]
+    if ($rsLook.bg) { $rsCard.bg = $rsLook.bg }
+    if ($rsLook.fx -and $rsCard.boxes) {
+        $rsTex = ($rsCard.boxes | Where-Object { $_.t } | Select-Object -First 1).t
+        foreach ($rsBox in $rsCard.boxes) { if ($rsBox.t -and $rsBox.t -eq $rsTex) { $rsBox.fx = $rsLook.fx } }
+    }
+}
 function SetMark($g, [string]$id) {
     if ($endStone -contains $id) { Sharp $g (Tex 'block\end_stone.png') 0 0 16 16 13 167 0.5 }
     elseif ($minerGlory -contains $id) { Sharp $g (Tex 'item\iron_pickaxe.png') 0 0 16 16 13 167 0.5 }

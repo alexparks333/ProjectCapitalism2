@@ -103,6 +103,7 @@ final class EpicFx {
             case GUARDIANS_TROVE -> new int[]{0xFFFFD84A, 0xFF60D8C8, 0xFFFFFFFF};
             case UNBROKEN_OAK -> new int[]{0xFF60E060, 0xFF8A5C34, 0xFFB8FF90};
             case TRAPPED_CHEST -> new int[]{0xFF70FF60, 0xFFB07840, 0xFFFFD860};
+            case FIREBALL -> new int[]{0xFFFF8A20, 0xFFFFE060, 0xFFB02010};
             default -> new int[]{0xFFFFD860, 0xFF9A4FD6, 0xFFFFFFFF};
         };
     }
@@ -1117,6 +1118,7 @@ final class EpicFx {
             case GUARDIANS_TROVE -> 760;
             case UNBROKEN_OAK -> 720;
             case TRAPPED_CHEST -> 700;
+            case FIREBALL -> 680;
             default -> 300;
         };
     }
@@ -1156,6 +1158,7 @@ final class EpicFx {
             case TRAPPED_CHEST -> this.entryMimic(g, x, y, w, h, e, landed, after, before, W, H, dt);
             case UNBROKEN_OAK -> this.entryOak(g, x, y, w, h, e, landed, after, before, W, H, dt);
             case ENDER_SNATCH -> this.entrySnatch(g, x, y, e, hit, landed, after, before, W, H, now, dt);
+            case FIREBALL -> this.entryFireball(g, x, y, w, e, hit, landed, after, before, W, H, now, dt);
             default -> {
                 if (landed && this.once("land")) {
                     this.host.shake(6);
@@ -2050,6 +2053,9 @@ final class EpicFx {
             case GENTLE_ENDERMAN -> fx == FX_DRAW ? 600 : -1;
             case MOUNTAIN_GOAT, HOME_SWEET_HOME -> fx == FX_HEAL ? 650 : -1;
             case PIGBAT -> fx == FX_BUFF ? 500 : -1;
+            case FIREBALL -> fx == FX_FIRE ? 720 : -1;
+            case TRAPPED_CHEST -> fx == FX_BUFF ? 720 : -1;
+            case GUARDIANS_TROVE -> fx == FX_BUFF ? 760 : -1;
             default -> -1;
         };
     }
@@ -2078,6 +2084,9 @@ final class EpicFx {
             case MOUNTAIN_GOAT -> sound(SoundEvents.GOAT_AMBIENT, 1.0F, 0.8F);
             case HOME_SWEET_HOME -> sound(SoundEvents.CAMPFIRE_CRACKLE, 1.0F, 1.0F);
             case PIGBAT -> sound(SoundEvents.BAT_TAKEOFF, 1.2F, 0.8F);
+            case FIREBALL -> sound(SoundEvents.GHAST_SHOOT, 0.8F, 1.0F);
+            case TRAPPED_CHEST -> sound(SoundEvents.CHEST_OPEN, 0.5F, 1.0F);
+            case GUARDIANS_TROVE -> sound(SoundEvents.GUARDIAN_AMBIENT, 0.7F, 1.0F);
             default -> {
                 return false;
             }
@@ -2161,6 +2170,18 @@ final class EpicFx {
                 if (fx == FX_BUFF) this.useGoldRush(side, src, ms, dt, tw);
                 else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
             }
+            case FIREBALL -> {
+                if (fx == FX_FIRE) this.useFireball(g, src, targets, ms, lead, t, hit, now, dt, tw, th, W, H);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case TRAPPED_CHEST -> {
+                if (fx == FX_BUFF) this.useGulp(g, src, ms, lead, t, hit, now, dt, tw, th, W, H);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
+            case GUARDIANS_TROVE -> {
+                if (fx == FX_BUFF) this.useHoard(g, side, src, ms, lead, t, hit, now, dt, tw, th, W, H);
+                else this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
+            }
             default -> this.plain(g, c, src, targets, ms, lead, dur, t, hit, now, dt, tw, th);
         }
     }
@@ -2174,6 +2195,24 @@ final class EpicFx {
                     float[] e1 = onArt(src[0], src[1], tw, th, 0.43F, 0.07F), e2 = onArt(src[0], src[1], tw, th, 0.56F, 0.07F);
                     flare(g, e1[0], e1[1], tw * 0.4F, 0.9F, 0xFFFFFF);
                     flare(g, e2[0], e2[1], tw * 0.4F, 0.9F, 0xFFFFFF);
+                }
+                case TRAPPED_CHEST -> {
+                    float[] e1 = onArt(src[0], src[1], tw, th, 0.34F, 0.27F), e2 = onArt(src[0], src[1], tw, th, 0.58F, 0.27F);
+                    flare(g, e1[0], e1[1], tw * 0.45F, 0.9F, 0x70FF60);
+                    flare(g, e2[0], e2[1], tw * 0.45F, 0.9F, 0x70FF60);
+                }
+                case GUARDIANS_TROVE -> {
+                    // the Guardian's laser locking on, thin and then searing
+                    float[] ey = onArt(src[0], src[1], tw, th, 0.40F, 0.39F);
+                    float ch = (now % 1000) / 1000F;
+                    line(g, ey[0], ey[1], at[0], at[1], 1 + (int) (ch * 3), alpha(0x80FFF0, 0.5F + 0.4F * ch));
+                    flare(g, ey[0], ey[1], tw * 0.5F, 1, 0x60FFE0);
+                }
+                case UNBROKEN_OAK -> {
+                    if (chance(25, dt)) {
+                        P q = this.add(Kind.LEAF, src[0] + (rnd() - 0.5F) * tw, src[1] - th * 0.4F, (rnd() - 0.5F) * 20, 10, 1.2F, 1, rnd() < 0.5F ? 0xFF5DA03A : 0xFF7AC048, 0, true);
+                        if (q != null) q.drag = 0;
+                    }
                 }
                 case CHARGED_CREEPER -> {
                     if (chance(20, dt)) bolt(g, src[0], src[1], src[0] + (rnd() - 0.5F) * 60, src[1] + (rnd() - 0.5F) * 60, now / 40, 0x9060B0FF, 0xFFFFFFFF, 1);
@@ -2194,11 +2233,49 @@ final class EpicFx {
                     skull(g, at[0], at[1] - th * 0.6F - f * 10, (int) Math.max(6, tw * 0.3F), false, (int) (255 * (1 - f)));
                     ring(g, at[0], at[1], 8 + f * tw, alpha(0x60E060, 1 - f), 30, 2);
                 }
+                case TRAPPED_CHEST -> jaws(g, at[0], at[1], tw * 1.2F, f < 0.35F ? 1 - f / 0.35F : 0, (int) (255 * Math.min(1, 2.2F - f * 2.2F)));
+                case UNBROKEN_OAK -> {
+                    // roots smashing up out of the table round it
+                    Random r = new Random(77);
+                    float up = f < 0.3F ? f / 0.3F : 1;
+                    for (int k = 0; k < 6; k++) {
+                        float rx = at[0] + (r.nextFloat() - 0.5F) * tw * 1.4F;
+                        tendril(g, rx, at[1] + th * 0.5F, rx + (r.nextFloat() - 0.5F) * tw * 0.4F, at[1] + th * 0.5F - th * (0.5F + r.nextFloat() * 0.6F) * up, 5, k, alpha(0x4A3018, 1 - f * 0.8F));
+                        tendril(g, rx, at[1] + th * 0.5F, rx + (r.nextFloat() - 0.5F) * tw * 0.4F, at[1] + th * 0.5F - th * (0.4F + r.nextFloat() * 0.5F) * up, 2, k, alpha(0x7A5232, 1 - f * 0.8F));
+                    }
+                    floorRing(g, at[0], at[1] + th * 0.5F, 6 + f * tw, alpha(0x8A5C34, 1 - f), 40, 2);
+                }
+                case GUARDIANS_TROVE -> {
+                    float[] ey = onArt(src[0], src[1], tw, th, 0.40F, 0.39F);
+                    line(g, ey[0], ey[1], at[0], at[1], Math.max(1, (int) (5 * (1 - f))), alpha(0xFFFFFF, 1 - f));
+                    ring(g, at[0], at[1], 8 + f * tw, alpha(0x60FFE0, 1 - f), 36, 3);
+                }
                 default -> ring(g, at[0], at[1], 8 + f * tw, alpha(colors(c)[0], 1 - f), 36, 3);
             }
         }
         if (!this.once("hit")) return;
         switch (c) {
+            case TRAPPED_CHEST -> {
+                this.host.shake(10);
+                sound(SoundEvents.CHEST_CLOSE, 0.6F, 1.0F);
+                sound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.9F, 0.7F);
+                this.burst(at[0], at[1], 26, 240, 380, 3, new int[]{0xFFB07840, 0xFF8A5C34, 0xFFD0A060}, Kind.CHUNK, true);
+                this.burst(at[0], at[1], 12, 140, 0, 2, new int[]{0xFF70FF60, 0xFFFFD860}, Kind.STAR, true);
+            }
+            case UNBROKEN_OAK -> {
+                this.host.shake(11);
+                sound(SoundEvents.ROOTED_DIRT_BREAK, 0.6F, 1.0F);
+                sound(SoundEvents.WOOD_BREAK, 0.5F, 1.0F);
+                this.fountain(at[0], at[1], 24, 200, 80, 1, new int[]{0xFF5DA03A, 0xFF7AC048, 0xFF3E7A28, 0xFFC8B040}, Kind.LEAF);
+                this.burst(at[0], at[1] + th * 0.4F, 20, 200, 420, 3, new int[]{0xFF8A5C34, 0xFF6A4424}, Kind.CHUNK, true);
+            }
+            case GUARDIANS_TROVE -> {
+                this.host.shake(7);
+                this.host.flash(0xB0FFF0);
+                sound(SoundEvents.GUARDIAN_ATTACK, 1.2F, 1.0F);
+                this.burst(at[0], at[1], 24, 200, 0, 2, new int[]{0xFF80FFF0, 0xFFFFFFFF}, Kind.STAR, true);
+                this.burst(at[0], at[1], 16, 120, -40, 2, new int[]{0xC0C8F0FF}, Kind.DOT, true);
+            }
             case BRAWLER -> {
                 this.host.shake(12);
                 sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6F, 1.0F);
@@ -2473,6 +2550,250 @@ final class EpicFx {
     }
 
     // Ender Snatch: a black tendril with a claw reaches from the spell to the unit and drags it over
+    // a fireball: its glow, a red rim, orange, yellow, a white-hot heart, and a corona of flames licking round it
+    private static void fireball(GuiGraphicsExtractor g, float x, float y, float r, long now) {
+        PackScreen.glow(g, x, y, r * 3.2F, r * 2.6F, alpha(0xFF6A10, 0.45F));
+        Random q = new Random(now / 50);
+        for (int k = 0; k < 10; k++) {
+            double a = k * Math.PI * 2 / 10 + now / 220.0;
+            float len = r * (1.15F + q.nextFloat() * 0.55F);
+            line(g, x, y, x + (float) Math.cos(a) * len, y + (float) Math.sin(a) * len, Math.max(1, (int) (r * 0.35F)), 0xD0E04010);
+        }
+        disk(g, x, y, r, r, 0xFFC02810);
+        disk(g, x, y, r * 0.8F, r * 0.8F, 0xFFFF7A18);
+        disk(g, x, y, r * 0.55F, r * 0.55F, 0xFFFFD040);
+        disk(g, x, y, r * 0.28F, r * 0.28F, 0xFFFFFFE0);
+    }
+
+    // tongues of flame rising off a spot (base at y), flickering
+    private static void flames(GuiGraphicsExtractor g, float x, float y, float w, float h, long now, float a, long seed) {
+        if (a <= 0 || h < 1) return;
+        Random r = new Random(seed);
+        int n = Math.max(4, (int) (w / 4));
+        for (int k = 0; k < n; k++) {
+            float fx = x - w / 2 + (k + 0.5F) * w / n;
+            float fh = h * (0.45F + 0.55F * (float) Math.abs(Math.sin(now / (90.0 + r.nextInt(60)) + r.nextFloat() * 6)));
+            float fw = w / n * 0.9F;
+            g.fillGradient((int) (fx - fw / 2), (int) (y - fh), (int) (fx + fw / 2), (int) y, alpha(0xFF3010, 0), alpha(0xFF8A20, 0.85F * a));
+            g.fillGradient((int) (fx - fw / 4), (int) (y - fh * 0.55F), (int) (fx + fw / 4), (int) y, alpha(0xFFE060, 0), alpha(0xFFF0A0, 0.9F * a));
+        }
+    }
+
+    // a Mimic's jaws: a row of fangs above and below (open 1: wide, 0: shut), dark gums behind
+    private static void jaws(GuiGraphicsExtractor g, float cx, float cy, float w, float open, int a) {
+        if (a <= 0) return;
+        float gap = w * 0.38F * open, tooth = Math.max(3, w / 7);
+        int gum = (a << 24) | 0x3A1408, fang = (a << 24) | 0xF0E8D0, shade = (a << 24) | 0xB0A890;
+        g.fill((int) (cx - w / 2), (int) (cy - gap - tooth * 0.8F), (int) (cx + w / 2), (int) (cy - gap), gum);
+        g.fill((int) (cx - w / 2), (int) (cy + gap), (int) (cx + w / 2), (int) (cy + gap + tooth * 0.8F), gum);
+        if (open > 0.05F) g.fill((int) (cx - w / 2), (int) (cy - gap), (int) (cx + w / 2), (int) (cy + gap), (Math.min(a, 200) << 24) | 0x120404);
+        int n = (int) (w / tooth);
+        for (int k = 0; k < n; k++) {
+            float tx = cx - w / 2 + k * tooth;
+            for (int j = 0; j < (int) tooth; j++) {
+                float in = j * 0.5F;
+                g.fill((int) (tx + in), (int) (cy - gap + j), (int) (tx + tooth - in), (int) (cy - gap + j + 1), j == 0 ? shade : fang);
+                float bx = tx + tooth / 2;
+                g.fill((int) (bx + in), (int) (cy + gap - j - 1), (int) (bx + tooth - in), (int) (cy + gap - j), j == 0 ? shade : fang);
+            }
+        }
+    }
+
+    // Fireball cast: the sky reddens, a ghast wails, a ring of fire opens where it's cast and the fireball swells up out of
+    // it, embers whirling in, then it bursts into being
+    private void entryFireball(GuiGraphicsExtractor g, float x, float y, float w, long e, long hit, boolean landed, float after, float before, int W, int H, long now, float dt) {
+        if (this.once("sound")) {
+            sound(SoundEvents.GHAST_WARN, 0.9F, 0.8F);
+            sound(SoundEvents.FIRECHARGE_USE, 0.6F, 0.9F);
+        }
+        float heat = landed ? Math.max(0, 1 - after * 1.2F) : before;
+        g.fillGradient(0, 0, W, H, alpha(0x400800, 0.55F * heat), alpha(0xC04010, 0.35F * heat));
+        flames(g, W / 2F, H + 2, W, H * 0.16F * heat, now, heat, 31);
+        float grow = Math.min(1, e / (float) hit);
+        if (!landed) {
+            ring(g, x, y, w * (0.9F - 0.3F * grow), alpha(0xFF8A20, 0.9F), 40, 2);
+            ring(g, x, y, w * (0.6F + 0.2F * (float) Math.sin(now / 80.0)), alpha(0xFFE060, 0.6F), 30, 2);
+            if (chance(70, dt)) {
+                double a = rnd() * Math.PI * 2;
+                float d = w * 1.6F;
+                this.toward(Kind.DOT, x + (float) Math.cos(a) * d, y + (float) Math.sin(a) * d, x, y, 0.35F, 1 + rnd() * 2, rnd() < 0.5F ? 0xFFFFB040 : 0xFFFF6010);
+            }
+            fireball(g, x, y, 3 + w * 0.32F * grow * grow, now);
+            if ((e / 140) % 2 == 0 && this.once("rumble" + e / 280)) this.host.shake(2);
+            return;
+        }
+        if (this.once("land")) {
+            this.host.flash(0xFFB050);
+            this.host.shake(10);
+            sound(SoundEvents.BLAZE_SHOOT, 0.7F, 1.0F);
+            this.burst(x, y, 50, 260, -40, 2, new int[]{0xFFFFB040, 0xFFFF6010, 0xFFFFE060}, Kind.DOT, true);
+            this.burst(x, y, 14, 90, -30, 5, new int[]{0xA0402010, 0x90302020}, Kind.SMOKE, true);
+        }
+        if (after < 0.5F) {
+            float f = after / 0.5F;
+            fireball(g, x, y, w * 0.32F * (1 - f), now);
+            ring(g, x, y, 10 + f * W * 0.3F, alpha(0xFF8A20, 1 - f), 70, 3);
+            starburst(g, x, y, w * (0.7F + f), 16, alpha(0xFFE060, 1 - f), 5);
+        }
+    }
+
+    // Fireball's 8: the fireball roars over in an arc to the first unit and bursts; the fire leaps on down the row to
+    // each one it burns through, every one left burning
+    private void useFireball(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th, int W, int H) {
+        if (targets.isEmpty()) return;
+        float[] first = targets.getFirst();
+        float heat = !hit ? t : Math.max(0, 1 - (ms - lead) / 900F);
+        g.fill(0, 0, W, H, alpha(0x300800, 0.35F * heat));
+        if (!hit) {
+            float e = t * t;
+            float x = src[0] + (first[0] - src[0]) * e, y = src[1] + (first[1] - src[1]) * e - (float) Math.sin(t * Math.PI) * H * 0.18F;
+            for (int k = 1; k <= 5; k++) {
+                float pt = Math.max(0, t - k * 0.04F), pe = pt * pt;
+                float px = src[0] + (first[0] - src[0]) * pe, py = src[1] + (first[1] - src[1]) * pe - (float) Math.sin(pt * Math.PI) * H * 0.18F;
+                disk(g, px, py, tw * 0.22F * (1 - k * 0.15F), tw * 0.22F * (1 - k * 0.15F), alpha(k < 3 ? 0xFF8A20 : 0xC03010, 0.6F - k * 0.1F));
+            }
+            if (chance(90, dt)) this.add(Kind.DOT, x, y, (rnd() - 0.5F) * 40, (rnd() - 0.5F) * 40, 0.5F, 1 + rnd() * 2, rnd() < 0.5F ? 0xFFFFB040 : 0xFFFF6010, -40, true);
+            if (chance(30, dt)) this.add(Kind.SMOKE, x, y, 0, -10, 0.8F, 3, 0x80402018, -10, true);
+            fireball(g, x, y, tw * 0.26F, now);
+            return;
+        }
+        long since = ms - lead;
+        int n = targets.size();
+        for (int k = 0; k < n; k++) {
+            float[] at = targets.get(k);
+            long start = k * 170L;
+            if (since < start) {
+                // the fire on its way from the last one
+                if (since > start - 170) {
+                    float[] from = targets.get(k - 1);
+                    float f = (since - (start - 170)) / 170F;
+                    float x = from[0] + (at[0] - from[0]) * f, y = from[1] + (at[1] - from[1]) * f - (float) Math.sin(f * Math.PI) * th * 0.5F;
+                    fireball(g, x, y, tw * 0.16F, now);
+                    if (chance(80, dt)) this.add(Kind.DOT, x, y, (rnd() - 0.5F) * 30, (rnd() - 0.5F) * 30, 0.4F, 1.5F, 0xFFFFB040, -40, true);
+                }
+                continue;
+            }
+            if (this.once("burn" + k)) {
+                this.host.shake(k == 0 ? 14 : 7);
+                if (k == 0) {
+                    this.host.flash(0xFFA040);
+                    sound(SoundEvents.GENERIC_EXPLODE.value(), 0.9F, 0.7F);
+                }
+                sound(SoundEvents.FIRECHARGE_USE, 0.8F + k * 0.1F, 0.8F);
+                this.burst(at[0], at[1], k == 0 ? 60 : 30, k == 0 ? 280 : 200, -60, 2, new int[]{0xFFFFB040, 0xFFFF6010, 0xFFFFE060}, Kind.DOT, true);
+                this.burst(at[0], at[1], k == 0 ? 16 : 8, 100, -40, 5, new int[]{0xA0402010, 0x90302020}, Kind.SMOKE, true);
+            }
+            float f = Math.min(1, (since - start) / 450F);
+            if (f < 1) {
+                ring(g, at[0], at[1], 6 + f * tw * (k == 0 ? 1.6F : 1.0F), alpha(0xFF8A20, 1 - f), 40, 3);
+                if (k == 0) starburst(g, at[0], at[1], tw * (0.6F + f), 14, alpha(0xFFE060, 1 - f), 9);
+            }
+            flames(g, at[0], at[1] + th * 0.5F, tw * 0.9F, th * 0.7F, now, Math.max(0, 1 - (since - start) / 1000F), 50 + k);
+        }
+    }
+
+    // the Trapped Chest's gulp: a maw yawns open over it, a green vortex swirling inside; its meal is sucked across the
+    // table into it in a stream of sparks; CHOMP; a burp of gold and green
+    private void useGulp(GuiGraphicsExtractor g, float[] src, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th, int W, int H) {
+        float mx = src[0], my = src[1] - th * 0.1F;
+        float fx = src[0], fy = H - src[1];
+        if (!hit) {
+            g.fill(0, 0, W, H, alpha(0x061006, 0.45F * t));
+            float open = Math.min(1, t * 1.8F);
+            disk(g, mx, my, tw * 0.55F * open, th * 0.35F * open, 0xF0080404);
+            for (int k = 0; k < 5; k++) {
+                double a0 = now / 120.0 + k * Math.PI * 2 / 5;
+                for (int j = 0; j < 6; j++) {
+                    double a = a0 + j * 0.5;
+                    float r = tw * 0.5F * open * (1 - j / 6F);
+                    float px = mx + (float) Math.cos(a) * r, py = my + (float) Math.sin(a) * r * 0.62F;
+                    g.fill((int) px - 1, (int) py - 1, (int) px + 1, (int) py + 1, alpha(k % 2 == 0 ? 0x70FF60 : 0xFFD860, 0.9F * open));
+                }
+            }
+            jaws(g, mx, my, tw * 1.25F, open, 255);
+            // the tongue lashing out over the table and dragging its meal back
+            float reach = (float) Math.sin(Math.min(1, t * 1.2F) * Math.PI);
+            if (reach > 0.02F) {
+                float tx = mx + (fx - mx) * reach, ty = my + (fy - my) * reach;
+                tendril(g, mx, my, tx, ty, 6, now / 90F, 0xF0B03050);
+                tendril(g, mx, my, tx, ty, 2, now / 90F, 0xFFE070A0);
+            }
+            if (chance(90, dt)) this.toward(rnd() < 0.5F ? Kind.STAR : Kind.DOT, fx + (rnd() - 0.5F) * tw * 2, fy + (rnd() - 0.5F) * th, mx, my, 0.35F, 2, rnd() < 0.5F ? 0xFF70FF60 : 0xFFFFD860);
+            if (t > 0.55F && this.once("slurp")) sound(SoundEvents.HONEY_DRINK.value(), 0.6F, 1.0F);
+            return;
+        }
+        long since = ms - lead;
+        if (this.once("chomp")) {
+            this.host.shake(14);
+            this.host.flash(0x70FF60);
+            sound(SoundEvents.CHEST_CLOSE, 0.5F, 1.2F);
+            sound(SoundEvents.PLAYER_BURP, 0.7F, 1.0F);
+            sound(SoundEvents.RAVAGER_ROAR, 1.2F, 0.4F);
+            this.burst(mx, my, 40, 260, 300, 2, new int[]{0xFF70FF60, 0xFFFFD860, 0xFFFFFFFF}, Kind.STAR, true);
+            this.fountain(mx, my, 16, 220, 480, 2.5F, new int[]{0xFFFFD84A}, Kind.COIN);
+            this.burst(mx, my, 20, 240, 420, 3, new int[]{0xFFB07840, 0xFF8A5C34}, Kind.CHUNK, true);
+        }
+        if (since < 520) {
+            // two hungry chomps, then shut
+            float c = since < 140 ? 0 : since < 260 ? (since - 140) / 120F : since < 380 ? 1 - (since - 260) / 120F : 0;
+            jaws(g, mx, my, tw * 1.25F, c * 0.5F, (int) (255 * Math.min(1, (520 - since) / 160F)));
+            if (since > 260 && this.once("chomp2")) sound(SoundEvents.CHEST_CLOSE, 0.7F, 0.9F);
+            float f = since / 520F;
+            ring(g, mx, my, 8 + f * W * 0.22F, alpha(0x70FF60, 1 - f), 60, 3);
+            ring(g, mx, my, 4 + f * W * 0.15F, alpha(0xFFD860, 1 - f), 40, 2);
+        }
+    }
+
+    // the Guardian's Trove hoarding: the Guardian's great eye opens over it; every Nether left streams in off the
+    // player's crystals as glittering shards, spiralling down into it; it gulps the lot in a flash of gold and sea-light
+    private void useHoard(GuiGraphicsExtractor g, int side, float[] src, long ms, long lead, float t, boolean hit, long now, float dt, float tw, float th, int W, int H) {
+        float ex = src[0], ey = src[1] - th * 1.0F;
+        float sx = W - 40, sy = side == 0 ? H - 40 : 40;
+        if (!hit) {
+            g.fill(0, 0, W, H, alpha(0x0A3A48, 0.4F * t));
+            for (int k = 0; k < 3; k++) {
+                float rx = src[0] + (k - 1) * tw * 0.6F + (float) Math.sin(now / 500.0 + k) * 6;
+                g.fillGradient((int) rx - 6, 0, (int) rx + 6, (int) src[1], 0x00B0F0FF, alpha(0xB0F0FF, 0.16F * t));
+            }
+            float open = Math.min(1, t * 2);
+            PackScreen.glow(g, ex, ey, tw * 1.4F, tw, alpha(0x60FFE0, 0.4F * open));
+            eye(g, ex, ey, Math.max(6, tw * 0.3F), open, 0xFFE8A040);
+            line(g, ex, ey, src[0], src[1], 1 + (int) (t * 2), alpha(0x80FFF0, 0.3F + 0.5F * t));
+            // the shards: in a spiral from the crystals down into it
+            for (int k = 0; k < 9; k++) {
+                float p = (t * 1.4F + k / 9F) % 1;
+                double a = p * Math.PI * 3 + k;
+                float r = (1 - p) * tw * 0.8F;
+                float px = sx + (src[0] - sx) * p + (float) Math.cos(a) * r, py = sy + (src[1] - sy) * p + (float) Math.sin(a) * r;
+                int col = k % 3 == 0 ? 0xFFFFD84A : 0xFF4FE0FF;
+                g.fill((int) px - 1, (int) py - 2, (int) px + 2, (int) py + 3, col);
+                g.fill((int) px - 2, (int) py, (int) px + 3, (int) py + 1, col);
+                if (chance(10, dt)) this.add(Kind.STAR, px, py, 0, 0, 0.3F, 1.5F, col, 0, true);
+            }
+            if (chance(30, dt)) this.add(Kind.DOT, src[0] + (rnd() - 0.5F) * tw, src[1] + th * 0.5F, 0, -40 - rnd() * 30, 1.2F, 1 + rnd(), 0xC0D8F8FF, 0, true);
+            if (t > 0.3F && this.once("hum")) sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.0F);
+            return;
+        }
+        long since = ms - lead;
+        if (this.once("hoard")) {
+            this.host.flash(0xFFE8A0);
+            this.host.shake(9);
+            sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.3F, 1.0F);
+            sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6F, 0.8F);
+            sound(SoundEvents.GUARDIAN_ATTACK, 1.5F, 0.6F);
+            this.fountain(src[0], src[1], 22, 280, 520, 2.5F, new int[]{0xFFFFD84A}, Kind.COIN);
+            this.burst(src[0], src[1], 30, 200, 0, 2, new int[]{0xFF4FE0FF, 0xFFFFD84A, 0xFFFFFFFF}, Kind.STAR, true);
+            this.burst(src[0], src[1], 24, 160, -40, 2, new int[]{0xC0D8F8FF}, Kind.DOT, true);
+        }
+        if (since < 600) {
+            float f = since / 600F;
+            ring(g, src[0], src[1], 8 + f * W * 0.25F, alpha(0xFFD84A, 1 - f), 70, 3);
+            ring(g, src[0], src[1], 5 + f * W * 0.18F, alpha(0x60FFE0, 1 - f), 50, 2);
+            eye(g, ex, ey, Math.max(6, tw * 0.3F), 1 - f, 0xFFE8A040);
+            starburst(g, src[0], src[1], tw * (0.6F + f * 0.8F), 12, alpha(0xFFE070, 1 - f), 4);
+        }
+    }
+
     private void useSnatch(GuiGraphicsExtractor g, float[] src, List<float[]> targets, long ms, long lead, float t, boolean hit, long now) {
         for (float[] at : targets) {
             float reach = hit ? Math.max(0, 1 - (ms - lead) / 400F) : t;

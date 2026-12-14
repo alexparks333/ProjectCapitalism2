@@ -1621,7 +1621,8 @@ public final class CardGame {
                 | (!u.silenced && CardAbilities.quick(u.card) ? CardGamePacket.QUICK : 0) | (u.silenced ? CardGamePacket.SILENCED : 0)
                 | (u.asleep && u.extraAttacks == 0 && (!u.card.isPassive() || u.homed) ? CardGamePacket.ASLEEP : 0)
                 | (u.card.isPassive() && !u.homed ? CardGamePacket.PASSIVE : 0)
-                | (u.poison > 0 ? CardGamePacket.POISON : 0) | (u.withered ? CardGamePacket.WITHER : 0) | (u.pierce ? CardGamePacket.PIERCE : 0);
+                | (u.poison > 0 ? CardGamePacket.POISON : 0) | (u.withered ? CardGamePacket.WITHER : 0) | (u.pierce ? CardGamePacket.PIERCE : 0)
+                | (u.swallowed != null && !u.silenced ? Math.max(1, Math.min(3, 3 - u.swallowTurns)) << CardGamePacket.SWALLOW_SHIFT : 0);
             int o = i * CardGamePacket.UNIT;
             out[o] = u.card.ordinal();
             out[o + 1] = u.atk;

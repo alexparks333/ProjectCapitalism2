@@ -800,6 +800,16 @@ public class CardGameScreen extends Screen {
             text(g, "S", mx - 2 * Math.max(0.8F, k) * 0.7F, my - 3.5F * Math.max(0.8F, k) * 0.7F, Math.max(0.8F, k) * 0.7F, 0xFFC8A8FF);
             g.fill((int) (mx - ik / 2), (int) my, (int) (mx + ik / 2), (int) my + 1, 0xFFFF6080);
         }
+        // a Trapped Chest with a meal inside: a clock and its turns left (red and ticking on the last)
+        int gulp = (flags >> SWALLOW_SHIFT) & 7;
+        if (gulp > 0) {
+            float ck = Math.max(10, 12 * k), cx = x1 - 2 - ck / 2 - 1, cy = y0 + 2 + ck / 2 + 1;
+            boolean last = gulp == 1;
+            float tick = last ? 1 + 0.15F * (float) Math.abs(Math.sin(now / 160.0)) : 1;
+            g.fill((int) (cx - ck * 0.62F), (int) (cy - ck * 0.62F), (int) (cx + ck * 1.15F), (int) (cy + ck * 0.62F), last ? 0xD0601010 : 0xC0201408);
+            icon(g, CLOCK, cx - ck * 0.15F, cy, ck * tick, 16, 16, 0xFFFFFFFF);
+            CardArt.outlined(g, this.font, String.valueOf(gulp), cx + ck * 0.62F, cy, Math.max(0.7F, 0.85F * k), last ? 0xFFFF6040 : 0xFFFFE070);
+        }
         if ((flags & GUARD) != 0) tex(g, GUARD_ICON, x, y0 + 1, 11 * Math.max(0.8F, k), 11 * Math.max(0.8F, k), 0, 0, 16, 16, 16, 16, 0xFFFFFFFF);
         // its name
         float nameH = 9 * k;
@@ -1715,6 +1725,8 @@ public class CardGameScreen extends Screen {
                 if ((flags & WITHER) != 0) lines.add("Withered: 1 damage at the start of each of its turns.");
                 if ((flags & PIERCE) != 0) lines.add("Netherite: it can attack past Guards.");
                 if ((flags & SILENCED) != 0) lines.add("Silenced: its abilities and Death Knell don't work.");
+                int gulp = (flags >> SWALLOW_SHIFT) & 7;
+                if (gulp > 0) lines.add("Something's inside: swallowed for good in " + gulp + (gulp == 1 ? " turn" : " turns") + " (kill it first to get it back).");
                 if (side == 0 && (flags & READY) != 0 && this.myTurn()) lines.add("Ready! Drag it onto a target.");
             }
             int spot = this.itemSpotAt(side, mouseX, mouseY);

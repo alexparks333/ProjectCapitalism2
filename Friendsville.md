@@ -130,7 +130,7 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   made from the user's art: put it in `tools/epic_art/`, give the card `epic` and a `crop` in `make_cards.ps1`. **No two
   cards may look alike** (the user's pick, 2026-12-13: the big head alone, no items round it): cards sharing a mob get
   their own head (`fx` in `make_cards.ps1`'s `$restyle` table, `FxTex`: recolour, cracks, broken chunks, moss,
-  glowing eyes, a mask, an eyepatch, a scar, a bandage, cheeks), and only cards that would still look like another (the
+  glowing eyes, a mask, an eyepatch, a scar, a bandage, cheeks), a Common keeps the plain background (a custom dark sky made Commons look Rare); and only cards that would still look like another (the
   potion bottles, the shared heads) get a half see-through round patch behind the icon (`bg`, `BgPatch`: flames, frost,
   bubbles, void, lightning, gold, smoke, spores, sparks, hearts, water, leaves, stars, runes; `$patchAlpha`); also
   `tilt` (degrees), their own `sky = @(top, bottom)`, or a see-through copy (the Copycat). `make_cards.ps1 samples`
@@ -415,7 +415,7 @@ Wandering Trader and the Ender Chest Heist can hand him End Stone cards: he play
 | Gravity Flip | R | 4 | spell | Every unit swaps attack and hearts; 0 attack: it dies |
 | Exile to the End | R | 5 | spell | Destroy an enemy unit; its owner draws a card |
 | Echo Shard | R | 3 | spell | Copy a random card from the enemy's hand into yours |
-| Trapped Chest | Epic | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). Placed on the end of your row; on the screen you click it, then the unit it eats. The user's art: a mimic chest, its mouth a green vortex |
+| Trapped Chest | Epic | 7 | 2/3 | When played: pick an enemy unit; it eats it (off the table, no Death Knell) and gains its attack and hearts. When it dies, that unit goes back to its owner, fresh and asleep (lost if their row is full); after 3 of the chest's owner's turns it's swallowed for good (`Unit.swallowed`). While something's inside, a clock on the chest counts down its turns left (red and ticking on the last; `CardGamePacket.SWALLOW_SHIFT` carries it in the unit's flags). Placed on the end of your row; on the screen you click it, then the unit it eats. The user's art: a mimic chest, its mouth a green vortex |
 | Mace Slam | R | 4 | spell | Destroy an enemy unit with 5 attack or less |
 | Alpha Wolf | R | 6 | 5/4 | Quick. When played: your other units +1 attack |
 | Alex | R | 8 | 6/7 | When played: draw 2 cards |
@@ -467,7 +467,8 @@ Its packs: Shellby sells them once you've beaten Netdeck Nigel and Grandmaster S
     march in. The Busy Bee: flowers bloom along the table and the bee loops in on a dotted flight path. The Night Runner: sprints in on speed lines, two Creepers chasing. The Cursed Tome: an old book falls open, runes pour out, a
     green eye opens in its pages. The spells: Herobrine puts the lights out (two white eyes, glitches), Bring the
     Night brings stars, the moon and eyes opening all over the dark, Skeleton Trap a lightning storm, Ender Snatch
-    black tendrils reaching in from the screen's edges and a red maw.
+    black tendrils reaching in from the screen's edges and a red maw, Fireball the sky reddening and a fireball swelling out of a ring of fire.
+  - **The newer Epics' own moments** (2026-12-13): Fireball's 8 roars over in an arc and bursts on the first unit, the fire leaping on down the row to each one it burns through, each left burning (`useFireball`). The Trapped Chest's gulp: a maw of fangs yawns over it, a green vortex inside, its tongue lashes across the table and drags the meal in; CHOMP, chomp, a burp of coins (`useGulp`); attacking, its jaws snap shut on the target. The Guardian's Trove's hoard: the Guardian's eye opens over it and the Nether streams in as gold and cyan shards, spiralling down into it (`useHoard`); attacking, its laser locks on and sears. The Unbroken Oak attacking: roots smash up out of the table round its target, leaves flying.
   - **On the table** each keeps an aura: two pigbats looping round Pigbat over a lava glow, dropping nuggets;
     experience orbs round Steve; Chad-Steve's eyes flaring and a red pulse; the Charged Creeper's blue swirl and
     crackling ring; tears running down the Shrine's face into a ripple; the Dragon's burning eyes and breath; sculk
