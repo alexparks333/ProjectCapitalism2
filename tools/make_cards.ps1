@@ -333,6 +333,78 @@ function FxTex([string]$rel, $fx, $face) {
     $texCache[$key] = $bmp
     $bmp
 }
+# ── an effect behind the head (bg = 'flames' / 'frost' / 'bubbles' / 'void' / 'lightning' / 'gold' / 'smoke' / 'spores' /
+# 'sparks'), pixel-art, in the art window (9..118 x 24..98) ──
+function PixRect($g, $c, [double]$x, [double]$y, [double]$w, [double]$h) { $b = New-Object Drawing.SolidBrush $c; $g.FillRectangle($b, [float]$x, [float]$y, [float]$w, [float]$h); $b.Dispose() }
+function BgFx($g, [string]$kind, [int]$seed) {
+    $rnd = New-Object Random ($seed + 99)
+    switch ($kind) {
+        'flames' {
+            # tongues of fire rising from the bottom, embers above
+            for ($x = 9; $x -lt 119; $x += 6) {
+                $hh = $rnd.Next(16, 46)
+                PixRect $g (C '#C02008' 200) $x (99 - $hh) 6 $hh
+                PixRect $g (C '#FF7A10' 210) ($x + 1) (99 - $hh * 0.7) 4 ($hh * 0.7)
+                PixRect $g (C '#FFD840' 220) ($x + 2) (99 - $hh * 0.35) 2 ($hh * 0.35)
+            }
+            for ($n = 0; $n -lt 22; $n++) { PixRect $g (C $(@('#FFB030', '#FF6010', '#FFE080')[$rnd.Next(0, 3)]) 230) $rnd.Next(10, 117) $rnd.Next(26, 70) 1 1 }
+        }
+        'frost' {
+            for ($n = 0; $n -lt 16; $n++) {
+                $x = $rnd.Next(12, 116); $y = $rnd.Next(27, 96); $c = C '#E8F8FF' 220; $r = $rnd.Next(1, 3)
+                PixRect $g $c ($x - $r) $y (2 * $r + 1) 1; PixRect $g $c $x ($y - $r) 1 (2 * $r + 1)
+            }
+            # icy edges
+            for ($x = 9; $x -lt 119; $x += 4) { $hh = $rnd.Next(2, 7); PixRect $g (C '#C8F0FF' 160) $x 24 4 $hh; PixRect $g (C '#C8F0FF' 120) $x (99 - $rnd.Next(1, 5)) 4 4 }
+        }
+        'bubbles' {
+            $pen = New-Object Drawing.Pen (C '#FFFFFF' 200), 1
+            for ($n = 0; $n -lt 14; $n++) { $r = $rnd.Next(2, 6); $x = $rnd.Next(12, 112); $y = $rnd.Next(28, 94); $g.DrawEllipse($pen, $x, $y, 2 * $r, 2 * $r); PixRect $g (C '#FFFFFF' 230) ($x + 1) ($y + 1) 1 1 }
+            $pen.Dispose()
+        }
+        'void' {
+            # a swirl of purple specks round the middle, a dark heart
+            $path = New-Object Drawing.Drawing2D.GraphicsPath; $path.AddEllipse(24, 26, 80, 72)
+            $pg = New-Object Drawing.Drawing2D.PathGradientBrush $path; $pg.CenterColor = (C '#000000' 200); $pg.SurroundColors = [Drawing.Color[]]@((C '#6020A0' 0))
+            $g.FillEllipse($pg, 24, 26, 80, 72); $pg.Dispose(); $path.Dispose()
+            for ($n = 0; $n -lt 110; $n++) {
+                $a = $n * 0.38; $r = 6 + $n * 0.42
+                PixRect $g (C $(@('#C040FF', '#8020E0', '#F0A0FF')[$n % 3]) 220) (64 + [Math]::Cos($a) * $r) (61 + [Math]::Sin($a) * $r * 0.85) 2 2
+            }
+        }
+        'lightning' {
+            foreach ($bx in @(26, 100)) {
+                $x = $bx + $rnd.Next(-4, 5); $y = 24
+                while ($y -lt 96) { $nx = $x + $rnd.Next(-6, 7); $ny = $y + $rnd.Next(5, 10)
+                    $pen = New-Object Drawing.Pen (C '#B0E0FF' 120), 4; $g.DrawLine($pen, $x, $y, $nx, $ny); $pen.Dispose()
+                    $pen = New-Object Drawing.Pen (C '#FFFFFF' 255), 1; $g.DrawLine($pen, $x, $y, $nx, $ny); $pen.Dispose()
+                    $x = $nx; $y = $ny }
+            }
+        }
+        'gold' {
+            for ($n = 0; $n -lt 24; $n++) {
+                $x = $rnd.Next(12, 114); $y = $rnd.Next(26, 96)
+                PixRect $g (C '#8A5A10') $x $y 4 3; PixRect $g (C '#FFD040') $x $y 3 2; PixRect $g (C '#FFF4B0') $x $y 1 1
+            }
+        }
+        'smoke' {
+            for ($n = 0; $n -lt 12; $n++) {
+                $r = $rnd.Next(6, 14); $x = $rnd.Next(4, 112); $y = $rnd.Next(30, 92)
+                $b = New-Object Drawing.SolidBrush (C $(@('#606060', '#808080', '#484848')[$rnd.Next(0, 3)]) 90); $g.FillEllipse($b, $x, $y, 2 * $r, 1.6 * $r); $b.Dispose()
+            }
+        }
+        'spores' {
+            for ($n = 0; $n -lt 40; $n++) { $x = $rnd.Next(10, 117); $y = $rnd.Next(26, 97); $c = C $(@('#8ED060', '#B8F080', '#5A9A30', '#E0FFB0')[$rnd.Next(0, 4)]) 210; PixRect $g $c $x $y $(if ($rnd.Next(0, 3) -eq 0) { 2 } else { 1 }) 1 }
+        }
+        'sparks' {
+            for ($n = 0; $n -lt 18; $n++) {
+                $x = $rnd.Next(12, 114); $y = $rnd.Next(30, 94); $dx = $rnd.Next(-3, 4); $c = C $(@('#FFE080', '#FFB040', '#FFFFFF')[$rnd.Next(0, 3)])
+                PixRect $g $c $x $y 1 1; PixRect $g (C '#FF9030' 150) ($x - $dx) ($y + 1) 1 1; PixRect $g (C '#FF6010' 90) ($x - 2 * $dx) ($y + 2) 1 1
+            }
+        }
+    }
+}
+
 # a head with its own look
 function HeadFx([string]$t, $fx, [int]$w = 8, [int]$h = 8, [int]$d = 8) { $b = Head $t $w $h $d; $b.fx = $fx; $b.face = @($d, $d, $w, $h); $b }
 
@@ -1048,6 +1120,7 @@ function DrawCard([string]$id, $card, [int]$seed) {
     }
     Rect $g $k.frame 8 23 119 23; Rect $g $k.frame 8 99 119 99; Rect $g $k.frame 8 23 8 99; Rect $g $k.frame 119 23 119 99
     $g.SetClip((New-Object Drawing.Rectangle 9, 24, 110, 75))
+    if ($card.bg) { BgFx $g $card.bg $seed }
     # its shadow on the ground, then it
     if ($card.scene) {
         $cx = if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }
@@ -1470,13 +1543,15 @@ if ($args[0] -eq 'samples') {
     $G = 'entity\'
     $CR = 'entity\creeper\creeper.png'; $PG = 'entity\piglin\piglin.png'; $EN = 'entity\enderman\enderman.png'; $PL = 'entity\illager\pillager.png'
     $samples = [ordered]@{
-        drunk_creeper = @{ kind = 'hostile'; tilt = 18; aura = '#FFB040'; boxes = @((HeadFx $CR @{ hue = -75; sat = 1.3; bright = 1.1; cheeks = '#FF4070'; eyes = '#7A1020' })) }
-        frost_creeper = @{ card = 'creeper'; kind = 'hostile'; aura = '#A0E0FF'; boxes = @((HeadFx $CR @{ hue = 95; sat = 1.1; eyes = '#E0F8FF' })) }
-        broken_creeper = @{ card = 'creeper'; kind = 'hostile'; boxes = @((HeadFx $CR @{ sat = 0.25; bright = 1.25; cracks = 16; broken = 22; seed = 4 })) }
-        mossy_creeper = @{ card = 'creeper'; kind = 'hostile'; boxes = @((HeadFx $CR @{ sat = 0.1; bright = 1.15; moss = 260; cracks = 6; eyes = '#FFD040'; seed = 9 })) }
-        piglin_thief = @{ kind = 'hostile'; aura = '#FFD040'; boxes = @((HeadFx $PG @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8)) }
-        scrapper = @{ kind = 'neutral'; boxes = @((HeadFx $PG @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8 @{ fx = @{ sat = 0.35; tint = '#C8B8A8' } })) }
-        void_walker = @{ kind = 'hostile'; aura = '#C040FF'; sky = @('#3A1858', '#0E0618'); boxes = @((HeadFx $EN @{ tint = '#B080FF'; cracks = 6; seed = 3 }), (Bx 'entity\enderman\enderman_eyes.png' 0 0 8 8 8 0 0 0 @{ glow = 1; fx = @{ hue = 40 } })) }
+        drunk_creeper = @{ kind = 'hostile'; tilt = 18; aura = '#FFB040'; bg = 'bubbles'; boxes = @((HeadFx $CR @{ hue = -75; sat = 1.3; bright = 1.1; cheeks = '#FF4070'; eyes = '#7A1020' })) }
+        frost_creeper = @{ card = 'creeper'; kind = 'hostile'; aura = '#A0E0FF'; bg = 'frost'; sky = @('#7AB8E8', '#2A5A90'); boxes = @((HeadFx $CR @{ hue = 95; sat = 1.1; eyes = '#E0F8FF' })) }
+        broken_creeper = @{ card = 'creeper'; kind = 'hostile'; bg = 'smoke'; boxes = @((HeadFx $CR @{ sat = 0.25; bright = 1.25; cracks = 16; broken = 22; seed = 4 })) }
+        mossy_creeper = @{ card = 'creeper'; kind = 'hostile'; bg = 'spores'; sky = @('#5A7A48', '#203018'); boxes = @((HeadFx $CR @{ sat = 0.1; bright = 1.15; moss = 260; cracks = 6; eyes = '#FFD040'; seed = 9 })) }
+        piglin_thief = @{ kind = 'hostile'; aura = '#FFD040'; bg = 'gold'; boxes = @((HeadFx $PG @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8)) }
+        scrapper = @{ kind = 'neutral'; bg = 'sparks'; sky = @('#6A5A4A', '#2A2018'); boxes = @((HeadFx $PG @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } 10 8 8), (Bx $PG 31 1 4 4 1 3 0 8 @{ fx = @{ sat = 0.35; tint = '#C8B8A8' } })) }
+        void_walker = @{ kind = 'hostile'; aura = '#C040FF'; bg = 'void'; sky = @('#3A1858', '#0E0618'); boxes = @((HeadFx $EN @{ tint = '#B080FF'; cracks = 6; seed = 3 }), (Bx 'entity\enderman\enderman_eyes.png' 0 0 8 8 8 0 0 0 @{ glow = 1; fx = @{ hue = 40 } })) }
+        charged_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'lightning'; sky = @('#283850', '#0A1020'); boxes = @((HeadFx $CR @{ eyes = '#80E0FF' })) }
+        blaze_test = @{ card = 'creeper'; kind = 'hostile'; bg = 'flames'; sky = @('#501008', '#200402'); boxes = @((HeadFx $CR @{ hue = -100; sat = 1.2; eyes = '#FFE040'; cracks = 5; seed = 6 })) }
         pillager_scout = @{ kind = 'hostile'; sky = @('#F8C890', '#B86A48'); boxes = @((HeadFx $PL @{ patch = 'right'; seed = 1 } 8 10 8), (Bx $PL 24 0 2 4 2 3 1 8)) }
     }
     $outDir = Join-Path $PSScriptRoot 'card_samples'
