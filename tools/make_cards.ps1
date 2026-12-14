@@ -396,6 +396,28 @@ function BgFx($g, [string]$kind, [int]$seed) {
         'spores' {
             for ($n = 0; $n -lt 40; $n++) { $x = $rnd.Next(10, 117); $y = $rnd.Next(26, 97); $c = C $(@('#8ED060', '#B8F080', '#5A9A30', '#E0FFB0')[$rnd.Next(0, 4)]) 210; PixRect $g $c $x $y $(if ($rnd.Next(0, 3) -eq 0) { 2 } else { 1 }) 1 }
         }
+        'hearts' {
+            for ($n = 0; $n -lt 12; $n++) { $x = $rnd.Next(30, 96); $y = $rnd.Next(28, 92); $c = C $(@('#FF5A7A', '#FF8AA0', '#E0305A')[$rnd.Next(0, 3)])
+                PixRect $g $c $x $y 2 1; PixRect $g $c ($x + 3) $y 2 1; PixRect $g $c ($x - 1) ($y + 1) 7 2; PixRect $g $c $x ($y + 3) 5 1; PixRect $g $c ($x + 1) ($y + 4) 3 1; PixRect $g $c ($x + 2) ($y + 5) 1 1 }
+        }
+        'water' {
+            for ($y = 28; $y -lt 98; $y += 6) { $ph = $rnd.Next(0, 6); for ($x = 26; $x -lt 104; $x++) { if ((($x + $ph) % 12) -lt 6) { PixRect $g (C '#80D0FF' 170) $x ($y + [int][Math]::Floor((($x + $ph) % 12) / 3)) 1 1 } } }
+            for ($n = 0; $n -lt 8; $n++) { PixRect $g (C '#FFFFFF' 200) $rnd.Next(30, 98) $rnd.Next(28, 94) 1 1 }
+        }
+        'leaves' {
+            for ($n = 0; $n -lt 22; $n++) { $x = $rnd.Next(26, 100); $y = $rnd.Next(26, 94); $c = C $(@('#5DA03A', '#7AC048', '#3E7A28', '#A8D060')[$rnd.Next(0, 4)])
+                PixRect $g $c $x $y 3 2; PixRect $g $c ($x + 1) ($y - 1) 2 1; PixRect $g (Shade $c 0.7) ($x + 1) ($y + 2) 1 1 }
+        }
+        'stars' {
+            for ($n = 0; $n -lt 14; $n++) { $x = $rnd.Next(30, 98); $y = $rnd.Next(28, 94); $c = C $(@('#FFF4B0', '#FFFFFF', '#B0E0FF')[$rnd.Next(0, 3)]); $r = $rnd.Next(1, 3)
+                PixRect $g $c ($x - $r) $y (2 * $r + 1) 1; PixRect $g $c $x ($y - $r) 1 (2 * $r + 1) }
+            for ($n = 0; $n -lt 20; $n++) { PixRect $g (C '#FFFFFF' 160) $rnd.Next(28, 100) $rnd.Next(26, 96) 1 1 }
+        }
+        'runes' {
+            # the enchanting table's glyphs, drifting
+            for ($n = 0; $n -lt 16; $n++) { $x = $rnd.Next(30, 96); $y = $rnd.Next(28, 92); $c = C $(@('#D0B0FF', '#A080FF', '#F0E0FF')[$rnd.Next(0, 3)]) 230
+                switch ($rnd.Next(0, 4)) { 0 { PixRect $g $c $x $y 3 1; PixRect $g $c ($x + 1) ($y + 1) 1 2 } 1 { PixRect $g $c $x $y 1 3; PixRect $g $c ($x + 2) $y 1 3; PixRect $g $c $x ($y + 1) 3 1 } 2 { PixRect $g $c $x $y 3 1; PixRect $g $c $x ($y + 2) 3 1; PixRect $g $c ($x + 2) ($y + 1) 1 1 } default { PixRect $g $c ($x + 1) $y 1 3; PixRect $g $c $x ($y + 2) 3 1 } } }
+        }
         'sparks' {
             for ($n = 0; $n -lt 18; $n++) {
                 $x = $rnd.Next(12, 114); $y = $rnd.Next(30, 94); $dx = $rnd.Next(-3, 4); $c = C $(@('#FFE080', '#FFB040', '#FFFFFF')[$rnd.Next(0, 3)])
@@ -411,6 +433,7 @@ $patchAlpha = 0.5
 $bgLook = @{
     flames = @('#3A0804', '#FF8A20'); frost = @('#1E4A7A', '#C8F0FF'); bubbles = @('#C87A28', '#FFF0C0'); void = @('#14061E', '#C040FF')
     lightning = @('#101C30', '#B0E0FF'); gold = @('#4A3006', '#FFD040'); smoke = @('#2A2A2A', '#A0A0A0'); spores = @('#1A2A12', '#8ED060'); sparks = @('#2A1C10', '#FFB040')
+    hearts = @('#5A1424', '#FF8AA0'); water = @('#0C3A6A', '#80D0FF'); leaves = @('#1E3A14', '#7AC048'); stars = @('#0E1430', '#FFF4B0'); runes = @('#24104A', '#C0A0FF')
 }
 function BgPatch($g, [string]$kind, [int]$seed) {
     $look = $bgLook[$kind]
@@ -530,7 +553,6 @@ $cards = [ordered]@{
     ssp_end_awaits  = @{ kind = 'art'; secret = $true; epic = 'ssp_end_awaits.png'; crop = @(200, 0, 1380, 1932); bits = 32 }
     ssp_deep_light  = @{ kind = 'art'; secret = $true; epic = 'ssp_deep_light.png'; crop = @(115, 10, 371, 520); bits = 32 }
     ssp_note_block  = @{ kind = 'art'; secret = $true; epic = 'ssp_note_block.png'; crop = @(160, 20, 428, 595); bits = 32 }
-    ssp_key_keeper  = @{ kind = 'art'; secret = $true; epic = 'ssp_key_keeper.png'; crop = @(40, 25, 421, 590); bits = 32 }
     # Set 3, End Stone (set mark: an End Stone block)
     endermite       = @{ kind = 'hostile'; sky = @('#F2EEC0', '#BEB27A'); props = @(@{ f = @(@{ t = 'block\end_stone.png' }); x = 101; y = 58; s = 2 }); boxes = @((Bx 'entity\endermite\endermite.png' 0 18 1 2 1 2.5 0 -4.5), (Bx 'entity\endermite\endermite.png' 0 14 3 3 1 1.5 0 -3.5),
         (Bx 'entity\endermite\endermite.png' 0 5 6 4 5 0 0 -2.5), (Bx 'entity\endermite\endermite.png' 0 0 4 3 2 1 0 2.5)) }
@@ -663,6 +685,33 @@ $cards = [ordered]@{
     time_forgotten  = @{ kind = 'art'; secret = $true; ultra = $true; epic = 'time_forgotten.png'; crop = @(0, 112, 756, 1058); bits = 32 }
 }
 
+# ── the head look (the user's pick, 2026-12): no props round the icon; each card's own head (fx) where two share a mob,
+# and a half see-through patch behind it (bg) where it fits ──
+$restyle = [ordered]@{
+    # (a patch only where a card looks too much like another: the potion bottles, the shared heads)
+    potion_of_healing = @{ bg = 'hearts' }; splash_potion_of_harming = @{ bg = 'smoke' }; potion_of_strength = @{ bg = 'flames' }; potion_of_swiftness = @{ bg = 'lightning' }
+    lingering_poison = @{ bg = 'spores' }; potion_of_leaping = @{ bg = 'stars' }; splash_regeneration = @{ bg = 'leaves' }
+    stray = @{ bg = 'frost' }; ender_chest_heist = @{ bg = 'gold' }
+    drunk_creeper = @{ bg = 'bubbles'; fx = @{ hue = -75; sat = 1.3; bright = 1.1; cheeks = '#FF4070'; eyes = '#7A1020' } }
+    void_walker = @{ bg = 'void'; fx = @{ tint = '#B080FF'; cracks = 6; seed = 3 } }
+    scrapper = @{ bg = 'sparks'; fx = @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } }
+    piglin_thief = @{ bg = 'gold'; fx = @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } }
+    pillager_scout = @{ fx = @{ patch = 'right'; seed = 1 } }
+    mad_brewer = @{ bg = 'bubbles'; fx = @{ hue = 110; sat = 1.2; eyes = '#80FF40'; seed = 8 } }
+}
+foreach ($id in @($cards.Keys)) {
+    $rsCard = $cards[$id]
+    if ($rsCard.epic -or $rsCard.secret) { continue }
+    $rsCard.Remove('props')
+    if (-not $restyle.Contains($id)) { continue }
+    $rsLook = $restyle[$id]
+    if ($rsLook.bg) { $rsCard.bg = $rsLook.bg }
+    if ($rsLook.fx -and $rsCard.boxes) {
+        $rsTex = ($rsCard.boxes | Where-Object { $_.t } | Select-Object -First 1).t
+        foreach ($rsBox in $rsCard.boxes) { if ($rsBox.t -and $rsBox.t -eq $rsTex) { $rsBox.fx = $rsLook.fx } }
+    }
+}
+
 # a flat item picture (its layers, a tinted one multiplied by its colour), 16 x 16
 function FlatArt($layers) {
     $bmp = New-Object Drawing.Bitmap 16, 16
@@ -722,7 +771,7 @@ $rarityOf = @{ witch = 'uncommon'; blaze = 'uncommon'; ghast = 'uncommon'; ender
 foreach ($r in 'spider_jockey', 'chicken_jockey', 'wither_skeleton', 'evoker', 'ravager', 'piglin_brute', 'elder_guardian', 'snow_golem', 'mooshroom',
     'totem_of_undying', 'beacon', 'respawn_anchor', 'enchanted_golden_apple', 'lingering_poison', 'netherite_sword') { $rarityOf[$r] = 'rare' }
 foreach ($r in 'steve', 'weeping_shrine', 'herobrine', 'ender_dragon', 'brawler', 'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'charged_creeper', 'sculk_horror', 'guardians_trove', 'unbroken_oak', 'fireball') { $rarityOf[$r] = 'epic' }
-foreach ($r in 'ssp_burning_skull', 'ssp_overworld_sunset', 'ssp_the_miner', 'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'ssp_key_keeper') { $rarityOf[$r] = 'secret' }
+foreach ($r in 'ssp_burning_skull', 'ssp_overworld_sunset', 'ssp_the_miner', 'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block') { $rarityOf[$r] = 'secret' }
 foreach ($r in 'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire') { $rarityOf[$r] = 'uncommon' }
 foreach ($r in 'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core',
     'phantom', 'skeleton_horse', 'guardian', 'magma_cube', 'allay', 'creaking_heart') { $rarityOf[$r] = 'rare' }
@@ -732,7 +781,7 @@ $minerGlory = @('silverfish', 'bat', 'cave_spider', 'axolotl', 'goat', 'armadill
     'bogged', 'polar_bear', 'smelt', 'cave_in', 'furnace', 'chest_minecart', 'anvil', 'mob_spawner', 'campfire',
     'warden', 'zoglin', 'creaking', 'sniffer', 'breeze', 'lucky_find', 'diamonds', 'efficiency_pickaxe', 'trial_spawner', 'heavy_core', 'magma_cube', 'allay', 'creaking_heart',
     'the_wither', 'pigbat', 'old_creeper', 'mountain_goat', 'bring_the_night', 'gentle_enderman', 'sword_in_the_stone', 'home_sweet_home', 'unbroken_oak', 'zombified_piglin', 'sculk_shrieker', 'plague_villager',
-    'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block', 'ssp_key_keeper')
+    'ssp_end_awaits', 'ssp_deep_light', 'ssp_note_block')
 # End Stone's cards (their set mark: an End Stone block)
 $endStone = @('endermite', 'drunk_creeper', 'shulker', 'void_walker', 'lost_villager', 'scrapper', 'potion_of_leaping', 'chorus_fruit', 'ender_pearl',
     'eye_of_ender', 'splash_regeneration', 'golden_carrot_feast', 'end_rod', 'purpur_pillar', 'pillager_scout', 'shulker_sentry', 'copycat', 'tsunami',
@@ -1159,7 +1208,7 @@ function DrawCard([string]$id, $card, [int]$seed) {
     if ($card.tilt) { $g.TranslateTransform(64, 60); $g.RotateTransform([float]$card.tilt); $g.TranslateTransform(-64, -60) }
     if ($card.scene -and $card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 $(if ($card.scene.cx) { $card.scene.cx } else { 64 }) $(if ($card.scene.fy) { $card.scene.fy } else { 56 }) $(if ($card.scene.fs) { $card.scene.fs } else { 3.5 }); $fa.Dispose() }
     elseif ($card.scene) { DrawModelOn $g $card.boxes $(if ($card.scene.cx) { [double]$card.scene.cx } else { 64 }) ($sceneFloor + 4) 100 ($sceneFloor + 4 - 27) $(if ($card.scene.max) { [double]$card.scene.max } else { 2.4 }) | Out-Null }
-    elseif ($card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 64 58 4; $fa.Dispose() }
+    elseif ($card.flat) { $fa = FlatArt $card.flat; Sharp $g $fa 0 0 16 16 64 $(if ($card.bg) { 61 } else { 58 }) $(if ($card.bg) { 3 } else { 4 }); $fa.Dispose() }
     elseif ($card.bg) { DrawModel $g $card.boxes 34 37 60 44 7.0 | Out-Null }
     else { DrawModel $g $card.boxes 18 30 92 58 7.0 | Out-Null }
     $g.ResetTransform()

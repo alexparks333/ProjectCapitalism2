@@ -138,7 +138,6 @@ public enum TradingCard {
     SSP_END_AWAITS("ssp_end_awaits", "The End Awaits", Kind.ART, 0, 0, 0, "", "", "One sword. One dragon. One way home."),
     SSP_DEEP_LIGHT("ssp_deep_light", "Into the Deep", Kind.ART, 0, 0, 0, "", "", "Look up. The light is further than you think."),
     SSP_NOTE_BLOCK("ssp_note_block", "Note Block Kid", Kind.ART, 0, 0, 0, "", "", "Hits every note. Misses every social cue."),
-    SSP_KEY_KEEPER("ssp_key_keeper", "The Key Keeper", Kind.ART, 0, 0, 0, "", "", "Every trial has a key. He has all of them."),
     // Set 3, End Stone: tech and meta (stealing, recycling, tutoring, paying life for cards, Death Knells)
     ENDERMITE("endermite", "Endermite", Kind.HOSTILE, 1, 1, 2, "Nibble", "When played: a random enemy unit loses 1 attack.", "Pops out of ender pearls. Nobody asked."),
     DRUNK_CREEPER("drunk_creeper", "Drunk Creeper", Kind.HOSTILE, 3, 3, 3, "Hic... BOOM", "Death Knell: 3 damage to a random unit, either side. It's drunk.", "Had one too many Potions of Swiftness."),
@@ -275,7 +274,7 @@ public enum TradingCard {
             case STEVE, WEEPING_SHRINE, HEROBRINE, ENDER_DRAGON, BRAWLER, CHARGED_CREEPER, SCULK_HORROR, GUARDIANS_TROVE, FIREBALL,
                  THE_WITHER, PIGBAT, OLD_CREEPER, MOUNTAIN_GOAT, BRING_THE_NIGHT, GENTLE_ENDERMAN, SWORD_IN_THE_STONE, HOME_SWEET_HOME, UNBROKEN_OAK -> CardRarity.EPIC;
             case SSP_BURNING_SKULL, SSP_OVERWORLD_SUNSET, SSP_THE_MINER,
-                 SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK, SSP_KEY_KEEPER -> CardRarity.SECRET;
+                 SSP_END_AWAITS, SSP_DEEP_LIGHT, SSP_NOTE_BLOCK -> CardRarity.SECRET;
             // Miner Glory: 14 Common, 9 Uncommon, 13 Rare, 9 Epic
             case BOGGED, POLAR_BEAR, SMELT, CAVE_IN, FURNACE, CHEST_MINECART, ANVIL, MOB_SPAWNER, CAMPFIRE -> CardRarity.UNCOMMON;
             case WARDEN, ZOGLIN, CREAKING, SNIFFER, BREEZE, LUCKY_FIND, DIAMONDS, EFFICIENCY_PICKAXE, TRIAL_SPAWNER, HEAVY_CORE,

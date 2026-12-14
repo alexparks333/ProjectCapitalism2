@@ -128,9 +128,13 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   Enderman, Piglin, Iron Golem, Ender Chest, Shulker Box, Potion of Swiftness), 16 Rare and 5 Epic (Steve, Weeping Shrine, Herobrine, Ender Dragon, Chad-Steve; 8-bit pixelated); a token (the
   Vex, `TradingCard.isToken`) is summoned in games only: no set, no item. Rares and Epics shine in game (`CardArt.shine`). Epics are
   made from the user's art: put it in `tools/epic_art/`, give the card `epic` and a `crop` in `make_cards.ps1`. **No two
-  cards may look alike**: cards sharing a mob get `props` (flat items around it: the Pillager Scout's crossbow and
-  spyglass, the Drunk Creeper's drinks), `tilt` (degrees), their own `sky = @(top, bottom)`, or a see-through copy
-  (the Copycat); the icon shows the tilt, sky and first prop too. A card's name, its
+  cards may look alike** (the user's pick, 2026-12-13: the big head alone, no items round it): cards sharing a mob get
+  their own head (`fx` in `make_cards.ps1`'s `$restyle` table, `FxTex`: recolour, cracks, broken chunks, moss,
+  glowing eyes, a mask, an eyepatch, a scar, a bandage, cheeks), and only cards that would still look like another (the
+  potion bottles, the shared heads) get a half see-through round patch behind the icon (`bg`, `BgPatch`: flames, frost,
+  bubbles, void, lightning, gold, smoke, spores, sparks, hearts, water, leaves, stars, runes; `$patchAlpha`); also
+  `tilt` (degrees), their own `sky = @(top, bottom)`, or a see-through copy (the Copycat). `make_cards.ps1 samples`
+  tries looks without touching the real cards (`tools/card_samples`). A card's name, its
   tooltip, its icon's edge and its glow and sound when revealed all follow its rarity.
 - **A pack** (`CardSet.roll`, `SLOTS`): 4 cards, revealed in slot order, each slot a little better than the one before:
   slot 1 Common 70% / Uncommon 30%; slot 2 Common 55% / Uncommon 35% / Rare 10%; slot 3 Common 38% / Uncommon 40% /
@@ -339,7 +343,7 @@ turn heal a unit 2; runs out: a 3/3 Creaking). Its Epics (the user's art in `too
 | Sculk Shrieker (Rare) | 5 | item, 2 turns | Start of your turn: Silence a random enemy unit that isn't already |
 | Plague Villager (Rare) | 9 | 7/7 | When played: destroy every unit with 2 attack or less, both sides |
 
-Its **Secret Rares** (the user's art, 045-048/044): The End Awaits, Into the Deep, Note Block Kid, The Key Keeper (names are Claude's).
+Its **Secret Rares** (the user's art, numbered past the set): The End Awaits, Into the Deep, Note Block Kid (names are Claude's; The Key Keeper was taken out, 2026-12-13: its art is still in tools/epic_art).
 
 All of Miner Glory's abilities work: Bat and Goat (when played), Cave Spider and Bogged (Poison, 3 turns), Axolotl
 (Play Dead: first death lives on 1 heart, `Unit.respawned`), Hoglin and Zoglin (Trample), Warden (5 to the strongest
