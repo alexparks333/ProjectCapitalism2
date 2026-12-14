@@ -150,7 +150,7 @@ witch). **`/admin npc banker remove`** (operators) takes away the nearest Banker
   and crops are worth more sold to a Cook or another player.
   (Project Capitalism 1 paid whole gold ingots: a stack of wheat was 64 gold.)
 - **No money loops:** anything craftable sells for less than it's made from (Golden Apple, Raw Gold, Leather,
-  Netherite) (the Name Tag, 1 paper + 1 nugget, pays 1 nugget for 2 and the Saddle 7: capped in code, `BankerEvents.CRAFTED_CAPS`, whatever the config says), Arrows aren't bought, and the bank never pays more for something than an NPC shop could sell it for, with
+  Netherite) (the Name Tag, 1 paper + 1 nugget, pays 1 nugget and the Saddle 14: capped in code, `BankerEvents.CRAFTED_CAPS`, whatever the config says), Arrows aren't bought, and the bank never pays more for something than an NPC shop could sell it for, with
   every discount at once (`BankerEvents.prices`, `NpcPricing.lowestNpcPrice`). That's why the Pet shop's Wheat is 4 for
   6 nuggets.
 

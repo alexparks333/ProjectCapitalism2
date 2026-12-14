@@ -9,13 +9,13 @@ A town NPC at the docks. **Not a job's stand-in:** he's always there once an op 
   killed, silent, never despawns (all `JobNpc`'s).
 - **His shop** ("The Boat Master's Docks"; `NpcShops.BOAT_MASTER`; every price through `NpcPricing.npcPrice`):
 
-| Tab | What | NPC price | Stock |
+| Tab | What | NPC price (the town NPCs' 2.625x, at townNpcPriceMultiplier 1) | Stock |
 |---|---|---|---|
 | Boats | Oak, Spruce, Birch, Jungle, Acacia, Dark Oak, Mangrove Boat | 3 nuggets | no limit |
 | More Boats | Cherry, Pale Oak Boat, Bamboo Raft / Oak and Spruce Chest Boat, Bamboo Chest Raft | 3 / 6 nuggets | no limit |
-| Premium | The Castaway's Tub **50 gold**, Speedboat **100**, Swamp Smuggler's Raft **150**, Yacht **300** (the best Premium) | | 2 each per restock |
-| Legendary | River Queen Steamboat **350**, Nordic Longship **400**, Steampunk Paddlewheeler **450**, Pirate Ship **500**, The Wandering Teapot **550** | | **2 of each, ever**: they never restock |
-| Legendary II | Spectral Galleon **666**, The Clockwork Submersible **750**, The Fairy Blossom **800**, The Leviathan's Wake **900** | | **2 of each, ever**: they never restock |
+| Premium | The Castaway's Tub **87½ gold**, Speedboat **175**, Swamp Smuggler's Raft **262½**, Yacht **525** (the best Premium) | | 2 each per restock |
+| Legendary | River Queen Steamboat **612½**, Nordic Longship **700**, Steampunk Paddlewheeler **787½**, Pirate Ship **875**, The Wandering Teapot **962½** | | **2 of each, ever**: they never restock |
+| Legendary II | Spectral Galleon **1165½**, The Clockwork Submersible **1312½**, The Fairy Blossom **1400**, The Leviathan's Wake **1575** | | **2 of each, ever**: they never restock |
 
 (The shop shows 7 rows a tab, so the legendaries take two tabs.) **The Legendary boats never restock**: only 2 of each will ever
 be sold on the server, shared by everyone (`NpcShops.legendary`, `Offer.forever`; `NpcStock` keeps a tally of how many

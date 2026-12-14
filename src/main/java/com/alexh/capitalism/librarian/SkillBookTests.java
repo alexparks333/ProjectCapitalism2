@@ -790,7 +790,7 @@ public final class SkillBookTests {
             int count = counts.getOrDefault(skill, 0);
             if (skill.rare) { rare += count; rares++; } else { common += count; commons++; }
         }
-        c.check(commons == 8 && rares == 6, "8 common traits, 6 rare (got " + commons + ", " + rares + ")");
+        c.check(commons == 8 && rares == 7, "8 common traits, 7 rare (Knowledge Never Lost the 7th) (got " + commons + ", " + rares + ")");
         c.near(rare / rares / traitsSeen, 4.0 / 108, 0.006, "each rare trait's share of traits");
         c.near(common / commons / traitsSeen, 10.0 / 108, 0.008, "each common trait's share of traits");
     }

@@ -696,7 +696,7 @@ $cards = [ordered]@{
     fox             = @{ kind = 'neutral'; boxes = @((Bx 'entity\fox\fox.png' 1 5 8 6 6 0 0 0), (Bx 'entity\fox\fox.png' 8 1 2 2 1 0 6 4), (Bx 'entity\fox\fox.png' 15 1 2 2 1 6 6 4), (Bx 'entity\fox\fox.png' 6 18 4 2 3 2 0 6)) }
     shepherd        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\shepherd.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\shepherd.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
     fletcher        = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\fletcher.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\fletcher.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
-    raid_captain    = @{ kind = 'hostile'; aura = '#FF5040'; boxes = @((Head 'entity\illager\pillager.png' 8 10 8), (Bx 'entity\illager\pillager.png' 24 0 2 4 2 3 1 8)) }
+    raid_captain    = @{ kind = 'hostile'; epic = 'raid_captain.png'; crop = @(110, 8, 493, 690) }
     lightning_strike = @{ kind = 'spell'; sky = @('#3A3A60', '#0A0A18'); flat = @(@{ t = 'block\lightning_rod.png' }) }
     zombie_horse    = @{ kind = 'hostile'; boxes = @((Bx 'entity\horse\horse_zombie.png' 0 35 4 6 7 1 0 0), (Bx 'entity\horse\horse_zombie.png' 0 13 6 5 7 0 6 0), (Bx 'entity\horse\horse_zombie.png' 0 25 4 5 5 1 6 7), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 0.5 11 0), (Bx 'entity\horse\horse_zombie.png' 19 16 2 3 1 3.5 11 0)) }
     farmer          = @{ kind = 'neutral'; boxes = @((Head 'entity\villager\villager.png' 8 10 8), (Bx 'entity\villager\profession\farmer.png' 0 0 8 10 8 0 0 0 @{ i = 0.1 }), (Bx 'entity\villager\profession\farmer.png' 32 0 8 10 8 0 0 0 @{ i = 0.5 }), (Bx 'entity\villager\villager.png' 24 0 2 4 2 3 1 8)) }
@@ -718,7 +718,7 @@ $restyle = [ordered]@{
     scrapper = @{ bg = 'sparks'; fx = @{ sat = 0.35; tint = '#C8B8A8'; scar = 1; bandage = 1; seed = 5 } }
     piglin_thief = @{ bg = 'gold'; fx = @{ mask = '#18141C'; maskRows = @(2, 4); seed = 2 } }
     pillager_scout = @{ fx = @{ patch = 'right'; seed = 1 } }
-    raid_captain = @{ bg = 'flames' }; illusioner = @{ bg = 'stars' }; breeding = @{ bg = 'hearts' }; lightning_strike = @{ bg = 'lightning' }
+    illusioner = @{ bg = 'stars' }; breeding = @{ bg = 'hearts' }; lightning_strike = @{ bg = 'lightning' }
     evoker = @{ bg = 'runes'; fx = @{ hue = 25; sat = 0.8; eyes = '#C070FF'; seed = 4 } }
     mad_brewer = @{ bg = 'bubbles'; fx = @{ hue = 110; sat = 1.2; eyes = '#80FF40'; seed = 8 } }
 }

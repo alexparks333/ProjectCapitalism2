@@ -91,7 +91,8 @@ public final class OrderBoardTests {
             double bank = OrderCatalogue.bankEach(item) * e.max();
             double npc = OrderCatalogue.npcLowestEach(item) * e.max();
             // at least 2x the Banker (unless an NPC sells it for less), never more than an NPC's lowest price
-            double floor = npc > 0 ? Math.min(2 * bank, npc) : 2 * bank;
+            // (under an NPC's price it rounds DOWN to whole gold, so the cap there is the whole gold under the NPC price)
+            double floor = npc > 0 ? Math.min(2 * bank, Math.max(9, Math.floor(npc / 9) * 9)) : 2 * bank;
             if (pay % 9 != 0) unpriced.append(" not-whole-gold:").append(e.key());
             // (to whole gold: up to half a gold either way)
             if (pay + 5 < floor) cheap.append(' ').append(e.key()).append('=').append(pay);

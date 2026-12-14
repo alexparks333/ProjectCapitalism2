@@ -129,6 +129,8 @@ item's rolled stats. Scroll the list if you carry more than 7. A real smith's Fo
 | Diamond, trident, mace | **20 gold** |
 | Netherite | **50 gold** |
 
+(The NPC prices below are at the old +50%; since the pricing rework every regular town NPC charges 1.75x that on top, 2.625x fair: NpcPricing.TOWN_NPC_MARKUP.)
+
 | Shop (8 per restock) | Fair | NPC price |
 |---|---|---|
 | Sword / Pickaxe / Armor Whetstone (their own one) | 2 gold | **3 gold** |

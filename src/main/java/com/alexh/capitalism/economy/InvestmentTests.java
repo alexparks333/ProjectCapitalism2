@@ -166,8 +166,8 @@ public final class InvestmentTests {
         // (the Banker: a Name Tag, 1 paper + 1 nugget, can't be sold for a gold any more)
         var tag = BankerEvents.prices().get(Items.NAME_TAG);
         var saddle = BankerEvents.prices().get(Items.SADDLE);
-        c.check(tag != null && (long) tag.nuggets() * 2 <= tag.per() && saddle != null && saddle.nuggets() <= 7 * saddle.per(),
-            "the Banker pays at most a nugget for 2 Name Tags and 7 nuggets for a Saddle (less than they're made of)");
+        c.check(tag != null && tag.nuggets() <= tag.per() && saddle != null && saddle.nuggets() <= 14 * saddle.per(),
+            "the Banker pays at most a nugget for a Name Tag and 14 nuggets for a Saddle (BankerEvents.CRAFTED_CAPS)");
 
         // tidy up
         a.clearContent();

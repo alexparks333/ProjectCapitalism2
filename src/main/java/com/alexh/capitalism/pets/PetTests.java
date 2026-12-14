@@ -446,6 +446,8 @@ public final class PetTests {
             "petting a camel gives Refill Thirst Bar and No Water Draining");
         com.alexh.capitalism.core.ModEffects.REFILL_THIRST.value().applyEffectTick(c.level(), owner, 0);
         c.check(thirst.getThirstF() >= thirst.thirstCap, "Refill Thirst Bar fills the thirst bar (" + thirst.getThirstF() + ")");
+        // (one tick first: the bar's cap comes from the diet and is set each tick, so "full" is measured after it)
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(owner));
         float full = thirst.getThirstF();
         for (int i = 0; i < 200; i++) NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(owner));
         c.check(thirst.getThirstF() == full, "No Water Draining: the bar doesn't go down (" + thirst.getThirstF() + ")");

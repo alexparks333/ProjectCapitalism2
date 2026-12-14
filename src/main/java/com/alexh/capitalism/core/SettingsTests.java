@@ -354,6 +354,8 @@ public final class SettingsTests {
         ServerPlayer walker = c.player();
         thirstOf(walker).setPurity(70);
         with(c, CapitalismConfig.THIRST_DRAIN_PER_TICK, 0.01, () -> {
+            // (a tick first: the bar's cap comes from the diet and is set each tick, so it's filled to the settled cap)
+            thirstTicks(walker, 1);
             thirstOf(walker).fillCompletely();
             float before = wholeThirst(thirstOf(walker));
             thirstTicks(walker, 100);
@@ -556,10 +558,17 @@ public final class SettingsTests {
         ServerPlayer fading = c.player();
         thirstOf(fading).setPurity(0);
         with(c, CapitalismConfig.WELLNESS_GRACE_SECONDS, 0, () -> with(c, CapitalismConfig.PURITY_LOW_WATER_LOSS, 2, () -> with(c, CapitalismConfig.WELLNESS_FADE_SECONDS, 4, () -> {
+            // (good water first: the bar comes back up at once, whatever an earlier check left it at)
+            thirstOf(fading).setPurity(70);
+            wellbeingSeconds(fading, 1);
+            int full = wellbeingOf(fading).thirstCap();
+            thirstOf(fading).setPurity(0);
             wellbeingSeconds(fading, 1);
             int first = wellbeingOf(fading).thirstCap();
-            wellbeingSeconds(fading, 1);
-            c.check(first == 20 && wellbeingOf(fading).thirstCap() == 19, "wellnessFadeSeconds 4: a lost drop takes 4 seconds to go (half a point a second: 20, then 19)");
+            wellbeingSeconds(fading, 2);
+            int third = wellbeingOf(fading).thirstCap();
+            // (half a point a second: 2 seconds take off 1 point, not the whole 2-point drop at once)
+            c.check(first == full && third == full - 1, "wellnessFadeSeconds 4: a lost drop takes 4 seconds to go (half a point a second: " + full + " full, " + first + " a second later, " + third + " two seconds after that)");
         })));
     }
 

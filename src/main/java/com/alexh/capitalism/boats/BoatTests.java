@@ -45,7 +45,8 @@ public final class BoatTests {
             net.minecraft.world.item.Item boatItem = ((java.util.function.Supplier<? extends net.minecraft.world.item.Item>) p[0]).get();
             NpcShops.Offer offer = NpcShops.all(NpcShops.BOAT_MASTER).stream().filter(o -> o.item().get() == boatItem).findFirst().orElse(null);
             long price = offer == null ? -1 : NpcPricing.npcPrice(offer.fairNuggets(), player);
-            c.check(price == GoldMoney.fromGold((Integer) p[1]), boatItem + " costs " + p[1] + " gold at the NPC (" + GoldMoney.format(price) + ")");
+            long want = townPrice((Integer) p[1]);
+            c.check(price == want, boatItem + " costs " + GoldMoney.format(want) + " at the NPC (" + GoldMoney.format(price) + ")");
         }
         List<NpcShops.Offer> all = NpcShops.all(NpcShops.BOAT_MASTER);
         NpcShops.Offer oak = all.stream().filter(o -> o.item().get() == Items.OAK_BOAT).findFirst().orElse(null);
@@ -53,7 +54,7 @@ public final class BoatTests {
             "an oak boat is cheap (5 nuggets at the NPC) and never runs out");
         NpcShops.Offer ship = all.stream().filter(o -> o.item().get() == ModItems.PIRATE_SHIP.get()).findFirst().orElse(null);
         long shipPrice = ship == null ? -1 : NpcPricing.npcPrice(ship.fairNuggets(), player);
-        c.check(shipPrice == GoldMoney.fromGold(500), "the Pirate Ship costs 500 gold at the NPC (" + GoldMoney.format(shipPrice) + ")");
+        c.check(shipPrice == townPrice(500), "the Pirate Ship costs 875 gold at the NPC (" + GoldMoney.format(shipPrice) + ")");
         c.check(ship != null && ship.maxStock() == 2 && ship.forever(), "two Pirate Ships ever, never restocking");
         // the Legendary boats: 2 of each ever, shared by everyone, the restock doesn't bring more; Premium ones restock
         com.alexh.capitalism.npc.NpcStock stock = new com.alexh.capitalism.npc.NpcStock();
@@ -318,5 +319,11 @@ public final class BoatTests {
                 || level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.SEAGRASS)),   // (the floor the test covered in seagrass)
             "turned off, the light blocks are water again (" + leftover + " left; not water: " + before.stream().filter(p -> !sub.placedLights().contains(p) && !level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.WATER)).map(p -> p.subtract(base).toShortString() + "=" + level.getBlockState(p).getBlock().getDescriptionId()).toList() + ")");
         sub.discard();
+    }
+
+    // a boat listed at its old 50%-markup price (gold): what the Boat Master charges now, with the town NPCs' built-in 1.75x
+    // (NpcPricing.TOWN_NPC_MARKUP) at the default townNpcPriceMultiplier
+    private static long townPrice(int oldGold) {
+        return Math.round(GoldMoney.fromGold(oldGold) * (NpcPricing.TOWN_NPC_MARKUP / NpcPricing.NPC_MARKUP));
     }
 }

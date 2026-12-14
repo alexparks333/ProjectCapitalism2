@@ -55,17 +55,18 @@ public final class CalendarTests {
         Festival.Upcoming next = Festival.next(Calendar.of(1));
         c.check(next != null && next.festival() == Festival.FOUNDERS_DAY && next.inDays() == 5,
             "from Spring 2 the next festival is Founders' Day, in 5 days (" + next + ")");
-        // more XP on the Harvest Festival
+        // double XP on the Harvest Festival
         ServerPlayer player = c.player();
         int before = player.totalExperience;
         player.giveExperiencePoints(10);
-        c.check(player.totalExperience - before == 15, "on the Harvest Festival XP is worth 50% more (10 -> " + (player.totalExperience - before) + ")");
+        c.check(player.totalExperience - before == 20, "on the Harvest Festival XP is doubled (10 -> " + (player.totalExperience - before) + ")");
         // a sale: Founders' Day, NPC prices 20% off (through NpcPricing)
         Calendar.setDate(level, 1, Season.SPRING, 2);
         long normal = NpcPricing.npcPrice(900, player);
         Calendar.setDate(level, 1, Season.SPRING, 7);
         long sale = NpcPricing.npcPrice(900, player);
-        c.check(normal == 1350 && sale == 1080, "on Founders' Day NPC prices are 20% off (1350 -> " + sale + ")");
+        long full = Math.round(900 * NpcPricing.markup());
+        c.check(normal == full && sale == Math.round(full * 0.8), "on Founders' Day NPC prices are 20% off (" + normal + " -> " + sale + ")");
         // Spooky Night's treat: once that day
         Calendar.setDate(level, 1, Season.FALL, 28);
         Calendar.Date spooky = Calendar.date(level);

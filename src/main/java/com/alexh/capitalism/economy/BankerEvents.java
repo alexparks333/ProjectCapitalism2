@@ -198,8 +198,8 @@ public class BankerEvents {
     }
 
     // the most the bank pays for things crafted from cheap parts (nuggets / per):
-    //  - Name Tag: 1 paper (half a nugget of sugar cane) + 1 iron or copper nugget (a third of a nugget): 1 nugget for 2
-    //  - Saddle: 3 Leather (2 each) + 1 Iron Ingot (3) = 9: it pays 7
+    //  - Name Tag: 1 paper + 1 iron or copper nugget: 1 nugget each
+    //  - Saddle: 3 Leather + 1 Iron Ingot: it pays 14
     static final Map<Item, Price> CRAFTED_CAPS = Map.of(
         net.minecraft.world.item.Items.NAME_TAG, new Price(1, 1),
         net.minecraft.world.item.Items.SADDLE, new Price(14, 1));

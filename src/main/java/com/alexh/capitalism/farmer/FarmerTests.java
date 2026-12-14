@@ -222,10 +222,10 @@ public final class FarmerTests {
             "Scythes are repaired at the Toolsmith Table (with their metal)");
         c.check(com.alexh.capitalism.npc.NpcShops.all(com.alexh.capitalism.occupation.Job.TOOLSMITH).stream()
                 .anyMatch(o -> o.item().get() == ModItems.SCYTHE.get() && o.fairNuggets() == 36),
-            "the Toolsmith NPC sells the Scythe (4 gold fair, 6 at the NPC)");
+            "the Toolsmith NPC sells the Scythe (4 gold fair; at the NPC the town markup on top)");
         c.check(com.alexh.capitalism.npc.NpcShops.all(com.alexh.capitalism.occupation.Job.TOOLSMITH).stream()
-                .anyMatch(o -> o.item().get() == ModItems.IRON_BUTCHER_KNIFE.get() && com.alexh.capitalism.economy.NpcPricing.lowestNpcPrice(o.fairNuggets()) <= 36),
-            "...and the iron Butcher Knife");
+                .anyMatch(o -> o.item().get() == ModItems.IRON_BUTCHER_KNIFE.get() && o.fairNuggets() == 24),
+            "...and the iron Butcher Knife (2 gold 6 nuggets fair)");
         // the Butcher (npc/Butcher): every raw fine cut, so Cooks can make the cut meals without a Farmer
         var butcherShop = com.alexh.capitalism.npc.NpcShops.all(com.alexh.capitalism.npc.NpcShops.BUTCHER);
         c.check(java.util.Arrays.stream(MeatCut.values()).allMatch(cut -> butcherShop.stream().anyMatch(o -> o.item().get() == ModItems.MEAT_CUTS.get(cut).get())),
@@ -686,6 +686,7 @@ public final class FarmerTests {
         }
         c.check(ribMR && loinWD, "each steak comes off at its own doneness");
         grillMenu.getSlot(1).set(new ItemStack(MeatCut.BEEF_ROUND.cut()));
+        busy.setItem(GrillBlockEntity.FUEL, new ItemStack(Items.COAL));   // (the first two steaks used up the coal)
         grillMenu.clickMenuButton(cook, GrillMenu.SEAR);
         int burntBefore = cook.getInventory().countItem(ModItems.BURNT_FOOD.get());
         grillMenu.removed(cook);

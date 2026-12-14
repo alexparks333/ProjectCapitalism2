@@ -142,7 +142,7 @@ public final class FoodDrinkTests {
             shark.addEffect(new MobEffectInstance(ModEffects.FRENZY, 400));
             c.level().setBlockAndUpdate(pool, wet ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
             shark.snapTo(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5, 0, 0);
-            shark.tick();
+            shark.doTick();   // the real entity tick: it notices the water (tick() alone doesn't)
             LivingEntity target = EntityTypes.ZOMBIE.create(c.level(), EntitySpawnReason.MOB_SUMMONED);
             target.snapTo(shark.getX() + 1, shark.getY(), shark.getZ(), 0, 0);
             c.level().addFreshEntity(target);
@@ -402,9 +402,14 @@ public final class FoodDrinkTests {
         p.setData(ModAttachments.INTOXICATION.get(), new Intoxication.Data());
         p.removeEffect(ModEffects.TIPSY);
         p.removeEffect(ModEffects.DRUNK);
-        boolean allCount = true;
-        for (GoldenBonus bonus : GoldenBonus.ALL) allCount &= Intoxication.strength(new ItemStack(bonus.item().get())) > 0;
-        c.check(allCount, "every shot, wine and cocktail counts as a drink");
+        // (the Coconut Cooler has no alcohol, on purpose: Bartending.md)
+        java.util.List<String> dry = new java.util.ArrayList<>();
+        for (GoldenBonus bonus : GoldenBonus.ALL) {
+            if (bonus.item().get() == ModItems.COCONUT_COOLER.get()) continue;
+            if (Intoxication.strength(new ItemStack(bonus.item().get())) <= 0) dry.add(bonus.item().get().toString());
+        }
+        c.check(dry.isEmpty(), "every shot, wine and cocktail counts as a drink" + (dry.isEmpty() ? "" : " (not: " + dry + ")"));
+        c.check(Intoxication.strength(new ItemStack(ModItems.COCONUT_COOLER.get())) == 0, "the Coconut Cooler has no alcohol");
         // the Bartending Table takes ingredients in any order: no two recipes may use the very same ones
         java.util.Set<java.util.List<String>> seen = new java.util.HashSet<>();
         String clash = null;

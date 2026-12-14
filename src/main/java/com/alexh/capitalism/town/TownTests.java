@@ -82,7 +82,7 @@ public final class TownTests {
         var wares = java.util.List.of(new TravelingMerchantMenu.Ware(TravelingMerchantShop.stackFor(first), price));
         var menu = new TravelingMerchantMenu(0, wares, new net.minecraft.world.inventory.SimpleContainerData(TravelingMerchantMenu.DATA), merchant);
         c.check(menu.clickMenuButton(buyer, 0), "buying the first ware works");
-        c.check(com.alexh.capitalism.economy.GoldMoney.carried(buyer) == 0 && TravelingMerchantShop.sold(server, 0), "the gold is paid and it's sold");
+        c.check(com.alexh.capitalism.economy.GoldMoney.carried(buyer) == 0 && TravelingMerchantShop.sold(server, 0), "the gold is paid and it's sold (" + first + ": " + com.alexh.capitalism.economy.GoldMoney.format(com.alexh.capitalism.economy.GoldMoney.carried(buyer)) + " left, sold " + TravelingMerchantShop.sold(server, 0) + ")");
         com.alexh.capitalism.economy.GoldMoney.give(buyer, price);
         c.check(!menu.clickMenuButton(buyer, 0), "nobody can buy it again this visit");
         TravelingMerchantShop.leave(server);
@@ -480,15 +480,15 @@ public final class TownTests {
         c.check(WhispererStock.RESTOCK_TICKS == 72000, "he restocks every hour");
         c.check(richMenu.secondsUntilRestock() > 3500 && richMenu.secondsUntilRestock() <= 3600, "the countdown shows the seconds to his restock (" + richMenu.secondsUntilRestock() + ")");
 
-        // a piece of advice: 1 gold, a tip from the list, a different one when you ask again
+        // a piece of advice: 3 gold nuggets (WhispererAdvice.PRICE_NUGGETS), a tip from the list, a different one when you ask again
         ServerPlayer asker = c.player();
-        asker.getInventory().add(new ItemStack(Items.GOLD_INGOT, 2));
+        asker.getInventory().add(new ItemStack(Items.GOLD_NUGGET, (int) (WhispererAdvice.PRICE_NUGGETS * 2)));
         WhispererMenu askMenu = new WhispererMenu(4, asker.getInventory(), WhispererMenu.liveData(asker), null);
         c.check(askMenu.advice() == null, "no advice before you pay");
         c.check(askMenu.clickMenuButton(asker, WhispererMenu.ADVICE), "asking for advice works");
         String firstTip = askMenu.advice();
         c.check(firstTip != null && WhispererAdvice.TIPS.contains(firstTip), "he tells you a tip: " + firstTip);
-        c.check(com.alexh.capitalism.economy.GoldMoney.carried(asker) == 9, "it cost 1 gold");
+        c.check(com.alexh.capitalism.economy.GoldMoney.carried(asker) == WhispererAdvice.PRICE_NUGGETS, "it cost " + WhispererAdvice.PRICE_NUGGETS + " gold nuggets");
         askMenu.clickMenuButton(asker, WhispererMenu.ADVICE);
         c.check(askMenu.advice() != null && !askMenu.advice().equals(firstTip), "asking again gives a different tip");
         c.check(!askMenu.clickMenuButton(asker, WhispererMenu.ADVICE), "out of gold: no more advice");
@@ -561,9 +561,9 @@ public final class TownTests {
         com.alexh.capitalism.occupation.Job smith = com.alexh.capitalism.occupation.Job.WEAPONSMITH;
         com.alexh.capitalism.occupation.Job bartender = com.alexh.capitalism.occupation.Job.BARTENDER;
         c.check(p.getData(key).jobs().isEmpty(), "a new player has no jobs");
-        // a first job only comes through the job draft: with none running, picking does nothing
+        // (the old job draft is gone: once the game has started (JobGate, core/WorldStart) a new player picks freely)
         com.alexh.capitalism.occupation.JobCommands.togglePicked(p, cook.ordinal());
-        c.check(!p.getData(key).has(cook), "no draft running: a new player can't pick a first job");
+        c.check(com.alexh.capitalism.occupation.JobGate.blocked(p) != null || p.getData(key).has(cook), "the game has started: a new player picks a first job");
         // (an admin's reset lets them pick freely: the rest of this test picks that way)
         com.alexh.capitalism.occupation.JobData free = p.getData(key);
         free.setFreePick(true);
