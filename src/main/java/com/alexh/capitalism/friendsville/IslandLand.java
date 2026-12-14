@@ -128,7 +128,7 @@ public final class IslandLand {
         return 1;
     }
 
-    // DEV: the town's orders filled straight up to Best Friends (OrderBoard.LEVELS: 300), as if they'd been filled:
+    // DEV: the town's orders filled straight up to Best Friends (OrderBoard.LEVELS: 200), as if they'd been filled:
     // every hidden mainland ferry (/admin npc ferry) docks now (if its spot's loaded; else as soon as it is), tokens
     // start coming with orders. It says what the count was, and the undo that puts it back.
     static int complete(net.minecraft.commands.CommandSourceStack source) {

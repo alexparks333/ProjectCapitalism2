@@ -59,7 +59,7 @@ public class OrderBoard extends SavedData {
         "Pearl", "Rusty", "Dot", "Wendell", "Lou", "Marge");
 
     // the Friendship levels: orders filled, all told, for each
-    public static final int[] LEVELS = {0, 15, 40, 80, 160, 300};
+    public static final int[] LEVELS = {0, 10, 25, 55, 110, 200};
     public static final String[] LEVEL_NAMES = {"Strangers", "Neighbors", "Friends", "Good Friends", "Sister Towns", "Best Friends"};
 
     public record Line(String key, int count) {

@@ -70,7 +70,7 @@ one list in code, like the Bounty Clerk's, so adding an order is one line.
 - **Your Ledger:** orders you've filled, gold earned from them, and your favorite customer (who you've helped most).
 - **Standings:** an **Orders filled** board in the existing Standings (`bounty/Standings`), top 10 for the server.
 - **The town's friendship:** every order anyone fills adds to a server-wide **Friendship** count, with named levels
-  (Strangers, then Neighbors at 15, Friends at 40, Good Friends at 80, Sister Towns at 160, **Best Friends at 300**:
+  (Strangers, then Neighbors at 10, Friends at 25, Good Friends at 55, Sister Towns at 110, **Best Friends at 200**:
   sized for a server of 13-15 players, a few days of play), announced
   in chat when it goes up.
 - **Big Orders:** **every 25 orders filled** (`orderBoardBigEvery`), the NEXT batch has **1 to 3 Big Orders** (within the 16). A Big Order
@@ -123,7 +123,7 @@ sail there, and it never shows up on a map.
   beach with lanterns on its posts and **an Order Board at its end**. Admins build the town on it in creative.
 - **The ferry there** (`orders/FerryBoat`): admins moor it on the mainland with `/admin npc ferry` (stand at the
   water's edge looking out over open water). It's **hidden**: only its mooring is kept until the town is **Best
-  Friends** with Friendsville (300 orders filled). Then the ship appears there (as soon as that spot is loaded) and
+  Friends** with Friendsville (200 orders filled). Then the ship appears there (as soon as that spot is loaded) and
   the whole server's told where it's docked. **Right-click any block of it to sail to Friendsville.** It remembers
   where you left from. Every 5 seconds the mainland ferries are matched to the Friendship
   (`FerryBoat.onServerTick`): docked at Best Friends, hidden again below it however the count got there.

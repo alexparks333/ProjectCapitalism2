@@ -569,7 +569,7 @@ Endermite, a Shulker and the Void Walker).
 
 ## Friendship Tokens
 
-Friendsville's own money. Once the server is **Best Friends** with Friendsville (300 orders filled), **every order filled
+Friendsville's own money. Once the server is **Best Friends** with Friendsville (200 orders filled), **every order filled
 at the Order Board gives a Friendship Token** too (on top of its gold), and every neighbour's wish granted gives one.
 The Sand Crab and the Megalodon drop some. Tokens aren't gold and don't go through `NpcPricing`.
 

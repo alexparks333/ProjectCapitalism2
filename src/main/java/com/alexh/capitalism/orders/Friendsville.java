@@ -40,7 +40,7 @@ import java.util.UUID;
 // to deep water, a few palms, dead bushes, seagrass, and a wooden dock on the south shore where the ferry lands, with
 // an Order Board on it. Admins build the town on it in creative.
 // Nobody can find it by exploring. Players go by the ferry: a ship admins moor on the mainland (FerryBoat: hidden
-// until the town is Best Friends with Friendsville, OrderBoard.LEVELS, 300 orders), and the board on the dock (or
+// until the town is Best Friends with Friendsville, OrderBoard.LEVELS, 200 orders), and the board on the dock (or
 // the ferry moored there) brings them home, to where they left from.
 // Ops go any time: /admin friendsville (and /admin friendsville home).
 public class Friendsville extends SavedData {

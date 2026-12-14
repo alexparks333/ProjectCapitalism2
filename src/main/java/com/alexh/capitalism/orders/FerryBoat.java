@@ -36,7 +36,7 @@ import java.util.List;
 // Its box is kept in Friendsville's saved data (Friendsville.ferries); `/admin npc ferry remove` forgets the nearest
 // one (its blocks stay: break them by hand).
 // The same ship moored on the MAINLAND (/admin npc ferry there) sails TO Friendsville, but it's hidden: only its
-// mooring is kept (Friendsville.moorings) until the town is Best Friends with Friendsville (300 orders), and then it
+// mooring is kept (Friendsville.moorings) until the town is Best Friends with Friendsville (200 orders), and then it
 // appears (built the moment someone's near enough to have it loaded) and the server's told where it's docked.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class FerryBoat {

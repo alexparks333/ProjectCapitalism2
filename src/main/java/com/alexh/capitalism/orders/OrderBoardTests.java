@@ -190,8 +190,10 @@ public final class OrderBoardTests {
         board.filledTotal = OrderBoard.bigEvery() * 3 - 1;
         board.bigDue = 0;
         c.check(board.fill(p, 3) == OrderBoard.Result.OK && board.bigDue() == 1, "the " + OrderBoard.bigEvery() + "th order filled: a Big Order due next batch");
-        c.check(OrderBoard.level(0) == 0 && OrderBoard.level(25) == 1 && OrderBoard.level(10000) == OrderBoard.LEVEL_NAMES.length - 1,
-            "Friendship levels: Strangers, Neighbors at 15, ... Best Friends");
+        c.check(OrderBoard.level(0) == 0 && OrderBoard.level(9) == 0 && OrderBoard.level(10) == 1 && OrderBoard.level(10000) == OrderBoard.LEVEL_NAMES.length - 1,
+            "Friendship levels: Strangers, Neighbors at 10, ... Best Friends");
+        c.check(OrderBoard.level(199) == com.alexh.capitalism.orders.Friendsville.FERRY_LEVEL - 1 && OrderBoard.level(200) == com.alexh.capitalism.orders.Friendsville.FERRY_LEVEL,
+            "Best Friends (the ferry to Friendsville) at 200 orders, not 199");
     }
 
     // ── the blocks ──

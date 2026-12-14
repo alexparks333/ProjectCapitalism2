@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 //    server's, not the board's)
 //  - /admin orderboard newbatch: a new batch of orders right now (the old ones come down, filled or not)
 //  - /admin npc ferry: in Friendsville, moors the ferry home (FerryBoat) in the first open water ahead, bow the way you look, slid clear of a dock; remove [confirm] takes the nearest away
-//    on the mainland, moors the ferry TO Friendsville there: hidden until the town is Best Friends (300 orders); show makes the hidden ones appear now
+//    on the mainland, moors the ferry TO Friendsville there: hidden until the town is Best Friends (200 orders); show makes the hidden ones appear now
 //  - /admin friendsville: to Friendsville (orders/Friendsville) any time; /admin friendsville home: back to where you left from
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class OrderBoardCommands {
