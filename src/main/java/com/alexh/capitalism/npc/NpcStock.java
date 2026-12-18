@@ -85,7 +85,7 @@ public class NpcStock extends SavedData {
     public long ticksUntilRestock(MinecraftServer server, String shop) {
         if (!daily(shop)) return this.ticksUntilRestock(server);
         long day = com.alexh.capitalism.calendar.Calendar.DAY_TICKS;
-        return day - Math.floorMod(com.alexh.capitalism.calendar.Calendar.clock(server.overworld()), day);
+        return com.alexh.capitalism.calendar.Calendar.realTicks(server.overworld(), day - Math.floorMod(com.alexh.capitalism.calendar.Calendar.clock(server.overworld()), day));
     }
 
     // restocks now (the tests)

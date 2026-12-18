@@ -417,10 +417,10 @@ public class OrderBoard extends SavedData {
         return Math.floorDiv(Calendar.clock(server.overworld()), Calendar.DAY_TICKS);
     }
 
-    // clock ticks until the next batch
+    // ticks until the next batch (real ones: a Blood Moon's slower night counted, Calendar.realTicks)
     public long ticksLeft(MinecraftServer server) {
         long next = (this.batchDay + days()) * Calendar.DAY_TICKS;
-        return Math.max(0, next - Calendar.clock(server.overworld()));
+        return Calendar.realTicks(server.overworld(), Math.max(0, next - Calendar.clock(server.overworld())));
     }
 
     // a new batch when it's due (or there's never been one, or the calendar went back)

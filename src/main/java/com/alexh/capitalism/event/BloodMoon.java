@@ -115,6 +115,7 @@ public class BloodMoon {
         data.active = on;
         data.setDirty();
         active = on;
+        if (!on) Calendar.setRate(server.overworld(), 1.0F);
         if (on) com.alexh.capitalism.deathtax.Insurance.bloodMoonStarted(server, false);
     }
 
@@ -474,6 +475,8 @@ public class BloodMoon {
         ServerLevel level = server.overworld();
         Data data = data(server);
         if (!data.active) {
+            // no Blood Moon: the clock always runs at its normal speed, however the last one ended (checked once a second)
+            if (server.getTickCount() % 20 == 0 && Calendar.rate(level) != 1.0F) Calendar.setRate(level, 1.0F);
             if (data.startsAt >= 0 && level.getGameTime() >= data.startsAt) {
                 start(server);   // (The Purge too? Both, the same night)
             }

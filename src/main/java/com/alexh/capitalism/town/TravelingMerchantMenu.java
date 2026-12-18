@@ -72,7 +72,7 @@ public class TravelingMerchantMenu extends AbstractContainerMenu {
             public int get(int index) {
                 if (index == 0) return TravelingMerchantShop.soldMask(server);
                 if (index >= 2) return TravelingMerchantShop.left(server, index - 2);
-                return (int) ((Calendar.DAY_TICKS - Math.floorMod(Calendar.clock(server.overworld()), Calendar.DAY_TICKS)) / 20);
+                return (int) (Calendar.realTicks(server.overworld(), Calendar.DAY_TICKS - Math.floorMod(Calendar.clock(server.overworld()), Calendar.DAY_TICKS)) / 20);
             }
 
             @Override

@@ -66,6 +66,34 @@ function Band([int]$y, [string]$hex) { Rect 0 $y 32 1 $hex }
 # a cap of colour over the top and the first rows all round (a hat painted on)
 function Cap([string]$hex, [int]$rows) { Rect 8 0 8 8 $hex; Rect 0 8 32 $rows $hex }
 
+# ── her whole outfit: a top over the robe (and the body under it), sleeves down her arms (her hands left bare), and a
+# skirt to match (dress_<id>.png, client/VillagerLookLayer's hips and flared skirt). top, sleeves, skirt ──
+$outfitOf = [ordered]@{
+    church_lady = @('7A3AA0', '7A3AA0', '6A2A90'); crackhead_carol = @('8A8070', '8A8070', '4A5A7A'); karen = @('E8D8B0', 'E8D8B0', '9A8A6A')
+    cat_lady = @('8A6A9A', '8A6A9A', '5A5A6A'); gym_girl = @('FF60A0', 'FF60A0', '2A2A2E'); grandma = @('B0C8E0', 'B0C8E0', '8AA0C0')
+    goth = @('1A1A1A', '1A1A1A', '2A0A2A'); valley_girl = @('FF90C8', 'FF90C8', 'FF70B0'); hippie = @('E08A30', 'E8C060', 'C05A20')
+    biker_babe = @('1E1E22', '1E1E22', '2A3A5A'); soccer_mom = @('50A0D0', '50A0D0', 'D0C8B0'); witchy_aunt = @('4A2A6A', '4A2A6A', '2A1A3A')
+    cowgirl = @('C04040', 'C04040', '3A5A8A'); lunch_lady = @('E0E0E0', 'E0E0E0', '6A7A8A'); influencer = @('F8F0F0', 'F8F0F0', 'F0B0C8')
+    trailer_park_queen = @('6A9A6A', '6A9A6A', '3A4A7A'); nun = @('161618', '161618', '161618'); librarian = @('4A6A5A', '4A6A5A', '6A4A3A')
+    fortune_teller = @('8A2A6A', '8A2A6A', '5A1A5A'); pirate_wench = @('F0E8D8', 'F0E8D8', '6A1A10')
+}
+# fabric: the colour with a soft weave
+function Fabric([int]$x0, [int]$y0, [int]$w, [int]$h, [Drawing.Color]$c) {
+    for ($y = $y0; $y -lt $y0 + $h; $y++) { for ($x = $x0; $x -lt $x0 + $w; $x++) {
+        Px $x $y $(if (($x + $y) % 4 -eq 0) { Shade $c 0.92 } elseif ($script:rng.NextDouble() -lt 0.06) { Shade $c 1.08 } else { $c })
+    } }
+}
+function Outfit($o) {
+    $top = Col $o[0]; $sleeve = Col $o[1]
+    Fabric 0 38 28 26 $top            # the robe, every side
+    Fabric 16 20 28 18 $top           # the body under it
+    Rect 9 44 2 2 'BE886C'              # a scoop neck
+    Fabric 44 22 16 12 $sleeve        # the upper arms
+    Fabric 40 38 24 8 $sleeve         # the folded forearms...
+    # ...her hands bare: the middle of the bar's top (46-49, rows 38-41), front (46-49, 42-45), bottom (54-57, 38-41), back (58-61, 42-45)
+    foreach ($hand in @(@(46, 38), @(46, 42), @(54, 38), @(58, 42))) { for ($y = $hand[1]; $y -lt $hand[1] + 4; $y++) { for ($x = $hand[0]; $x -lt $hand[0] + 4; $x++) { Clear-Px $x $y } } }
+}
+
 $looks = [ordered]@{
     church_lady = {
         Hair 'C8B070' 'short'; Brows '5A4030'; Lashes; Lips 'E06080'; Blush
@@ -172,6 +200,7 @@ $i = 0
 foreach ($id in $looks.Keys) {
     $script:bmp = New-Object Drawing.Bitmap 64, 64
     $script:rng = New-Object System.Random (1000 + $i)
+    Outfit $outfitOf[$id]
     & $looks[$id]
     $script:bmp.Save((Join-Path $outDir "$id.png"), [Drawing.Imaging.ImageFormat]::Png)
     $script:bmp.Dispose()
@@ -200,6 +229,24 @@ foreach ($id in $hairOf.Keys) {
     $k++
 }
 "hair: $k"
+
+# ── her skirt: dress_<id>.png (the skirt box at 0,0: its sides rows 9-17, a darker hem at the bottom; the hips at 0,24: a
+# waistband along their top) ──
+$k = 0
+foreach ($id in $outfitOf.Keys) {
+    $script:bmp = New-Object Drawing.Bitmap 64, 64
+    $script:rng = New-Object System.Random (9000 + $k)
+    $sc = Col $outfitOf[$id][2]
+    Fabric 0 0 64 64 $sc
+    Rect 0 15 64 3 (Shade $sc 0.7)                       # the hem
+    Rect 0 32 64 1 (Shade $sc 0.65)                      # the waistband
+    if ($id -eq 'fortune_teller') { for ($x = 0; $x -lt 64; $x += 2) { Px $x 16 'F0C040' } }   # coins on her hem
+    if ($id -eq 'cowgirl') { Rect 0 32 64 1 '6A4020'; for ($x = 1; $x -lt 64; $x += 8) { Px $x 32 'D0D0D0' } }   # a belt and buckles
+    $script:bmp.Save((Join-Path $outDir "dress_$id.png"), [Drawing.Imaging.ImageFormat]::Png)
+    $script:bmp.Dispose()
+    $k++
+}
+"dresses: $k"
 
 # ── the hat's icon: a pink wide-brimmed sun hat with a ribbon and a white flower ──
 $icon = New-Object Drawing.Bitmap 16, 16

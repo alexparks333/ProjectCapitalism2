@@ -137,6 +137,16 @@ public final class Calendar {
         return overworld == null ? 1.0F : level.clockManager().getInstance(overworld).rate();
     }
 
+    // For countdowns: this many clock ticks from now, in real ticks. The same at the normal speed; during a Blood Moon
+    // the rest of the night (to 23000) runs slower, so it takes longer in real time.
+    public static long realTicks(Level level, long clockTicks) {
+        float rate = rate(level);
+        if (rate <= 0.0F || rate >= 0.9999F || clockTicks <= 0) return clockTicks;
+        long timeOfDay = Math.floorMod(clock(level), DAY_TICKS);
+        long slow = timeOfDay >= 13000 && timeOfDay < 23000 ? Math.min(clockTicks, 23000 - timeOfDay) : 0;
+        return Math.round(slow / (double) rate) + (clockTicks - slow);
+    }
+
     public static void setRate(ServerLevel level, float rate) {
         Holder<WorldClock> overworld = overworldClock(level);
         if (overworld != null) level.getServer().clockManager().setRate(overworld, rate);

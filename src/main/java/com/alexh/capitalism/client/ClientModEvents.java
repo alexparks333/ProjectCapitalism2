@@ -852,6 +852,7 @@ public class ClientModEvents {
         for (com.alexh.capitalism.designer.VillagerLook.Hair hair : com.alexh.capitalism.designer.VillagerLook.Hair.values()) {
             event.registerLayerDefinition(VillagerLookLayer.HAIR_LAYERS.get(hair), () -> VillagerLookLayer.createHair(hair));
         }
+        event.registerLayerDefinition(VillagerLookLayer.DRESS_LAYER, VillagerLookLayer::createDress);
     }
 
     // The Animal Bjorn on players' chests (BjornLayer) and the Designer's bags on their backs (BagLayer): the layers on every player skin, and what's in it worked out with
@@ -882,7 +883,7 @@ public class ClientModEvents {
         if (event.getRenderer(net.minecraft.world.entity.EntityTypes.VILLAGER) instanceof net.minecraft.client.renderer.entity.VillagerRenderer villagers) {
             java.util.Map<com.alexh.capitalism.designer.VillagerLook.Hair, net.minecraft.client.model.geom.ModelPart> hairs = new java.util.EnumMap<>(com.alexh.capitalism.designer.VillagerLook.Hair.class);
             for (var hair : com.alexh.capitalism.designer.VillagerLook.Hair.values()) hairs.put(hair, event.getEntityModels().bakeLayer(VillagerLookLayer.HAIR_LAYERS.get(hair)));
-            villagers.addLayer(new VillagerLookLayer(villagers, hairs));
+            villagers.addLayer(new VillagerLookLayer(villagers, hairs, event.getEntityModels().bakeLayer(VillagerLookLayer.DRESS_LAYER)));
         }
     }
 

@@ -92,7 +92,7 @@ public final class Bounties {
 
     // ticks until tomorrow (the next take)
     public static long ticksToTomorrow(Level level) {
-        return Calendar.DAY_TICKS - Math.floorMod(Calendar.clock(level), Calendar.DAY_TICKS);
+        return Calendar.realTicks(level, Calendar.DAY_TICKS - Math.floorMod(Calendar.clock(level), Calendar.DAY_TICKS));
     }
 
     // ── the board ──

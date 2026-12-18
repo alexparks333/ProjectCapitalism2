@@ -710,6 +710,24 @@ public final class SettingsTests {
         boolean slowed = Math.abs(com.alexh.capitalism.calendar.Calendar.rate(overworld) - 0.5F) < 0.0001F;
         com.alexh.capitalism.calendar.Calendar.setRate(overworld, 1.0F);
         c.check(slowed && com.alexh.capitalism.calendar.Calendar.rate(overworld) == 1.0F, "the overworld clock's speed can be set and put back");
+        // countdowns in real time: the slowed part of a Blood Moon night counted; by day, or at the normal speed, the same
+        long savedClock = com.alexh.capitalism.calendar.Calendar.clock(overworld);
+        long dayStart = Math.floorDiv(savedClock, com.alexh.capitalism.calendar.Calendar.DAY_TICKS) * com.alexh.capitalism.calendar.Calendar.DAY_TICKS;
+        com.alexh.capitalism.calendar.Calendar.setClock(overworld, dayStart + 13000);
+        long normalNight = com.alexh.capitalism.calendar.Calendar.realTicks(overworld, 11000);
+        com.alexh.capitalism.calendar.Calendar.setRate(overworld, 0.5F);
+        long slowNight = com.alexh.capitalism.calendar.Calendar.realTicks(overworld, 11000);
+        com.alexh.capitalism.calendar.Calendar.setClock(overworld, dayStart + 6000);
+        long slowDay = com.alexh.capitalism.calendar.Calendar.realTicks(overworld, 5000);
+        // ending a Blood Moon (any way) puts the clock back to its normal speed
+        com.alexh.capitalism.event.BloodMoon.testSetActive(c.level().getServer(), false);
+        boolean normalAgain = com.alexh.capitalism.calendar.Calendar.rate(overworld) == 1.0F;
+        com.alexh.capitalism.calendar.Calendar.setRate(overworld, 1.0F);
+        com.alexh.capitalism.calendar.Calendar.setClock(overworld, savedClock);
+        c.check(normalNight == 11000, "a countdown at the normal speed is the clock's ticks (" + normalNight + ")");
+        c.check(slowNight == 21000, "during a half-speed night, 11000 clock ticks to morning take 21000 real ones (10000 slowed, 1000 not: " + slowNight + ")");
+        c.check(slowDay == 5000, "by day nothing is slowed (" + slowDay + ")");
+        c.check(normalAgain, "a Blood Moon ending puts the clock back to its normal speed");
         checked(c, "events", List.of());
         spawned.forEach(net.minecraft.world.entity.Entity::discard);
         checked(c, "difficulty", List.of());
