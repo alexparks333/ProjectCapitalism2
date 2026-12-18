@@ -583,7 +583,7 @@ so everyone sees the same shelves, and they rotate the next morning.
   (Whetstone, Pickaxe Whetstone, Armor Whetstone) (1 each); a spyglass, a bucket of tropical fish, a jukebox (2); a music
   disc (3); a bucket of axolotl (4); turtle eggs (5); a parrot spawn egg (6).
 - **Specials** (`IslandMart.SPECIALS`, better things, not too good, nothing with effects): a Diamond (1), 8 Iron Ingots
-  (2), a whole uncut meat slab (Beef Rib, Pork Loin or Mutton Rack 3, Chicken Breast 2), 3 cooked meals the Cook NPC sells
+  (1), a whole uncut meat slab (Beef Rib or Pork Loin 3, Mutton Rack or Chicken Breast 2), 3 cooked meals the Cook NPC sells
   too (Lamb Chops or Chicken Pot Pie 3, Seafood Chowder 2: no effects), a stack of 64 glazed terracotta (cyan, light
   blue, lime or yellow, 2), 8 Glow Item Frames (2) or 2 Nautilus Shells (3). Each player can buy **one of each special
   a day** (saved in `IslandMart.MartStock`, so a restart doesn't reset it).

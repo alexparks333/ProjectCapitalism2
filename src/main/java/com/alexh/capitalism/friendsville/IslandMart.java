@@ -75,10 +75,10 @@ public final class IslandMart {
     // token's worth about 1.5 gold, so the Banker never pays much more than their tokens are worth)
     public static final List<Special> SPECIALS = List.of(
         new Special("diamond", () -> new ItemStack(Items.DIAMOND), 1, 1, "Found on the beach!", null),
-        new Special("iron", () -> new ItemStack(Items.IRON_INGOT, 8), 2, 1, "Off an old shipwreck", null),
+        new Special("iron", () -> new ItemStack(Items.IRON_INGOT, 8), 1, 1, "Off an old shipwreck", null),
         new Special("beef_rib", () -> new ItemStack(ModItems.MEAT_SLABS.get(com.alexh.capitalism.farmer.MeatCut.BEEF_RIB).get()), 3, 1, "A whole slab, uncut", null),
         new Special("pork_loin", () -> new ItemStack(ModItems.MEAT_SLABS.get(com.alexh.capitalism.farmer.MeatCut.PORK_LOIN).get()), 3, 1, "A whole slab, uncut", null),
-        new Special("mutton_rack", () -> new ItemStack(ModItems.MEAT_SLABS.get(com.alexh.capitalism.farmer.MeatCut.MUTTON_RACK).get()), 3, 1, "A whole slab, uncut", null),
+        new Special("mutton_rack", () -> new ItemStack(ModItems.MEAT_SLABS.get(com.alexh.capitalism.farmer.MeatCut.MUTTON_RACK).get()), 2, 1, "A whole slab, uncut", null),
         new Special("chicken_breast", () -> new ItemStack(ModItems.MEAT_SLABS.get(com.alexh.capitalism.farmer.MeatCut.CHICKEN_BREAST).get()), 2, 1, "A whole slab, uncut", null),
         new Special("lamb_chops", () -> new ItemStack(ModItems.LAMB_CHOPS.get(), 3), 3, 1, "Daisy cooked too much", null),
         new Special("pot_pie", () -> new ItemStack(ModItems.CHICKEN_POT_PIE.get(), 3), 3, 1, "Still warm", null),
