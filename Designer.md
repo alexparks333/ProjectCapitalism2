@@ -131,8 +131,9 @@ and a cheer; the hat is used up. Only her look and name change: her job, trades 
 already has a look ("She's already Brenda.") and animals ("This one's for villagers.") are left alone and the hat is
 kept; the mod's NPCs aren't villagers. The looks: Church Lady, Crackhead, Karen, Cat Lady, Gym Girl, Grandma, Goth,
 Valley Girl, Hippie, Biker, Soccer Mom, Witchy Aunt, Cowgirl, Lunch Lady, Influencer, Trailer Park Queen, Nun,
-Librarian, Fortune Teller, Pirate. Each is an overlay over the villager (hair, make-up, a hat or habit, a robe detail),
-drawn after her job outfit (`client/VillagerLookLayer`; `textures/entity/villager_look/<id>.png` by
+Librarian, Fortune Teller, Pirate. Each is an overlay over the villager (make-up, a hat or habit, a robe detail) plus
+**real hair** on her head that turns with it (`VillagerLook.Hair`: long to her shoulders, a bob to the jaw, a bun, a
+ponytail; the Nun's is her black veil; `hair_<id>.png` in her colour), drawn after her job outfit (`client/VillagerLookLayer`; `textures/entity/villager_look/<id>.png` by
 `tools/make_villager_looks.ps1`, which also draws the hat's icon). Saved on her (`ModAttachments.VILLAGER_LOOK`, by
 the look's place: new looks go at the end) and synced to everyone who sees her. Test: `designer_gender_hat`.
 

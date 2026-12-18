@@ -58,7 +58,13 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
 - **When:** naturally **once every 5-8 nights** (random, `event/EventSchedule`; nothing before `/admin world start`, then **5 quiet days**, so the first is 10-13 nights after the start), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
 - **It begins:** three tolls of a bell, the bottom-right card ("Blood Moon / The moon rises red tonight... / Hunt
   <the boss>"), a chat message. The moon turns full, big and blood red, the night sky and fog red, the stars
-  fade (`client/BloodMoonClient`, `mixin/SkyRendererMixin`). A red bar across the top shows how much night is left.
+  fade (`client/BloodMoonClient`, `mixin/SkyRendererMixin`). A red bar across the top shows how much night is left (it's
+  the night's clock, not the boss's health: hers shows when you're near her).
+- **A longer night:** the clock runs slower during it, so the night lasts **12 real minutes** instead of about 8
+  (setting `events.bloodMoonMinutes`, the clock's speed `BloodMoon.clockRate`, through `Calendar.setRate`); back to
+  normal at dawn, and at every server start with no Blood Moon on (the speed is saved with the world).
+- **The boss's heartbeat** (heard within 56 blocks of her, with the red pillar seen within 100) **stops the first time a
+  player hits her**, so it doesn't thump through the whole fight. She still vanishes at dawn if she isn't dead.
 - **Monsters** that spawn in the overworld during it: **20% Level I, 60% Level II, 20% Boss** (instead of the usual
   60/30/10, `core/TougherMobs`). **Every monster gives double XP** (on top of the Level II / Boss bonus).
 - **Nobody can sleep** through it. **Dying is dying:** nothing is softened, it's a risk you take. Insurance hides too: every death pays the full death tax unless you hold Blood Moon Insurance (`Insurance.md`).

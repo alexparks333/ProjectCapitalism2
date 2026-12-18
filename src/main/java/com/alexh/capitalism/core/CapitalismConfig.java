@@ -87,6 +87,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER;
     public static ModConfigSpec.DoubleValue BOSS_EXTRA_FIGHTER_HEALTH;
     public static ModConfigSpec.IntValue BOSS_MAX_FIGHTERS;
+    public static ModConfigSpec.IntValue BLOOD_MOON_MINUTES;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_HAND;
@@ -546,6 +547,7 @@ public class CapitalismConfig {
         builder.pop();
 
         builder.comment("World event settings").push("events");
+        BLOOD_MOON_MINUTES = builder.comment("How long a Blood Moon night lasts, in real minutes (a normal night is about 8; the clock runs slower during it, then normal again at dawn)").defineInRange("bloodMoonMinutes", 12, 4, 60);
         builder.pop();
 
         builder.comment("The death tax and Not-A-Scam Insurance (Insurance.md). Prices are whole gold; rates are the percent of a player's gold owed when they die").push("insurance");

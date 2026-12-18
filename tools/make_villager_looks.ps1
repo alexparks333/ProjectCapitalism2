@@ -179,6 +179,28 @@ foreach ($id in $looks.Keys) {
 }
 "looks: $i"
 
+# ── her hair (client/VillagerLookLayer's 3D hair: long, a bob, a bun or a ponytail): hair_<id>.png, 64x64, all hair,
+# in her hair colour (the Nun's is her black veil) ──
+$hairOf = [ordered]@{ church_lady = 'C8B070'; crackhead_carol = '8A6A3A'; karen = 'F0D890'; cat_lady = 'A0A0A0'; gym_girl = '3A2414'
+    grandma = 'E8E8E8'; goth = '101010'; valley_girl = 'FFE070'; hippie = '8A5A30'; biker_babe = '2A1A10'; soccer_mom = 'B08050'
+    witchy_aunt = '8A3A1A'; cowgirl = 'C05020'; lunch_lady = '909090'; influencer = 'F4F0E0'; trailer_park_queen = 'F0E0A0'
+    nun = '161618'; librarian = '6A4020'; fortune_teller = '1A1010'; pirate_wench = '6A1A10' }
+$k = 0
+foreach ($id in $hairOf.Keys) {
+    $script:bmp = New-Object Drawing.Bitmap 64, 64
+    $script:rng = New-Object System.Random (5000 + $k)
+    $hc = Col $hairOf[$id]
+    # strands: each column a little lighter or darker, top to bottom, so it reads as hair
+    for ($x = 0; $x -lt 64; $x++) {
+        $f = 0.85 + $script:rng.NextDouble() * 0.3
+        for ($y = 0; $y -lt 64; $y++) { Px $x $y $(if ($script:rng.NextDouble() -lt 0.08) { Shade $hc ($f * 0.85) } else { Shade $hc $f }) }
+    }
+    $script:bmp.Save((Join-Path $outDir "hair_$id.png"), [Drawing.Imaging.ImageFormat]::Png)
+    $script:bmp.Dispose()
+    $k++
+}
+"hair: $k"
+
 # ── the hat's icon: a pink wide-brimmed sun hat with a ribbon and a white flower ──
 $icon = New-Object Drawing.Bitmap 16, 16
 $script:bmp = $icon

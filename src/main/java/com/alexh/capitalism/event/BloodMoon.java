@@ -2,6 +2,7 @@ package com.alexh.capitalism.event;
 
 import com.alexh.capitalism.Capitalism;
 import com.alexh.capitalism.calendar.Calendar;
+import com.alexh.capitalism.core.CapitalismConfig;
 import com.alexh.capitalism.core.ModEntities;
 import com.alexh.capitalism.core.ModItems;
 import com.alexh.capitalism.core.TougherMobs;
@@ -205,6 +206,30 @@ public class BloodMoon {
     public static void onStarted(ServerStartedEvent event) {
         active = data(event.getServer()).active;
         bar = null;
+        heartStopped = false;
+        // the clock's speed is saved with the world: no Blood Moon, normal speed (a server stopped mid-Blood Moon)
+        if (!active) Calendar.setRate(event.getServer().overworld(), 1.0F);
+    }
+
+    // The night's 10000 ticks (dusk 13000 to dawn 23000) take events.bloodMoonMinutes real minutes: the clock's speed
+    public static float clockRate() {
+        return (float) (10000.0 / (CapitalismConfig.BLOOD_MOON_MINUTES.get() * 60.0 * 20.0));
+    }
+
+    // the heartbeat stops once a player has hit tonight's boss (BloodMoonBoss.hurtServer): no thumping all through the fight
+    private static boolean heartStopped;
+
+    static void bossHitByPlayer() {
+        heartStopped = true;
+    }
+
+    // (tests)
+    static boolean heartStopped() {
+        return heartStopped;
+    }
+
+    static void testHeartBeating() {
+        heartStopped = false;
     }
 
     // ── /admin event ──
@@ -343,6 +368,7 @@ public class BloodMoon {
         data.revenant = null;
         data.revenantPos = null;
         data.found = false;
+        heartStopped = false;
         data.boss = (forced != null ? forced : Boss.values()[level.getRandom().nextInt(Boss.values().length)]).id;
         data.down = false;
         data.setDirty();
@@ -384,6 +410,8 @@ public class BloodMoon {
         Data data = data(server);
         data.active = false;
         active = false;
+        // the clock back to its normal speed
+        Calendar.setRate(server.overworld(), 1.0F);
         // a Bottle of Blood's strength goes with it (decor/BottleOfBloodItem)
         for (ServerPlayer p : server.getPlayerList().getPlayers()) com.alexh.capitalism.decor.BottleOfBloodItem.stripBlood(p);
         // the Revenant, if it's still about, sinks away (if its chunk isn't loaded, it goes when it next is)
@@ -465,6 +493,9 @@ public class BloodMoon {
             end(server, true);
             return;
         }
+        // the slower night (events.bloodMoonMinutes), changed live if the setting is
+        float rate = clockRate();
+        if (Math.abs(Calendar.rate(level) - rate) > 0.0001F) Calendar.setRate(level, rate);
         // the red bar at the top: how much of the night is left
         if (bar == null) {
             bar = new ServerBossEvent(UUID.randomUUID(), barTitle(data), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
@@ -478,11 +509,12 @@ public class BloodMoon {
                 else bar.removePlayer(player);
             }
         }
-        // the clues to where the Revenant is: a red pillar into the sky (seen from up to 100 blocks), a heartbeat
+        // the clues to where the Revenant is: a red pillar into the sky (seen from up to 100 blocks), a heartbeat (until
+        // a player first hits it)
         BlockPos at = data.revenantPos;
         if (at != null && !data.down) {
             if (server.getTickCount() % 3 == 0) pillar(level, at);
-            if (server.getTickCount() % 28 == 0) {
+            if (server.getTickCount() % 28 == 0 && !heartStopped) {
                 for (ServerPlayer player : level.players()) {
                     if (player.distanceToSqr(at.getX() + 0.5, at.getY(), at.getZ() + 0.5) < HEARTBEAT_RANGE * HEARTBEAT_RANGE) {
                         level.playSound(null, at, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 3.5F, 0.6F);

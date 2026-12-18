@@ -701,6 +701,16 @@ public final class SettingsTests {
             "bossExtraFighterHealth 0.5: 3 fighters make a boss 200% as tough"));
         with(c, CapitalismConfig.BOSS_MAX_FIGHTERS, 2, () -> c.near(com.alexh.capitalism.event.BossFighters.multiplier(5), 1.75, 0.001,
             "bossMaxFighters 2: 5 fighters count as 2 (175%)"));
+        // the Blood Moon's night (events.bloodMoonMinutes): the clock's speed during it
+        c.near(com.alexh.capitalism.event.BloodMoon.clockRate(), 10000.0 / (12 * 60 * 20), 0.0001, "bloodMoonMinutes 12 (the default): the clock runs at 0.69 during a Blood Moon");
+        with(c, CapitalismConfig.BLOOD_MOON_MINUTES, 20, () -> c.near(com.alexh.capitalism.event.BloodMoon.clockRate(), 10000.0 / (20 * 60 * 20), 0.0001,
+            "bloodMoonMinutes 20: the night's 10000 ticks take 20 minutes"));
+        var overworld = c.level().getServer().overworld();
+        com.alexh.capitalism.calendar.Calendar.setRate(overworld, 0.5F);
+        boolean slowed = Math.abs(com.alexh.capitalism.calendar.Calendar.rate(overworld) - 0.5F) < 0.0001F;
+        com.alexh.capitalism.calendar.Calendar.setRate(overworld, 1.0F);
+        c.check(slowed && com.alexh.capitalism.calendar.Calendar.rate(overworld) == 1.0F, "the overworld clock's speed can be set and put back");
+        checked(c, "events", List.of());
         spawned.forEach(net.minecraft.world.entity.Entity::discard);
         checked(c, "difficulty", List.of());
     }

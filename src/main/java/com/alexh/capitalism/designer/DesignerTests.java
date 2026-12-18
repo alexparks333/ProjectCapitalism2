@@ -334,11 +334,12 @@ public final class DesignerTests {
         for (VillagerLook look : VillagerLook.values()) {
             ids.add(look.id);
             named &= look.names.size() >= 4;
-            drawn &= VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/" + look.id + ".png") != null;
+            drawn &= VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/" + look.id + ".png") != null
+                && VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/hair_" + look.id + ".png") != null;
         }
         c.check(VillagerLook.values().length == 20 && ids.size() == 20, "20 looks, each its own");
         c.check(named, "every look has at least 4 names");
-        c.check(drawn, "every look has its texture");
+        c.check(drawn, "every look has its textures (her look and her hair)");
 
         // on a villager: a look, a name, the hat used up, her job untouched
         net.minecraft.world.entity.npc.villager.Villager villager = villager(c, false);

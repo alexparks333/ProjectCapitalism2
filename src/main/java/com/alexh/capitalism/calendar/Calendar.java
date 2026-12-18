@@ -131,6 +131,17 @@ public final class Calendar {
         setClock(level, startOf(year, season, day) + timeOfDay);
     }
 
+    // how fast the overworld's clock runs (1 = normal; the Blood Moon slows it, event/BloodMoon). Saved with the world.
+    public static float rate(Level level) {
+        Holder<WorldClock> overworld = overworldClock(level);
+        return overworld == null ? 1.0F : level.clockManager().getInstance(overworld).rate();
+    }
+
+    public static void setRate(ServerLevel level, float rate) {
+        Holder<WorldClock> overworld = overworldClock(level);
+        if (overworld != null) level.getServer().clockManager().setRate(overworld, rate);
+    }
+
     public static void setClock(ServerLevel level, long clock) {
         Holder<WorldClock> overworld = overworldClock(level);
         if (overworld != null) level.getServer().clockManager().setTotalTicks(overworld, clock);

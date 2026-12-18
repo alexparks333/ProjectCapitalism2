@@ -433,7 +433,10 @@ public abstract class BloodMoonBoss extends Monster {
         else if (isMelee(source)) this.reached();
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt) this.lastHurt = this.tickCount;
-        if (hurt && source.getEntity() instanceof Player hitter) this.hitBy.put(hitter.getUUID(), this.tickCount);
+        if (hurt && source.getEntity() instanceof Player hitter) {
+            this.hitBy.put(hitter.getUUID(), this.tickCount);
+            BloodMoon.bossHitByPlayer();
+        }
         if (hurt) {
             Vec3 at = source.getEntity() != null ? this.hitPoint(source.getEntity().getEyePosition()) : this.position().add(0, this.getBbHeight() * 0.6, 0);
             level.sendParticles(new DustParticleOptions(0x9A0E0E, 1.5F), at.x, at.y, at.z, 14, 0.25, 0.3, 0.25, 0.0);

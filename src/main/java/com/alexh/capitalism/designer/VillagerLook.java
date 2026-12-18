@@ -14,33 +14,39 @@ import java.util.List;
 // tools/make_villager_looks.ps1). The villager saves which by its place here (ModAttachments.VILLAGER_LOOK, synced to
 // everyone who sees her): new looks go at the END.
 public enum VillagerLook {
-    CHURCH_LADY("church_lady", "Church Lady", "Church Lady Brenda", "Sister Gloria", "Church Lady Dolores", "Deaconess Patty", "Church Lady Bernice"),
-    CRACKHEAD_CAROL("crackhead_carol", "Crackhead", "Crackhead Carol", "Twitchy Tina", "Crackhead Debbie", "Sketchy Shirley", "Jittery Janet"),
-    KAREN("karen", "Karen", "Karen", "Linda (Manager, Please)", "Karen the Second", "Sharon", "Karen With a K"),
-    CAT_LADY("cat_lady", "Cat Lady", "Doris and Her 14 Cats", "Cat Lady Mildred", "Whiskers Wanda", "Crazy Cat Connie", "Agatha Meowington"),
-    GYM_GIRL("gym_girl", "Gym Girl", "Kayla (Leg Day)", "Brooke the Lifter", "Protein Paige", "Gym Girl Madison", "Squat Queen Tasha"),
-    GRANDMA("grandma", "Grandma", "Nana Ruth", "Granny Edna", "Grandma Mabel", "Meemaw June", "Nana Pearl"),
-    GOTH("goth", "Goth", "Raven", "Morticia", "Lilith", "Ebony Darkness", "Midnight"),
-    VALLEY_GIRL("valley_girl", "Valley Girl", "Tiffany", "Becky (Like, Totally)", "Brittani With an I", "Chelsea", "Kimberly"),
-    HIPPIE("hippie", "Hippie", "Sunshine", "Meadow", "Moonbeam", "Rainbow", "Willow Peacefield"),
-    BIKER_BABE("biker_babe", "Biker", "Roxanne", "Jolene", "Rusty Rhonda", "Harley Hannah", "Big Barb"),
-    SOCCER_MOM("soccer_mom", "Soccer Mom", "Stacy (Orange Slices)", "Jen the Team Mom", "Minivan Melissa", "Soccer Mom Amy", "Heather"),
-    WITCHY_AUNT("witchy_aunt", "Witchy Aunt", "Aunt Esmeralda", "Sage", "Auntie Crystal", "Aunt Moonflower", "Wanda the Wise"),
-    COWGIRL("cowgirl", "Cowgirl", "Daisy Mae", "Dolly", "Rodeo Ruby", "Lasso Lucy", "Annie Oakley Jr."),
-    LUNCH_LADY("lunch_lady", "Lunch Lady", "Lunch Lady Bertha", "Gladys (No Seconds)", "Sloppy Joe Doreen", "Hairnet Helga", "Lunch Lady Myrtle"),
-    INFLUENCER("influencer", "Influencer", "Brittany (Link in Bio)", "Madison", "Kaylee Content", "Influencer Ava", "Sponsored Sienna"),
-    TRAILER_PARK_QUEEN("trailer_park_queen", "Trailer Park Queen", "Darlene", "Crystal", "Tammy Lynn", "Bobbie Jo", "Charlene"),
-    NUN("nun", "Nun", "Sister Agnes", "Sister Mary Margaret", "Sister Bernadette", "Mother Superior", "Sister Act"),
-    LIBRARIAN("librarian", "Librarian", "Marian the Librarian", "Prudence (Shhh)", "Miss Dewey Decimal", "Overdue Ophelia", "Edith"),
-    FORTUNE_TELLER("fortune_teller", "Fortune Teller", "Madame Zelda", "Mystic Mirabel", "Madame Esmé", "Crystal Ball Carlotta", "Psychic Sylvia"),
-    PIRATE_WENCH("pirate_wench", "Pirate", "Scurvy Sue", "One-Eyed Nell", "Captain Grog Gretchen", "Bilge Rat Bess", "Saltwater Sal");
+    CHURCH_LADY("church_lady", Hair.BOB, "Church Lady", "Church Lady Brenda", "Sister Gloria", "Church Lady Dolores", "Deaconess Patty", "Church Lady Bernice"),
+    CRACKHEAD_CAROL("crackhead_carol", Hair.LONG, "Crackhead", "Crackhead Carol", "Twitchy Tina", "Crackhead Debbie", "Sketchy Shirley", "Jittery Janet"),
+    KAREN("karen", Hair.BOB, "Karen", "Karen", "Linda (Manager, Please)", "Karen the Second", "Sharon", "Karen With a K"),
+    CAT_LADY("cat_lady", Hair.BUN, "Cat Lady", "Doris and Her 14 Cats", "Cat Lady Mildred", "Whiskers Wanda", "Crazy Cat Connie", "Agatha Meowington"),
+    GYM_GIRL("gym_girl", Hair.PONYTAIL, "Gym Girl", "Kayla (Leg Day)", "Brooke the Lifter", "Protein Paige", "Gym Girl Madison", "Squat Queen Tasha"),
+    GRANDMA("grandma", Hair.BUN, "Grandma", "Nana Ruth", "Granny Edna", "Grandma Mabel", "Meemaw June", "Nana Pearl"),
+    GOTH("goth", Hair.LONG, "Goth", "Raven", "Morticia", "Lilith", "Ebony Darkness", "Midnight"),
+    VALLEY_GIRL("valley_girl", Hair.LONG, "Valley Girl", "Tiffany", "Becky (Like, Totally)", "Brittani With an I", "Chelsea", "Kimberly"),
+    HIPPIE("hippie", Hair.LONG, "Hippie", "Sunshine", "Meadow", "Moonbeam", "Rainbow", "Willow Peacefield"),
+    BIKER_BABE("biker_babe", Hair.LONG, "Biker", "Roxanne", "Jolene", "Rusty Rhonda", "Harley Hannah", "Big Barb"),
+    SOCCER_MOM("soccer_mom", Hair.BOB, "Soccer Mom", "Stacy (Orange Slices)", "Jen the Team Mom", "Minivan Melissa", "Soccer Mom Amy", "Heather"),
+    WITCHY_AUNT("witchy_aunt", Hair.BUN, "Witchy Aunt", "Aunt Esmeralda", "Sage", "Auntie Crystal", "Aunt Moonflower", "Wanda the Wise"),
+    COWGIRL("cowgirl", Hair.LONG, "Cowgirl", "Daisy Mae", "Dolly", "Rodeo Ruby", "Lasso Lucy", "Annie Oakley Jr."),
+    LUNCH_LADY("lunch_lady", Hair.BUN, "Lunch Lady", "Lunch Lady Bertha", "Gladys (No Seconds)", "Sloppy Joe Doreen", "Hairnet Helga", "Lunch Lady Myrtle"),
+    INFLUENCER("influencer", Hair.LONG, "Influencer", "Brittany (Link in Bio)", "Madison", "Kaylee Content", "Influencer Ava", "Sponsored Sienna"),
+    TRAILER_PARK_QUEEN("trailer_park_queen", Hair.BOB, "Trailer Park Queen", "Darlene", "Crystal", "Tammy Lynn", "Bobbie Jo", "Charlene"),
+    NUN("nun", Hair.LONG, "Nun", "Sister Agnes", "Sister Mary Margaret", "Sister Bernadette", "Mother Superior", "Sister Act"),
+    LIBRARIAN("librarian", Hair.BUN, "Librarian", "Marian the Librarian", "Prudence (Shhh)", "Miss Dewey Decimal", "Overdue Ophelia", "Edith"),
+    FORTUNE_TELLER("fortune_teller", Hair.LONG, "Fortune Teller", "Madame Zelda", "Mystic Mirabel", "Madame Esmé", "Crystal Ball Carlotta", "Psychic Sylvia"),
+    PIRATE_WENCH("pirate_wench", Hair.LONG, "Pirate", "Scurvy Sue", "One-Eyed Nell", "Captain Grog Gretchen", "Bilge Rat Bess", "Saltwater Sal");
+
+    // her hair, a real shape on her head (client/VillagerLookLayer): what makes her read as a woman at this size. The
+    // Nun's LONG is her veil.
+    public enum Hair { LONG, BOB, BUN, PONYTAIL }
 
     public final String id;
+    public final Hair hair;
     public final String title;
     public final List<String> names;
 
-    VillagerLook(String id, String title, String... names) {
+    VillagerLook(String id, Hair hair, String title, String... names) {
         this.id = id;
+        this.hair = hair;
         this.title = title;
         this.names = List.of(names);
     }

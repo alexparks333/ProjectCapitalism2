@@ -86,8 +86,10 @@ public final class BossFighterTests {
             float maxHp = boss.getMaxHealth();
             ServerPlayer a = c.player(), b = c.player(), d = c.player();
 
-            // alone: the hit as it always was
+            // alone: the hit as it always was (and the Blood Moon's heartbeat stops at the first player's hit)
+            BloodMoon.testHeartBeating();
             float solo = hit(c, boss, a, 10);
+            c.check(BloodMoon.heartStopped(), name + ": hit by a player, the Blood Moon heartbeat stops");
             c.check(solo > 0, name + ": a hit does damage (" + solo + ")");
             c.check(BossFighters.fighters(boss).size() == 1, name + ": one fighter after one player's hit");
 
