@@ -149,6 +149,9 @@ public class DesignerTableScreen extends AbstractContainerScreen<DesignerTableMe
         } else if (chosen instanceof Hat hat) {
             this.fitText(graphics, "A hat for a pet", infoX, yo + TILE_Y + 11, room, 0xFFFFF0D0);
             this.fitText(graphics, hat.does, infoX, yo + TILE_Y + 21, room, 0xFFB8F0A8);
+        } else if (chosen instanceof com.alexh.capitalism.designer.GenderHat) {
+            this.fitText(graphics, "A hat for a villager", infoX, yo + TILE_Y + 11, room, 0xFFFFF0D0);
+            this.fitText(graphics, com.alexh.capitalism.designer.GenderHat.DOES, infoX, yo + TILE_Y + 21, room, 0xFFB8F0A8);
         }
 
         this.drawPatches(graphics, xo, yo, now, chosen);
@@ -317,6 +320,8 @@ public class DesignerTableScreen extends AbstractContainerScreen<DesignerTableMe
                     for (Bag.Group group : b.groups) lines.add(Component.literal("  " + group.count() + " " + group.holds().title.toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY));
                 } else if (bag instanceof Hat hat) {
                     lines.add(Component.literal("A hat for a pet: " + hat.does.toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY));
+                } else if (bag instanceof com.alexh.capitalism.designer.GenderHat) {
+                    lines.add(Component.literal("A hat for a villager: right-click a grown villager and she becomes one of 20 ladies, name and all").withStyle(ChatFormatting.GRAY));
                 }
                 lines.add(Component.literal("Patches:").withStyle(ChatFormatting.DARK_GRAY));
                 for (Item patch : bag.patches()) lines.add(Component.literal("- " + new ItemStack(patch).getHoverName().getString()).withStyle(ChatFormatting.GRAY));

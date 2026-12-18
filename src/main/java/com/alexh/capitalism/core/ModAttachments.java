@@ -203,6 +203,15 @@ public class ModAttachments {
 
     // A pet's hunger and thirst, and its owner (pets/Pets). Saved only once it's a pet; synced to everyone who
     // can see the animal (client/PetHud).
+    // A villager's Gender Hat look (designer/VillagerLook, by its place there; -1: none). Saved once she has one;
+    // synced to everyone who can see her (client/VillagerLookLayer draws it).
+    public static final Supplier<AttachmentType<Integer>> VILLAGER_LOOK =
+        ATTACHMENT_TYPES.register("villager_look", () ->
+            AttachmentType.builder(() -> -1)
+                .serialize(Codec.INT.fieldOf("look"), look -> look >= 0)
+                .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+                .build());
+
     public static final Supplier<AttachmentType<com.alexh.capitalism.pets.PetData>> PET =
         ATTACHMENT_TYPES.register("pet", () ->
             AttachmentType.builder(com.alexh.capitalism.pets.PetData::new)

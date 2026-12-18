@@ -875,6 +875,10 @@ public class ClientModEvents {
         for (net.minecraft.world.entity.EntityType<?> type : event.getEntityTypes()) {
             if (event.getRenderer(type) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> living) addHatLayer(living, hats);
         }
+        // villagers' Gender Hat looks (VillagerLookLayer)
+        if (event.getRenderer(net.minecraft.world.entity.EntityTypes.VILLAGER) instanceof net.minecraft.client.renderer.entity.VillagerRenderer villagers) {
+            villagers.addLayer(new VillagerLookLayer(villagers));
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -890,6 +894,7 @@ public class ClientModEvents {
                 net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, ?>>() { },
             (net.minecraft.world.entity.LivingEntity entity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) -> {
                 PetHatLayer.extract(entity, state);
+                VillagerLookLayer.extract(entity, state);
                 MobLevels.extract(entity, state);
                 MobHealthBars.extract(entity, state, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             });

@@ -91,6 +91,13 @@ public class DesignersGuideScreen extends JobGuideScreen {
                 HowToMake.steps("These Patches and a Leather, at the Designer Table.", patches),
                 "For a pet: " + hat.does.toLowerCase(java.util.Locale.ROOT) + ".", "Put it on in the pet's window (Actions)."));
         }
+        {
+            var gender = com.alexh.capitalism.designer.GenderHat.GENDER_HAT;
+            ItemStack[] patches = gender.patches().stream().map(ItemStack::new).toArray(ItemStack[]::new);
+            list.add(made(HATS, new ItemStack(gender.item()), gender.title(),
+                HowToMake.steps("These Patches and a Leather, at the Designer Table.", patches),
+                "For a villager, not a pet.", "Right-click a grown villager: she gets a new look and a name."));
+        }
 
         // ── Information: Sewing ──
         list.add(info(SEWING, machine, "1. Pick a Pattern", List.of(new ItemStack(ModItems.LEATHER_PATCH.get())),

@@ -123,6 +123,19 @@ The table's **Hats** tab. A pet wears one (the pet window's Actions tab, `PetTra
 | **Louis Vuitton Baseball Cap** | starving hurts it half as often (lasts twice as long) | 2 Louis Vuitton, Embroidered, Strap |
 | **Prada Fedora** | +2 hearts, +2 drumsticks, +2 water drops | 2 Prada, Gold Trim, Velvet |
 
+## The Gender Hat (`GenderHat`, `VillagerLook`): for villagers
+Also in the **Hats** tab (Silk, Velvet, Embroidered and Gold Trim Patches, a Leather, Diamond needles; stacks to 16),
+but it's for a villager, not a pet. **Right-click a grown villager** with it: she becomes one of **20 looks** at random,
+with one of that look's names ("Church Lady Brenda", "Crackhead Carol", "Madame Zelda"...), for good, with hearts
+and a cheer; the hat is used up. Only her look and name change: her job, trades and AI stay. Babies, a villager who
+already has a look ("She's already Brenda.") and animals ("This one's for villagers.") are left alone and the hat is
+kept; the mod's NPCs aren't villagers. The looks: Church Lady, Crackhead, Karen, Cat Lady, Gym Girl, Grandma, Goth,
+Valley Girl, Hippie, Biker, Soccer Mom, Witchy Aunt, Cowgirl, Lunch Lady, Influencer, Trailer Park Queen, Nun,
+Librarian, Fortune Teller, Pirate. Each is an overlay over the villager (hair, make-up, a hat or habit, a robe detail),
+drawn after her job outfit (`client/VillagerLookLayer`; `textures/entity/villager_look/<id>.png` by
+`tools/make_villager_looks.ps1`, which also draws the hat's icon). Saved on her (`ModAttachments.VILLAGER_LOOK`, by
+the look's place: new looks go at the end) and synced to everyone who sees her. Test: `designer_gender_hat`.
+
 ### The Designer Table's tabs
 **Standard Bags, Fancy Bags, Luxury Bags, Hats** (sticking up above the table, `Design.Line`); a tab shows its
 designs (`Design`: a Bag or a Hat; the table saves its choice as a place in `Design.all()`: bags, then hats). The

@@ -5,7 +5,8 @@ import net.minecraft.world.item.Item;
 import java.util.ArrayList;
 import java.util.List;
 
-// Something the Designer Table makes (Designer.md > Designer Table): a bag (Bag) or a pet hat (Hat), with its tab (Line)
+// Something the Designer Table makes (Designer.md > Designer Table): a bag (Bag), a pet hat (Hat) or the Gender Hat for
+// villagers (GenderHat), with its tab (Line)
 // and the row of Patches it takes (plus one Leather).
 public interface Design {
 
@@ -37,6 +38,8 @@ public interface Design {
         // (the Traveler's Bag isn't a design: only the Traveling Merchant sells it)
         List<Design> all = new ArrayList<>(java.util.Arrays.stream(Bag.values()).filter(b -> b != Bag.TRAVELERS_BAG).toList());
         all.addAll(java.util.Arrays.stream(Hat.values()).filter(h -> h != Hat.FEEDING_HAT).toList());
+        // (the villagers' hat last, so the saved choices before it keep their place)
+        all.addAll(java.util.List.of(GenderHat.values()));
         return all;
     }
 

@@ -32,6 +32,7 @@ public final class DesignerTests {
         GameTests.register("designer_table", DesignerTests::designerTable);
         GameTests.register("designer_mixed_bags_and_hats", DesignerTests::mixedBagsAndHats);
         GameTests.register("designer_freezer_sling", DesignerTests::freezerSling);
+        GameTests.register("designer_gender_hat", DesignerTests::genderHat);
     }
 
     private DesignerTests() {
@@ -303,5 +304,104 @@ public final class DesignerTests {
         c.check(data.hat() == null && pig.getMaxHealth() == health && player.getInventory().contains(new ItemStack(ModItems.PRADA_FEDORA.get())),
             "taking it off gives it back and the extra hearts go");
         pig.discard();
+    }
+
+    // The Gender Hat (GenderHat, VillagerLook): made at the table, used the way a player does (the interact event)
+    private static void genderHat(GameTests.Checks c) {
+        List<Design> all = Design.all();
+        c.check(all.getLast() == GenderHat.GENDER_HAT && Design.inLine(Design.Line.HATS).contains(GenderHat.GENDER_HAT),
+            "the Gender Hat is a design in the Hats tab, after every other one (saved choices keep their place)");
+        c.check(all.indexOf(Hat.PRADA_FEDORA) == all.size() - 2, "the pet hats are where they were");
+
+        // made at the Designer Table, like the pet hats
+        ServerPlayer player = c.player();
+        player.getData(com.alexh.capitalism.core.ModAttachments.JOBS.get()).add(com.alexh.capitalism.occupation.Job.DESIGNER);
+        BlockPos at = c.helper.absolutePos(new BlockPos(1, 2, 3));
+        c.level().setBlockAndUpdate(at, ModBlocks.DESIGNER_TABLE.get().defaultBlockState());
+        DesignerTableBlockEntity table = (DesignerTableBlockEntity) c.level().getBlockEntity(at);
+        table.choose(all.indexOf(GenderHat.GENDER_HAT));
+        table.setItem(DesignerTableBlockEntity.LEATHER, new ItemStack(Items.LEATHER));
+        table.setItem(DesignerTableBlockEntity.NEEDLE, new ItemStack(ModItems.DIAMOND_SEWING_NEEDLE.get(), DesignerTableBlockEntity.NEEDLES_USED));
+        List<Item> patches = GenderHat.GENDER_HAT.patches();
+        for (int i = 0; i < patches.size(); i++) table.setItem(DesignerTableBlockEntity.PATCHES + i, new ItemStack(patches.get(i)));
+        table.make(player);
+        c.check(table.getItem(DesignerTableBlockEntity.OUTPUT).is(ModItems.GENDER_HAT.get()), "the Designer Table makes a Gender Hat");
+        c.level().removeBlock(at, false);
+
+        // the looks: 20, each with its own id, names and texture
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        boolean named = true, drawn = true;
+        for (VillagerLook look : VillagerLook.values()) {
+            ids.add(look.id);
+            named &= look.names.size() >= 4;
+            drawn &= VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/" + look.id + ".png") != null;
+        }
+        c.check(VillagerLook.values().length == 20 && ids.size() == 20, "20 looks, each its own");
+        c.check(named, "every look has at least 4 names");
+        c.check(drawn, "every look has its texture");
+
+        // on a villager: a look, a name, the hat used up, her job untouched
+        net.minecraft.world.entity.npc.villager.Villager villager = villager(c, false);
+        var job = villager.getVillagerData();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.GENDER_HAT.get(), 2));
+        var result = interact(player, villager);
+        VillagerLook look = VillagerLook.of(villager);
+        c.check(result.consumesAction() && player.containerMenu == player.inventoryMenu, "the hat on a villager: her trading screen doesn't open");
+        c.check(look != null && villager.getCustomName() != null && look.names.contains(villager.getCustomName().getString()),
+            "she gets a look and one of its names (" + look + ", " + villager.getName().getString() + ")");
+        c.check(player.getMainHandItem().getCount() == 1, "the hat is used up");
+        c.check(villager.getVillagerData().equals(job), "her job and trades stay the same");
+
+        // again: nothing changes, the hat is kept
+        String name = villager.getName().getString();
+        interact(player, villager);
+        c.check(VillagerLook.of(villager) == look && villager.getName().getString().equals(name) && player.getMainHandItem().getCount() == 1,
+            "a second hat on her: no change, the hat kept");
+
+        // saved with the world
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, villager.registryAccess());
+        villager.saveWithoutId(out);
+        net.minecraft.world.entity.Entity loaded = net.minecraft.world.entity.EntityType.create(net.minecraft.world.entity.EntityTypes.VILLAGER,
+            net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, c.level().registryAccess(), out.buildResult()),
+            c.level(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+        c.check(loaded instanceof net.minecraft.world.entity.npc.villager.Villager v && VillagerLook.of(v) == look && v.getName().getString().equals(name),
+            "her look and name are saved with the world");
+        if (loaded != null) loaded.discard();
+
+        // a baby villager: refused, hat kept
+        net.minecraft.world.entity.npc.villager.Villager baby = villager(c, true);
+        interact(player, baby);
+        c.check(VillagerLook.of(baby) == null && baby.getCustomName() == null && player.getMainHandItem().getCount() == 1, "a baby villager: no look, the hat kept");
+
+        // a pig: nothing, the hat kept
+        net.minecraft.world.entity.animal.Animal pig = (net.minecraft.world.entity.animal.Animal) net.minecraft.world.entity.EntityTypes.PIG.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        net.minecraft.world.phys.Vec3 p = c.at(2.5, 2, 2.5);
+        pig.snapTo(p.x, p.y, p.z, 0, 0);
+        c.level().addFreshEntity(pig);
+        interact(player, pig);
+        c.check(pig.getCustomName() == null && player.getMainHandItem().getCount() == 1, "on a pig: nothing happens, the hat kept");
+
+        // a fresh villager never has a look
+        net.minecraft.world.entity.npc.villager.Villager plain = villager(c, false);
+        c.check(VillagerLook.of(plain) == null, "a villager without the hat has no look");
+        villager.discard();
+        baby.discard();
+        plain.discard();
+        pig.discard();
+    }
+
+    private static net.minecraft.world.entity.npc.villager.Villager villager(GameTests.Checks c, boolean baby) {
+        var v = net.minecraft.world.entity.EntityTypes.VILLAGER.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        net.minecraft.world.phys.Vec3 p = c.at(3.5, 2, 2.5);
+        v.snapTo(p.x, p.y, p.z, 0, 0);
+        v.setNoAi(true);
+        if (baby) v.setAge(-24000);
+        c.level().addFreshEntity(v);
+        return v;
+    }
+
+    // a right-click on it with what's in the main hand, the way the game does it (the interact event first)
+    private static net.minecraft.world.InteractionResult interact(ServerPlayer player, net.minecraft.world.entity.Entity target) {
+        return player.interactOn(target, net.minecraft.world.InteractionHand.MAIN_HAND, target.position().add(0, 1, 0));
     }
 }

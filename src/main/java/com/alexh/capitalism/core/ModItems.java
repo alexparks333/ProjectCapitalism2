@@ -499,6 +499,8 @@ public class ModItems {
     // pet hats (designer/Hat): worn by a pet, set in its window
     // only the Traveling Merchant sells it: the pet wearing it is always full and never thirsty (designer/Hat, pets/Pets)
     public static final DeferredItem<Item> FEEDING_HAT = ITEMS.registerSimpleItem("feeding_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
+    // the Gender Hat (designer/GenderHat): not a pet hat; put on a villager, she gets a look and a name (designer/VillagerLook)
+    public static final DeferredItem<Item> GENDER_HAT = ITEMS.registerSimpleItem("gender_hat", props -> props.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> GUCCI_TOP_HAT = ITEMS.registerSimpleItem("gucci_top_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> BURBERRY_SANTA_HAT = ITEMS.registerSimpleItem("burberry_santa_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> LOUIS_VUITTON_CAP = ITEMS.registerSimpleItem("louis_vuitton_cap", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
@@ -1269,6 +1271,7 @@ public class ModItems {
             event.accept(LOUIS_VUITTON_BAG);
             event.accept(PRADA_BAG);
             event.accept(GUCCI_TOP_HAT);
+            event.accept(GENDER_HAT);
             event.accept(BURBERRY_SANTA_HAT);
             event.accept(LOUIS_VUITTON_CAP);
             event.accept(PRADA_FEDORA);
