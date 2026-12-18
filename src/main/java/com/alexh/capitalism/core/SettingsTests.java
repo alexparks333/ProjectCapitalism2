@@ -696,6 +696,11 @@ public final class SettingsTests {
             for (int i = 0; i < 5; i++) none &= TougherMobs.levelOf(zombie.get()) == TougherMobs.Level.ONE;
             c.check(none, "level2MobChance 0, bossMobChance 0: every new zombie is Level I");
         }));
+        // bosses fought together (event/BossFighters)
+        with(c, CapitalismConfig.BOSS_EXTRA_FIGHTER_HEALTH, 0.5, () -> c.near(com.alexh.capitalism.event.BossFighters.multiplier(3), 2.0, 0.001,
+            "bossExtraFighterHealth 0.5: 3 fighters make a boss 200% as tough"));
+        with(c, CapitalismConfig.BOSS_MAX_FIGHTERS, 2, () -> c.near(com.alexh.capitalism.event.BossFighters.multiplier(5), 1.75, 0.001,
+            "bossMaxFighters 2: 5 fighters count as 2 (175%)"));
         spawned.forEach(net.minecraft.world.entity.Entity::discard);
         checked(c, "difficulty", List.of());
     }

@@ -85,6 +85,8 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue DEEPSLATE_WEAR;
     public static ModConfigSpec.DoubleValue DULL_TOOL_SPEED, DENTED_ARMOR_SHARE;
     public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER;
+    public static ModConfigSpec.DoubleValue BOSS_EXTRA_FIGHTER_HEALTH;
+    public static ModConfigSpec.IntValue BOSS_MAX_FIGHTERS;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_HAND;
@@ -477,6 +479,8 @@ public class CapitalismConfig {
         HOSTILE_MOB_HEALTH_MULTIPLIER = builder.comment("Max health of Level I hostile mobs (most of them) and the real bosses (Wither, Ender Dragon, Warden, Elder Guardian), as a share of normal (1.1 = 10% more; 1.0 = vanilla). Mobs keep the value they spawned with").defineInRange("hostileMobHealthMultiplier", 1.1, 0.1, 100.0);
         LEVEL2_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as Level II: 30% more health, hits 1.25x as hard, 1.4x the XP (0.3 = 30%)").defineInRange("level2MobChance", 0.30, 0.0, 1.0);
         BOSS_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as a Boss: twice the health, hits 1.75x as hard, double loot and XP; a Boss skeleton shoots 1.5x as fast, a zombie walks 1.5x as fast, a spider poisons (0.1 = 10%)").defineInRange("bossMobChance", 0.10, 0.0, 1.0);
+        BOSS_EXTRA_FIGHTER_HEALTH = builder.comment("Bosses fought together (the Blood Moon's three, the Sand Crab, the Megalodon): how much tougher for each fighter past the first (0.75: 1 fighter 100%, 2 175%, 3 250%). Its health stays the same; the damage it takes is divided. A fighter: a player who hit it in the last minute and is within 64 blocks").defineInRange("bossExtraFighterHealth", 0.75, 0.0, 5.0);
+        BOSS_MAX_FIGHTERS = builder.comment("Bosses fought together: the most fighters counted (more than this still count as this many)").defineInRange("bossMaxFighters", 8, 1, 50);
         builder.pop();
 
         builder.comment("Chef occupation settings").push("chef");

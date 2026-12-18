@@ -81,6 +81,7 @@ public final class GameTests {
         com.alexh.capitalism.town.OlMayorTests.init();
         com.alexh.capitalism.cases.PhoenixTests.init();
         com.alexh.capitalism.cards.CardTests.init();
+        com.alexh.capitalism.event.BossFighterTests.init();
     }
 
     public static void register(String name, Consumer<Checks> body) {

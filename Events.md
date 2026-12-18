@@ -120,6 +120,18 @@ What they all share (`BloodMoonBoss`):
   Crest** (see Trophies). **Not
   killed by dawn:** it sinks into the earth and escapes. Only tonight's boss stays (a `/summon`ed one sinks away).
 
+### Fighting together (`event/BossFighters`)
+
+Every boss gets tougher the more players fight it together: the Blood Moon's three, the Sand Crab and the Megalodon
+(`Friendsville.md`). Its health never changes (the bar doesn't jump when someone joins or leaves); the damage it
+takes is divided instead, after armor: 1 fighter 100%, 2 175%, 3 250%, 4 325%... (+75% for each fighter past the
+first, setting `difficulty.bossExtraFighterHealth`), at most 8 counted (625%, `difficulty.bossMaxFighters`).
+A **fighter** is a player (not Creative or a spectator, alive) who hit it in the last minute and is still within
+64 blocks of it. Walk away, die (Purgatory is another world) or stop hitting it for a minute and the next hit is
+already easier for the rest. Pets', mobs' and fire's damage is divided the same but never counts as a fighter. When
+the count changes, the fighters see it over their hotbar ("⚔ 3 fighters: the Gorefang is 250% as tough"). Drops
+don't change. Tests: `event/BossFighterTests` (real hits on Gorefang and the Crimson Revenant).
+
 ### The Crimson Revenant (`CrimsonRevenant`)
 A huge undead knight (near 4 blocks tall): blackened iron plate with red-hot cracks, a horned helm with burning eyes,
 spiked pauldrons, a tattered crimson cape, a greatsword with a glowing line down its blade. 360 health, armour 12, hits
