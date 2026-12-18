@@ -500,6 +500,10 @@ public class ModItems {
     // only the Traveling Merchant sells it: the pet wearing it is always full and never thirsty (designer/Hat, pets/Pets)
     public static final DeferredItem<Item> FEEDING_HAT = ITEMS.registerSimpleItem("feeding_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     // the Gender Hat (designer/GenderHat): not a pet hat; put on a villager, she gets a look and a name (designer/VillagerLook)
+    // what the Rich Wife hands you for her daily Gold Ingot (designer/RichWife): proof she's staying. Does nothing else.
+    public static final DeferredItem<Item> LOYALTY = ITEMS.registerSimpleItem("loyalty", props -> props.rarity(net.minecraft.world.item.Rarity.RARE)
+        .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+            net.minecraft.network.chat.Component.literal("She'll stay... for now.").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)))));
     public static final DeferredItem<Item> GENDER_HAT = ITEMS.registerSimpleItem("gender_hat", props -> props.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> GUCCI_TOP_HAT = ITEMS.registerSimpleItem("gucci_top_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> BURBERRY_SANTA_HAT = ITEMS.registerSimpleItem("burberry_santa_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
@@ -1272,6 +1276,7 @@ public class ModItems {
             event.accept(PRADA_BAG);
             event.accept(GUCCI_TOP_HAT);
             event.accept(GENDER_HAT);
+            event.accept(LOYALTY);
             event.accept(BURBERRY_SANTA_HAT);
             event.accept(LOUIS_VUITTON_CAP);
             event.accept(PRADA_FEDORA);

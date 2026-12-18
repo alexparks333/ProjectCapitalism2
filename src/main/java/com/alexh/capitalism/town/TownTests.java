@@ -81,8 +81,15 @@ public final class TownTests {
         var merchant = new TravelingMerchant(com.alexh.capitalism.core.ModEntities.TRAVELING_MERCHANT.get(), c.level());
         var wares = java.util.List.of(new TravelingMerchantMenu.Ware(TravelingMerchantShop.stackFor(first), price));
         var menu = new TravelingMerchantMenu(0, wares, new net.minecraft.world.inventory.SimpleContainerData(TravelingMerchantMenu.DATA), merchant);
+        // (some wares come two to a visit, TravelingMerchantShop.stockFor: buy every one he brought)
+        int brought = TravelingMerchantShop.left(server, 0);
         c.check(menu.clickMenuButton(buyer, 0), "buying the first ware works");
-        c.check(com.alexh.capitalism.economy.GoldMoney.carried(buyer) == 0 && TravelingMerchantShop.sold(server, 0), "the gold is paid and it's sold (" + first + ": " + com.alexh.capitalism.economy.GoldMoney.format(com.alexh.capitalism.economy.GoldMoney.carried(buyer)) + " left, sold " + TravelingMerchantShop.sold(server, 0) + ")");
+        for (int k = 1; k < brought; k++) {
+            com.alexh.capitalism.economy.GoldMoney.give(buyer, price);
+            menu.clickMenuButton(buyer, 0);
+        }
+        c.check(com.alexh.capitalism.economy.GoldMoney.carried(buyer) == 0 && TravelingMerchantShop.sold(server, 0),
+            "the gold is paid and, all " + brought + " bought, it's sold out (" + first + ": " + com.alexh.capitalism.economy.GoldMoney.format(com.alexh.capitalism.economy.GoldMoney.carried(buyer)) + " left)");
         com.alexh.capitalism.economy.GoldMoney.give(buyer, price);
         c.check(!menu.clickMenuButton(buyer, 0), "nobody can buy it again this visit");
         TravelingMerchantShop.leave(server);

@@ -33,6 +33,7 @@ public final class DesignerTests {
         GameTests.register("designer_mixed_bags_and_hats", DesignerTests::mixedBagsAndHats);
         GameTests.register("designer_freezer_sling", DesignerTests::freezerSling);
         GameTests.register("designer_gender_hat", DesignerTests::genderHat);
+        GameTests.register("designer_rich_wife", DesignerTests::richWife);
     }
 
     private DesignerTests() {
@@ -337,7 +338,7 @@ public final class DesignerTests {
             drawn &= VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/" + look.id + ".png") != null
                 && VillagerLook.class.getResource("/assets/capitalism/textures/entity/villager_look/hair_" + look.id + ".png") != null;
         }
-        c.check(VillagerLook.values().length == 20 && ids.size() == 20, "20 looks, each its own");
+        c.check(VillagerLook.values().length == 21 && ids.size() == 21, "21 looks (20 and the Rich Wife), each its own");
         c.check(named, "every look has at least 4 names");
         c.check(drawn, "every look has its textures (her look and her hair)");
 
@@ -404,5 +405,53 @@ public final class DesignerTests {
     // a right-click on it with what's in the main hand, the way the game does it (the interact event first)
     private static net.minecraft.world.InteractionResult interact(ServerPlayer player, net.minecraft.world.entity.Entity target) {
         return player.interactOn(target, net.minecraft.world.InteractionHand.MAIN_HAND, target.position().add(0, 1, 0));
+    }
+
+    // The Rich Wife (RichWife): the rarest look; a Gold Ingot a day for her Loyalty, or she leaves
+    private static void richWife(GameTests.Checks c) {
+        // the odds: 1 hat in 50, the others evenly
+        net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(7);
+        java.util.Map<VillagerLook, Integer> counts = new java.util.EnumMap<>(VillagerLook.class);
+        for (int i = 0; i < 50000; i++) counts.merge(VillagerLook.pick(random), 1, Integer::sum);
+        int wives = counts.getOrDefault(VillagerLook.RICH_WIFE, 0);
+        int fewestOther = Integer.MAX_VALUE;
+        for (VillagerLook look : VillagerLook.values()) if (look != VillagerLook.RICH_WIFE) fewestOther = Math.min(fewestOther, counts.getOrDefault(look, 0));
+        c.check(wives >= 800 && wives <= 1200, "the Rich Wife comes out of about 1 hat in 50 (" + wives + " of 50000)");
+        c.check(fewestOther > wives * 2, "she's the rarest look (the rarest other: " + fewestOther + ")");
+
+        // married: today's free, her Loyalty trade is up
+        ServerPlayer player = c.player();
+        var wife = villager(c, false);
+        wife.setData(com.alexh.capitalism.core.ModAttachments.VILLAGER_LOOK, VillagerLook.RICH_WIFE.ordinal());
+        RichWife.married(wife);
+        long today = RichWife.today(c.level());
+        var offer = RichWife.loyaltyOffer(wife);
+        c.check(RichWife.paidDay(wife) == today, "the day she gets the hat is on the house");
+        c.check(offer != null && offer.getCostA().is(Items.GOLD_INGOT) && offer.getCostA().getCount() == 1 && offer.getResult().is(ModItems.LOYALTY.get()),
+            "among her trades: 1 Gold Ingot for Loyalty");
+        c.check(wife.getOffers().stream().filter(o -> o.getResult().is(ModItems.LOYALTY.get())).count() == 1, "only one Loyalty trade, however often it's checked");
+
+        // paid through the real trade event
+        wife.setData(com.alexh.capitalism.core.ModAttachments.RICH_WIFE_PAID, today - 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent(player, offer, wife));
+        c.check(RichWife.paidDay(wife) == today, "a Loyalty trade pays her for today");
+
+        // paid yesterday: she stays (and her trade is ready again)
+        wife.setData(com.alexh.capitalism.core.ModAttachments.RICH_WIFE_PAID, today - 1);
+        offer.increaseUses();
+        RichWife.check(wife, c.level());
+        c.check(!wife.isRemoved(), "paid yesterday: she's still here");
+        c.check(offer.getUses() == 0, "a new day: her Loyalty trade can be bought again");
+
+        // a whole day without gold: she leaves
+        wife.setData(com.alexh.capitalism.core.ModAttachments.RICH_WIFE_PAID, today - 2);
+        RichWife.check(wife, c.level());
+        c.check(wife.isRemoved(), "a whole day unpaid: she packs her bags and leaves");
+
+        // other ladies don't want gold
+        var plain = villager(c, false);
+        plain.setData(com.alexh.capitalism.core.ModAttachments.VILLAGER_LOOK, VillagerLook.NUN.ordinal());
+        c.check(!RichWife.is(plain) && plain.getOffers().stream().noneMatch(o -> o.getResult().is(ModItems.LOYALTY.get())), "other looks have no Loyalty trade");
+        plain.discard();
     }
 }

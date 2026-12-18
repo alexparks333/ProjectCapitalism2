@@ -75,7 +75,7 @@ $outfitOf = [ordered]@{
     biker_babe = @('1E1E22', '1E1E22', '2A3A5A'); soccer_mom = @('50A0D0', '50A0D0', 'D0C8B0'); witchy_aunt = @('4A2A6A', '4A2A6A', '2A1A3A')
     cowgirl = @('C04040', 'C04040', '3A5A8A'); lunch_lady = @('E0E0E0', 'E0E0E0', '6A7A8A'); influencer = @('F8F0F0', 'F8F0F0', 'F0B0C8')
     trailer_park_queen = @('6A9A6A', '6A9A6A', '3A4A7A'); nun = @('161618', '161618', '161618'); librarian = @('4A6A5A', '4A6A5A', '6A4A3A')
-    fortune_teller = @('8A2A6A', '8A2A6A', '5A1A5A'); pirate_wench = @('F0E8D8', 'F0E8D8', '6A1A10')
+    fortune_teller = @('8A2A6A', '8A2A6A', '5A1A5A'); pirate_wench = @('F0E8D8', 'F0E8D8', '6A1A10'); rich_wife = @('C01830', 'C01830', 'B01028')
 }
 # fabric: the colour with a soft weave
 function Fabric([int]$x0, [int]$y0, [int]$w, [int]$h, [Drawing.Color]$c) {
@@ -194,6 +194,13 @@ $looks = [ordered]@{
         Brows '3A1008'; Lashes; Lips 'C01828'
         Rect 9 13 2 2 '101010'; Rect 0 12 8 1 '101010'; Rect 16 12 8 1 '101010'; Rect 24 12 8 1 '101010'; Px 8 12 '101010'; Px 15 12 '101010'   # eyepatch
     }
+    rich_wife = {
+        Hair 'FAF2DC' 'long'; Rect 9 1 6 2 '101010'; Px 9 3 'D0A040'; Px 14 3 'D0A040'                       # platinum blonde, designer shades on her head
+        Brows '8A7050'; Lashes; Px 8 12 '1A1010'; Px 15 12 '1A1010'; Lips 'E01030'; Blush; Px 14 15 '3A1A10'  # bold lips, a beauty mark
+        Rect 6 44 8 1 'F0F8FF'; Px 7 45 'A0E8FF'; Px 9 45 'FFFFFF'; Px 10 46 'A0E8FF'; Px 12 45 'FFFFFF'      # a diamond necklace
+        Rect 6 52 8 1 'E8C040'; Rect 0 52 6 1 'E8C040'; Rect 14 52 6 1 'E8C040'; Rect 20 52 8 1 'E8C040'      # a gold belt
+        Rect 44 30 16 1 'E8C040'                                                                             # gold bracelets
+    }
 }
 
 $i = 0
@@ -213,7 +220,7 @@ foreach ($id in $looks.Keys) {
 $hairOf = [ordered]@{ church_lady = 'C8B070'; crackhead_carol = '8A6A3A'; karen = 'F0D890'; cat_lady = 'A0A0A0'; gym_girl = '3A2414'
     grandma = 'E8E8E8'; goth = '101010'; valley_girl = 'FFE070'; hippie = '8A5A30'; biker_babe = '2A1A10'; soccer_mom = 'B08050'
     witchy_aunt = '8A3A1A'; cowgirl = 'C05020'; lunch_lady = '909090'; influencer = 'F4F0E0'; trailer_park_queen = 'F0E0A0'
-    nun = '161618'; librarian = '6A4020'; fortune_teller = '1A1010'; pirate_wench = '6A1A10' }
+    nun = '161618'; librarian = '6A4020'; fortune_teller = '1A1010'; pirate_wench = '6A1A10'; rich_wife = 'FAF2DC' }
 $k = 0
 foreach ($id in $hairOf.Keys) {
     $script:bmp = New-Object Drawing.Bitmap 64, 64
@@ -240,6 +247,7 @@ foreach ($id in $outfitOf.Keys) {
     Fabric 0 0 64 64 $sc
     Rect 0 15 64 3 (Shade $sc 0.7)                       # the hem
     Rect 0 32 64 1 (Shade $sc 0.65)                      # the waistband
+    if ($id -eq 'rich_wife') { Rect 0 15 64 3 'E8C040'; for ($x = 0; $x -lt 64; $x += 3) { Px $x 16 'FFF4B0' } }   # a gold hem, glinting
     if ($id -eq 'fortune_teller') { for ($x = 0; $x -lt 64; $x += 2) { Px $x 16 'F0C040' } }   # coins on her hem
     if ($id -eq 'cowgirl') { Rect 0 32 64 1 '6A4020'; for ($x = 1; $x -lt 64; $x += 8) { Px $x 32 'D0D0D0' } }   # a belt and buckles
     $script:bmp.Save((Join-Path $outDir "dress_$id.png"), [Drawing.Imaging.ImageFormat]::Png)
@@ -259,3 +267,16 @@ Px 6 7 'FFFFFF'; Px 5 6 'FFFFFF'; Px 7 6 'FFFFFF'; Px 6 5 'FFFFFF'; Px 6 6 'F0D0
 $icon.Save((Join-Path $root 'src\main\resources\assets\capitalism\textures\item\gender_hat.png'), [Drawing.Imaging.ImageFormat]::Png)
 $icon.Dispose()
 "icon: done"
+
+# ── Loyalty (textures/item/loyalty.png): a pink heart on a gold coin ──
+$script:bmp = New-Object Drawing.Bitmap 16, 16
+$gold = Col 'E8C040'; $goldD = Col 'A07818'; $goldL = Col 'FFF0A0'
+for ($y = 0; $y -lt 16; $y++) { for ($x = 0; $x -lt 16; $x++) {
+    $d = [Math]::Sqrt([Math]::Pow($x - 7.5, 2) + [Math]::Pow($y - 7.5, 2))
+    if ($d -le 7.4) { Px $x $y $(if ($d -gt 6.4) { $goldD } elseif ($x + $y -lt 11) { $goldL } else { $gold }) }
+} }
+$heart = @('..XX..XX..', '.XXXXXXXX.', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....')
+for ($r = 0; $r -lt $heart.Count; $r++) { for ($q = 0; $q -lt 10; $q++) { if ($heart[$r][$q] -eq 'X') { Px (3 + $q) (5 + $r) $(if ($r -lt 2 -and $q -lt 4) { 'FFB0D0' } else { 'F0408A' }) } } }
+$script:bmp.Save((Join-Path $root 'src\main\resources\assets\capitalism\textures\item\loyalty.png'), [Drawing.Imaging.ImageFormat]::Png)
+$script:bmp.Dispose()
+"loyalty: done"

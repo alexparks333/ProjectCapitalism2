@@ -140,6 +140,17 @@ waist into a flared skirt, her figure (`dress_<id>.png` in her skirt colour, a d
 `tools/make_villager_looks.ps1`, which also draws the hat's icon). Saved on her (`ModAttachments.VILLAGER_LOOK`, by
 the look's place: new looks go at the end) and synced to everyone who sees her. Test: `designer_gender_hat`.
 
+**The Rich Wife** (`RichWife`), the rarest look: **1 hat in 50** (`VillagerLook.RICH_WIFE_ODDS`; the other 20 share the
+rest evenly, about 4.9% each). Platinum blonde, designer shades on her head, red lips and a beauty mark, a diamond
+necklace, a red dress with a gold belt and a glinting gold hem ("Trophy Wife Tiffany", "Gold Digger Gina", "Mrs.
+Moneybags"...). She wants **a Gold Ingot a day**: among her trades there's always **1 Gold Ingot -> Loyalty** (an item
+that does nothing: "She'll stay... for now."; once a day, ready again each new day; put back if a job change wipes her
+trades). The day she got the hat is free; after that she must be paid every calendar day. **A whole day without it and
+she leaves the next morning**, for good ("... packed her bags and left. Should've paid up." to players within 32
+blocks, a puff, gone). On an unpaid evening she nags ("Where's my gold, honey?"). Her paid day is saved on her
+(`ModAttachments.RICH_WIFE_PAID`); she checks every 5 seconds while her chunk is loaded, so if you're away she leaves
+when you come back. Test: `designer_rich_wife`.
+
 ### The Designer Table's tabs
 **Standard Bags, Fancy Bags, Luxury Bags, Hats** (sticking up above the table, `Design.Line`); a tab shows its
 designs (`Design`: a Bag or a Hat; the table saves its choice as a place in `Design.all()`: bags, then hats). The

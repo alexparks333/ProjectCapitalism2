@@ -212,6 +212,13 @@ public class ModAttachments {
                 .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
                 .build());
 
+    // the Rich Wife's last paid calendar day (designer/RichWife; -1: not one). Server only.
+    public static final Supplier<AttachmentType<Long>> RICH_WIFE_PAID =
+        ATTACHMENT_TYPES.register("rich_wife_paid", () ->
+            AttachmentType.builder(() -> -1L)
+                .serialize(Codec.LONG.fieldOf("paid"), day -> day >= 0)
+                .build());
+
     public static final Supplier<AttachmentType<com.alexh.capitalism.pets.PetData>> PET =
         ATTACHMENT_TYPES.register("pet", () ->
             AttachmentType.builder(com.alexh.capitalism.pets.PetData::new)

@@ -33,7 +33,12 @@ public enum VillagerLook {
     NUN("nun", Hair.LONG, "Nun", "Sister Agnes", "Sister Mary Margaret", "Sister Bernadette", "Mother Superior", "Sister Act"),
     LIBRARIAN("librarian", Hair.BUN, "Librarian", "Marian the Librarian", "Prudence (Shhh)", "Miss Dewey Decimal", "Overdue Ophelia", "Edith"),
     FORTUNE_TELLER("fortune_teller", Hair.LONG, "Fortune Teller", "Madame Zelda", "Mystic Mirabel", "Madame Esmé", "Crystal Ball Carlotta", "Psychic Sylvia"),
-    PIRATE_WENCH("pirate_wench", Hair.LONG, "Pirate", "Scurvy Sue", "One-Eyed Nell", "Captain Grog Gretchen", "Bilge Rat Bess", "Saltwater Sal");
+    PIRATE_WENCH("pirate_wench", Hair.LONG, "Pirate", "Scurvy Sue", "One-Eyed Nell", "Captain Grog Gretchen", "Bilge Rat Bess", "Saltwater Sal"),
+    // the rarest (1 hat in RICH_WIFE_ODDS): she wants a Gold Ingot a day for her Loyalty, or she leaves (RichWife)
+    RICH_WIFE("rich_wife", Hair.LONG, "Rich Wife", "Trophy Wife Tiffany", "Gold Digger Gina", "Mrs. Moneybags", "Diamond Delilah", "Cha-Ching Chanel");
+
+    // the Rich Wife comes out of 1 Gender Hat in this many; the rest share the other chances evenly
+    public static final int RICH_WIFE_ODDS = 50;
 
     // her hair, a real shape on her head (client/VillagerLookLayer): what makes her read as a woman at this size. The
     // Nun's LONG is her veil.
@@ -65,9 +70,17 @@ public enum VillagerLook {
         if (villager.isBaby()) return "The Gender Hat is for grown-up villagers.";
         VillagerLook had = of(villager);
         if (had != null) return "She's already " + villager.getName().getString() + ".";
-        VillagerLook look = values()[random.nextInt(values().length)];
+        VillagerLook look = pick(random);
         villager.setData(ModAttachments.VILLAGER_LOOK, look.ordinal());
         villager.setCustomName(Component.literal(look.names.get(random.nextInt(look.names.size()))));
+        if (look == RICH_WIFE) RichWife.married(villager);
         return null;
+    }
+
+    // which look a hat gives: the Rich Wife 1 time in RICH_WIFE_ODDS, else any other, evenly
+    public static VillagerLook pick(RandomSource random) {
+        if (random.nextInt(RICH_WIFE_ODDS) == 0) return RICH_WIFE;
+        List<VillagerLook> others = java.util.Arrays.stream(values()).filter(l -> l != RICH_WIFE).toList();
+        return others.get(random.nextInt(others.size()));
     }
 }
