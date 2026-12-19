@@ -88,6 +88,8 @@ public class CapitalismConfig {
     public static ModConfigSpec.DoubleValue BOSS_EXTRA_FIGHTER_HEALTH;
     public static ModConfigSpec.IntValue BOSS_MAX_FIGHTERS;
     public static ModConfigSpec.IntValue BLOOD_MOON_MINUTES;
+    public static ModConfigSpec.BooleanValue NATURAL_EVENTS;
+    public static ModConfigSpec.IntValue BLOOD_MOON_MIN_DAYS, BLOOD_MOON_MAX_DAYS, PURGE_MIN_DAYS, PURGE_MAX_DAYS, BLOOD_MOON_WINNER_GOLD;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_HAND;
@@ -548,6 +550,12 @@ public class CapitalismConfig {
 
         builder.comment("World event settings").push("events");
         BLOOD_MOON_MINUTES = builder.comment("How long a Blood Moon night lasts, in real minutes (a normal night is about 8; the clock runs slower during it, then normal again at dawn)").defineInRange("bloodMoonMinutes", 12, 4, 60);
+        NATURAL_EVENTS = builder.comment("Blood Moons and Purges come on their own every few days (off: only /admin event, the Mayor's switches and the Blood Moon Altar start them)").define("naturalEvents", true);
+        BLOOD_MOON_MIN_DAYS = builder.comment("A natural Blood Moon comes every this many days at the least (a new gap counts from the next one picked; /admin event schedule reroll picks again now)").defineInRange("bloodMoonMinDays", 5, 1, 100);
+        BLOOD_MOON_MAX_DAYS = builder.comment("... and at the most (less than the least counts as the least)").defineInRange("bloodMoonMaxDays", 8, 1, 100);
+        PURGE_MIN_DAYS = builder.comment("A natural Purge comes every this many days at the least").defineInRange("purgeMinDays", 10, 1, 100);
+        PURGE_MAX_DAYS = builder.comment("... and at the most (less than the least counts as the least)").defineInRange("purgeMaxDays", 12, 1, 100);
+        BLOOD_MOON_WINNER_GOLD = builder.comment("Gold for the Blood Moon's top hunter at dawn").defineInRange("bloodMoonWinnerGold", 25, 0, 10000);
         builder.pop();
 
         builder.comment("The death tax and Not-A-Scam Insurance (Insurance.md). Prices are whole gold; rates are the percent of a player's gold owed when they die").push("insurance");

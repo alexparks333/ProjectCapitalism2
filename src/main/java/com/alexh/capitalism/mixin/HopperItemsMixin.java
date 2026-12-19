@@ -24,6 +24,14 @@ public abstract class HopperItemsMixin {
     private static void capitalism$lockedAbove(Level level, Hopper hopper, CallbackInfoReturnable<Boolean> cir) {
         net.minecraft.core.BlockPos above = net.minecraft.core.BlockPos.containing(hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
         com.alexh.capitalism.economy.ContainerOwner source = com.alexh.capitalism.economy.ContainerLocks.ownerAt(level, above);
+        // no locked block above: a locked chest minecart or chest boat there (economy/VehicleLocks) is kept shut the same way
+        if (source == null) {
+            for (net.minecraft.world.entity.Entity e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(above),
+                    e -> e instanceof net.minecraft.world.entity.vehicle.ContainerEntity)) {
+                com.alexh.capitalism.economy.ContainerOwner o = com.alexh.capitalism.economy.VehicleLocks.ownerOf(e);
+                if (o != null && o.locked()) source = o;
+            }
+        }
         if (source == null || !source.locked()) return;
         com.alexh.capitalism.economy.ContainerOwner mine = hopper instanceof HopperBlockEntity block ? com.alexh.capitalism.economy.ContainerLocks.ownerOf(block) : null;
         if (mine == null || !mine.owner().equals(source.owner())) cir.setReturnValue(false);

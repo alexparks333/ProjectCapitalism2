@@ -20,7 +20,8 @@ Hard +4, Heroic +5.
 - Posting: a tier by weight (**Easy 40%, Medium 30%, Hard 20%, Heroic 10%**), then any task of it; its amount rolled in
   its range, its reward in proportion ("Kill 4-7 Zombies": 4 pays 5 gold, 7 pays 7). A town task (the
   Shopfront ones) is only posted if someone on can do it; if it's posted and you can't do it (no Shopfront...), it stays up and
-  your button says why.
+  your button says why. If nobody on can take it any more (the ones who could are off, or took today's already), a new one goes
+  up the next time anyone looks (`Bounties.posted`), so the board never sits stuck on it.
 - **One task at a time.** Taking the posted task **exchanges** it for yours: your old one is dropped, no refund (the
   screen asks first: "This replaces your current task: ..."). The fee goes by tier (`Bounties.FEES`): **Easy 2 nuggets, Medium 6 nuggets, Hard 1 gold, Heroic 2 gold** (a flat fee, not an
   NPC shop price, so not through `NpcPricing`: see `CLAUDE.md`). Creative players take them free.
@@ -60,6 +61,10 @@ Hard +4, Heroic +5.
 
 (Some of these kinds are no longer used by any task after the 2026-11-19 trim, e.g. taming, shearing, mail; the code still
 counts them, ready for new tasks.)
+
+A block a player PLACED doesn't count when broken (Mine and Harvest tasks: placing one log and breaking it over and over;
+`BountyEvents.PLACED`, the newest 50,000 placed blocks a task could count, not kept over a restart). A Catch-set task's
+fish start over each time a task is taken or dropped, and never count backwards after a restart.
 
 Kills (by the player or their arrows), "at night" kills, mining (not in creative; a break something else cancelled
 doesn't count), harvesting (crops only when ripe), planting saplings, breeding, taming, shearing, milking, fishing (any

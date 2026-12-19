@@ -62,6 +62,14 @@ public class BartendingTableMenu extends AbstractContainerMenu {
                 return false;
             }
 
+            // (server) only while the table still makes what's shown: two players at one table can't both take one drink
+            @Override
+            public boolean mayPickup(Player taker) {
+                if (taker.level().isClientSide()) return true;
+                BartenderRecipe recipe = BartenderRecipe.find(table, GLASS_SLOT);
+                return recipe != null && ItemStack.matches(new ItemStack(recipe.result().get(), recipe.count()), this.getItem());
+            }
+
             @Override
             public void onTake(Player taker, ItemStack taken) {
                 Discoveries.discover(taker, taken);
@@ -138,8 +146,13 @@ public class BartendingTableMenu extends AbstractContainerMenu {
             ItemStack stack = slot.getItem();
             clicked = stack.copy();
             if (slotIndex == RESULT_SLOT) {
-                if (!this.moveItemStackTo(stack, INV_START, INV_END, true)) {
+                if (!slot.mayPickup(player) || !this.moveItemStackTo(stack, INV_START, INV_END, true)) {
                     return ItemStack.EMPTY;
+                }
+                // what didn't fit (shots come 4 at a time) drops at their feet instead of vanishing
+                if (!stack.isEmpty()) {
+                    if (!player.level().isClientSide()) player.drop(stack.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
+                    stack.setCount(0);
                 }
                 slot.onTake(player, clicked);
                 return clicked;

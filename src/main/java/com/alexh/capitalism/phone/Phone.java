@@ -152,7 +152,9 @@ public final class Phone {
             case CALL_LINE -> callLine(player, text);
             case ADD_CONTACT -> addContact(player, target);
             case BLOCK, UNBLOCK -> {
-                if (!target.equals(player.getUUID())) PhoneData.get(player.level().getServer()).setBlocked(player.getUUID(), target, action == BLOCK);
+                // (only someone in the phone book: a made-up id would just grow the save)
+                PhoneData book = PhoneData.get(player.level().getServer());
+                if (!target.equals(player.getUUID()) && (action == UNBLOCK || book.contacts().containsKey(target))) book.setBlocked(player.getUUID(), target, action == BLOCK);
                 sync(player);
             }
             case REMOVE_CONTACT -> {

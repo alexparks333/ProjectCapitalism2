@@ -102,6 +102,15 @@ public abstract class EnchantmentMenuMixin implements NpcEnchanting.Menu {
         if (this.capitalism$npc != null) cir.setReturnValue(this.capitalism$npc.isAlive() && player.distanceToSqr(this.capitalism$npc) < 64.0);
     }
 
+    // the NPC's lapis slot is locked: shift-clicking lapis in would merge it into the 3 shown there (merging skips
+    // mayPlace) and it'd be gone when the slot's topped back up
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    private void capitalism$noLapisIn(Player player, int index, CallbackInfoReturnable<ItemStack> cir) {
+        if (this.capitalism$npc == null || index < 2) return;
+        NonNullList<Slot> slots = ((EnchantmentMenu) (Object) this).slots;
+        if (index < slots.size() && slots.get(index).getItem().is(Items.LAPIS_LAZULI)) cir.setReturnValue(ItemStack.EMPTY);
+    }
+
     // closing: the shown lapis isn't yours to keep (only your item comes back)
     @Inject(method = "removed", at = @At("HEAD"))
     private void capitalism$noFreeLapis(Player player, CallbackInfo ci) {

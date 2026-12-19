@@ -92,6 +92,14 @@ public class AssemblyTableMenu extends AbstractContainerMenu {
                     return false;
                 }
 
+                // (server) only while the table still makes what's shown: two players at one table can't both take one dish
+                @Override
+                public boolean mayPickup(Player taker) {
+                    if (taker.level().isClientSide()) return true;
+                    KitchenRecipes.Assembly recipe = KitchenRecipes.find(kind.recipes(), table, kind.slots);
+                    return recipe != null && ItemStack.matches(new ItemStack(recipe.result().get(), recipe.count()), this.getItem());
+                }
+
                 @Override
                 public void onTake(Player taker, ItemStack taken) {
                 Discoveries.discover(taker, taken);
@@ -185,8 +193,13 @@ public class AssemblyTableMenu extends AbstractContainerMenu {
             clicked = stack.copy();
             int invEnd = this.invStart + 36;
             if (slotIndex == this.resultSlot && !this.kind.rolled) {
-                if (!this.moveItemStackTo(stack, this.invStart, invEnd, true)) {
+                if (!slot.mayPickup(player) || !this.moveItemStackTo(stack, this.invStart, invEnd, true)) {
                     return ItemStack.EMPTY;
+                }
+                // what didn't fit drops at their feet instead of vanishing
+                if (!stack.isEmpty()) {
+                    if (!player.level().isClientSide()) player.drop(stack.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
+                    stack.setCount(0);
                 }
                 slot.onTake(player, clicked);
                 return clicked;

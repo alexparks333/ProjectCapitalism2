@@ -44,7 +44,10 @@ a navy strongbox banded with gold. The city's price for a lot in **things and go
   takes the thing above it; a **gold slot takes any gold** (nuggets, ingots or blocks: change comes back).
 - **Only a Real Estate Agent can open it** ("Only a Real Estate Agent can open the City Chest."), any agent: it
   **belongs to no one** (never locked to the op who put it down, never in anyone's net worth: `ContainerLocks.ownerOf`). What they put in
-  **stays** (it can take several trips).
+  **stays** (it can take several trips). The first agent to put something in is **the one paying** (`CityChestBlockEntity.payer`,
+  saved): till the deposit row is empty again only they can open it ("<name> is paying for this lot: what's in it is
+  theirs."), put in, take out or finish it, so another agent can't take their payment or get the lot with it. An op
+  setting it up can always open it. If the lot can't be theirs after all, what they paid stays in the chest.
 - **The moment every slot is green**, what's wanted is used up (the gold goes to the city), anything else comes
   back to the agent (gold over the price as change), **the chest disappears** (a sparkle and a level-up sound) and **the
   lot is the agent's** (`Properties.claimFromCity`).

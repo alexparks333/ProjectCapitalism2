@@ -186,6 +186,8 @@ Every hostile mob spawns at a level, rolled once and saved with it: A mob that g
 | **II** | 30% (`level2MobChance`) | +30% | ×1.25 | normal | ×1.4 | gold **II** |
 | **Boss** | 10% (`bossMobChance`) | ×2 | ×1.75 | **double** | **double** | white **☠** (bigger) |
 
+A Boss's double loot is what it drops, never its gear: anything it wore or held (and anything it picked up off the ground) drops once (`TougherMobs.onDeath` notes its gear as it dies).
+
 Bosses also get something by kind:
 - **Skeletons** (and strays, bogged...) shoot 1.5x as fast (`mixin/AbstractSkeletonMixin`: the wait after each 20-tick
   bow draw is cut so the whole cycle takes 2/3 as long).

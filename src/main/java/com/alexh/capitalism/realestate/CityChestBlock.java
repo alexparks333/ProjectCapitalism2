@@ -65,6 +65,10 @@ public class CityChestBlock extends BaseEntityBlock {
                 serverPlayer.sendOverlayMessage(Component.literal(lot == null ? "This City Chest isn't on a lot." : lot.name + " isn't city land any more."));
                 if (!setup) return InteractionResult.SUCCESS;
             }
+            if (!setup && !chest.mayPay(player)) {
+                serverPlayer.sendOverlayMessage(Component.literal(chest.payerName() + " is paying for this lot: what's in it is theirs."));
+                return InteractionResult.SUCCESS;
+            }
             player.openMenu(chest);
         }
         return InteractionResult.SUCCESS;

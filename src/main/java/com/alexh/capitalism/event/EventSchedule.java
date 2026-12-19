@@ -12,8 +12,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-// When the natural events come (Events.md > When): The Purge once every PURGE_MIN-MAX days (10-12), a Blood Moon once
-// every BLOOD_MIN-MAX nights (5-8), each day picked at random. The natural ones NEVER land on the same night: a day that
+// When the natural events come (Events.md > When): The Purge once every events.purgeMinDays-purgeMaxDays days (10-12
+// by default), a Blood Moon once every events.bloodMoonMinDays-bloodMoonMaxDays nights (5-8; settings, the admin panel), each day picked at random. The natural ones NEVER land on the same night: a day that
 // would clash (with the other's natural day, or with an event already on that night) moves on a day. The Purge is
 // announced the morning before, as always (Purge.schedule); a Blood Moon rises at dusk on its day (BloodMoon.scheduleTonight).
 // The Mayor's switches (EventSwitchBlock) and the Blood Moon Altar are outside this: the Mayor CAN put both on one night.
@@ -22,8 +22,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class EventSchedule extends SavedData {
 
-    public static final int PURGE_MIN = 10, PURGE_MAX = 12;
-    public static final int BLOOD_MIN = 5, BLOOD_MAX = 8;
     // quiet days before the countdowns start (from /admin world start: core/WorldStart): no natural Purge or Blood Moon in them
     public static final int START_BUFFER = com.alexh.capitalism.core.WorldStart.EVENT_BUFFER;
 
@@ -65,18 +63,20 @@ public final class EventSchedule extends SavedData {
     }
 
     public static int gap(RandomSource random, int min, int max) {
-        return min + random.nextInt(max - min + 1);
+        return min + random.nextInt(Math.max(0, max - min) + 1);
     }
 
     // The next natural Purge night after `from`, never on the natural Blood Moon night
     public long pickPurge(long from, RandomSource random) {
-        long night = from + gap(random, PURGE_MIN, PURGE_MAX);
+        int min = com.alexh.capitalism.core.CapitalismConfig.PURGE_MIN_DAYS.get();
+        long night = from + gap(random, min, Math.max(min, com.alexh.capitalism.core.CapitalismConfig.PURGE_MAX_DAYS.get()));
         while (night == this.bloodNight) night++;
         return night;
     }
 
     public long pickBlood(long from, RandomSource random) {
-        long night = from + gap(random, BLOOD_MIN, BLOOD_MAX);
+        int min = com.alexh.capitalism.core.CapitalismConfig.BLOOD_MOON_MIN_DAYS.get();
+        long night = from + gap(random, min, Math.max(min, com.alexh.capitalism.core.CapitalismConfig.BLOOD_MOON_MAX_DAYS.get()));
         while (night == this.purgeNight) night++;
         return night;
     }
@@ -87,8 +87,15 @@ public final class EventSchedule extends SavedData {
         MinecraftServer server = event.getServer();
         // (not on the headless game-test server: tests set the calendar themselves and natural events would get in the way)
         if (server.getTickCount() % 100 != 0 || server instanceof net.minecraft.gametest.framework.GameTestServer) return;
+        advance(server);
+    }
+
+    // picks the next natural nights and starts what's due today (every 5 seconds; the settings tests call it straight)
+    public static void advance(MinecraftServer server) {
         // nothing comes before the admin starts the game (/admin world start picks the first nights from then)
         if (!com.alexh.capitalism.core.WorldStart.started(server)) return;
+        // the admin turned natural events off (events.naturalEvents)
+        if (!com.alexh.capitalism.core.CapitalismConfig.NATURAL_EVENTS.get()) return;
         long today = Purge.today(server);
         EventSchedule s = get(server);
         RandomSource random = server.overworld().getRandom();
@@ -132,5 +139,51 @@ public final class EventSchedule extends SavedData {
             changed = true;
         }
         if (changed) s.setDirty();
+    }
+
+    // /admin event schedule: the next natural Blood Moon and Purge nights; reroll: picks both again from today with the
+    // panel's gaps (events.bloodMoonMinDays...), e.g. after changing them
+    @SubscribeEvent
+    public static void onRegisterCommands(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("admin")
+            .requires(net.minecraft.commands.Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
+            .then(net.minecraft.commands.Commands.literal("event")
+                .then(net.minecraft.commands.Commands.literal("schedule")
+                    .executes(c -> schedule(c.getSource(), false))
+                    .then(net.minecraft.commands.Commands.literal("reroll").executes(c -> schedule(c.getSource(), true))))));
+    }
+
+    private static int schedule(net.minecraft.commands.CommandSourceStack source, boolean reroll) {
+        MinecraftServer server = source.getServer();
+        EventSchedule s = get(server);
+        long today = Purge.today(server);
+        boolean started = com.alexh.capitalism.core.WorldStart.started(server);
+        if (reroll) {
+            if (!started) {
+                source.sendFailure(net.minecraft.network.chat.Component.literal("The game hasn't started (/admin world start): nothing natural comes yet."));
+                return 0;
+            }
+            RandomSource random = server.overworld().getRandom();
+            s.purgeNight = -2;
+            s.bloodNight = s.pickBlood(today, random);
+            s.purgeNight = s.pickPurge(today, random);
+            s.setDirty();
+        }
+        StringBuilder out = new StringBuilder(reroll ? "Picked again. " : "");
+        if (!started) out.append("The game hasn't started: natural events start ").append(START_BUFFER).append(" days after /admin world start.");
+        else {
+            out.append("Natural Blood Moon: ").append(when(s.bloodNight, today, false)).append(". Natural Purge: ").append(when(s.purgeNight, today, true)).append(".");
+            if (!com.alexh.capitalism.core.CapitalismConfig.NATURAL_EVENTS.get()) out.append(" (Natural events are OFF in the panel: neither comes till they're on again.)");
+        }
+        String text = out.toString();
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.YELLOW), reroll);
+        return 1;
+    }
+
+    private static String when(long night, long today, boolean purge) {
+        if (night < 0) return "not picked yet";
+        long days = night - today;
+        String at = days <= 0 ? "tonight" : days == 1 ? "tomorrow night" : "in " + days + " days";
+        return at + (purge ? " (announced the morning before)" : "");
     }
 }

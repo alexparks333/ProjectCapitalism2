@@ -34,8 +34,58 @@ public class CityChestBlockEntity extends DesignerBlockEntity {
     public static final int DEPOSIT = 9;
     public static final int SIZE = WANTED + DEPOSIT;
 
+    // The agent paying in (the first to put something in the deposit row): until it's empty again (or the lot is theirs)
+    // only they can put in or take out, so another agent can't take their payment or finish it and get the lot.
+    private java.util.@Nullable UUID payer;
+    private String payerName = "";
+
     public CityChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CITY_CHEST.get(), pos, state, "City Chest", SIZE);
+    }
+
+    // the paying agent, or null if nobody's paid anything in
+    public java.util.@Nullable UUID payer() {
+        if (this.payer != null && this.deposit().stream().allMatch(ItemStack::isEmpty)) {
+            this.payer = null;
+            this.payerName = "";
+            this.setChanged();
+        }
+        return this.payer;
+    }
+
+    public String payerName() {
+        return this.payerName;
+    }
+
+    // may this agent use the deposit row? (nobody's paying, or it's them)
+    public boolean mayPay(Player player) {
+        java.util.UUID p = this.payer();
+        return p == null || p.equals(player.getUUID());
+    }
+
+    // (CityChestMenu, every tick an agent has it open) something's in the deposit row: it's theirs
+    void notePayer(Player player) {
+        if (this.payer() == null && !this.deposit().stream().allMatch(ItemStack::isEmpty)) {
+            this.payer = player.getUUID();
+            this.payerName = player.getGameProfile().name();
+            this.setChanged();
+        }
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        this.payer = input.read("payer", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        this.payerName = input.getStringOr("payerName", "");
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        if (this.payer != null) {
+            output.store("payer", net.minecraft.core.UUIDUtil.CODEC, this.payer);
+            output.putString("payerName", this.payerName);
+        }
     }
 
     public @Nullable Property lot() {
@@ -98,19 +148,22 @@ public class CityChestBlockEntity extends DesignerBlockEntity {
     public boolean tryClaim(ServerPlayer agent) {
         if (!(this.level instanceof ServerLevel level)) return false;
         Property lot = this.lot();
-        if (lot == null || !lot.cityOwned() || !Properties.isAgent(agent)) return false;
+        if (lot == null || !lot.cityOwned() || !Properties.isAgent(agent) || !this.mayPay(agent)) return false;
         List<ItemStack> back = leftover(this.wanted(), this.deposit());
         if (back == null) return false;
-        // first every item in the chest is deleted (the price and what was paid), then the lot is theirs
-        for (int i = 0; i < SIZE; i++) this.items.set(i, ItemStack.EMPTY);
-        this.setChanged();
+        // the lot first: if it can't be theirs, what they paid stays in the chest
         String wrong = Properties.get(level.getServer()).claimFromCity(agent, lot);
         if (wrong != null) {
             agent.sendSystemMessage(Component.literal("[Real Estate] " + wrong));
             return false;
         }
+        // then every item in the chest is deleted (the price and what was paid)
+        for (int i = 0; i < SIZE; i++) this.items.set(i, ItemStack.EMPTY);
+        this.payer = null;
+        this.setChanged();
         for (ItemStack stack : back) {
-            if (!agent.getInventory().add(stack)) agent.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            agent.getInventory().add(stack);
+            if (!stack.isEmpty()) agent.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         BlockPos pos = this.worldPosition;
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.1);

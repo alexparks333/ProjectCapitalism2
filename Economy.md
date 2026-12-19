@@ -174,7 +174,7 @@ Gold changes hands by `/pay`, Shopfronts and NPC trade, not by being picked up o
 - Gold dropped before this rule existed isn't locked.
 ## Container locks
 
-**Anything that holds items is locked to whoever places it:** chests, barrels, shulker boxes, furnaces, hoppers, dispensers, brewing stands, and the mod's machines. **Chest boats and chest minecarts** too: the first player to use one owns it (only they open, ride or break it) and its gold counts for them (`economy/VehicleLocks`).
+**Anything that holds items is locked to whoever places it:** chests, barrels, shulker boxes, furnaces, hoppers, dispensers, brewing stands, and the mod's machines. **Chest boats and chest minecarts** too: the first player to use one owns it (only they open, ride or break it: other players' arrows and other shots don't land on it either) and its gold counts for them (`economy/VehicleLocks`). A hopper under a locked one gets nothing out of it (`mixin/HopperItemsMixin`).
 
 | Who | Can open | Can break |
 |---|---|---|

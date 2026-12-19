@@ -86,7 +86,10 @@ public class BloodMoon {
     public static final int POINTS_TWO = 2;
     public static final int POINTS_BOSS = 4;
     public static final int POINTS_REVENANT = 35;
-    public static final int WINNER_GOLD = 25;
+    // the top hunter's prize (events.bloodMoonWinnerGold, 25 by default)
+    public static int winnerGold() {
+        return CapitalismConfig.BLOOD_MOON_WINNER_GOLD.get();
+    }
     public static final double LEVEL_TWO_CHANCE = 0.60;
     public static final double BOSS_CHANCE = 0.20;
     // the Revenant hides this far out from the town's middle
@@ -436,15 +439,15 @@ public class BloodMoon {
             }
             var top = ranked.get(0);
             String winner = data.names.getOrDefault(top.getKey(), "?");
-            results.append(Component.literal("\n  " + winner + " wins " + WINNER_GOLD + " gold!").withStyle(ChatFormatting.GOLD));
+            results.append(Component.literal("\n  " + winner + " wins " + winnerGold() + " gold!").withStyle(ChatFormatting.GOLD));
             ServerPlayer online = server.getPlayerList().getPlayer(top.getKey());
-            long prize = (long) WINNER_GOLD * GoldMoney.INGOT;
+            long prize = (long) winnerGold() * GoldMoney.INGOT;
             if (online != null) GoldMoney.give(online, prize);
             else data.owed.merge(top.getKey(), prize, Long::sum);
         }
         com.alexh.capitalism.bounty.BountyEvents.bloodMoonEnded(server, dawn, ranked.isEmpty() ? null : ranked.get(0).getKey());
         if (!data.down && data.revenant != null) results.append(Component.literal("\n  " + boss(data).title + " escaped into the earth.").withStyle(ChatFormatting.DARK_RED));
-        String head = ranked.isEmpty() ? "Nobody hunted" : data.names.getOrDefault(ranked.get(0).getKey(), "?") + " wins " + WINNER_GOLD + " gold";
+        String head = ranked.isEmpty() ? "Nobody hunted" : data.names.getOrDefault(ranked.get(0).getKey(), "?") + " wins " + winnerGold() + " gold";
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             PacketDistributor.sendToPlayer(player, new BloodMoonPacket(false));
             player.sendSystemMessage(results);

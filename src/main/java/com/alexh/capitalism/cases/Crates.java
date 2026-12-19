@@ -461,8 +461,9 @@ public final class Crates {
             Pending p = PENDING.get(id);
             if (p == null || now < p.due()) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            if (player != null) claim(player);
-            else PENDING.remove(id);
+            // (dead: it waits till they're back, or the prize would go into the inventory they just lost)
+            if (player != null && !player.isDeadOrDying()) claim(player);
+            else if (player == null) PENDING.remove(id);
         }
     }
 

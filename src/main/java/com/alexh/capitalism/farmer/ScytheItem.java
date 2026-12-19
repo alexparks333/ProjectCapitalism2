@@ -54,7 +54,11 @@ public class ScytheItem extends Item {
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity owner) {
         if (!(level instanceof ServerLevel) || !FarmHarvestModifier.isRipeCrop(state)) return false;
         for (BlockPos spot : this.patch(pos, owner.getDirection())) {
-            if (!spot.equals(pos) && FarmHarvestModifier.isRipeCrop(level.getBlockState(spot))) level.destroyBlock(spot, true, owner);
+            if (spot.equals(pos) || !FarmHarvestModifier.isRipeCrop(level.getBlockState(spot))) continue;
+            // never someone else's lot or the protected town center (the crop you hit already went through the checks)
+            if (owner instanceof net.minecraft.world.entity.player.Player p && com.alexh.capitalism.town.TownProtection.isProtected(level, spot)
+                && !com.alexh.capitalism.town.TownProtection.canBuildAt(p, level, spot)) continue;
+            level.destroyBlock(spot, true, owner);
         }
         stack.hurtAndBreak(1, owner, EquipmentSlot.MAINHAND);
         return true;

@@ -142,7 +142,10 @@ public final class CalendarEvents {
         if (data.getLongOr(GIFT_KEY, -1L) == date.index() || player.getPersistentData().getLongOr(GIFT_KEY, -1L) == date.index()) return;
         data.putLong(GIFT_KEY, date.index());
         for (ItemStack stack : gift) {
-            if (!player.getInventory().add(stack.copy())) player.drop(stack.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
+            ItemStack give = stack.copy();
+            player.getInventory().add(give);
+            // (add() is true when only part of it fit: what's left over drops at their feet)
+            if (!give.isEmpty()) player.drop(give, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         player.sendSystemMessage(Component.literal("🎁 A " + festival.title + " gift for you!").withStyle(s -> s.withColor(TextColor.fromRgb(festival.color & 0xFFFFFF))));
     }

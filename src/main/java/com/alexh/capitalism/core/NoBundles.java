@@ -77,7 +77,8 @@ public class NoBundles extends LootModifier {
             broken++;
         }
         for (ItemStack stack : out) {
-            if (!inventory.add(stack) && !stack.isEmpty()) player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            inventory.add(stack);
+            if (!stack.isEmpty()) player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         if (broken > 0) player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Bundles don't hold together here: it fell apart."));
         return broken;

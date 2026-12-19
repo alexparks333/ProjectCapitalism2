@@ -57,7 +57,13 @@ public class CityChestMenu extends AbstractContainerMenu {
             this.addSlot(new Slot(container, CityChestBlockEntity.WANTED + i, 8 + i * 18, DEPOSIT_Y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return CityChestBlockEntity.fits(container.getItem(wantedSlot), stack);
+                    return CityChestBlockEntity.fits(container.getItem(wantedSlot), stack) && CityChestMenu.this.mayPay();
+                }
+
+                // only the agent paying in can take it back out (an op setting it up can too)
+                @Override
+                public boolean mayPickup(Player player) {
+                    return CityChestMenu.this.mayPay();
                 }
             });
         }
@@ -75,12 +81,18 @@ public class CityChestMenu extends AbstractContainerMenu {
         return this.data.get(0) == 1;
     }
 
+    // (server) setting it up, or nobody else is paying for this lot
+    private boolean mayPay() {
+        return this.setup() || !(this.container instanceof CityChestBlockEntity chest) || chest.mayPay(this.player);
+    }
+
     // An agent paying: is everything in now?
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
         if (this.setup() || !(this.player instanceof ServerPlayer agent) || !(this.container instanceof CityChestBlockEntity chest)) return;
         if (chest.tryClaim(agent)) agent.closeContainer();
+        else chest.notePayer(agent);
     }
 
     // Shift-click: out into the inventory; from the inventory into the slot that wants it (setting up: the wanted row)
@@ -92,8 +104,10 @@ public class CityChestMenu extends AbstractContainerMenu {
         ItemStack clicked = stack.copy();
         if (slotIndex < INV_START) {
             if (slotIndex < CityChestBlockEntity.WANTED && !this.setup()) return ItemStack.EMPTY;
+            if (!this.mayPay()) return ItemStack.EMPTY;
             if (!this.moveItemStackTo(stack, INV_START, INV_END, true)) return ItemStack.EMPTY;
         } else {
+            if (!this.mayPay()) return ItemStack.EMPTY;
             int from = this.setup() ? 0 : CityChestBlockEntity.WANTED;
             int to = this.setup() ? CityChestBlockEntity.WANTED : CityChestBlockEntity.SIZE;
             if (!this.moveItemStackTo(stack, from, to, false)) return ItemStack.EMPTY;

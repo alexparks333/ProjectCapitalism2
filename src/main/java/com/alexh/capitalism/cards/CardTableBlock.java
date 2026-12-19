@@ -42,6 +42,13 @@ public class CardTableBlock extends Block {
         return level.getBlockState(pos).getBlock() instanceof CardTableBlock t ? t.mat : 0;
     }
 
+    // broken: whoever sat there gets up, and a game on it ends (nobody wins)
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        CardGame.tableGone(level, pos);
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;

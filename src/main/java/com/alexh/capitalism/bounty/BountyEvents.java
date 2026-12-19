@@ -167,6 +167,8 @@ public final class BountyEvents {
     public static void onBreak(BreakBlockEvent event) {
         if (event.isCanceled() || !(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
         BlockState state = event.getState();
+        // a block a player put there themselves doesn't count (placing one log and breaking it over and over)
+        if (PLACED.remove(placedKey(player.level(), event.getPos()))) return;
         Bounties.count(player, t -> t.kind == BountyTask.Kind.MINE && matchesBlock(t, state), 1);
         boolean ripe = !(state.getBlock() instanceof CropBlock crop) || crop.isMaxAge(state);
         if (ripe) Bounties.count(player, t -> t.kind == BountyTask.Kind.HARVEST && matchesBlock(t, state), 1);
@@ -177,6 +179,27 @@ public final class BountyEvents {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockState state = event.getPlacedBlock();
         Bounties.count(player, t -> t.kind == BountyTask.Kind.PLANT && matchesBlock(t, state), 1);
+        // remember blocks a task could count when broken (logs, ores, pumpkins...), so breaking them again doesn't count
+        boolean countable = false;
+        for (BountyTask t : BountyTask.all()) {
+            if ((t.kind == BountyTask.Kind.MINE || t.kind == BountyTask.Kind.HARVEST) && matchesBlock(t, state)) {
+                countable = true;
+                break;
+            }
+        }
+        if (countable) {
+            PLACED.add(placedKey(player.level(), event.getPos()));
+            if (PLACED.size() > PLACED_MAX) PLACED.remove(PLACED.iterator().next());
+        }
+    }
+
+    // blocks players placed that a Mine / Harvest task could count ("dimension|x,y,z"; the newest PLACED_MAX; not kept
+    // over a restart)
+    private static final int PLACED_MAX = 50_000;
+    private static final java.util.Set<String> PLACED = new java.util.LinkedHashSet<>();
+
+    private static String placedKey(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return level.dimension().identifier() + "|" + pos.asLong();
     }
 
     // a structure's chest opened for the first time (its loot table still unrolled), a vault opened with a key
@@ -263,11 +286,17 @@ public final class BountyEvents {
             if (task == null || task.kind != BountyTask.Kind.CATCH_SET) continue;
             int i = task.targets.indexOf(BuiltInRegistries.ITEM.getKey(s.getItem()).toString());
             if (i < 0) continue;
-            Bounties.setProgress(player, t -> t == task, Math.min(o.amount(), Integer.bitCount(caught(player, task, i))));
+            // (never backwards: the fish caught before a restart aren't remembered, but they still count)
+            Bounties.setProgress(player, t -> t == task, Math.min(o.amount(), Math.max(o.progress(), Integer.bitCount(caught(player, task, i)))));
         }
     }
 
     private static final Map<UUID, Map<String, Integer>> CAUGHT_BITS = new HashMap<>();
+
+    // a task taken or dropped: the fish caught for an earlier one don't carry over
+    static void forgetCatches(ServerPlayer player) {
+        CAUGHT_BITS.remove(player.getUUID());
+    }
 
     private static int caught(ServerPlayer player, BountyTask task, int index) {
         Map<String, Integer> m = CAUGHT_BITS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());

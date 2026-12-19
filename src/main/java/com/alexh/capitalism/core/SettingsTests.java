@@ -705,6 +705,31 @@ public final class SettingsTests {
         c.near(com.alexh.capitalism.event.BloodMoon.clockRate(), 10000.0 / (12 * 60 * 20), 0.0001, "bloodMoonMinutes 12 (the default): the clock runs at 0.69 during a Blood Moon");
         with(c, CapitalismConfig.BLOOD_MOON_MINUTES, 20, () -> c.near(com.alexh.capitalism.event.BloodMoon.clockRate(), 10000.0 / (20 * 60 * 20), 0.0001,
             "bloodMoonMinutes 20: the night's 10000 ticks take 20 minutes"));
+        // how often the natural events come (event/EventSchedule), whether they come at all, the Blood Moon's prize
+        var sched = com.alexh.capitalism.event.EventSchedule.get(c.level().getServer());
+        long savedPurge = sched.purgeNight(), savedBlood = sched.bloodNight();
+        var rng = net.minecraft.util.RandomSource.create(7);
+        sched.set(-1, -1);
+        with(c, CapitalismConfig.BLOOD_MOON_MIN_DAYS, 20, () -> {
+            c.check(sched.pickBlood(100, rng) == 120, "bloodMoonMinDays 20 (over the most, 8): the next natural Blood Moon is exactly 20 days on");
+            with(c, CapitalismConfig.BLOOD_MOON_MAX_DAYS, 22, () -> {
+                boolean inside = true;
+                for (int i = 0; i < 40; i++) { long n = sched.pickBlood(100, rng); inside &= n >= 120 && n <= 122; }
+                c.check(inside, "bloodMoonMinDays 20, bloodMoonMaxDays 22: every natural Blood Moon 20-22 days on");
+            });
+        });
+        with(c, CapitalismConfig.PURGE_MIN_DAYS, 3, () -> with(c, CapitalismConfig.PURGE_MAX_DAYS, 4, () -> {
+            boolean inside = true;
+            for (int i = 0; i < 40; i++) { long n = sched.pickPurge(100, rng); inside &= n >= 103 && n <= 104; }
+            c.check(inside, "purgeMinDays 3, purgeMaxDays 4: every natural Purge 3-4 days on");
+        }));
+        with(c, CapitalismConfig.NATURAL_EVENTS, false, () -> {
+            sched.set(-1, -1);
+            com.alexh.capitalism.event.EventSchedule.advance(c.level().getServer());
+            c.check(sched.purgeNight() == -1 && sched.bloodNight() == -1, "naturalEvents off: no natural Blood Moon or Purge is even picked");
+        });
+        sched.set(savedPurge, savedBlood);
+        with(c, CapitalismConfig.BLOOD_MOON_WINNER_GOLD, 40, () -> c.check(com.alexh.capitalism.event.BloodMoon.winnerGold() == 40, "bloodMoonWinnerGold 40: the top hunter wins 40 gold"));
         var overworld = c.level().getServer().overworld();
         com.alexh.capitalism.calendar.Calendar.setRate(overworld, 0.5F);
         boolean slowed = Math.abs(com.alexh.capitalism.calendar.Calendar.rate(overworld) - 0.5F) < 0.0001F;

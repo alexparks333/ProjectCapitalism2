@@ -52,7 +52,7 @@ public final class RichWife {
     }
 
     // She just got the hat: today's on the house, and her Loyalty trade is up
-    static void married(Villager villager) {
+    public static void married(Villager villager) {
         villager.setData(ModAttachments.RICH_WIFE_PAID, today(villager.level()));
         loyaltyOffer(villager);
     }
@@ -78,7 +78,7 @@ public final class RichWife {
         }
     }
 
-    static void paid(Villager villager) {
+    public static void paid(Villager villager) {
         villager.setData(ModAttachments.RICH_WIFE_PAID, today(villager.level()));
         if (villager.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.HEART, villager.getX(), villager.getY() + 2.2, villager.getZ(), 5, 0.4, 0.3, 0.4, 0.0);

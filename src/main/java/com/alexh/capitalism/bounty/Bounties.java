@@ -100,8 +100,18 @@ public final class Bounties {
     // the task posted now (posting one if there's none yet)
     public static BountyData.Open posted(MinecraftServer server) {
         BountyBoard board = BountyBoard.get(server);
-        if (board.posted == null || board.posted.task() == null) board.post(board.roll(server, server.overworld().getRandom()));
+        if (board.posted == null || board.posted.task() == null || nobodyCan(server, board.posted.task())) board.post(board.roll(server, server.overworld().getRandom()));
         return board.posted;
+    }
+
+    // A town task (the Shopfront ones, "feed your pet") nobody on could take now (none can do it, or the ones who can
+    // took today's already): a new one goes up, so the board never sits stuck on it.
+    private static boolean nobodyCan(MinecraftServer server, BountyTask task) {
+        if (!task.conditional() || server.getPlayerList().getPlayers().isEmpty()) return false;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (task.availableTo(p) && of(p).takenDay != today(p.level())) return false;
+        }
+        return true;
     }
 
     // copy the board onto a player's data for their screen: the posted task, the winners, their place
@@ -208,6 +218,7 @@ public final class Bounties {
         if (!player.isCreative() && !GoldMoney.take(player, fee(posted.task()))) return TakeResult.NO_GOLD;
         data = of(player);
         data.open.clear();
+        BountyEvents.forgetCatches(player);
         data.open.add(posted.withProgress(0));
         data.takenDay = day;
         save(player, data);
@@ -222,6 +233,7 @@ public final class Bounties {
         BountyData data = of(player);
         if (data.open.isEmpty()) return false;
         data.open.clear();
+        BountyEvents.forgetCatches(player);
         save(player, data);
         player.level().playSound(null, player.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 1.0F, 0.7F);
         return true;

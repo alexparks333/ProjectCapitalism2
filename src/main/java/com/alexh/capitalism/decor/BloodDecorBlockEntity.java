@@ -503,6 +503,17 @@ public class BloodDecorBlockEntity extends BlockEntity implements Container, Men
         return SLOTS;
     }
 
+    // Only the Iron Maiden holds things: hoppers can't fill (and lose things in) a clock, a coffin, a fountain...
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return this.kind() == BloodDecorKind.IRON_MAIDEN;
+    }
+
+    @Override
+    public boolean canTakeItem(Container target, int slot, ItemStack stack) {
+        return this.kind() == BloodDecorKind.IRON_MAIDEN;
+    }
+
     @Override
     public boolean isEmpty() {
         for (ItemStack stack : this.items) if (!stack.isEmpty()) return false;

@@ -80,6 +80,17 @@ public final class VehicleLocks {
         player.sendOverlayMessage(Component.literal("Locked - owned by " + owner.name()).withStyle(ChatFormatting.RED));
     }
 
+    // shooting it (an arrow breaks a minecart or boat, spilling what's in it): only its owner's or an admin's shots land
+    @SubscribeEvent
+    public static void onShot(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (!(event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit)) return;
+        ContainerOwner owner = ownerOf(hit.getEntity());
+        if (owner == null) return;
+        if (event.getProjectile().getOwner() instanceof ServerPlayer shooter && (owner.isOwnedBy(shooter.getUUID()) || admin(shooter))) return;
+        event.setCanceled(true);
+        event.getProjectile().discard();
+    }
+
     // (GoldLeaderboard.recount, after the block containers) every loaded owned vehicle's gold, at where it is now. (The
     // block-container pass just before drops any entry whose spot is loaded but holds no container block, so a vehicle's
     // old spot, or a broken one, goes; one in an unloaded chunk keeps its last count, like a chest.)

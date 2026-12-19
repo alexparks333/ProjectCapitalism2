@@ -134,6 +134,9 @@ public class Apprentice extends ArmorStand {
     public void rename(ServerPlayer player, String name) {
         if (!this.isAlive() || player.distanceToSqr(this) > 8.0 * 8.0 || !player.getMainHandItem().is(ModItems.APPRENTICE_WAND.get())) return;
         if (!this.ownedBy(player) || !isEnchanter(player)) return;
+        // no formatting codes or control characters, and not too long (like a pet's name)
+        name = net.minecraft.util.StringUtil.filterText(name).trim();
+        if (name.length() > 32) name = name.substring(0, 32);
         this.setNickname(name);
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.NEUTRAL, 0.6F, 1.6F);
         if (this.level() instanceof ServerLevel level) {

@@ -35,6 +35,12 @@ public final class BartenderBrewing {
     @SubscribeEvent
     public static void onOpen(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // a Fermenter remembers the same, for its hoppers (block/FermenterBlockEntity.canPlaceItemThroughFace)
+        if (event.getLevel().getBlockEntity(event.getPos()) instanceof com.alexh.capitalism.block.FermenterBlockEntity fermenter) {
+            fermenter.setData(ModAttachments.BARTENDER_BREWER.get(), player.isCreative() || JobEvents.has(player, com.alexh.capitalism.occupation.Job.BARTENDER));
+            fermenter.setChanged();
+            return;
+        }
         if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof BrewingStandBlockEntity stand)) return;
         boolean bartender = player.isCreative() || JobEvents.has(player, com.alexh.capitalism.occupation.Job.BARTENDER);
         stand.setData(ModAttachments.BARTENDER_BREWER.get(), bartender);

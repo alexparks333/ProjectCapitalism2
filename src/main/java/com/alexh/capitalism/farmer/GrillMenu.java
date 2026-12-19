@@ -1,5 +1,6 @@
 package com.alexh.capitalism.farmer;
 
+import net.minecraft.world.level.block.state.BlockState;
 import com.alexh.capitalism.core.ModComponents;
 import com.alexh.capitalism.core.ModItems;
 import com.alexh.capitalism.core.ModMenus;
@@ -137,7 +138,8 @@ public class GrillMenu extends AbstractContainerMenu {
             if (!any) return false;
             this.container.setChanged();
             this.access.execute((level, pos) -> {
-                level.setBlock(pos, level.getBlockState(pos).setValue(GrillBlock.LIT, true), 3);
+                BlockState grill = level.getBlockState(pos);
+                if (grill.hasProperty(GrillBlock.LIT)) level.setBlock(pos, grill.setValue(GrillBlock.LIT, true), 3);
                 level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.2F);
             });
         } else if (id >= RESULT) {
@@ -161,7 +163,9 @@ public class GrillMenu extends AbstractContainerMenu {
         if (player.isAlive() && !player.hasDisconnected()) player.getInventory().placeItemBackInInventory(result, net.minecraft.util.Prediction.SERVER_ONLY);
         else player.drop(result, false, net.minecraft.util.Prediction.SERVER_ONLY);
         this.access.execute((level, pos) -> {
-            level.setBlock(pos, level.getBlockState(pos).setValue(GrillBlock.LIT, lit), 3);
+            // (the grill may be gone: broken while a steak was on it)
+            BlockState grill = level.getBlockState(pos);
+            if (grill.hasProperty(GrillBlock.LIT)) level.setBlock(pos, grill.setValue(GrillBlock.LIT, lit), 3);
             level.playSound(null, pos, result.is(ModItems.BURNT_FOOD.get()) ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.PLAYER_BURP,
                 SoundSource.BLOCKS, 0.7F, 1.0F);
         });

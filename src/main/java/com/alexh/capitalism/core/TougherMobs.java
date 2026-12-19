@@ -151,12 +151,37 @@ public final class TougherMobs {
         if (times != 1.0F) event.setDroppedExperience(Math.round(event.getDroppedExperience() * times));
     }
 
-    // A Boss drops double loot: every item it drops, twice over
+    // what each dying Boss had on and in its hands (taken as it dies, before its drops: vanilla empties its slots while
+    // dropping them), so its drops can tell gear (never doubled: a zombie that picked up a player's 64 gold blocks would
+    // drop two stacks) from loot
+    private static final java.util.Map<net.minecraft.world.entity.Entity, java.util.List<net.minecraft.world.item.ItemStack>> GEAR = new java.util.WeakHashMap<>();
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.isCanceled() || levelOf(event.getEntity()) != Level.BOSS || !(event.getEntity() instanceof Enemy)) return;
+        java.util.List<net.minecraft.world.item.ItemStack> gear = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            net.minecraft.world.item.ItemStack worn = event.getEntity().getItemBySlot(slot);
+            if (!worn.isEmpty()) gear.add(worn.copy());
+        }
+        GEAR.put(event.getEntity(), gear);
+    }
+
+    // A Boss drops double loot: every item it drops, twice over (but not its gear: anything it wore or held)
     @SubscribeEvent
     public static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        java.util.List<net.minecraft.world.item.ItemStack> gear = GEAR.remove(event.getEntity());
         if (levelOf(event.getEntity()) != Level.BOSS || !(event.getEntity() instanceof Enemy)) return;
+        if (gear == null) gear = new java.util.ArrayList<>();
         java.util.List<net.minecraft.world.entity.item.ItemEntity> extra = new java.util.ArrayList<>();
+        drops:
         for (net.minecraft.world.entity.item.ItemEntity drop : event.getDrops()) {
+            for (java.util.Iterator<net.minecraft.world.item.ItemStack> it = gear.iterator(); it.hasNext(); ) {
+                if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(it.next(), drop.getItem())) {
+                    it.remove();
+                    continue drops;
+                }
+            }
             net.minecraft.world.entity.item.ItemEntity copy = new net.minecraft.world.entity.item.ItemEntity(drop.level(), drop.getX(), drop.getY(), drop.getZ(),
                 drop.getItem().copy());
             copy.setDefaultPickUpDelay();

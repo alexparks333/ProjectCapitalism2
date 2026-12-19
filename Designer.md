@@ -151,6 +151,8 @@ blocks, a puff, gone). On an unpaid evening she nags ("Where's my gold, honey?")
 (`ModAttachments.RICH_WIFE_PAID`); she checks every 5 seconds while her chunk is loaded, so if you're away she leaves
 when you come back. Test: `designer_rich_wife`.
 
+Admin (`core/AdminPlayerCommands`): **`/admin villager look <look|random|clear>`** gives the nearest grown villager (6 blocks) that look and a name to match (`clear`: a plain villager again, the Loyalty trade gone); **`/admin villager richwife paid`** counts the nearest Rich Wife as paid today.
+
 ### The Designer Table's tabs
 **Standard Bags, Fancy Bags, Luxury Bags, Hats** (sticking up above the table, `Design.Line`); a tab shows its
 designs (`Design`: a Bag or a Hat; the table saves its choice as a place in `Design.all()`: bags, then hats). The

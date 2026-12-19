@@ -13,8 +13,11 @@ Events: `bloodmoon`, `purge` (`/admin event purge [start | schedule | end]`, bel
 ## The Purge (`event/Purge`)
 A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000 on the clock).
 - **When:**
-  - **Once every 10-12 days** (random, `event/EventSchedule`; nothing before `/admin world start` (`Town.md` > Starting the world), then **5 quiet days** with no natural Purge or Blood Moon, `START_BUFFER`, so the first Purge is 15-17 days after the start): announced the morning before for the **next** night. A
+  - **Once every 10-12 days** (the settings `events.purgeMinDays` / `purgeMaxDays`; random, `event/EventSchedule`; nothing before `/admin world start` (`Town.md` > Starting the world), then **5 quiet days** with no natural Purge or Blood Moon, `START_BUFFER`, so the first Purge is 15-17 days after the start): announced the morning before for the **next** night. A
     natural Purge never lands on a natural Blood Moon's night (one moves on a day); the Mayor's switches CAN stack them.
+    **`events.naturalEvents`** off (the admin panel): no natural Purge or Blood Moon at all (the altar, the switches and
+    `/admin event` still work). **`/admin event schedule`** says when the next natural ones come; **`reroll`** picks both
+    again from today (a changed gap only counts from the next one picked otherwise).
   - The announcement: sirens (raid horns, three wails), the bottom-right card and chat: "The Purge begins at dusk
     tomorrow. No laws until dawn."
   - Reminders that evening, the next morning ("...at dusk tonight") and a minute before dusk (with sirens).
@@ -55,7 +58,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   - Dawn puts PvP back (off), and a kill after it is the bank's.
 
 ## The Blood Moon (`event/BloodMoon`)
-- **When:** naturally **once every 5-8 nights** (random, `event/EventSchedule`; nothing before `/admin world start`, then **5 quiet days**, so the first is 10-13 nights after the start), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
+- **When:** naturally **once every 5-8 nights** (the settings `events.bloodMoonMinDays` / `bloodMoonMaxDays`; random, `event/EventSchedule`; nothing before `/admin world start`, then **5 quiet days**, so the first is 10-13 nights after the start), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
 - **It begins:** three tolls of a bell, the bottom-right card ("Blood Moon / The moon rises red tonight... / Hunt
   <the boss>"), a chat message. The moon turns full, big and blood red, the night sky and fog red, the stars
   fade (`client/BloodMoonClient`, `mixin/SkyRendererMixin`). A red bar across the top shows how much night is left (it's
@@ -74,7 +77,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   a Blood Moon boss 20. They buy the Blood Merchant's decorations and pay to mend the Blood Moon Crest (`Town.md` >
   The Blood Merchant).
 - **It ends at dawn** (or `/admin event bloodmoon end`): the results in chat and on the card (top 3), and the **top hunter
-  gets 25 gold** (given at their next login if they're off).
+  gets 25 gold** (the setting `events.bloodMoonWinnerGold`; given at their next login if they're off).
 - **Calling one down:** players can feed **Blood Moon Altars** Blood Shards by day; when the server-wide pool reaches
   the week's price (150, then 300, 450... back to 150 on Monday) a Blood Moon rises at dusk that night
   (`BloodMoon.scheduleTonight`, `decor/BloodAltar`, `Decorations.md` > Blood Moon decorations). Short by dusk, the

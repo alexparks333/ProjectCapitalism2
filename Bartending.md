@@ -1,6 +1,6 @@
 # Bartending — Juicer, Fermenter & Bartending Table
 
-Everything the **Bartender** job uses: how each machine works, every recipe, and where to change things in the code. Only Bartenders can use the Fermenter and the Bartending Table (see section 6 and `Jobs.md`), and only Bartenders can craft the Fermenter (`job_shaped`: hoppers would otherwise let anyone run one); the Juicer is open to everyone.
+Everything the **Bartender** job uses: how each machine works, every recipe, and where to change things in the code. Only Bartenders can use the Fermenter and the Bartending Table (see section 6 and `Jobs.md`), and only Bartenders can craft the Fermenter (`job_shaped`: hoppers would otherwise let anyone run one), and hoppers only feed a Fermenter whose last opener was a Bartender (`ModAttachments.BARTENDER_BREWER`, set in `occupation/BartenderBrewing`), so one bought off a Bartender can't be run by hoppers; the Juicer is open to everyone.
 
 The drink pipeline:
 

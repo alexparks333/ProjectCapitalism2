@@ -221,6 +221,9 @@ public class FermenterBlockEntity extends BaseContainerBlockEntity implements Wo
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack itemStack, @Nullable Direction direction) {
+        // Hoppers only feed a Bartender's Fermenter (the last to open it was one: occupation/BartenderBrewing), so nobody
+        // gets liquor without a Bartender.
+        if (!this.getData(com.alexh.capitalism.core.ModAttachments.BARTENDER_BREWER.get())) return false;
         // One fermentable per slot and one bucket, same as by hand; sugar can stack.
         if (slot != SLOT_SUGAR && !this.items.get(slot).isEmpty()) return false;
         return this.canPlaceItem(slot, itemStack);
