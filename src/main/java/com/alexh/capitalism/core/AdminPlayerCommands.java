@@ -38,8 +38,7 @@ import java.util.Locale;
 //  /admin jobs take <player> <job>                 takes one job away (the slot stays, free)
 //  /admin jobs slot <player> <essential|fun> add|remove   one job slot more (a lost Wishing Star) or less (only a free one)
 //  /admin stock restock                            every NPC shop's stock back to full now
-//  /admin villager look <look|random|clear>        the nearest grown villager (6 blocks) gets that Gender Hat look; clear = none
-//  /admin villager richwife paid                   the nearest Rich Wife counts as paid today
+//  /admin villager woman <look>                    the nearest grown villager (6 blocks) becomes that Gender Hat woman
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class AdminPlayerCommands {
 
@@ -73,11 +72,9 @@ public final class AdminPlayerCommands {
             .then(Commands.literal("stock")
                 .then(Commands.literal("restock").executes(AdminPlayerCommands::restock)))
             .then(Commands.literal("villager")
-                .then(Commands.literal("look")
+                .then(Commands.literal("woman")
                     .then(Commands.argument("look", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(lookIds(), b))
-                        .executes(AdminPlayerCommands::look)))
-                .then(Commands.literal("richwife")
-                    .then(Commands.literal("paid").executes(AdminPlayerCommands::richWifePaid)))));
+                        .executes(AdminPlayerCommands::look)))));
     }
 
     private static List<String> jobIds() {
@@ -85,10 +82,7 @@ public final class AdminPlayerCommands {
     }
 
     private static List<String> lookIds() {
-        List<String> ids = new java.util.ArrayList<>(Arrays.stream(VillagerLook.values()).map(l -> l.id).toList());
-        ids.add("random");
-        ids.add("clear");
-        return ids;
+        return Arrays.stream(VillagerLook.values()).map(l -> l.id).toList();
     }
 
     private static int fail(CommandContext<CommandSourceStack> c, String why) {
@@ -233,18 +227,8 @@ public final class AdminPlayerCommands {
         if (villager == null) return fail(c, "Stand within " + (int) VILLAGER_RANGE + " blocks of a grown villager.");
         String id = StringArgumentType.getString(c, "look").toLowerCase(Locale.ROOT);
         VillagerLook had = VillagerLook.of(villager);
-        if (id.equals("clear")) {
-            if (had == null) return fail(c, "That villager has no Gender Hat look.");
-            villager.removeData(ModAttachments.VILLAGER_LOOK);
-            villager.removeData(ModAttachments.RICH_WIFE_PAID);
-            villager.getOffers().removeIf(o -> o.getResult().is(ModItems.LOYALTY.get()));
-            villager.setCustomName(null);
-            ok(c, "The villager is back to normal (no look, no name).");
-            return 1;
-        }
-        VillagerLook look = id.equals("random") ? VillagerLook.pick(villager.getRandom())
-            : Arrays.stream(VillagerLook.values()).filter(l -> l.id.equals(id)).findFirst().orElse(null);
-        if (look == null) return fail(c, "No look called " + id + ". Looks: " + String.join(", ", lookIds()));
+        VillagerLook look = Arrays.stream(VillagerLook.values()).filter(l -> l.id.equals(id)).findFirst().orElse(null);
+        if (look == null) return fail(c, "No woman called " + id + ". Pick one of: " + String.join(", ", lookIds()));
         if (had == VillagerLook.RICH_WIFE && look != VillagerLook.RICH_WIFE) {
             villager.removeData(ModAttachments.RICH_WIFE_PAID);
             villager.getOffers().removeIf(o -> o.getResult().is(ModItems.LOYALTY.get()));
@@ -256,11 +240,4 @@ public final class AdminPlayerCommands {
         return 1;
     }
 
-    private static int richWifePaid(CommandContext<CommandSourceStack> c) {
-        Villager villager = nearestVillager(c);
-        if (villager == null || !RichWife.is(villager)) return fail(c, "Stand within " + (int) VILLAGER_RANGE + " blocks of a Rich Wife.");
-        RichWife.paid(villager);
-        ok(c, villager.getName().getString() + " counts as paid today.");
-        return 1;
-    }
 }

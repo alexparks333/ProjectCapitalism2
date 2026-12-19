@@ -17,7 +17,10 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
     natural Purge never lands on a natural Blood Moon's night (one moves on a day); the Mayor's switches CAN stack them.
     **`events.naturalEvents`** off (the admin panel): no natural Purge or Blood Moon at all (the altar, the switches and
     `/admin event` still work). **`/admin event schedule`** says when the next natural ones come; **`reroll`** picks both
-    again from today (a changed gap only counts from the next one picked otherwise).
+    again from today (a changed gap only counts from the next one picked otherwise). **`/admin event disable`** /
+    **`enable`** flip `events.naturalEvents`. **`/admin event postpone <days> [bloodmoon|purge]`** (1-100) pushes the next
+    natural night(s) back (both if neither is named; still never both on one night). Neither stops a Purge already
+    announced or a Blood Moon already rising (`/admin event purge end`, `/admin event bloodmoon end`).
   - The announcement: sirens (raid horns, three wails), the bottom-right card and chat: "The Purge begins at dusk
     tomorrow. No laws until dawn."
   - Reminders that evening, the next morning ("...at dusk tonight") and a minute before dusk (with sirens).

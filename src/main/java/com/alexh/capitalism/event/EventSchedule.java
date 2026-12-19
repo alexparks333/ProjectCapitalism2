@@ -141,6 +141,7 @@ public final class EventSchedule extends SavedData {
         if (changed) s.setDirty();
     }
 
+    // /admin event disable|enable, /admin event postpone <days> [bloodmoon|purge] (below)
     // /admin event schedule: the next natural Blood Moon and Purge nights; reroll: picks both again from today with the
     // panel's gaps (events.bloodMoonMinDays...), e.g. after changing them
     @SubscribeEvent
@@ -150,7 +151,63 @@ public final class EventSchedule extends SavedData {
             .then(net.minecraft.commands.Commands.literal("event")
                 .then(net.minecraft.commands.Commands.literal("schedule")
                     .executes(c -> schedule(c.getSource(), false))
-                    .then(net.minecraft.commands.Commands.literal("reroll").executes(c -> schedule(c.getSource(), true))))));
+                    .then(net.minecraft.commands.Commands.literal("reroll").executes(c -> schedule(c.getSource(), true))))
+                .then(net.minecraft.commands.Commands.literal("disable").executes(c -> natural(c.getSource(), false)))
+                .then(net.minecraft.commands.Commands.literal("enable").executes(c -> natural(c.getSource(), true)))
+                .then(net.minecraft.commands.Commands.literal("postpone")
+                    .then(net.minecraft.commands.Commands.argument("days", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 100))
+                        .executes(c -> postpone(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "days"), true, true))
+                        .then(net.minecraft.commands.Commands.literal("bloodmoon")
+                            .executes(c -> postpone(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "days"), true, false)))
+                        .then(net.minecraft.commands.Commands.literal("purge")
+                            .executes(c -> postpone(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "days"), false, true)))))));
+    }
+
+    // /admin event disable | enable: natural Blood Moons and Purges off / on again (the panel's events.naturalEvents).
+    // Back on, nights that went by while off are picked again from today.
+    private static int natural(net.minecraft.commands.CommandSourceStack source, boolean on) {
+        if (com.alexh.capitalism.core.CapitalismConfig.NATURAL_EVENTS.get() == on) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal("Natural events are already " + (on ? "on." : "off.")));
+            return 0;
+        }
+        com.alexh.capitalism.core.CapitalismConfig.NATURAL_EVENTS.set(on);
+        com.alexh.capitalism.core.CapitalismConfig.spec().save();
+        String text = on ? "Natural Blood Moons and Purges are back on (/admin event schedule shows when)."
+            : "Natural Blood Moons and Purges are off: none come till /admin event enable. A Purge already announced or a Blood Moon already rising still happens (/admin event purge end, /admin event bloodmoon end).";
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        return 1;
+    }
+
+    // /admin event postpone <days> [bloodmoon|purge]: the next natural night(s) come that many days later (both if neither named).
+    // Still never both on one night: the one moved steps on a day.
+    private static int postpone(net.minecraft.commands.CommandSourceStack source, int days, boolean blood, boolean purge) {
+        MinecraftServer server = source.getServer();
+        if (!com.alexh.capitalism.core.WorldStart.started(server)) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal("The game hasn't started (/admin world start): nothing natural is coming yet."));
+            return 0;
+        }
+        EventSchedule s = get(server);
+        if ((!blood || s.bloodNight < 0) && (!purge || s.purgeNight < 0)) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal("Nothing's picked yet: try again in a few seconds."));
+            return 0;
+        }
+        if (blood && s.bloodNight >= 0) {
+            s.bloodNight += days;
+            while (s.bloodNight == s.purgeNight && !purge) s.bloodNight++;
+        }
+        if (purge && s.purgeNight >= 0) {
+            s.purgeNight += days;
+            while (s.purgeNight == s.bloodNight) s.purgeNight++;
+        }
+        s.setDirty();
+        long today = Purge.today(server);
+        StringBuilder out = new StringBuilder("Postponed " + days + (days == 1 ? " day. " : " days. "));
+        if (blood) out.append("Natural Blood Moon: ").append(when(s.bloodNight, today, false)).append(". ");
+        if (purge) out.append("Natural Purge: ").append(when(s.purgeNight, today, true)).append(". ");
+        out.append("(Doesn't stop a Purge already announced or a Blood Moon already up: /admin event purge end, /admin event bloodmoon end.)");
+        String text = out.toString();
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        return 1;
     }
 
     private static int schedule(net.minecraft.commands.CommandSourceStack source, boolean reroll) {
