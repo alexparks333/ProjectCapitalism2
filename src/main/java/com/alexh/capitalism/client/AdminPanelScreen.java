@@ -134,7 +134,7 @@ public class AdminPanelScreen extends Screen {
         {"/admin jobs take <player> <job>", "Takes one job away; its slot stays, free (they pick again in /pick, or /admin jobs give)."},
         {"/admin jobs slot <player> <essential|fun> add", "One more job slot of that kind (2 at most): for a lost Wishing Star. remove: takes away an EMPTY extra slot."},
         {"/admin player <player>", "What they have: jobs and slots, health, food, water, drinks today, death tax owed, where they are."},
-        {"/admin player <player> heal", "Health, food and water full (gold drops too), sober, fire out. For a death that was the mod's fault."},
+        {"/admin player <player> heal", "Health, food and water full (gold drops too), sober, fire out, warm and dry. For a death that was the mod's fault."},
         {"/admin stock bloodmoonmerchant <player> refill", "They can buy the Blood Merchant's Essential Wishing Star again."},
         {"/admin stock bloodmoonmerchant <player> drain", "They can't buy the Essential Wishing Star (counted as having had it)."},
         {"/admin world start", "Starts the game: calendar to Fall 18, jobs open, food and water start going down, Blood Moon / Purge countdowns after 5 quiet days, the slot jackpot back to 25 gold, the Order Board from scratch (Friendship 0, standings cleared, a fresh batch), the Boss Chart wiped (every boss a silhouette again)."},

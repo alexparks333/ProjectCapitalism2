@@ -67,7 +67,7 @@ reset to 70% on respawn. Creative/spectator: always 70%, no effects.
   - **Leather:** each piece keeps a quarter of the cold off (`leatherCold`: 4 pieces = 70%, it slides slowly back to
     normal); in powder snow each piece only softens it 5%. Somewhere hot each piece adds a quarter of the way to 100%
     (`leatherHot`: 4 pieces = burning).
-  - **Wet:** going into water in any leather soaks you (`WellbeingData.wet`, saved). Wet counts as still being in that
+  - **Wet:** going into water in any leather soaks you (`WellbeingData.wet`, saved; taking all your leather off dries you). Wet counts as still being in that
     water wherever you are (cold at night / in snowy places, x2 there; cooling somewhere hot), and wet leather keeps
     no cold off. Dry off: **5 seconds by a fire / fireplace** (`DRY_SECONDS`, the Nether dries you too).
   - **Molten Sockets** (`Sockets.md`, any armor piece, one is enough): **Ice** = you can't get hot (70% cap) but every

@@ -137,8 +137,9 @@ public final class AdminPlayerCommands {
         thirst.fillFoodCompletely(p.getFoodData());
         p.setData(ModAttachments.THIRST.get(), thirst);
         Intoxication.soberUp(p);
-        p.sendSystemMessage(Component.literal("An admin patched you up: health, food and water full.").withStyle(ChatFormatting.GOLD));
-        ok(c, p.getGameProfile().name() + " is healed: health, food and water full, sober.");
+        com.alexh.capitalism.player.BodyTemperature.reset(p.getData(ModAttachments.WELLBEING.get()));   // warm (70%) and dry
+        p.sendSystemMessage(Component.literal("An admin patched you up: health, food and water full, warm and dry.").withStyle(ChatFormatting.GOLD));
+        ok(c, p.getGameProfile().name() + " is healed: health, food and water full, sober, warm and dry.");
         return 1;
     }
 

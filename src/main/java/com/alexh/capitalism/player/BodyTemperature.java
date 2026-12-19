@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //  - Cold: rain falling on you (25%), water at night (20%), a swim on a clear day (55%, slowly: 0.4 a second), water in a snowy place (-5 at night, 10 in the day), a snowy
 //    place at night or while it snows (-5) and in the daytime (40), standing on ice with no boots (-5), powder snow (0%, fast). Water in
 //    a snowy place and ice chill you twice as fast. Never in the Nether.
-//  - Wet: wearing any leather into water soaks it. Wet counts as still being in that water (cold at night / in snowy
+//  - Wet: wearing any leather into water soaks it (taking it all off: dry). Wet counts as still being in that water (cold at night / in snowy
 //    places, cooling somewhere hot) until you dry off: 5 seconds by a fire / fireplace (or in the Nether).
 //  - Warmth against the cold: a fire, lit campfire, lit furnace / smoker / blast furnace, lava or magma within 4 blocks,
 //    or a lit Blood Crystal Fireplace within 10 (it warms a whole base): back to 70%. A fire never makes you hot on
@@ -401,6 +401,11 @@ public final class BodyTemperature {
                 data.wet = true;
                 player.sendOverlayMessage(Component.literal("Your leather is soaked! Dry off by a fire.").withStyle(ChatFormatting.AQUA));
             }
+            data.drySeconds = 0;
+        } else if (data.wet && leather(player) == 0) {
+            // took the soaked leather off: nothing wet left on you (it used to stay "wet" for good, holding you at
+            // the cold-water chill every night till you stood by a fire)
+            data.wet = false;
             data.drySeconds = 0;
         } else if (data.wet) {
             if (climate.heated() || player.level().dimension() == Level.NETHER) {
