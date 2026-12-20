@@ -224,7 +224,7 @@ public final class AdminPanel {
     // player as they join (or when the file is reloaded from disk), and some of it is read on the player's side too
     // (tooltips, the mining speed their game predicts, the Wellness screen, guides). Same packet NeoForge sends
     // (ConfigFilePayload: the saved file). Single player shares one config, so it's skipped there. Also the General
-    // Guide's figures (core/ServerRules: the death tax rate, Blood Moon Insurance).
+    // Guide's figures (core/ServerRules: the death tax rate and cap).
     public static void pushToPlayers(net.minecraft.server.MinecraftServer server) {
         byte[] file = null;
         String name = null;

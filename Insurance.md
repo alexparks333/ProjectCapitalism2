@@ -1,16 +1,25 @@
-# The Death Tax, Purgatory and Not-A-Scam Insurance
+# The Death Tax and Purgatory
+
+**Off by default.** The death tax is the admin panel's `deathTaxPercent` (Death tax section; the config section is still
+called `[insurance]` so old config files line up). **0 (the default since 2026-12-20) turns it all off:** dying owes
+nothing and nobody is In Purgatory. Any rate above 0 turns it back on at once (`DeathTax.enabled`): deaths are taxed at
+that rate and anyone who owes is In Purgatory again. Debts owed while it's off are kept, unenforced and unshown; `/pay
+death` still pays them. Purgatory follows the setting live (`DeathTax.onTick` puts every player in step each second).
+Note: a server's config file keeps the value it already has, so a server that had 25 stays at 25 until an admin sets 0.
+
+Not-A-Scam Insurance (daily plans, Blood Moon Insurance, Instant Boss Insurance, `/insurance`) was **removed**
+2026-12-20 along with its settings and terms screen: the tax is one flat rate for everyone.
 
 Code: `src/main/java/com/alexh/capitalism/deathtax/`:
-- `DeathTax`: the tax, Purgatory, `/pay death`, `/deathtax`.
-- `Insurance`: plans, premiums, Blood Moons, `/insurance`.
-- `DeathTaxData`: a player's debts and policy (attachment `ModAttachments.DEATH_TAX`).
+- `DeathTax`: the tax, Purgatory, `/pay death`, `/deathtax`, on/off.
+- `DeathTaxData`: a player's debts (attachment `ModAttachments.DEATH_TAX`; old saves' insurance fields are still read
+  and ignored).
 - `DeathTaxLedger`: server-wide records (saved data `capitalism:death_tax`).
-- `DeathTaxTests`.
+- `DeathTaxTests` (run the tax at 25% while they test).
 
 Also `GoldCollector` (collecting it when they pay, and tagging their gold on the ground).
-Client: `client/PurgatoryHud` (the death tax board, and the skull by names), `client/InsuranceGuideScreen` (the terms
-of service). The Purge is in `Events.md` (`event/Purge`). Project Capitalism 1 had a Death Realm with a toll; this
-replaces it.
+Client: `client/PurgatoryHud` (the death tax board, only while In Purgatory, and the skull by names). The Purge is in
+`Events.md` (`event/Purge`). Project Capitalism 1 had a Death Realm with a toll; this replaces it.
 
 ## The death tax
 - **Pity:** with **10 gold or less** to your name (everything the tax counts) there's no death tax at all (`DeathTax.PITY_NUGGETS`): "Death takes pity on you". Applies in The Purge too.
@@ -18,7 +27,7 @@ replaces it.
 - **A Phoenix Feather** (only from the Traveling Merchant, `Town.md`) in your offhand when you die: no death tax that time (even in The Purge), and it burns away (`DeathTax.died`).
 
 - **Plain PvP never brings the tax:** killed by another player (their hit, arrow or pet, or the last player to hurt you) outside The Purge, there's no death tax and no Purgatory (`DeathTax.byOtherPlayer`). In The Purge a player's kill is taxed and the tax goes to the killer (below). The killer gets only the tax, never the gold you drop: dropped gold is locked to its owner (`Economy.md` > Gold belongs to its owner).
-- **When a player dies they owe Death 25% of ALL their gold:** their net worth exactly as the Gold Leaderboard counts
+- **When a player dies they owe Death `deathTaxPercent` (e.g. 25%) of ALL their gold:** their net worth exactly as the Gold Leaderboard counts
   it (`DeathTax.taxableGold` recounts with `GoldLeaderboard.recount` and reads `GoldLedger.netWorth`, so the two always
   agree):
   - Carried: the whole inventory, the cursor, shulker boxes and bundles in it, the bag on their back.
@@ -41,17 +50,14 @@ replaces it.
   - Worn bags and Bjorns behave as before (`Back.md`).
   - Their gold that drops is **tagged as theirs on the ground** (see Paying), so `/pay death` can collect it.
 - **The debt is saved on the player.** It's kept through death, logouts and restarts.
-- **Dying again while in debt adds** that death's tax (on the gold they have then, after insurance) to what they owe.
+- **Dying again while in debt adds** that death's tax (on the gold they have then) to what they owe.
 - **Messages:**
-  - In chat as they die: the rate, why ("uninsured", "Silver plan", "Blood Moon, no insurers", "Blood Moon
-    Insurance"), the gold it was taken on, the tax, and the total owed.
+  - In chat as they die: the rate, the gold it was taken on, the tax, and the total owed. (With the tax off: nothing.)
   - After respawning (or joining) while they owe, the **death tax board** (`PurgatoryHud`):
     - Only a slim black strip in the day boards' style at the top middle of the screen: "☠ Death Tax: 8 gold · /pay death".
       It slides in after a respawn or join, stays while they owe and goes when they've paid. (No big card: too much in the way.)
     - It's only drawn: it never takes the mouse or keys.
-    - The full explanation lives in `/insurance guide`.
-- Rates (server config `[insurance]`): `deathTaxPercent` 25, less with a plan, 0 with Blood Moon Insurance during a
-  Blood Moon.
+- The rate: `deathTaxPercent` (server config `[insurance]`), the same for everyone; 0 = off.
 
 ## Purgatory
 
@@ -123,75 +129,10 @@ While a player owes anything they're **In Purgatory**:
   - `/admin deathtax <player> forgive` wipes their debts. It's the only way besides paying, and an explicit admin command.
     Creditors get nothing for it.
 
-## Not-A-Scam Insurance: `/insurance`
-
-Flat company prices, **not** NPC prices: an exception to the `NpcPricing` rule (`CLAUDE.md`), like the Bounty fee.
-Server config `[insurance]`:
-
-| Plan | Gold a day | Death tax |
-|---|---|---|
-| (none) | - | 25% |
-| Bronze | 1 | 20% |
-| Silver | 2 | 15% |
-| Gold | 4 | 10% |
-| Premium | 7 | 5% |
-| Blood Moon Insurance | 15 once | 0% during the next Blood Moon |
-| Instant Boss Insurance | 15 once | 0% from buying it until the next morning (not during a Blood Moon) |
-
-**Commands:**
-- `/insurance` or `/insurance status`: your plan, whether you're covered today, tomorrow's change, your Blood Moon
-  cover and the tax if you died now. (What you owe is `/deathtax`, not here.)
-- `/insurance quotes`: the prices.
-- `/insurance buy <bronze|silver|gold|premium>`: starts at the **next Calendar day start**, never today, and nothing is
-  charged at purchase. Buying a different plan while insured switches the next morning; the old plan covers you until
-  then. Buying your current plan while it's due to change keeps it (the change is off).
-- `/insurance cancel`: your plan ends the next morning; you're covered until then. A plan that hasn't started yet is
-  just dropped.
-- `/insurance buy BloodMoonInsurance` (any capitalisation).
-- `/insurance buy InstantBossInsurance` (any capitalisation): see **Instant Boss Insurance** below.
-- `/insurance guide`: the terms of service (below).
-- Everything tab-completes.
-
-**Premiums:**
-- At each day start, the day's premium is taken from the gold they carry: when the day starts if they're on, else
-  when they log in that day (`Insurance.process`, also run before any death or `/insurance`).
-- Days they're not on aren't charged. Nobody dies offline, so this can't be dodged: logging in charges for the day.
-- **If they can't pay, the plan lapses:** it ends, there's no cover that day, a message says so, and no debt is created.
-  They can buy again; it starts the next morning.
-- Cover is for deaths while the premium for that day is paid.
-
-**Blood Moons:**
-- During an active Blood Moon the insurers hide and **insure nobody**: every death pays the full 25%.
-- The exception is **Blood Moon Insurance:**
-  - 15 gold once (`bloodMoonInsurancePrice`), and it covers every death (0%) during the **next Blood Moon that starts after it's bought**.
-  - Bought during a Blood Moon, it's for the next one.
-  - One at a time: a second purchase is refused while one is unused.
-  - It's used up when that Blood Moon ends.
-  - How it's tracked: `BloodMoon.start` counts Blood Moons (`DeathTaxLedger.moonsStarted`) and the insurance stores
-    the number of the one it covers.
-- **Instant Boss Insurance** (for a Megalodon, the Ender Dragon, anything big):
-  - 15 gold once (`bossInsurancePrice`), taken at purchase, and it starts **at once** (unlike the plans).
-  - Every death (0%) from buying it until the **next Calendar day start** (`DeathTaxData.bossCoverDay` = the day bought).
-  - One a day: a second purchase that day is refused.
-  - The Blood Moon exclusion still applies: during a Blood Moon it doesn't cover (that's Blood Moon Insurance's job).
-  - Beats any plan while it lasts; `/insurance status` shows it.
-- **Announcements:** prefixed **[Not-A-Scam Insurance]** in teal. They're sent when a Blood Moon becomes known (the
-  altar, or an admin's `/admin event bloodmoon delay`) and again when one begins: "You all will not be insured for this
-  coming Blood Moon. Buy Blood Moon Insurance if you want it."
-- Plans **do** cover Purge deaths (on a night that's a Blood Moon too, the Blood Moon's insurance rules apply).
-
-**The guide** (`InsuranceGuideScreen`):
-- A legal document on cream paper: the "NOT-A-SCAM INSURANCE CO." letterhead, "TERMS OF SERVICE", eleven numbered
-  clauses and the fine print.
-- It covers: the tax, Purgatory, paying, the plans, when cover starts, premiums, the Blood Moon exclusion, Blood Moon
-  Insurance, Instant Boss Insurance, The Purge, and your account.
-- It scrolls with the mouse wheel. The button reads "I agree (I have no choice)".
-- Its numbers come from the server config. Keep its text matching this file.
-
 ## The Purge and the tax
 
 In The Purge (`Events.md` > The Purge), when **another player** kills them (or last hurt them, if they fell or burned)
-**outside the town**, that death's tax, after insurance, is owed to the **killer**:
+**outside the town**, that death's tax is owed to the **killer** (with the tax on; off, a Purge kill still counts on the standings):
 - The killer is told.
 - It counts as a Purge kill on the standings.
 - When the victim pays, the gold goes to the killer.
@@ -238,25 +179,7 @@ every coin a killer gets was collected from the victim's own gold.
   - `/pay Death 3` pays a player named Death while `/pay death` pays the tax.
   - Shares by size (4/3/3).
   - Bank 30 + killer 60 paid in two goes: the killer gets exactly 60.
-- **"insurance":**
-  - Next-day start, a premium charged once a day, a death at 15%.
-  - The plan survives death.
-  - Switching (old plan covers today) and cancelling (covered today, nothing next day).
-  - Lapse on an unpaid premium (no cover, no debt).
-  - Cancelling a plan that hasn't started.
-  - A bad plan name.
-  - The default quotes.
-- **"blood_moon_insurance":**
-  - Plans don't cover a Blood Moon.
-  - Bought during one: covers the next, not this one.
-  - One at a time.
-  - Covers every death that night.
-  - Used up after.
-  - Bought before one: covers it.
-- **"boss_insurance":**
-  - Paid at once, covered at once (0%).
-  - One a day: a second is refused.
-  - Not during a Blood Moon.
-  - Covers every death that day; over the next morning.
-  - Can't afford it: refused, nothing taken.
 - **"purge":** see `Events.md`.
+
+`core/SettingsTests` ("settings_insurance"): `deathTaxPercent` 30 taxes a death 30% and holds them In Purgatory; at 0
+nobody is In Purgatory and a death owes nothing more; `deathTaxCap`.

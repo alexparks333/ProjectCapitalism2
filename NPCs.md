@@ -182,9 +182,13 @@ Every hostile mob spawns at a level, rolled once and saved with it: A mob that g
 
 | Level | Chance (config) | Health | Hits | Loot | XP | Mark |
 |---|---|---|---|---|---|---|
-| **I** | the rest | +10% (`hostileMobHealthMultiplier`) | normal | normal | normal | grey **I** |
-| **II** | 30% (`level2MobChance`) | +30% | ×1.25 | normal | ×1.4 | gold **II** |
-| **Boss** | 10% (`bossMobChance`) | ×2 | ×1.75 | **double** | **double** | white **☠** (bigger) |
+| **I** | the rest | +10% (`hostileMobHealthMultiplier`) | normal (`level1MobDamage`) | normal | normal | grey **I** |
+| **II** | 30% (`level2MobChance`) | +30% | ×1.125 (`level2MobDamage`) | normal | ×1.4 | gold **II** |
+| **Boss** | 10% (`bossMobChance`) | ×2 | ×1.25 (`bossMobDamage`) | **double** | **double** | white **☠** (bigger) |
+
+Each level's hits are its own admin panel setting (Difficulty), read on every hit, so a change reaches mobs already out
+too. The real bosses (Wither, Ender Dragon, Warden, Elder Guardian) are Level I; the Blood Moon's bosses have no level
+and aren't touched. (Until 2026-12-20 Level II hit ×1.25 and Bosses ×1.75: too hard on the first playthrough.)
 
 A Boss's double loot is what it drops, never its gear: anything it wore or held (and anything it picked up off the ground) drops once (`TougherMobs.onDeath` notes its gear as it dies).
 

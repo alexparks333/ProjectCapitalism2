@@ -41,9 +41,10 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
-// The death tax and Purgatory (Insurance.md).
+// The death tax and Purgatory (Insurance.md). OFF by default: deathTaxPercent 0 (the admin panel) means no tax and no
+// Purgatory; any rate above 0 turns it all on, live (enabled()).
 //  - Dying: they owe a share of their gold (what /balance counts: carried + Ender Chest, measured as they die, before
-//    anything drops), rounded down to whole nuggets: 25%, less with insurance (deathtax/Insurance.rateFor). Nothing is
+//    anything drops), rounded down to whole nuggets: deathTaxPercent. Nothing is
 //    taken from them: it's a debt, kept through death and logouts; dying again adds to it.
 //  - In The Purge (event/Purge), when another player kills them outside the town, what they owe from that death is
 //    owed to their killer instead of the bank.
@@ -71,8 +72,31 @@ public final class DeathTax {
         refresh(player);
     }
 
+    // the death tax rate (deathTaxPercent in the admin panel); 0 = the death tax is off
+    public static int percent() {
+        try {
+            return com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.get();
+        } catch (IllegalStateException notLoaded) {
+            return 0;
+        }
+    }
+
+    // On (deathTaxPercent above 0): dying owes the tax, and owing puts you In Purgatory. Off (0): no tax, no Purgatory;
+    // debts already owed are kept but not enforced (they count again if it's turned back on; /pay death still pays them).
+    public static boolean enabled() {
+        return percent() > 0;
+    }
+
+    // In Purgatory follows the setting live: every second each player is put in step (an admin flipping deathTaxPercent
+    // frees or holds everyone who owes straight away)
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 != 0) return;
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) refresh(player);
+    }
+
     public static void refresh(ServerPlayer player) {
-        boolean in = data(player).owed() > 0;
+        boolean in = enabled() && data(player).owed() > 0;
         if (player.getData(ModAttachments.IN_PURGATORY.get()) != in) {
             player.setData(ModAttachments.IN_PURGATORY.get(), in);
             player.refreshDisplayName();
@@ -84,9 +108,11 @@ public final class DeathTax {
         return data(player).owed();
     }
 
-    // held back by Purgatory right now (works on the client for the local player too: their data is synced to them)
+    // held back by Purgatory right now (works on the client for the local player too: In Purgatory is synced to them)
     public static boolean restricted(@Nullable Player player) {
-        return player != null && !player.isCreative() && !player.isSpectator() && data(player).owed() > 0;
+        if (player == null || player.isCreative() || player.isSpectator()) return false;
+        if (player instanceof ServerPlayer sp) refresh(sp);   // (the setting may have changed this second)
+        return player.getData(ModAttachments.IN_PURGATORY.get());
     }
 
     // The gold the tax is a share of: ALL their gold, their net worth exactly as the Gold Leaderboard counts it (the same
@@ -123,14 +149,22 @@ public final class DeathTax {
 
     public static void died(ServerPlayer player, DamageSource source) {
         MinecraftServer server = player.level().getServer();
-        Insurance.Rate rate = Insurance.rateFor(player);
+        ServerPlayer purgeKiller = Purge.killerFor(player, source);
+        // the death tax is off (deathTaxPercent 0): nothing owed, nothing said (a Purge kill still counts on the standings)
+        if (!enabled()) {
+            if (purgeKiller != null) countKill(server, purgeKiller);
+            return;
+        }
+        record Rate(int percent, String why) {
+        }
+        Rate rate = new Rate(percent(), "the death tax");
         long gold = taxableGold(player);
         long tax = tax(gold, rate.percent());
         // never more than deathTaxCap (90 gold) in one death
         long cap = maxTaxNuggets();
         boolean capped = tax > cap;
         if (capped) tax = cap;
-        ServerPlayer killer = Purge.killerFor(player, source);
+        ServerPlayer killer = purgeKiller;
         if (killer != null) countKill(server, killer);
         // killed by another player outside The Purge: plain PvP never brings the death tax or Purgatory
         boolean pvp = killer == null && byOtherPlayer(player, source);
@@ -203,7 +237,7 @@ public final class DeathTax {
         refresh(player);
         if (event.isEndConquered()) return;
         DeathTaxData d = data(player);
-        if (d.owed() <= 0) return;
+        if (d.owed() <= 0 || !enabled()) return;
         PacketDistributor.sendToPlayer(player, new DeathTaxPopupPacket(d.lastGold, Math.max(0, d.lastRate), d.lastWhy, d.lastTax, d.owed(), breakdown(d)));
         player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.0F, 0.6F);
     }
@@ -223,7 +257,7 @@ public final class DeathTax {
         }
         refresh(player);
         long owed = owed(player);
-        if (owed > 0) player.sendSystemMessage(skull().append(Component.literal("You're In Purgatory: you owe Death " + GoldMoney.format(owed)
+        if (owed > 0 && enabled()) player.sendSystemMessage(skull().append(Component.literal("You're In Purgatory: you owe Death " + GoldMoney.format(owed)
             + ". No mining or fighting until it's paid: /pay death").withStyle(ChatFormatting.RED)));
     }
 
@@ -324,8 +358,8 @@ public final class DeathTax {
         DeathTaxData d = data(player);
         d.add(creditor, name, nuggets);
         if (d.lastRate < 0) {
-            d.lastRate = Insurance.baseRate();
-            d.lastWhy = "uninsured";
+            d.lastRate = percent();
+            d.lastWhy = "the death tax";
         }
         save(player, d);
     }

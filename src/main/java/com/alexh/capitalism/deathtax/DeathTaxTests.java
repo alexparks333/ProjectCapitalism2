@@ -32,16 +32,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
 
-// The death tax, Purgatory, /pay death, Not-A-Scam Insurance and The Purge (Insurance.md, Events.md > The Purge).
+// The death tax, Purgatory, /pay death and The Purge (Insurance.md, Events.md > The Purge).
 public final class DeathTaxTests {
 
     static {
         register("death_tax", DeathTaxTests::deathTax);
         register("purgatory", DeathTaxTests::purgatory);
         register("pay_death", DeathTaxTests::payDeath);
-        register("insurance", DeathTaxTests::insurance);
-        register("blood_moon_insurance", DeathTaxTests::bloodMoonInsurance);
-        register("boss_insurance", DeathTaxTests::bossInsurance);
         register("purge", DeathTaxTests::purge);
         register("death_tax_collect", DeathTaxTests::collect);
         register("double_chest_gold", DeathTaxTests::doubleChest);
@@ -53,9 +50,13 @@ public final class DeathTaxTests {
 
     private static void register(String name, java.util.function.Consumer<GameTests.Checks> body) {
         GameTests.register(name, c -> {
+            // the death tax is off by default (deathTaxPercent 0): these tests run it at 25%
+            int was = com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.get();
+            com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.set(25);
             try {
                 body.accept(c);
             } finally {
+                com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.set(was);
                 for (ServerPlayer p : RESPAWNED) c.level().getServer().getPlayerList().remove(p);
                 RESPAWNED.clear();
             }
@@ -296,145 +297,6 @@ public final class DeathTaxTests {
         GoldMoney.give(r, GoldMoney.fromGold(7));
         run(r, "pay death");
         c.check(GoldMoney.carried(killer) == 60 && DeathTax.owed(r) == 0, "the rest: Reaper has all 60 they were owed, no more");
-    }
-
-    // ── insurance: next-day start, premiums, switching, cancelling, lapsing ──
-
-    private static void insurance(GameTests.Checks c) {
-        ServerLevel level = c.level();
-        long d0 = Calendar.date(level).index();
-        ServerPlayer p = c.player();
-        setGold(p, GoldMoney.fromGold(50), 0);
-        Insurance.process(p);
-        Insurance.buy(p, "Silver");
-        c.check(Insurance.rateFor(p).percent() == 25 && GoldMoney.carried(p) == GoldMoney.fromGold(50) && DeathTax.data(p).pending().equals("silver"),
-            "bought today: not covered until tomorrow, nothing charged");
-        day(level, d0 + 1);
-        Insurance.process(p);
-        c.check(Insurance.rateFor(p).percent() == 15 && GoldMoney.carried(p) == GoldMoney.fromGold(48), "the next morning: Silver, 2 gold charged, 15%");
-        Insurance.process(p);
-        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(48), "charged once a day");
-        // a death with Silver
-        setGold(p, GoldMoney.fromGold(40), 0);
-        kill(p, level.damageSources().fellOutOfWorld());
-        c.check(DeathTax.owed(p) == 54 && DeathTax.data(p).lastRate() == 15, "dying with Silver: 15% of 40 gold = 54 nuggets: " + DeathTax.owed(p));
-        clearDrops(level, p);
-        ServerPlayer s = respawn(p);
-        clearDebt(s);
-        c.check(DeathTax.data(s).tier().equals("silver") && Insurance.rateFor(s).percent() == 15, "the plan survives death");
-
-        // switching: tomorrow, the old plan covers today
-        setGold(s, GoldMoney.fromGold(50), 0);
-        Insurance.buy(s, "gold");
-        c.check(Insurance.rateFor(s).percent() == 15, "switching to Gold: still Silver today");
-        day(level, d0 + 2);
-        Insurance.process(s);
-        c.check(Insurance.rateFor(s).percent() == 10 && GoldMoney.carried(s) == GoldMoney.fromGold(46), "the next morning: Gold, 4 gold charged, 10%");
-
-        // cancelling: covered until tomorrow
-        Insurance.cancel(s);
-        c.check(Insurance.rateFor(s).percent() == 10 && DeathTax.data(s).pending().equals("cancel"), "cancelled: still covered today");
-        day(level, d0 + 3);
-        Insurance.process(s);
-        c.check(Insurance.rateFor(s).percent() == 25 && GoldMoney.carried(s) == GoldMoney.fromGold(46) && DeathTax.data(s).tier().isEmpty(),
-            "the next morning: no plan, nothing charged");
-
-        // lapsing: can't pay, no cover, no debt
-        Insurance.buy(s, "bronze");
-        setGold(s, 5, 0);
-        day(level, d0 + 4);
-        Insurance.process(s);
-        c.check(Insurance.rateFor(s).percent() == 25 && DeathTax.data(s).tier().isEmpty() && DeathTax.owed(s) == 0 && GoldMoney.carried(s) == 5,
-            "can't pay the premium: the plan lapses, no cover, no debt, nothing taken");
-
-        // a plan that hasn't started can be cancelled for nothing
-        setGold(s, GoldMoney.fromGold(30), 0);
-        Insurance.buy(s, "premium");
-        Insurance.cancel(s);
-        day(level, d0 + 5);
-        Insurance.process(s);
-        c.check(DeathTax.data(s).tier().isEmpty() && GoldMoney.carried(s) == GoldMoney.fromGold(30), "cancelling before it starts: it never starts, nothing charged");
-        c.check(Insurance.buy(s, "platinum") == 0, "no such plan: refused");
-        // the quotes come from the config
-        c.check(Insurance.Tier.BRONZE.price() == 1 && Insurance.Tier.BRONZE.rate() == 20 && Insurance.Tier.SILVER.price() == 2 && Insurance.Tier.SILVER.rate() == 15
-            && Insurance.Tier.GOLD.price() == 4 && Insurance.Tier.GOLD.rate() == 10 && Insurance.Tier.PREMIUM.price() == 7 && Insurance.Tier.PREMIUM.rate() == 5
-            && Insurance.bloodMoonPrice() == 15 && Insurance.bossPrice() == 15 && Insurance.baseRate() == 25,
-            "the default quotes: 1/20%, 2/15%, 4/10%, 7/5%, Blood Moon 15, Instant Boss 15, uninsured 25%");
-    }
-
-    // ── Instant Boss Insurance: paid now, 0% from now until the next morning, not during a Blood Moon ──
-
-    private static void bossInsurance(GameTests.Checks c) {
-        ServerLevel level = c.level();
-        MinecraftServer server = level.getServer();
-        BloodMoon.testSetActive(server, false);
-        long d0 = Calendar.date(level).index();
-        ServerPlayer p = c.player();
-        setGold(p, GoldMoney.fromGold(40), 0);
-        Insurance.process(p);
-        Insurance.buy(p, "instantbossinsurance");
-        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(25) && Insurance.rateFor(p).percent() == 0, "bought: 15 gold now, covered at once: 0%");
-        Insurance.buy(p, "InstantBossInsurance");
-        c.check(GoldMoney.carried(p) == GoldMoney.fromGold(25), "one a day: a second is refused, nothing taken");
-        BloodMoon.testSetActive(server, true);
-        c.check(Insurance.rateFor(p).percent() == 25, "a Blood Moon: not covered");
-        BloodMoon.testSetActive(server, false);
-        kill(p, level.damageSources().fellOutOfWorld());
-        c.check(DeathTax.owed(p) == 0, "dying with it costs nothing");
-        clearDrops(level, p);
-        ServerPlayer back = respawn(p);
-        c.check(Insurance.rateFor(back).percent() == 0, "...every death that day");
-        day(level, d0 + 1);
-        Insurance.process(back);
-        c.check(Insurance.rateFor(back).percent() == 25, "the next morning: it's over");
-        setGold(back, GoldMoney.fromGold(10), 0);
-        c.check(Insurance.buy(back, "InstantBossInsurance") == 0 && GoldMoney.carried(back) == GoldMoney.fromGold(10), "can't afford it: refused, nothing taken");
-        clearDebt(back);
-    }
-
-    // ── Blood Moons: plans don't cover; Blood Moon Insurance covers the next one to start ──
-
-    private static void bloodMoonInsurance(GameTests.Checks c) {
-        ServerLevel level = c.level();
-        MinecraftServer server = level.getServer();
-        BloodMoon.testSetActive(server, false);
-        long d0 = Calendar.date(level).index();
-        ServerPlayer p = c.player();
-        setGold(p, GoldMoney.fromGold(100), 0);
-        Insurance.buy(p, "premium");
-        day(level, d0 + 1);
-        Insurance.process(p);
-        c.check(Insurance.rateFor(p).percent() == 5, "Premium: 5%");
-        BloodMoon.testSetActive(server, true);
-        c.check(Insurance.rateFor(p).percent() == 25, "a Blood Moon: nobody is insured, Premium or not: 25%");
-        // bought during a Blood Moon: it's for the next one
-        Insurance.buy(p, "bloodmooninsurance");
-        long carried = GoldMoney.carried(p);
-        c.check(carried == GoldMoney.fromGold(100 - 7 - 15) && Insurance.rateFor(p).percent() == 25, "bought during a Blood Moon (15 gold): this one still costs 25%");
-        Insurance.buy(p, "BloodMoonInsurance");
-        c.check(GoldMoney.carried(p) == carried, "one at a time: a second is refused, nothing taken");
-        BloodMoon.testSetActive(server, false);
-        c.check(Insurance.rateFor(p).percent() == 5, "after it: Premium again");
-        BloodMoon.testSetActive(server, true);
-        c.check(Insurance.rateFor(p).percent() == 0, "the next Blood Moon: covered, 0%");
-        setGold(p, GoldMoney.fromGold(60), 0);
-        kill(p, level.damageSources().fellOutOfWorld());
-        c.check(DeathTax.owed(p) == 0, "dying in it costs nothing");
-        clearDrops(level, p);
-        ServerPlayer back = respawn(p);
-        c.check(Insurance.rateFor(back).percent() == 0, "...every death that night");
-        BloodMoon.testSetActive(server, false);
-        BloodMoon.testSetActive(server, true);
-        c.check(Insurance.rateFor(back).percent() == 25, "used up when that Blood Moon ended: the one after costs 25%");
-        BloodMoon.testSetActive(server, false);
-        // bought before one: covers it
-        setGold(back, GoldMoney.fromGold(40), 0);
-        Insurance.buy(back, "BloodMoonInsurance");
-        c.check(GoldMoney.carried(back) == GoldMoney.fromGold(25), "a new one can be bought once the old is used");
-        BloodMoon.testSetActive(server, true);
-        c.check(Insurance.rateFor(back).percent() == 0, "bought before a Blood Moon: covers it");
-        BloodMoon.testSetActive(server, false);
-        clearDebt(back);
     }
 
     // ── all your gold: the base counts owned chests; collecting goes inventory -> chests -> ground -> raw gold ──

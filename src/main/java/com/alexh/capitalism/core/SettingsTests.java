@@ -696,6 +696,25 @@ public final class SettingsTests {
             for (int i = 0; i < 5; i++) none &= TougherMobs.levelOf(zombie.get()) == TougherMobs.Level.ONE;
             c.check(none, "level2MobChance 0, bossMobChance 0: every new zombie is Level I");
         }));
+        // how much a zombie of this level takes off a fresh cow with a 4-damage hit
+        java.util.function.Function<TougherMobs.Level, Float> hit = level -> {
+            var z = zombie.get();
+            TougherMobs.setLevel(z, level);
+            net.minecraft.world.entity.animal.cow.Cow cow = net.minecraft.world.entity.EntityTypes.COW.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            var at = c.at(4.5, 2, 4.5);
+            cow.snapTo(at.x, at.y, at.z, 0, 0);
+            c.level().addFreshEntity(cow);
+            spawned.add(cow);
+            float before = cow.getHealth();
+            cow.hurtServer(c.level(), c.level().damageSources().mobAttack(z), 4.0F);
+            return before - cow.getHealth();
+        };
+        with(c, CapitalismConfig.LEVEL1_MOB_DAMAGE, 0.5, () -> c.near(hit.apply(TougherMobs.Level.ONE), 2.0, 0.01,
+            "level1MobDamage 0.5: a Level I zombie's 4-damage hit does 2"));
+        with(c, CapitalismConfig.LEVEL2_MOB_DAMAGE, 1.5, () -> c.near(hit.apply(TougherMobs.Level.TWO), 6.0, 0.01,
+            "level2MobDamage 1.5: a Level II zombie's 4-damage hit does 6"));
+        with(c, CapitalismConfig.BOSS_MOB_DAMAGE, 2.0, () -> c.near(hit.apply(TougherMobs.Level.BOSS), 8.0, 0.01,
+            "bossMobDamage 2: a Boss zombie's 4-damage hit does 8"));
         // bosses fought together (event/BossFighters)
         with(c, CapitalismConfig.BOSS_EXTRA_FIGHTER_HEALTH, 0.5, () -> c.near(com.alexh.capitalism.event.BossFighters.multiplier(3), 2.0, 0.001,
             "bossExtraFighterHealth 0.5: 3 fighters make a boss 200% as tough"));
@@ -823,36 +842,28 @@ public final class SettingsTests {
         checked(c, "town", List.of());
     }
 
-    // ── Death tax & insurance (insurance.*) ──
+    // ── Death tax (insurance.*: the section's old name) ──
 
     private static void insurance(GameTests.Checks c) {
         com.alexh.capitalism.event.BloodMoon.testSetActive(c.level().getServer(), false);
         ServerPlayer p = c.player();
-        with(c, CapitalismConfig.DEATH_TAX_PERCENT, 30, () -> c.check(com.alexh.capitalism.deathtax.Insurance.rateFor(p).percent() == 30, "deathTaxPercent 30: dying uninsured costs 30%"));
-        Object[][] plans = {{com.alexh.capitalism.deathtax.Insurance.Tier.BRONZE, CapitalismConfig.INSURANCE_BRONZE_PRICE, CapitalismConfig.INSURANCE_BRONZE_RATE},
-            {com.alexh.capitalism.deathtax.Insurance.Tier.SILVER, CapitalismConfig.INSURANCE_SILVER_PRICE, CapitalismConfig.INSURANCE_SILVER_RATE},
-            {com.alexh.capitalism.deathtax.Insurance.Tier.GOLD, CapitalismConfig.INSURANCE_GOLD_PRICE, CapitalismConfig.INSURANCE_GOLD_RATE},
-            {com.alexh.capitalism.deathtax.Insurance.Tier.PREMIUM, CapitalismConfig.INSURANCE_PREMIUM_PRICE, CapitalismConfig.INSURANCE_PREMIUM_RATE}};
-        for (Object[] plan : plans) {
-            var tier = (com.alexh.capitalism.deathtax.Insurance.Tier) plan[0];
-            ModConfigSpec.IntValue price = (ModConfigSpec.IntValue) plan[1], rate = (ModConfigSpec.IntValue) plan[2];
-            with(c, price, 13, () -> with(c, rate, 11, () -> c.check(tier.price() == 13 && tier.rate() == 11,
-                tier.title + ": price 13, rate 11: the plan charges 13 gold a morning and the tax is 11%")));
-        }
-        ServerPlayer buyer = c.player();
-        com.alexh.capitalism.economy.GoldMoney.give(buyer, com.alexh.capitalism.economy.GoldMoney.fromGold(20));
-        long before = com.alexh.capitalism.economy.GoldMoney.carried(buyer);
-        with(c, CapitalismConfig.BLOOD_MOON_INSURANCE_PRICE, 5, () -> {
-            com.alexh.capitalism.deathtax.Insurance.buy(buyer, com.alexh.capitalism.deathtax.Insurance.BLOOD_MOON_PLAN);
-            c.check(before - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(5),
-                "bloodMoonInsurancePrice 5: Blood Moon Insurance costs 5 gold");
+        p.getInventory().clearContent();
+        com.alexh.capitalism.economy.GoldMoney.give(p, com.alexh.capitalism.economy.GoldMoney.fromGold(40));
+        with(c, CapitalismConfig.DEATH_TAX_PERCENT, 30, () -> {
+            com.alexh.capitalism.deathtax.DeathTax.died(p, c.level().damageSources().generic());
+            c.check(com.alexh.capitalism.deathtax.DeathTax.owed(p) == com.alexh.capitalism.economy.GoldMoney.fromGold(12)
+                && com.alexh.capitalism.deathtax.DeathTax.restricted(p), "deathTaxPercent 30: dying with 40 gold owes 12, In Purgatory");
         });
-        long before2 = com.alexh.capitalism.economy.GoldMoney.carried(buyer);
-        with(c, CapitalismConfig.BOSS_INSURANCE_PRICE, 6, () -> {
-            com.alexh.capitalism.deathtax.Insurance.buy(buyer, com.alexh.capitalism.deathtax.Insurance.BOSS_PLAN);
-            c.check(before2 - com.alexh.capitalism.economy.GoldMoney.carried(buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(6),
-                "bossInsurancePrice 6: Instant Boss Insurance costs 6 gold");
+        with(c, CapitalismConfig.DEATH_TAX_PERCENT, 0, () -> {
+            c.check(!com.alexh.capitalism.deathtax.DeathTax.restricted(p), "deathTaxPercent 0: the death tax is off, so what they owe holds nobody in Purgatory");
+            long was = com.alexh.capitalism.deathtax.DeathTax.owed(p);
+            com.alexh.capitalism.deathtax.DeathTax.died(p, c.level().damageSources().generic());
+            c.check(com.alexh.capitalism.deathtax.DeathTax.owed(p) == was, "...and dying owes nothing more");
         });
+        c.check(com.alexh.capitalism.deathtax.DeathTax.restricted(p) == (com.alexh.capitalism.deathtax.DeathTax.percent() > 0),
+            "back to the panel's rate: Purgatory again only if the tax is on");
+        p.setData(com.alexh.capitalism.core.ModAttachments.DEATH_TAX.get(), new com.alexh.capitalism.deathtax.DeathTaxData());
+        com.alexh.capitalism.deathtax.DeathTax.refresh(p);
         with(c, CapitalismConfig.DEATH_TAX_CAP, 40, () -> c.check(com.alexh.capitalism.deathtax.DeathTax.maxTaxNuggets() == com.alexh.capitalism.economy.GoldMoney.fromGold(40),
             "deathTaxCap 40: one death never costs more than 40 gold"));
         checked(c, "insurance", List.of());

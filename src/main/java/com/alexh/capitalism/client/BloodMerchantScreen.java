@@ -240,11 +240,11 @@ public class BloodMerchantScreen extends AbstractContainerScreen<BloodMerchantMe
                 }
             }
         }
-        // your shards, up by the tabs
+        // your shards, up in the title row (the tab row has no room once the Spooky tab and the page arrows show)
         String have = "x" + shards;
-        int hx = this.leftPos + W - 10 - this.font.width(have);
-        g.item(new ItemStack(ModItems.BLOOD_SHARD.get()), hx - 17, this.topPos + 16);
-        g.text(this.font, have, hx, this.topPos + 21, TEXT, false);
+        int hx = this.leftPos + W - 12 - this.font.width(have);
+        g.item(new ItemStack(ModItems.BLOOD_SHARD.get()), hx - 17, this.topPos + 1);
+        g.text(this.font, have, hx, this.topPos + 6, TEXT, false);
         // the pages: < 1/2 >
         if (this.pages() > 1) {
             for (int side = 0; side < 2; side++) {
@@ -311,9 +311,9 @@ public class BloodMerchantScreen extends AbstractContainerScreen<BloodMerchantMe
         return (this.offers().size() + PER_PAGE - 1) / PER_PAGE;
     }
 
-    // the page arrows, between the tabs and your shards: 0 back, 1 on
+    // the page arrows, at the right end of the tab row: 0 back, 1 on (the page number between them)
     private int arrowX(int side) {
-        return this.tabX(this.tabCount() - 1) + this.tabW(this.tabCount() - 1) + 10 + side * 40;
+        return this.leftPos + W - 8 - 12 - (1 - side) * 30;
     }
 
     private void curioTooltip(GuiGraphicsExtractor g, BloodMerchantShop.Offer offer, int shards, int mouseX, int mouseY) {

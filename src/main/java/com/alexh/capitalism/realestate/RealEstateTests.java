@@ -19,6 +19,38 @@ public final class RealEstateTests {
 
     static {
         GameTests.register("real_estate", RealEstateTests::realEstate);
+        GameTests.register("real_estate_home", RealEstateTests::home);
+    }
+
+    // /home (HomeCommand): only to your own (or leased) lot, never straight after a fight, after standing still
+    private static void home(GameTests.Checks c) {
+        var server = c.level().getServer();
+        Properties lots = Properties.get(server);
+        BlockPos a = BlockPos.containing(c.at(0, 2, 0)), b = BlockPos.containing(c.at(6, 2, 6));
+        String name = "Home_Test_" + Math.abs(a.getX() % 1000);
+        lots.delete(name);
+        c.check(lots.create(name, a, b) == null, "a lot to go home to");
+        Property lot = lots.byName(name);
+        ServerPlayer agent = c.player();
+        ServerPlayer tenant = c.player();
+        agent.getData(ModAttachments.JOBS.get()).add(Job.REAL_ESTATE_AGENT);
+        c.check(HomeCommand.home(tenant, null) == 0 && !HomeCommand.pending(tenant), "no lot: no /home");
+        lots.claimFromCity(agent, lot);
+        lots.lease(agent, lot, tenant, 0);
+        c.check(HomeCommand.lotsOf(server, tenant).contains(lot) && HomeCommand.lotsOf(server, agent).contains(lot), "the tenant and the owner can both /home there");
+        c.check(HomeCommand.home(tenant, null) == 1 && HomeCommand.pending(tenant), "a leased lot: /home starts its countdown");
+        // a monster's hit: the countdown is off, and /home waits 10 seconds
+        var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        tenant.hurtServer(c.level(), c.level().damageSources().mobAttack(zombie), 1.0F);
+        c.check(!HomeCommand.pending(tenant) && HomeCommand.fightSeconds(tenant) > 0, "hit by a monster: the countdown is called off");
+        c.check(HomeCommand.home(tenant, name) == 0 && !HomeCommand.pending(tenant), "...and no /home for 10 seconds after a fight");
+        c.check(HomeCommand.home(agent, "Nowhere") == 0, "a lot that isn't theirs: refused");
+        // landing: the home spot if set, else the middle of the lot
+        BlockPos spot = BlockPos.containing(c.at(1, 2, 1));
+        lots.setHome(lot, spot);
+        HomeCommand.go(agent, lots, lot);
+        c.check(agent.blockPosition().equals(spot), "lands on the lot's home spot");
+        lots.delete(name);
     }
 
     private RealEstateTests() {

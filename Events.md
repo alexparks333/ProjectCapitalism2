@@ -37,8 +37,8 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   - An admin changing the rule during the night is overwritten at dawn.
 - **The town is a safe zone** (always, not just tonight: `Town.md`): inside the protected town (`Town.protectedArea`, the whole column, overworld), no player
   or player's pet can hurt a player, and nobody inside can hurt anyone outside.
-- **The death tax goes to the killer** (`Insurance.md`): killed by another player outside the town, a victim's death
-  tax (after their insurance) is owed to the killer (only the tax: the gold the victim drops stays theirs, locked to
+- **The death tax goes to the killer** (`Insurance.md`; only while the death tax is on, `deathTaxPercent` above 0; off, a kill still counts on the standings): killed by another player outside the town, a victim's death
+  tax is owed to the killer (only the tax: the gold the victim drops stays theirs, locked to
   them), and paid to them when the victim pays (at their next login if
   they're away).
   - Killed by a monster, by themselves or in the town, it goes to the bank.
@@ -62,6 +62,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
 
 ## The Blood Moon (`event/BloodMoon`)
 - **When:** naturally **once every 5-8 nights** (the settings `events.bloodMoonMinDays` / `bloodMoonMaxDays`; random, `event/EventSchedule`; nothing before `/admin world start`, then **5 quiet days**, so the first is 10-13 nights after the start), rising at dusk; never on a natural Purge's night (or a night The Purge already has: a day later). Also from the Blood Moon Altar and the Mayor's Blood Moon Switch (which can share a night with The Purge).
+- **Only ever at night** (`BloodMoon.nextNight`): a coming Blood Moon is kept as a time on the calendar's clock (`starts_clock`), not real ticks, and rises the first time the clock is both past it and night (dusk 13000 to 22500). Scheduled near dawn, it waits for the next dusk. Until 2026-12-20 it counted real ticks from when it was scheduled, so anything that moved the clock (sleeping, `/admin calendar`) made it start in the morning or afternoon and drag the sun down. Only `/admin event bloodmoon start` still starts one at once (and makes it night).
 - **It begins:** three tolls of a bell, the bottom-right card ("Blood Moon / The moon rises red tonight... / Hunt
   <the boss>"), a chat message. The moon turns full, big and blood red, the night sky and fog red, the stars
   fade (`client/BloodMoonClient`, `mixin/SkyRendererMixin`). A red bar across the top shows how much night is left (it's
@@ -73,7 +74,7 @@ A rare night with no laws. It runs **dusk to dawn of one night** (13000 to 23000
   player hits her**, so it doesn't thump through the whole fight. She still vanishes at dawn if she isn't dead.
 - **Monsters** that spawn in the overworld during it: **20% Level I, 60% Level II, 20% Boss** (instead of the usual
   60/30/10, `core/TougherMobs`). **Every monster gives double XP** (on top of the Level II / Boss bonus).
-- **Nobody can sleep** through it. **Dying is dying:** nothing is softened, it's a risk you take. Insurance hides too: every death pays the full death tax unless you hold Blood Moon Insurance (`Insurance.md`).
+- **Nobody can sleep** through it. **Dying is dying:** nothing is softened, it's a risk you take. (The death tax, if it's on, is the same as any night: `Insurance.md`.)
 - **Points** for every monster you kill: **Level I 1, Level II 2, Boss 4, the Blood Moon boss 35**, shown on the
   sidebar ("Blood Moon Kills", in place of the Gold Leaderboard for the night) and as "+2" over your hotbar.
 - **Blood Shards** (`capitalism:blood_shard`): monsters you kill drop them: Level I 15%, Level II 35%, a Boss 1-2,

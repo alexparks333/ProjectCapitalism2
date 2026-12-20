@@ -20,28 +20,40 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 // A harder world (NPCs.md > Mob levels): every hostile mob spawns at a level, rolled once and saved with it.
-//  - Level I (most): 10% more max health (hostileMobHealthMultiplier), normal hits.
-//  - Level II (level2MobChance, 30%): 30% more health, hits 1.25x as hard, 1.4x the XP.
-//  - Boss (bossMobChance, 10%): twice the health, hits 1.75x as hard, double loot and XP; and by kind: a skeleton shoots
+//  - Level I (most): 10% more max health (hostileMobHealthMultiplier), normal hits (level1MobDamage).
+//  - Level II (level2MobChance, 30%): 30% more health, hits 1.125x as hard (level2MobDamage), 1.4x the XP.
+//  - Boss (bossMobChance, 10%): twice the health, hits 1.25x as hard (bossMobDamage), double loot and XP; and by kind: a skeleton shoots
 //    1.5x as fast, a zombie walks 1.5x as fast, a spider poisons (a creeper is just tougher).
 // The real bosses (Wither, Ender Dragon, Warden, Elder Guardian) are always Level I. Animals, villagers and golems stay
 // normal. The level IS the max-health modifier (each level its own id), a permanent attribute modifier saved with the
 // mob and sent to every player's game with its attributes, so the client knows it too (client/MobLevels shows I, II
 // or a skull). The harder hits are applied to whatever the mob does to anyone: a bite, an arrow, a creeper's blast.
+// Each level's hits are an admin setting (level1MobDamage, level2MobDamage, bossMobDamage), read on every hit.
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class TougherMobs {
 
     public enum Level {
-        ONE(Identifier.fromNamespaceAndPath(Capitalism.MODID, "tougher_mobs"), 1.0F),
-        TWO(Identifier.fromNamespaceAndPath(Capitalism.MODID, "mob_level_2"), 1.25F),
-        BOSS(Identifier.fromNamespaceAndPath(Capitalism.MODID, "mob_level_boss"), 1.75F);
+        ONE(Identifier.fromNamespaceAndPath(Capitalism.MODID, "tougher_mobs")),
+        TWO(Identifier.fromNamespaceAndPath(Capitalism.MODID, "mob_level_2")),
+        BOSS(Identifier.fromNamespaceAndPath(Capitalism.MODID, "mob_level_boss"));
 
         public final Identifier modifier;
-        public final float damage;
 
-        Level(Identifier modifier, float damage) {
+        Level(Identifier modifier) {
             this.modifier = modifier;
-            this.damage = damage;
+        }
+
+        // how hard this level hits, as a share of normal (level2MobDamage, bossMobDamage; read live)
+        public float damage() {
+            try {
+                return switch (this) {
+                    case ONE -> CapitalismConfig.LEVEL1_MOB_DAMAGE.get().floatValue();
+                    case TWO -> CapitalismConfig.LEVEL2_MOB_DAMAGE.get().floatValue();
+                    case BOSS -> CapitalismConfig.BOSS_MOB_DAMAGE.get().floatValue();
+                };
+            } catch (IllegalStateException notLoaded) {
+                return this == TWO ? 1.125F : this == BOSS ? 1.25F : 1.0F;
+            }
         }
     }
 
@@ -121,14 +133,17 @@ public final class TougherMobs {
         if (mob instanceof net.minecraft.world.entity.monster.skeleton.AbstractSkeleton skeleton) skeleton.reassessWeaponGoal();
     }
 
-    // Level II and Boss mobs hit harder: anything they do (a bite, their arrow, their blast) does more
+    // Each level hits as hard as its setting: anything they do (a bite, their arrow, their blast); read live, so a change
+    // reaches mobs already out too
     @SubscribeEvent
     public static void onDamage(LivingIncomingDamageEvent event) {
         DamageSource source = event.getSource();
         Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         if (!(attacker instanceof Enemy)) return;
         Level level = levelOf(attacker);
-        if (level != null && level.damage != 1.0F) event.setAmount(event.getAmount() * level.damage);
+        if (level == null) return;
+        float times = level.damage();
+        if (times != 1.0F) event.setAmount(event.getAmount() * times);
     }
 
     // A Boss spider (cave spiders too) poisons what it bites: Poison for 7 seconds, on top of the hit

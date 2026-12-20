@@ -112,31 +112,46 @@ public class BloodMoon {
     }
 
     // (game tests: deathtax/DeathTaxTests) a Blood Moon on or off as far as the rest of the mod can tell (the state,
-    // counted for Blood Moon Insurance), without its boss, sky, sidebar or messages
+    // as far as the rest of the mod can tell), without its boss, sky, sidebar or messages
     public static void testSetActive(MinecraftServer server, boolean on) {
         Data data = data(server);
         data.active = on;
         data.setDirty();
         active = on;
         if (!on) Calendar.setRate(server.overworld(), 1.0F);
-        if (on) com.alexh.capitalism.deathtax.Insurance.bloodMoonStarted(server, false);
     }
 
     // The Blood Moon Altar's offering is complete (decor/BloodAltar): a Blood Moon at dusk tonight (13000 on the clock;
-    // at once if it's already past). False if one is on or already coming.
+    // at once if it's already night; tomorrow's dusk if it's nearly dawn). False if one is on or already coming.
+    // A coming Blood Moon is kept as a CLOCK time (the calendar's, not real ticks), and only ever starts at night: anything
+    // that moves the clock (sleeping, /admin calendar, a server off overnight) can't make it start in the day. (It used to
+    // count real ticks from when it was scheduled, so a clock that moved on made it start mid-morning or mid-afternoon,
+    // and start() then dragged the sun down.)
     // calls off a Blood Moon that's coming (the altar's tests)
     public static void unschedule(MinecraftServer server) {
         Data data = data(server);
         data.startsAt = -1;
+        data.startsClock = -1;
         data.setDirty();
+    }
+
+    // night on the clock: from dusk (13000) until half an hour before dawn (22500: too late to start one)
+    static boolean night(long timeOfDay) {
+        return timeOfDay >= 13000 && timeOfDay < 22500;
+    }
+
+    // the first clock time at or after `clock` that's night (`clock` itself if it is; else the next dusk)
+    static long nextNight(long clock) {
+        long timeOfDay = Math.floorMod(clock, Calendar.DAY_TICKS);
+        if (night(timeOfDay)) return clock;
+        long day = Math.floorDiv(clock, Calendar.DAY_TICKS) + (timeOfDay >= 22500 ? 1 : 0);
+        return day * Calendar.DAY_TICKS + 13000;
     }
 
     public static boolean scheduleTonight(MinecraftServer server) {
         Data data = data(server);
-        if (data.active || data.startsAt >= 0) return false;
-        long timeOfDay = Math.floorMod(Calendar.clock(server.overworld()), Calendar.DAY_TICKS);
-        long wait = timeOfDay < 13000 ? 13000 - timeOfDay : 0;
-        data.startsAt = server.overworld().getGameTime() + wait;
+        if (data.active || data.startsClock >= 0) return false;
+        data.startsClock = nextNight(Calendar.clock(server.overworld()));
         data.setDirty();
         return true;
     }
@@ -145,7 +160,7 @@ public class BloodMoon {
     // decor/BloodDecorBlock.clockReading)
     public static long ticksUntil(MinecraftServer server) {
         Data data = data(server);
-        return data.startsAt < 0 ? -1 : Math.max(0, data.startsAt - server.overworld().getGameTime());
+        return data.startsClock < 0 ? -1 : Math.max(0, nextNight(data.startsClock) - Calendar.clock(server.overworld()));
     }
 
     // a Blood Moon night in this level (the overworld)?
@@ -159,6 +174,7 @@ public class BloodMoon {
         public static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.BOOL.optionalFieldOf("active", false).forGetter(d -> d.active),
             Codec.LONG.optionalFieldOf("starts_at", -1L).forGetter(d -> d.startsAt),
+            Codec.LONG.optionalFieldOf("starts_clock", -1L).forGetter(d -> d.startsClock),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("points", Map.of()).forGetter(d -> d.points),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).optionalFieldOf("names", Map.of()).forGetter(d -> d.names),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("owed", Map.of()).forGetter(d -> d.owed),
@@ -172,7 +188,10 @@ public class BloodMoon {
             Identifier.fromNamespaceAndPath(Capitalism.MODID, "blood_moon"), Data::new, CODEC);
 
         boolean active;
+        // (old saves) a coming Blood Moon as a real game tick: turned into startsClock on the first tick
         long startsAt = -1;
+        // a coming Blood Moon: the clock time from which it starts, at the first night (BloodMoon.nextNight); -1 = none
+        long startsClock = -1;
         final Map<UUID, Integer> points = new HashMap<>();
         final Map<UUID, String> names = new HashMap<>();
         // gold (nuggets) owed to winners who were off at dawn
@@ -187,11 +206,12 @@ public class BloodMoon {
         public Data() {
         }
 
-        private Data(boolean active, long startsAt, Map<UUID, Integer> points, Map<UUID, String> names, Map<UUID, Long> owed,
+        private Data(boolean active, long startsAt, long startsClock, Map<UUID, Integer> points, Map<UUID, String> names, Map<UUID, Long> owed,
                      Optional<UUID> revenant, Optional<BlockPos> revenantPos, boolean found, boolean down, String boss) {
             this.boss = boss;
             this.active = active;
             this.startsAt = startsAt;
+            this.startsClock = startsClock;
             this.points.putAll(points);
             this.names.putAll(names);
             this.owed.putAll(owed);
@@ -264,8 +284,8 @@ public class BloodMoon {
         if (!known(c)) return 0;
         MinecraftServer server = c.getSource().getServer();
         Data data = data(server);
-        String text = data.active ? "A Blood Moon is on now." : data.startsAt >= 0
-            ? "A Blood Moon starts in " + duration(data.startsAt - server.overworld().getGameTime()) + "."
+        String text = data.active ? "A Blood Moon is on now." : data.startsClock >= 0
+            ? "A Blood Moon starts in " + duration(ticksUntil(server)) + " (at night: " + Calendar.timeText(nextNight(data.startsClock)) + ")."
             : "No Blood Moon is coming. /admin event bloodmoon start | end | delay <time>";
         c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
@@ -296,13 +316,13 @@ public class BloodMoon {
                 c.getSource().sendSuccess(() -> Component.literal("The Blood Moon has begun: " + boss(data).name + " is out there."), true);
             }
             case "end" -> {
-                if (!data.active && data.startsAt < 0) {
+                if (!data.active && data.startsClock < 0) {
                     c.getSource().sendFailure(Component.literal("No Blood Moon is on or coming."));
                     return 0;
                 }
                 if (data.active) end(server, false);
                 else {
-                    data.startsAt = -1;
+                    data.startsClock = -1;
                     data.setDirty();
                 }
                 c.getSource().sendSuccess(() -> Component.literal("The Blood Moon was called off."), true);
@@ -312,12 +332,14 @@ public class BloodMoon {
                     c.getSource().sendFailure(Component.literal("A Blood Moon is on now: /admin event bloodmoon end first."));
                     return 0;
                 }
-                long now = server.overworld().getGameTime();
-                boolean pushed = data.startsAt >= 0;
-                data.startsAt = (pushed ? data.startsAt : now) + ticks;
+                // on the clock, and never in the day: it rises at the first night once that much time has passed
+                long now = Calendar.clock(server.overworld());
+                boolean pushed = data.startsClock >= 0;
+                data.startsClock = (pushed ? data.startsClock : now) + ticks;
                 data.setDirty();
-                String when = duration(data.startsAt - now);
-                c.getSource().sendSuccess(() -> Component.literal((pushed ? "Pushed back: the" : "The") + " Blood Moon starts in " + when + "."), true);
+                String when = duration(ticksUntil(server));
+                c.getSource().sendSuccess(() -> Component.literal((pushed ? "Pushed back: the" : "The") + " Blood Moon starts in " + when
+                    + " (a Blood Moon only rises at night)."), true);
             }
         }
         return 1;
@@ -367,6 +389,7 @@ public class BloodMoon {
         ServerLevel level = server.overworld();
         data.active = true;
         data.startsAt = -1;
+        data.startsClock = -1;
         data.points.clear();
         data.names.clear();
         data.revenant = null;
@@ -405,8 +428,6 @@ public class BloodMoon {
         }
         tolls = 3;
         tollAt = server.getTickCount();
-        // the insurers go into hiding (deathtax/Insurance: counts it for Blood Moon Insurance, tells everyone)
-        com.alexh.capitalism.deathtax.Insurance.bloodMoonStarted(server, true);
         com.alexh.capitalism.bounty.BountyEvents.bloodMoonStarted(server);
     }
 
@@ -480,8 +501,16 @@ public class BloodMoon {
         if (!data.active) {
             // no Blood Moon: the clock always runs at its normal speed, however the last one ended (checked once a second)
             if (server.getTickCount() % 20 == 0 && Calendar.rate(level) != 1.0F) Calendar.setRate(level, 1.0F);
-            if (data.startsAt >= 0 && level.getGameTime() >= data.startsAt) {
-                start(server);   // (The Purge too? Both, the same night)
+            // (an old save's real-tick start: onto the clock, at the first night after it)
+            if (data.startsAt >= 0) {
+                data.startsClock = Calendar.clock(level) + Math.max(0, data.startsAt - level.getGameTime());
+                data.startsAt = -1;
+                data.setDirty();
+            }
+            // it rises once the clock has reached its time AND it's night (a clock that moved on into the day waits for dusk)
+            if (data.startsClock >= 0) {
+                long clock = Calendar.clock(level);
+                if (clock >= data.startsClock && night(Math.floorMod(clock, Calendar.DAY_TICKS))) start(server);   // (The Purge too? Both, the same night)
             }
             return;
         }

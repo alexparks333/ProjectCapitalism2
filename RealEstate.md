@@ -77,6 +77,17 @@ a navy strongbox banded with gold. The city's price for a lot in **things and go
 - **`/properties list`**: every lot and what it's up to. **`/properties <name>`**: one lot's size, corners and status.
 - `/property` works too.
 
+## Going home: `/home` (`HomeCommand`)
+- **`/home <lot>`** (plain `/home` with one lot): a lot's **owner or tenant** teleports to it. Not an escape:
+  - **Overworld only** (where the town is).
+  - **Not within 10 seconds of a fight** (`COMBAT_TICKS`): hitting or being hit by a monster or another player.
+  - **Stand still 6 seconds** (`WARMUP_TICKS`, a countdown over the hotbar): moving, being hurt, starting a fight or
+    leaving the Overworld calls it off. It checks the lot is still theirs when it fires.
+- It lands on the lot's **home spot**, set with **`/home set`** standing on the lot (owner or tenant; saved in
+  `Properties` as `homes`, gone with the lot), or else the middle of the lot on top.
+- An agent owns every lot they hold, so they can `/home` to any of them. (A lot can't be called "set".)
+- Tests: `realestate/RealEstateTests` ("real_estate_home").
+
 ## Guide
 The **Real Estate Agent's Guide** in `/guides` (agents only): Workshop > Signs (both recipes); Information > Lots (City
 Land, Buying a Lot, Building, Your Lots), Selling & Leasing (Pricing, Selling, Leasing, Rent, Ending a Lease), Player

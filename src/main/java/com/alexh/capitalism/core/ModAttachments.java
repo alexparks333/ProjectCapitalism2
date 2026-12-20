@@ -147,7 +147,7 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
-    // A player's death tax, debts and Not-A-Scam Insurance (deathtax/DeathTaxData, Insurance.md). Saved, kept through
+    // A player's death tax and debts (deathtax/DeathTaxData, Insurance.md). Saved, kept through
     // death (dying again adds to the debt), synced to that player (the Purgatory HUD, the respawn popup).
     public static final Supplier<AttachmentType<com.alexh.capitalism.deathtax.DeathTaxData>> DEATH_TAX =
         ATTACHMENT_TYPES.register("death_tax", () ->

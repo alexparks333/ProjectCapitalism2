@@ -197,16 +197,10 @@ public class ModSetupEvents {
             (packet, context) -> context.enqueueWork(com.alexh.capitalism.client.PurgatoryHud::showBig)
         );
         registrar.playToClient(
-            com.alexh.capitalism.network.OpenInsuranceGuidePacket.TYPE,
-            com.alexh.capitalism.network.OpenInsuranceGuidePacket.STREAM_CODEC,
-            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.InsuranceGuideScreen.open(packet.values()))
-        );
-        registrar.playToClient(
             com.alexh.capitalism.network.RulesPacket.TYPE,
             com.alexh.capitalism.network.RulesPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {
                 com.alexh.capitalism.client.ClientRules.rules = java.util.List.copyOf(packet.rules());
-                com.alexh.capitalism.client.ClientRules.bloodMoonInsurancePrice = packet.bloodMoonInsurancePrice();
                 com.alexh.capitalism.client.ClientRules.deathTaxPercent = packet.deathTaxPercent();
                 com.alexh.capitalism.client.ClientRules.deathTaxCap = packet.deathTaxCap();
             })

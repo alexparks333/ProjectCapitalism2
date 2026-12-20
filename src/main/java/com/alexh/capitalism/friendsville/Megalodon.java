@@ -830,6 +830,9 @@ public class Megalodon extends Monster {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        // only players (and their pets, their arrows, the Megalodon Pup's rider) can hurt it: not the sea's pufferfish and
+        // their poison, guardians, the blocks it glides through, drowning, fire... (/kill still works)
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !byPlayer(source)) return false;
         // stunned, it's wide open
         if (this.action() == DAZED) damage *= 1.5F;
         // arrows crawl through water and would barely scratch it: a hit counts for at least 6 (tridents fly true anyway)
@@ -854,6 +857,12 @@ public class Megalodon extends Monster {
             }
         }
         return hurt;
+    }
+
+    private static boolean byPlayer(DamageSource source) {
+        Entity e = source.getEntity();
+        if (e instanceof Player) return true;
+        return e instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwner() instanceof Player;
     }
 
     // ── the one shark ──

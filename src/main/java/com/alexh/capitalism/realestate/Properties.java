@@ -34,7 +34,8 @@ public class Properties extends SavedData {
 
     private static final Codec<Properties> CODEC = RecordCodecBuilder.create(inst -> inst.group(
         Property.CODEC.listOf().fieldOf("properties").forGetter(p -> p.all),
-        Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("owed", Map.of()).forGetter(p -> p.owed)
+        Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("owed", Map.of()).forGetter(p -> p.owed),
+        Codec.unboundedMap(Codec.STRING, BlockPos.CODEC).optionalFieldOf("homes", Map.of()).forGetter(p -> p.homes)
     ).apply(inst, Properties::new));
 
     public static final SavedDataType<Properties> TYPE = new SavedDataType<>(
@@ -42,13 +43,27 @@ public class Properties extends SavedData {
 
     private final List<Property> all = new ArrayList<>();
     private final Map<UUID, Long> owed = new HashMap<>();
+    // where /home lands on each lot (its name, lower case), if its owner or tenant set one (/home set: RealEstate.md)
+    private final Map<String, BlockPos> homes = new HashMap<>();
 
     public Properties() {
     }
 
-    private Properties(List<Property> all, Map<UUID, Long> owed) {
+    private Properties(List<Property> all, Map<UUID, Long> owed, Map<String, BlockPos> homes) {
         this.all.addAll(all);
         this.owed.putAll(owed);
+        this.homes.putAll(homes);
+    }
+
+    // where /home lands on this lot (null: not set, the middle of the lot on top)
+    public @Nullable BlockPos home(Property p) {
+        BlockPos at = this.homes.get(p.name.toLowerCase(Locale.ROOT));
+        return at != null && p.contains(at) ? at : null;
+    }
+
+    public void setHome(Property p, BlockPos at) {
+        this.homes.put(p.name.toLowerCase(Locale.ROOT), at.immutable());
+        this.setDirty();
     }
 
     public static Properties get(MinecraftServer server) {
@@ -93,7 +108,7 @@ public class Properties extends SavedData {
     // A new lot: null if done, else what's wrong
     public @Nullable String create(String name, BlockPos a, BlockPos b) {
         if (!name.matches("[A-Za-z0-9_\\-]{1,32}")) return "A lot's name is one word: letters, numbers, - and _.";
-        if (List.of("create", "delete", "list").contains(name.toLowerCase(Locale.ROOT))) return "That name is taken by a command.";
+        if (List.of("create", "delete", "list", "set").contains(name.toLowerCase(Locale.ROOT))) return "That name is taken by a command.";
         if (this.byName(name) != null) return "There's already a lot called " + name + ".";
         Property lot = new Property(name, a.getX(), a.getZ(), b.getX(), b.getZ());
         for (Property p : this.all) if (p.overlaps(lot)) return "That overlaps " + p.name + ".";
@@ -106,6 +121,7 @@ public class Properties extends SavedData {
         Property p = this.byName(name);
         if (p == null) return false;
         this.all.remove(p);
+        this.homes.remove(p.name.toLowerCase(Locale.ROOT));
         this.setDirty();
         return true;
     }

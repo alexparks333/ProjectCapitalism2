@@ -68,7 +68,8 @@ public final class PurgatoryHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         DeathTaxData d = DeathTax.data(mc.player);
-        long owed = d.owed();
+        // only while In Purgatory (the death tax off: debts wait unshown)
+        long owed = mc.player.getData(com.alexh.capitalism.core.ModAttachments.IN_PURGATORY.get()) ? d.owed() : 0;
         if (mc.player != lastPlayer) {
             lastPlayer = mc.player;
             if (owed > 0) showBig();

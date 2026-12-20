@@ -24,15 +24,10 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
     3. No AFK farming or fishing.
     4. No creating mob farms.
     5. Report bugs, don't exploit them.
-- **Wiki:** short entries in six tabs:
+- **Wiki:** short entries in five tabs:
   - **Gold:** money, Raw Gold, `/balance` and `/pay`, gold belongs to its owner, locked containers, Shopfronts,
-    the Banker (and `/price`), the Gold Leaderboard (and `/toggle leaderboard`), the Death Tax (a player kill only
-    counts in The Purge; pointing to Insurance).
-  - **Insurance:** what Not-A-Scam Insurance does, plans and prices (always "see /insurance quotes": the prices live
-    in the server config, so the guide never hard-codes them), buying and cancelling (next day start), the daily premium
-    (can't pay: cancelled until you buy again), Blood Moons (no cover; Blood Moon Insurance covers the next one, and its price shows: the server sends it at login
-    with the rules, `network/RulesPacket`, `client/ClientRules`),
-    The Purge, `/insurance status` and `/insurance guide`.
+    the Banker (and `/price`), the Gold Leaderboard (and `/toggle leaderboard`), the Death Tax (just "turned off" while
+    `deathTaxPercent` is 0, the server sending it at login: `network/RulesPacket`, `client/ClientRules`; a player kill only counts in The Purge).
   - **Town:** the safe zone, town NPCs, the Town Hall, the Bounty Clerk, the Fisherman (rare fish need an
     enchanted rod), Real Estate. Not the Whisperer or the Wishing Well: left out on purpose.
   - **Events:** the Blood Moon, The Purge, festivals.
@@ -59,7 +54,6 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 | `/pay <player> <amount>` | Hand gold from your inventory to an online player |
 | `/pay death [gold]` | Pay your death tax: all of it, or part (`Insurance.md`) |
 | `/deathtax` | What you owe Death, and to whom |
-| `/insurance` | Not-A-Scam Insurance: `quotes`, `buy <plan>`, `cancel`, `status`, `guide` (`Insurance.md`) |
 
 - `/pay` takes ingots first, then nuggets, then breaks blocks, and **gives you change** (pay 5 with only a Gold Block and you get 4 ingots back).
 - You can't pay yourself or pay more than you're carrying.
@@ -68,8 +62,12 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 ---
 
 ## The Banker
-- **What it buys (version 13, about 1,556 items: version 13 adds the Meg Tooth at 35 gold):** almost everything, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 60 gold, Elytra 40, Heavy Core 40, Dragon Head 30, Heart of the Sea 10, Wither Skeleton Skull 15, Trident 9), smithing templates, music discs and pottery sherds. Not arrows or gold. The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
+- **What it buys (version 14, about 1,561 items: version 13 adds the Meg Tooth at 35 gold, version 14 gold armor and better horse armor, below):** almost everything, cheaply: raw meat and fish (below cooked), plants, seeds and flowers, mob drops (Blaze Powder, ink, echo shards...), every wood, plank and sapling, even stone, dirt and sand (a few nuggets a stack), storage blocks (iron, coal, diamond... exactly 9 of the piece, never more), the rare finds (Nether Star 60 gold, Elytra 40, Heavy Core 40, Dragon Head 30, Heart of the Sea 10, Wither Skeleton Skull 15, Trident 9), smithing templates, music discs and pottery sherds. Not arrows or gold (but gold armor, under the gold it's made of). The list is in `CapitalismConfig` (`BANK_PRICES_V5` plus `BANK_PRICE_CHANGES_V6` and `BANK_PRICES_ADDED_V6`).
 - **Upgrading a server's list** (`economy/BankPriceUpgrade`): when the server starts, a list from an older version is brought up to date ONCE: a line still at the old default takes the new price, new items go on the end, and anything the server's admins changed (or already price) stays as it is. Nothing is reset. `bankPricesVersion` records that it's done. Change prices in game with `/admin panel` (Banker tab).
+- **Version 14** (`core/BankPricesV14`, 2026-12-20): gold armor, always under the gold it's made of so crafting it to
+  sell never pays (helmet 4 gold of its 5, chestplate 6 of 8, leggings 5 of 7, boots 3 of 4; smelting it gives 1 nugget),
+  and the horse armor nobody can craft, found in chests: **Gold Horse Armor 8 gold, Diamond Horse Armor 15**.
+  A line an admin changed stays.
 - **Version 12** (2026-12-10): **crops only x1.25** instead of double (`BankPricesV11.CROP`: wheat, carrots, potatoes,
   beetroot, melons, pumpkins, sugar cane, cocoa, nether wart, berries, cactus, kelp, apples, mushrooms, and the plain
   foods made from them, so nothing crafted pays more than its crops): Farmers should sell to Cooks and Bartenders, not
@@ -82,7 +80,7 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
   until 2026-12-11) multiplies only those. The special NPCs, the Traveling Merchant and Friendsville's shops (Card
   Shop, Coconut Shack), charge just +50% (`NpcPricing.specialNpcPrice`, discounts still apply) and the setting never
   touches them. Not Grandpa Phoenix's keys (`NpcPricing.keyPrice`: the markup only, no discounts, each 2 gold over what its crate pays on average, so they stay
-  cheap) nor flat prices (insurance, the Bounty fee, the Ol' Mayor's cod).
+  cheap) nor flat prices (the Bounty fee, the Ol' Mayor's cod).
 - **Version 11: the Banker pays double** (`core/BankPricesV11`, 2026-12-10): every price still at its version 10
   default doubles, and **what monsters drop triples** (gunpowder, bones, string, ender pearls, blaze rods, slime,
   heads, Nether Star, Blood Shards... `BankPricesV11.MOB`). A few are set instead so gold can't make gold: Raw Gold 8
@@ -345,11 +343,11 @@ Every change is logged on the server console and told to the admin who made it i
 | Leaderboard | `economy/GoldLeaderboard.java` |
 | Investment Chest (vaults, mornings, menu) | `economy/InvestmentBank.java`, `InvestmentChestBlock.java`, `InvestmentMenu.java`, `client/InvestmentChestScreen.java`, `client/InvestmentChestRenderer.java` (texture: `tools/make_investment_chest.ps1`) |
 | Shopfront | `economy/ShopfrontBlock.java`, `ShopfrontBlockEntity.java`, `ShopfrontMenu.java`, `client/ShopfrontScreen.java` |
-| Death tax, Purgatory, `/pay death`, insurance | `deathtax/` (`Insurance.md`) |
+| Death tax, Purgatory, `/pay death` | `deathtax/` (`Insurance.md`) |
 
-Future systems that cost money (Shopfront, insurance, job changes) should use `GoldMoney.take()` / `GoldMoney.give()`.
+Future systems that cost money (Shopfront, job changes) should use `GoldMoney.take()` / `GoldMoney.give()`.
 
-**The death tax** (replacing Project Capitalism 1's Death Realm): dying owes 25% of all your gold (your net worth as the leaderboard counts it, Raw Gold included at 1 gold each),
-less with Not-A-Scam Insurance, and until it's paid (`/pay death`) you're In Purgatory: no mining, no fighting. In The
-Purge a player's kill sends that tax to the killer. Insurance premiums and the bank's share of the tax are gold sinks.
+**The death tax** (replacing Project Capitalism 1's Death Realm; OFF by default: `deathTaxPercent` 0): when it's on, dying owes that share of all your gold (your net worth as the leaderboard counts it, Raw Gold included at 1 gold each),
+and until it's paid (`/pay death`) you're In Purgatory: no mining, no fighting. In The
+Purge a player's kill sends that tax to the killer. The bank's share of the tax is a gold sink. (Not-A-Scam Insurance was removed 2026-12-20.)
 All of it: `Insurance.md` (`deathtax/`).

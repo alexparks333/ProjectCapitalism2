@@ -21,12 +21,12 @@ import java.util.function.Supplier;
 
 // The General Guide (everyone can read it, Economy.md > In-game: the General Guide), three areas:
 //  - Rules: the server's rules, from config/capitalism-rules.txt (core/ServerRules, sent at login: ClientRules), numbered.
-//  - Wiki: Gold, Insurance, Town, Events, Jobs, Wellness: word tabs, short entries listed by title on the left, the entry on the right.
+//  - Wiki: Gold, Town, Events, Jobs, Wellness: word tabs, short entries listed by title on the left, the entry on the right.
 //  - Crafting: Blocks (Shopfront, Purification Table) and Items (Purified Water, Compacted Iron / Diamond), with how to make them.
 // Everything here is hand-written: keep the crafting grids matching data/capitalism/recipe/ and the wiki matching
-// Economy.md, Insurance.md, Town.md, Events.md, Jobs.md, Wellness.md and Cravings.md. Some things are left to be found
+// Economy.md, Insurance.md (the death tax), Town.md, Events.md, Jobs.md, Wellness.md and Cravings.md. Some things are left to be found
 // on purpose (the Blood Moon's secrets, the Whisperer, the Wishing Well and what Wishing Stars do: never say): keep them
-// vague. Insurance prices live in the server config: never write them here (point to /insurance quotes).
+// vague. The death tax rate lives in the server config: never write it here (ClientRules has it).
 public class GeneralGuideScreen extends Screen {
 
     private static final int W = 320;
@@ -69,7 +69,7 @@ public class GeneralGuideScreen extends Screen {
     }
 
     private enum Tab {
-        GOLD("Gold", Section.WIKI), INSURANCE("Insurance", Section.WIKI), TOWN("Town", Section.WIKI), EVENTS("Events", Section.WIKI), JOBS("Jobs", Section.WIKI),
+        GOLD("Gold", Section.WIKI), TOWN("Town", Section.WIKI), EVENTS("Events", Section.WIKI), JOBS("Jobs", Section.WIKI),
         WELLNESS("Wellness", Section.WIKI),
         BLOCKS("Blocks", Section.CRAFTING), ITEMS("Items", Section.CRAFTING);
 
@@ -90,7 +90,6 @@ public class GeneralGuideScreen extends Screen {
                 case BLOCKS -> new ItemStack(ModItems.SHOPFRONT.get());
                 case ITEMS -> new ItemStack(ModItems.PURIFIED_WATER.get());
                 case GOLD -> new ItemStack(Items.GOLD_INGOT);
-                case INSURANCE -> new ItemStack(Items.PAPER);
                 case TOWN -> new ItemStack(Items.BELL);
                 case EVENTS -> new ItemStack(Items.REDSTONE);
                 case WELLNESS -> new ItemStack(Items.APPLE);
@@ -202,7 +201,7 @@ public class GeneralGuideScreen extends Screen {
         ItemStack bell = new ItemStack(Items.BELL);
         ItemStack clock = new ItemStack(Items.CLOCK);
 
-        // ── Wiki: Gold ── (Economy.md, Insurance.md)
+        // ── Wiki: Gold ── (Economy.md, Insurance.md: the death tax)
         list.add(new Entry(Tab.GOLD, ingot, "Gold Is Money", null, List.of(nugget, ingot, goldBlock), List.of(
             "Everything is paid in real gold: nuggets, ingots and blocks.",
             "9 nuggets = 1 ingot, 9 ingots = 1 block.")));
@@ -232,40 +231,13 @@ public class GeneralGuideScreen extends Screen {
             "The sidebar ranks the 6 richest players' net worth:",
             "gold on you, your Ender Chest, every container you own and your Shopfront earnings. Raw Gold counts too.",
             "/toggle leaderboard hides it from your screen (type it again to bring it back).")));
-        list.add(new Entry(Tab.GOLD, skull, "Death Tax", null, List.of(skull), List.of(
-            "When you die you owe Death a share of all your gold (" + ClientRules.deathTaxPercent + "% uninsured).",
+        // the death tax is off at 0% (deathTaxPercent): then the entry just says so
+        list.add(new Entry(Tab.GOLD, skull, "Death Tax", null, List.of(skull), ClientRules.deathTaxPercent <= 0 ? List.of(
+            "This server has the death tax turned off: dying costs you no gold.") : List.of(
+            "When you die you owe Death a share of all your gold (" + ClientRules.deathTaxPercent + "%).",
             "Until it's paid you're In Purgatory: no mining, no fighting. Pay with /pay death.",
             "With 10 gold or less to your name, Death takes pity: no tax.", "One death never costs more than " + ClientRules.deathTaxCap + " gold.",
-            "Getting killed by a player doesn't trigger the death tax (unless in The Purge).",
-            "Lower your death tax with insurance: see the Insurance tab.")));
-
-        // ── Wiki: Insurance ── (Insurance.md; the prices live in the server config, so they're never hard-coded: the Blood Moon Insurance price comes from the server at login, ClientRules)
-        ItemStack paper = new ItemStack(Items.PAPER);
-        list.add(new Entry(Tab.INSURANCE, paper, "Not-A-Scam Insurance", null, List.of(paper), List.of(
-            "Pay a little each day and owe less death tax when you die.",
-            "It's not a scam. It says so in the name.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.WRITABLE_BOOK), "Plans and Prices", null, List.of(), List.of(
-            "/insurance quotes shows today's plans: what each costs a day, and the death tax it leaves you.",
-            "The pricier the plan, the less you owe.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.CLOCK), "Buying and Cancelling", null, List.of(), List.of(
-            "/insurance buy <plan> starts at the next day start, never today. Switching plans works the same way.",
-            "/insurance cancel ends it at the next day start; you're covered until then.")));
-        list.add(new Entry(Tab.INSURANCE, ingot, "The Daily Premium", null, List.of(ingot), List.of(
-            "Each morning the day's premium comes out of the gold you carry.",
-            "Can't pay? Your plan is cancelled, with no debt, until you buy again.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.REDSTONE), "Blood Moons", null, List.of(), List.of(
-            "During a Blood Moon no company insures anyone: plans don't cover it.",
-            "Blood Moon Insurance is a one-time buy that covers the NEXT Blood Moon to start (/insurance buy BloodMoonInsurance).",
-            ClientRules.bloodMoonInsurancePrice >= 0 ? "Price: " + ClientRules.bloodMoonInsurancePrice + " gold, once." : "Price: see /insurance quotes.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.DRAGON_HEAD), "Instant Boss Insurance", null, List.of(), List.of(
-            "Off to fight something big? A one-time buy that starts right away: no death tax until the next morning.",
-            "/insurance buy InstantBossInsurance. Blood Moons are still not covered.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.IRON_SWORD), "The Purge", null, List.of(), List.of(
-            "Plans do cover Purge deaths.",
-            "Killed by a player in The Purge, what you owe (after your plan) goes to your killer when you pay.")));
-        list.add(new Entry(Tab.INSURANCE, new ItemStack(Items.BOOK), "Status and Terms", null, List.of(), List.of(
-            "/insurance status: your plan, tomorrow's change, your Blood Moon cover and what you owe.",
-            "/insurance guide: the full terms.")));
+            "Getting killed by a player doesn't trigger the death tax (unless in The Purge: then your killer is owed it).")));
 
         // ── Wiki: Town ── (Town.md, NPCs.md, RealEstate.md)
         list.add(new Entry(Tab.TOWN, new ItemStack(Items.BELL), "Notifications", null, List.of(new ItemStack(Items.BELL)), List.of(
@@ -294,6 +266,10 @@ public class GeneralGuideScreen extends Screen {
         list.add(new Entry(Tab.TOWN, new ItemStack(ModItems.SURVEY_STAKE.get()), "Real Estate", null, List.of(), List.of(
             "The town is split into lots. Real Estate Agents buy them, then sell or lease them.",
             "A lot's owner or tenant can build on it.")));
+        list.add(new Entry(Tab.TOWN, new ItemStack(Items.ENDER_PEARL), "Going Home", null, List.of(), List.of(
+            "Own or lease a lot? /home takes you there (/home <lot> if you have several).",
+            "Stand still a few seconds first, and not straight after a fight. Overworld only.",
+            "/home set, standing on your lot, picks where you land.")));
 
         // ── Wiki: Events ── (Events.md, Calendar.md)
         list.add(new Entry(Tab.EVENTS, new ItemStack(Items.REDSTONE), "The Blood Moon", null, List.of(), List.of(

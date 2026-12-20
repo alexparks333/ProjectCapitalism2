@@ -125,7 +125,9 @@ public final class TownTests {
         com.alexh.capitalism.player.BodyTemperature.tick(cold, cold.getData(com.alexh.capitalism.core.ModAttachments.WELLBEING.get()));
         c.check(cold.getOffhandItem().getDamageValue() == 1, "it burns down a second at a time");
 
-        // the Phoenix Feather: no death tax, and it's gone
+        // the Phoenix Feather: no death tax, and it's gone (the tax on at 25% for this: it's off by default)
+        int taxWas = com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.get();
+        com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.set(25);
         ServerPlayer phoenix = c.player();
         com.alexh.capitalism.economy.GoldMoney.give(phoenix, com.alexh.capitalism.economy.GoldMoney.fromGold(40));
         phoenix.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(com.alexh.capitalism.core.ModItems.PHOENIX_FEATHER.get()));
@@ -135,6 +137,7 @@ public final class TownTests {
         com.alexh.capitalism.economy.GoldMoney.give(plain, com.alexh.capitalism.economy.GoldMoney.fromGold(40));
         com.alexh.capitalism.deathtax.DeathTax.died(plain, c.level().damageSources().generic());
         c.check(com.alexh.capitalism.deathtax.DeathTax.owed(plain) > 0, "without one: the death tax as usual");
+        com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.set(taxWas);
 
         // a lost drumstick / drop (Poor diet, Low water): gold never fills it either
         var bars = new com.alexh.capitalism.player.ThirstData();

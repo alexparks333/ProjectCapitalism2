@@ -84,7 +84,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue STONE_WEAR;
     public static ModConfigSpec.IntValue DEEPSLATE_WEAR;
     public static ModConfigSpec.DoubleValue DULL_TOOL_SPEED, DENTED_ARMOR_SHARE;
-    public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER;
+    public static ModConfigSpec.DoubleValue HOSTILE_MOB_HEALTH_MULTIPLIER, LEVEL1_MOB_DAMAGE;
     public static ModConfigSpec.DoubleValue BOSS_EXTRA_FIGHTER_HEALTH;
     public static ModConfigSpec.IntValue BOSS_MAX_FIGHTERS;
     public static ModConfigSpec.IntValue BLOOD_MOON_MINUTES;
@@ -92,6 +92,7 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue BLOOD_MOON_MIN_DAYS, BLOOD_MOON_MAX_DAYS, PURGE_MIN_DAYS, PURGE_MAX_DAYS, BLOOD_MOON_WINNER_GOLD;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
+    public static ModConfigSpec.DoubleValue LEVEL2_MOB_DAMAGE, BOSS_MOB_DAMAGE;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_HAND;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_SILVER_PLATE;
     public static ModConfigSpec.DoubleValue GOURMET_GOLD_GOLDEN_PLATE;
@@ -101,11 +102,9 @@ public class CapitalismConfig {
 
     // ── Events ───────────────────────────────────────────────────────────────
 
-    // Not-A-Scam Insurance (deathtax/Insurance, Insurance.md): flat company prices (not NPC prices), whole gold a day, and the death tax rate each tier leaves
+    // The death tax (deathtax/DeathTax, Insurance.md): its rate (0 = off) and its cap
     public static ModConfigSpec.IntValue DEATH_TAX_PERCENT;
-    public static ModConfigSpec.IntValue INSURANCE_BRONZE_PRICE, INSURANCE_BRONZE_RATE, INSURANCE_SILVER_PRICE, INSURANCE_SILVER_RATE;
-    public static ModConfigSpec.IntValue INSURANCE_GOLD_PRICE, INSURANCE_GOLD_RATE, INSURANCE_PREMIUM_PRICE, INSURANCE_PREMIUM_RATE;
-    public static ModConfigSpec.IntValue BLOOD_MOON_INSURANCE_PRICE, BOSS_INSURANCE_PRICE, DEATH_TAX_CAP;
+    public static ModConfigSpec.IntValue DEATH_TAX_CAP;
 
     // Banker prices (Economy.md), in gold NUGGETS (9 = 1 gold): "N" a piece, or "N/M" for N nuggets per M pieces.
     // Priced by the time it takes to get one and how farmable it is, aiming at about 25 to 60 gold an hour for steady
@@ -294,13 +293,36 @@ public class CapitalismConfig {
     // version 10's default list, exactly (version 11 doubles the lines still at these: BankPricesV11)
     private static final java.util.Set<String> V10_DEFAULTS = new java.util.HashSet<>(upgradeToV10(BANK_PRICES_V5));
 
+    // version 13's default list, exactly (version 14 sets new prices on the lines still at these: BankPricesV14)
+    private static final java.util.Set<String> V13_DEFAULTS = new java.util.HashSet<>(upgradeToV13(BANK_PRICES_V5));
+
     // the Banker's default prices (a new server's list): version 5 with every later version's changes and additions
     private static final List<String> DEFAULT_BANK_PRICES = upgradeBankPrices(BANK_PRICES_V5);
 
-    // A price list brought up to date (version 12): up to version 10, then every line still at its version 10 price
+    // A price list brought up to date (version 14): up to version 13 (below), then the gold armor and the gold and diamond
+    // horse armor (BankPricesV14): a line still at its version 13 default takes the new price, a missing one goes on the
+    // end. A line an admin changed stays as it is.
+    public static List<String> upgradeBankPrices(List<? extends String> old) {
+        List<String> out = new java.util.ArrayList<>();
+        java.util.Set<String> priced = new java.util.HashSet<>();
+        for (String line : upgradeToV13(old)) {
+            String t = line.trim();
+            int split = t.lastIndexOf('=');
+            String id = split > 0 ? t.substring(0, split).trim() : t;
+            String now = V13_DEFAULTS.contains(t) && BankPricesV14.SET.containsKey(id) ? id + "=" + BankPricesV14.SET.get(id) : line;
+            out.add(now);
+            if (split > 0) priced.add(id);
+        }
+        for (String line : BankPricesV14.ADDED) {
+            if (priced.add(line.substring(0, line.lastIndexOf('=')))) out.add(line);
+        }
+        return out;
+    }
+
+    // A price list brought up to version 13: up to version 10, then every line still at its version 10 price
     // doubles (monster drops triple, crops x1.25, a few set: BankPricesV11); a crop line still at the first version 11's
     // double goes to x1.25 too. The Meat Slabs and cuts go on the end. A line an admin changed stays as it is.
-    public static List<String> upgradeBankPrices(List<? extends String> old) {
+    private static List<String> upgradeToV13(List<? extends String> old) {
         java.util.Map<String, String> firstV11 = new java.util.HashMap<>();
         for (String line : V10_DEFAULTS) firstV11.put(BankPricesV11.scale(line, true), BankPricesV11.scale(line));
         List<String> out = new java.util.ArrayList<>();
@@ -349,7 +371,7 @@ public class CapitalismConfig {
     }
 
     // the version of the Banker's list a server has (economy/BankPriceUpgrade brings it up to this)
-    public static final int BANK_PRICES_LATEST = 13;
+    public static final int BANK_PRICES_LATEST = 14;
     public static ModConfigSpec.IntValue BANK_PRICES_VERSION;
 
     // the whole spec (the admin panel, core/AdminPanel, walks it to show and change every setting)
@@ -480,8 +502,11 @@ public class CapitalismConfig {
 
         builder.comment("Difficulty settings").push("difficulty");
         HOSTILE_MOB_HEALTH_MULTIPLIER = builder.comment("Max health of Level I hostile mobs (most of them) and the real bosses (Wither, Ender Dragon, Warden, Elder Guardian), as a share of normal (1.1 = 10% more; 1.0 = vanilla). Mobs keep the value they spawned with").defineInRange("hostileMobHealthMultiplier", 1.1, 0.1, 100.0);
-        LEVEL2_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as Level II: 30% more health, hits 1.25x as hard, 1.4x the XP (0.3 = 30%)").defineInRange("level2MobChance", 0.30, 0.0, 1.0);
-        BOSS_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as a Boss: twice the health, hits 1.75x as hard, double loot and XP; a Boss skeleton shoots 1.5x as fast, a zombie walks 1.5x as fast, a spider poisons (0.1 = 10%)").defineInRange("bossMobChance", 0.10, 0.0, 1.0);
+        LEVEL1_MOB_DAMAGE = builder.comment("How hard a Level I mob (most of them, and the real bosses: Wither, Ender Dragon, Warden, Elder Guardian) hits, as a share of normal (1.0 = vanilla; 0.75 = a quarter less). Takes effect at once, on mobs already out too").defineInRange("level1MobDamage", 1.0, 0.1, 10.0);
+        LEVEL2_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as Level II: 30% more health, hits harder (level2MobDamage), 1.4x the XP (0.3 = 30%)").defineInRange("level2MobChance", 0.30, 0.0, 1.0);
+        LEVEL2_MOB_DAMAGE = builder.comment("How hard a Level II mob hits, as a share of normal (1.125 = an eighth harder). Takes effect at once").defineInRange("level2MobDamage", 1.125, 0.1, 10.0);
+        BOSS_MOB_DAMAGE = builder.comment("How hard a Boss mob hits, as a share of normal (1.25 = a quarter harder). Takes effect at once").defineInRange("bossMobDamage", 1.25, 0.1, 10.0);
+        BOSS_MOB_CHANCE = builder.comment("Chance a hostile mob spawns as a Boss: twice the health, hits harder (bossMobDamage), double loot and XP; a Boss skeleton shoots 1.5x as fast, a zombie walks 1.5x as fast, a spider poisons (0.1 = 10%)").defineInRange("bossMobChance", 0.10, 0.0, 1.0);
         BOSS_EXTRA_FIGHTER_HEALTH = builder.comment("Bosses fought together (the Blood Moon's three, the Sand Crab, the Megalodon): how much tougher for each fighter past the first (0.75: 1 fighter 100%, 2 175%, 3 250%). Its health stays the same; the damage it takes is divided. A fighter: a player who hit it in the last minute and is within 64 blocks").defineInRange("bossExtraFighterHealth", 0.75, 0.0, 5.0);
         BOSS_MAX_FIGHTERS = builder.comment("Bosses fought together: the most fighters counted (more than this still count as this many)").defineInRange("bossMaxFighters", 8, 1, 50);
         builder.pop();
@@ -558,19 +583,10 @@ public class CapitalismConfig {
         BLOOD_MOON_WINNER_GOLD = builder.comment("Gold for the Blood Moon's top hunter at dawn").defineInRange("bloodMoonWinnerGold", 25, 0, 10000);
         builder.pop();
 
-        builder.comment("The death tax and Not-A-Scam Insurance (Insurance.md). Prices are whole gold; rates are the percent of a player's gold owed when they die").push("insurance");
-        DEATH_TAX_PERCENT = builder.comment("Death tax without insurance (and during a Blood Moon without Blood Moon Insurance), percent").defineInRange("deathTaxPercent", 25, 0, 100);
-        INSURANCE_BRONZE_PRICE = builder.comment("Bronze plan: gold a day").defineInRange("bronzePrice", 1, 0, 100000);
-        INSURANCE_BRONZE_RATE = builder.comment("Bronze plan: death tax percent").defineInRange("bronzeRate", 20, 0, 100);
-        INSURANCE_SILVER_PRICE = builder.comment("Silver plan: gold a day").defineInRange("silverPrice", 2, 0, 100000);
-        INSURANCE_SILVER_RATE = builder.comment("Silver plan: death tax percent").defineInRange("silverRate", 15, 0, 100);
-        INSURANCE_GOLD_PRICE = builder.comment("Gold plan: gold a day").defineInRange("goldPrice", 4, 0, 100000);
-        INSURANCE_GOLD_RATE = builder.comment("Gold plan: death tax percent").defineInRange("goldRate", 10, 0, 100);
-        INSURANCE_PREMIUM_PRICE = builder.comment("Premium plan: gold a day").defineInRange("premiumPrice", 7, 0, 100000);
-        INSURANCE_PREMIUM_RATE = builder.comment("Premium plan: death tax percent").defineInRange("premiumRate", 5, 0, 100);
-        BLOOD_MOON_INSURANCE_PRICE = builder.comment("Blood Moon Insurance: one-time gold, covers every death during the next Blood Moon that starts after buying it").defineInRange("bloodMoonInsurancePrice", 15, 0, 100000);
-        BOSS_INSURANCE_PRICE = builder.comment("Instant Boss Insurance: one-time gold, covers every death (0%) from buying it until the next morning (not during a Blood Moon)").defineInRange("bossInsurancePrice", 15, 0, 100000);
-        DEATH_TAX_CAP = builder.comment("The most gold one death can ever cost (the death tax is capped here, whatever the plan)").defineInRange("deathTaxCap", 90, 0, 100000);
+        // (the section keeps its old name, "insurance", so existing config files still line up; the panel calls it "Death tax")
+        builder.comment("The death tax (Insurance.md): the percent of a player's gold owed when they die. 0 turns it off: no tax, no Purgatory").push("insurance");
+        DEATH_TAX_PERCENT = builder.comment("The death tax, percent of all a player's gold. 0 = off: no tax and no Purgatory (debts already owed wait, unenforced, till it's on again)").defineInRange("deathTaxPercent", 0, 0, 100);
+        DEATH_TAX_CAP = builder.comment("The most gold one death can ever cost (the death tax is capped here)").defineInRange("deathTaxCap", 90, 0, 100000);
         builder.pop();
 
         SPEC = builder.build();

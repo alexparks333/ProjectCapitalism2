@@ -1169,7 +1169,7 @@ public final class PhotoShoot {
 
     // the General Guide (-Pphoto=guide): the Rules, each Wiki tab (its longest entry), Crafting; logs any entry too long
     static {
-        String[][] views = {{"START", null, "0"}, {"START", null, "2"}, {"START", null, "3"}, {"START", null, "5"}, {"RULES", null, "0"}, {"WIKI", "GOLD", "9"}, {"WIKI", "GOLD", "3"}, {"WIKI", "INSURANCE", "4"}, {"WIKI", "INSURANCE", "2"}, {"WIKI", "TOWN", "4"}, {"WIKI", "EVENTS", "0"},
+        String[][] views = {{"START", null, "0"}, {"START", null, "2"}, {"START", null, "3"}, {"START", null, "5"}, {"RULES", null, "0"}, {"WIKI", "GOLD", "9"}, {"WIKI", "GOLD", "3"}, {"WIKI", "TOWN", "4"}, {"WIKI", "EVENTS", "0"},
             {"WIKI", "JOBS", "0"}, {"WIKI", "JOBS", "3"}, {"WIKI", "WELLNESS", "4"}, {"WIKI", "WELLNESS", "5"}, {"CRAFTING", "BLOCKS", "0"}, {"CRAFTING", "ITEMS", "2"}};
         for (String[] v : views) {
             SHOTS.add(new Shot("guide_" + v[0].toLowerCase() + (v[1] == null ? "" : "_" + v[1].toLowerCase()) + "_" + v[2], c -> c.mc.execute(() -> {
@@ -1777,24 +1777,21 @@ public final class PhotoShoot {
         }, 15));
     }
 
-    // the death tax (Insurance.md, -Pphoto=insurance): the respawn popup, the Purgatory tag, the insurance terms (top, end)
+    // the death tax (Insurance.md, -Pphoto=insurance): the respawn popup and the Purgatory tag (the tax on at 25%)
     static {
         SHOTS.add(new Shot("ins_popup", c -> {
             day(c);
             c.hud = true;
             c.server.execute(() -> {
+                com.alexh.capitalism.core.CapitalismConfig.DEATH_TAX_PERCENT.set(25);
                 var d = com.alexh.capitalism.deathtax.DeathTax.data(c.player);
                 com.alexh.capitalism.deathtax.DeathTax.devOwe(c.player, null, "Death", 110);
                 com.alexh.capitalism.deathtax.DeathTax.devOwe(c.player, java.util.UUID.randomUUID(), "Captain Rook", 45);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(c.player, new com.alexh.capitalism.network.DeathTaxPopupPacket(
-                    441, 25, "uninsured", 110, d.owed(), java.util.List.of("Death (the bank): 12 gold 2 nuggets", "Captain Rook (The Purge): 5 gold")));
+                    441, 25, "the death tax", 110, d.owed(), java.util.List.of("Death (the bank): 12 gold 2 nuggets", "Captain Rook (The Purge): 5 gold")));
             });
         }, 40));
         SHOTS.add(new Shot("ins_hud", c -> c.mc.execute(() -> c.mc.gui.setScreen(null)), 160));
-        SHOTS.add(new Shot("ins_guide", c -> c.mc.execute(() -> InsuranceGuideScreen.open(java.util.List.of(1, 20, 3, 15, 7, 10, 10, 5, 25, 15, 90, 10))), 20));
-        SHOTS.add(new Shot("ins_guide_end", c -> {
-            if (Minecraft.getInstance().gui.screen() instanceof InsuranceGuideScreen screen) screen.scrollToEnd();
-        }, 15));
     }
 
     // the Bounty Clerk (town/BountyClerk, Bounties.md, -Pphoto=bounty): him and his notice board, then his three tabs
