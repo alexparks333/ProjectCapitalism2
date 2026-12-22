@@ -68,8 +68,8 @@ public record Serial(int tier, int number) {
         };
     }
 
-    // what Shellby pays for one (nuggets; 9 a gold): a Secret Rare /25 100 gold, /10 200, /5 400, 1/1 800; an Epic 3/4
-    // of that (75, 150, 300, 600: as scarce, but the Secret Rare's the bigger prize)
+    // what Shellby pays for one (nuggets; 9 a gold): an Epic /25 175 gold, /10 300, /5 550, 1/1 1,000; a Secret Rare
+    // /25 400, /10 700, /5 1,500, 1/1 3,000
     public int sellPrice(CardRarity rarity) {
         if (rarity == CardRarity.ULTRA) return switch (this.tier) {
             case 25 -> 2000;
@@ -77,14 +77,18 @@ public record Serial(int tier, int number) {
             case 5 -> 5000;
             default -> 10000;
         } * 9;
-        boolean secret = rarity == CardRarity.SECRET;
-        int gold = switch (this.tier) {
-            case 25 -> 100;
-            case 10 -> 200;
-            case 5 -> 400;
-            default -> 800;
+        int gold = rarity == CardRarity.SECRET ? switch (this.tier) {
+            case 25 -> 400;
+            case 10 -> 700;
+            case 5 -> 1500;
+            default -> 3000;
+        } : switch (this.tier) {
+            case 25 -> 175;
+            case 10 -> 300;
+            case 5 -> 550;
+            default -> 1000;
         };
-        return (secret ? gold : gold * 3 / 4) * 9;
+        return gold * 9;
     }
 
     // packed in one int (for packets): tier * 1000 + number; 0 = not numbered

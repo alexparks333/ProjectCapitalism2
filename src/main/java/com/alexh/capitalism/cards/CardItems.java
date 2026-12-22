@@ -224,8 +224,10 @@ public final class CardItems {
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
             if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
             ItemStack stack = player.getItemInHand(hand);
-            if (!sp.isCreative()) stack.shrink(1);
+            // the packs first, THEN the box goes: used up first, its emptied slot could take the packs, and the game then
+            // clears the used-up item's slot, packs and all (they vanished whenever the box was the first free slot)
             IslandNpcs.give(sp, new ItemStack(pack(this.set), BOX_PACKS));
+            if (!sp.isCreative()) stack.shrink(1);
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 1.0F, 0.9F);
             sp.sendOverlayMessage(Component.literal(BOX_PACKS + " " + this.set.title + " booster packs!").withStyle(ChatFormatting.AQUA));
             return InteractionResult.SUCCESS;

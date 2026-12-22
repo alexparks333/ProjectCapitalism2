@@ -85,7 +85,7 @@ building's `"npc"` mark and is put back there every 30 seconds.
 ## The Card Shop (`cards/`; `client/PackScreen`, `client/CardArt`, `client/CardViewScreen`)
 
 Shellby sells **booster packs** of Friendsville trading cards (right-click him: an NPC shop, `NpcShops.ISLAND_CARDS`,
-a special NPC: `NpcPricing.specialNpcPrice`, +50%, `townNpcPriceMultiplier` never touches it: a pack costs **5 gold**, an End Stone pack **6**; a box is 12 packs' price, 60 and 72). The **Base Set**'s from the start; **Miner Glory**'s and **End Stone**'s once
+a special NPC: `NpcPricing.specialNpcPrice`, +50%, `townNpcPriceMultiplier` never touches it: a pack costs **6 gold**, an End Stone pack **7**; a box is 12 packs' price, 72 and 84). The **Base Set**'s from the start; **Miner Glory**'s and **End Stone**'s once
 you've beaten the challengers: every set's packs and boxes are always listed, greyed out with LOCKED (hover: what
 unlocks it) until THAT player has unlocked them (`NpcShopMenu.locked`; the menu syncs the player's ladder bits as its
 last data slot; the server won't sell a locked one; The Challengers, below). Each set
@@ -96,7 +96,7 @@ redraws just the packs and boxes). **Right-click a pack** and it comes up sealed
 `CardItems.rip`: the pack must still be in that hand), which uses it up, rolls the cards and puts them in your
 inventory, **each card its own item**, and sends them back to the screen:
 (While the pack is still sealed, its top-left corner shows the **pull rates**, small (1.75 thirds of text size: `PackScreen.ODDS_SCALE`; gone once it tears open): each rarity's chance of at least one in the pack, worked out
-from the real odds by `TradingCard.CardSet.packOdds` (Common 93%, Uncommon 84%, Rare 57%, Epic 5.9%, Secret Rare 1%
+from the real odds by `TradingCard.CardSet.packOdds` (Common 93%, Uncommon 84%, Rare 57%, Epic 5.4%, Secret Rare 1%
 where the set has any), and how often an Epic or Secret Rare comes numbered (`Serial.ODDS`: /25 8%, /10 4%, /5 2%, 1/1 0.5%).)
 
 1. the sealed foil pack, bobbing: **drag across its crimped top** to tear it open (the tear follows you; Space works too);
@@ -137,8 +137,8 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   tries looks without touching the real cards (`tools/card_samples`). A card's name, its
   tooltip, its icon's edge and its glow and sound when revealed all follow its rarity.
 - **A pack** (`CardSet.roll`, `SLOTS`): 4 cards, revealed in slot order, each slot a little better than the one before:
-  slot 1 Common 70% / Uncommon 30%; slot 2 Common 55% / Uncommon 35% / Rare 10%; slot 3 Common 38% / Uncommon 40% /
-  Rare 20% / Epic 2%; slot 4 (anything) Common 15% / Uncommon 40% / Rare 40% / Epic 4% / Secret Rare 1% / Ultra Rare 0.1% (Common 14.9%). No card twice in a pack (a rarity with
+  slot 1 Common 70% / Uncommon 30%; slot 2 Common 55% / Uncommon 35% / Rare 9.5% / Epic 0.5%; slot 3 Common 38% / Uncommon 40% /
+  Rare 21% / Epic 1%; slot 4 (anything) Common 15% / Uncommon 40% / Rare 40% / Epic 4% / Secret Rare 1% / Ultra Rare 0.1% (Common 14.9%). No card twice in a pack (a rarity with
   none left falls back to the one below).
 - **Secret Rares (SSPs)** (`CardRarity.SECRET`, `TradingCard.Kind.ART`): art cards, to collect, **never played** (not in
   a deck, `TradingCard.isArt`; Shellby's deck skips them). Numbered past the set: The Burning Skull 050/049, Overworld
@@ -153,8 +153,8 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   **Time Forgotten** (the user's art: melted diamond pickaxes, `ultra` in `make_cards.ps1`: an amber, sand-gold and
   sea-glass foil, an amber star, an "ULTRA RARE" ribbon). Revealed with the longest build-up, an amber flash and an
   "ULTRA RARE / ONE PACK IN A THOUSAND" banner; announced to the server. Not in the Legendary Pack. Shellby buys one
-  back for **1,000 gold**; numbered /25 2,000, /10 3,000, /5 5,000, 1/1 10,000 (`Serial.sellPrice`). At 6 gold a pack,
-  pulling one costs about 6,000 gold of packs on average, so selling it back never pays for the packs.
+  back for **1,000 gold**; numbered /25 2,000, /10 3,000, /5 5,000, 1/1 10,000 (`Serial.sellPrice`). At 7 gold a pack,
+  pulling one costs about 7,000 gold of packs on average, so selling it back never pays for the packs.
 - **The Legendary Pack** (`ModItems.CARD_PACK_LEGENDARY`, `cards/CardItems.LegendaryPack`): **never sold at the Card Shop**.
   **2 cards**, each one on its own **Rare 50% / Epic 40% / Secret Rare 10%** (`CardItems.LEGENDARY_ODDS`), from any of
   the sets (unlocked or not), no card twice. Its Epics and Secret Rares roll numbered like any pack's (below). Black
@@ -187,12 +187,12 @@ line, the set's mark and its rarity's mark. What they do in the game: The Card G
   Each player's own, kept for good (`ModAttachments.CARD_COLLECTION`, card ids): a card counts once it comes out of a
   pack you open (`CardItems.Pack`, `/admin cards pack`); opening the screen also counts the cards you're carrying.
   Esc or Back returns to the shop.
-- **Selling back to Shellby** (`cards/CardSellMenu`, `client/CardSellScreen`, prices `cards/CardSellBack`): his shop's
+- **Selling back to Shellby** (`cards/CardSellMenu`, `client/CardSellScreen`, prices `cards/CardSellBack`; `/price` on a card in your hand shows it, no trip to the shop needed): his shop's
   **Sell Cards** button (right of the shop) opens a sell screen: 27 sell spots (cards only) over your inventory. Put in
   (or shift-click in) every card to sell, see the total, press **Sell Cards**: sold in bulk. **Back to Shop** returns;
-  closing hands back what's left in the spots. (Right-clicking him with cards no longer sells.) Common 2 nuggets, Uncommon 3, Rare 2 gold, Epic 30 gold, Secret Rare 50 gold, Ultra Rare 1,000 gold (a pack sells back for about half of what it cost, on average);
-  numbered (`Serial.sellPrice`): a Secret Rare /25 100 gold, /10 200, /5 400, 1/1 800; an Epic 3/4 of that (/25 75,
-  /10 150, /5 300, 1/1 600); and its number goes back in the pool. (Not a shop price: it's what he pays.)
+  closing hands back what's left in the spots. (Right-clicking him with cards no longer sells.) Common 1 nugget, Uncommon 2, Rare 1 gold, Epic 30 gold, Secret Rare 100 gold, Ultra Rare 1,000 gold;
+  numbered (`Serial.sellPrice`): an Epic /25 175 gold, /10 300, /5 550, 1/1 1,000; a Secret Rare /25 400, /10 700, /5 1,500,
+  1/1 3,000; and its number goes back in the pool. (Not a shop price: it's what he pays.)
 - **Admin:** `/admin cards pool <card>` (each tier's left and which numbers are out), `/admin cards give <card> <tier>`
   (the next free numbered copy), `/admin cards pack <card> [tier]` (a pack with that card last, to see a reveal).
 
@@ -559,8 +559,8 @@ one won't play you until you've beaten the one before. Each is harder than the l
 | 4 | **Grandmaster Sleeves** | A fixed deck of the best of all three sets, mostly **one of each** good card: 10 Rares (Vampire Bat, Evoker, Warden... and 3 Efficiency Pickaxes) and 7 Epics (2 Pigbats, Chad-Steve, The Wither, Herobrine, Steve, the Ender Dragon); the rest a solid curve of Commons and Uncommons. |
 
 **What beating them unlocks** (kept for good: `ModAttachments.CARD_LADDER`, a bit for each; a rematch is always on):
-- Bobby and Holly: Shellby sells **Miner Glory** booster packs (`ModItems.CARD_PACK_MINER_GLORY`, 5 gold).
-- Nigel and Sleeves: **End Stone** booster packs (`CARD_PACK_END_STONE`, 6 gold).
+- Bobby and Holly: Shellby sells **Miner Glory** booster packs (`ModItems.CARD_PACK_MINER_GLORY`, 6 gold).
+- Nigel and Sleeves: **End Stone** booster packs (`CARD_PACK_END_STONE`, 7 gold).
 
 A win says so in chat ("You beat Holo Holly! (2 of 4)", who's next, and any unlock with a fanfare). Shellby himself
 still plays you at any Card Table, with the Bobby-style deck, and isn't on the ladder. Admins: `/admin cards ladder

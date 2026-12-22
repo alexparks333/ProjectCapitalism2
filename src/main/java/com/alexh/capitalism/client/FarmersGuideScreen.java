@@ -95,16 +95,18 @@ public class FarmersGuideScreen extends JobGuideScreen {
         list.add(made(ITEMS, butcherIce, "Butcher Shop Ice",
             HowToMake.crafting(ice, ice, none, ice, ice, none, none, none, none),
             "Ice that never melts.", "Show your meat on it in the shop:", "it keeps like on any ice."));
-        // Scythes and Butcher Knives are made by Toolsmiths (their guide has the recipes): Farmers buy them
-        list.add(info(ITEMS, scythe, "Scythe", List.of(scythe),
-            "Cut one ripe crop and it cuts", "the ripe crops around it too.", "Buy one from a Toolsmith."));
-        list.add(info(ITEMS, diamondScythe, "Diamond Scythe", List.of(diamondScythe),
+        // Scythes and Butcher Knives are made by Toolsmiths (their guide has the recipes): Farmers buy them. Where a recipe
+        // would be: "Made by Toolsmiths", with their crafting table and the tool
+        ItemStack toolsmithTable = new ItemStack(ModItems.TOOLSMITH_CRAFTING_TABLE.get());
+        list.add(made(ITEMS, scythe, "Scythe", HowToMake.steps("Made by Toolsmiths.", toolsmithTable, scythe),
+            "Cut one ripe crop and it cuts", "the ripe crops around it too.", "Buy from a Toolsmith or their NPC."));
+        list.add(made(ITEMS, diamondScythe, "Diamond Scythe", HowToMake.steps("Made by Toolsmiths.", toolsmithTable, diamondScythe),
             "The same patch as the Scythe,", "but it lasts far longer.", "Buy one from a Toolsmith."));
         ItemStack ironKnife = new ItemStack(com.alexh.capitalism.core.ModItems.IRON_BUTCHER_KNIFE.get());
         ItemStack diamondKnife = new ItemStack(com.alexh.capitalism.core.ModItems.DIAMOND_BUTCHER_KNIFE.get());
-        list.add(info(ITEMS, ironKnife, "Iron Butcher Knife", List.of(ironKnife),
+        list.add(made(ITEMS, ironKnife, "Iron Butcher Knife", HowToMake.steps("Made by Toolsmiths.", toolsmithTable, ironKnife),
             "Goes on the Butcher's Table.", "Cuts a few slabs before it's spent.", "Buy from a Toolsmith or their NPC."));
-        list.add(info(ITEMS, diamondKnife, "Diamond Butcher Knife", List.of(diamondKnife),
+        list.add(made(ITEMS, diamondKnife, "Diamond Butcher Knife", HowToMake.steps("Made by Toolsmiths.", toolsmithTable, diamondKnife),
             "A cleaver that cuts many more", "slabs before it's spent.", "Buy one from a Toolsmith."));
 
         // ── Information: Harvests ──
@@ -165,8 +167,8 @@ public class FarmersGuideScreen extends JobGuideScreen {
             "Cutting a slab up gives its cuts", "a little more time than it had left."));
         list.add(info(FRESHNESS, chuckSlab, "Lean", List.of(chuckSlab),
             "A fatty slab gives less meat", "and has more fat to trim.", "A lean one is quick work."));
-        list.add(info(FRESHNESS, fridgeIcon, "The Fridge", List.of(fridgeIcon, new ItemStack(Items.COAL), new ItemStack(Items.CHARCOAL)),
-            "Meat keeps longer in it while it", "burns coal or charcoal. It only", "burns while there's meat inside."));
+        list.add(info(FRESHNESS, fridgeIcon, "The Fridge", List.of(fridgeIcon, new ItemStack(Items.COAL), new ItemStack(Items.CHARCOAL), new ItemStack(Items.COAL_BLOCK)),
+            "Meat keeps longer in it while it", "burns coal or charcoal (a Block", "of Coal lasts far longer). It only", "burns while there's meat inside."));
         list.add(info(FRESHNESS, freezerIcon, "The Freezer", List.of(freezerIcon, new ItemStack(Items.ICE), new ItemStack(Items.PACKED_ICE), new ItemStack(Items.BLUE_ICE), new ItemStack(Items.SNOWBALL)),
             "Meat keeps much longer in it", "while it melts any ice or snowballs.", "Packed, Blue and Butcher Shop Ice", "last longest."));
         list.add(info(FRESHNESS, rib, "Dry-Aging", List.of(rib, fridgeIcon),

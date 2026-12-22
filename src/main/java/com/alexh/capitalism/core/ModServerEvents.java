@@ -113,6 +113,21 @@ public class ModServerEvents {
     @SubscribeEvent
     public static void onItemUseStart(LivingEntityUseItemEvent.Start event) {
         if (!(event.getEntity() instanceof Player player) || player.isCreative()) return;
+        // raw fruit and vegetables can't be eaten (FoodNerf.inedible): a Cook makes them into food
+        if (com.alexh.capitalism.occupation.FoodNerf.inedible(event.getItem())) {
+            event.setCanceled(true);
+            if (player instanceof ServerPlayer serverPlayer)
+                serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("You can't eat that raw. A Cook can make something of it.").withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
+        // Cook-made vanilla food made before 0.1.4 was always edible: it stops at your bar's top now, like the rest
+        if (com.alexh.capitalism.occupation.CookMadeFood.isCookMade(event.getItem())) {
+            int cap = player instanceof ServerPlayer serverPlayer ? serverPlayer.getData(ModAttachments.THIRST.get()).foodCap : ClientThirstData.foodCap;
+            if (player.getFoodData().getFoodLevel() >= cap) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         // Remember the food bar before eating, so a big meal can overflow into a Balanced diet's bonus drumstick.
         if (player instanceof ServerPlayer serverPlayer && event.getItem().has(DataComponents.FOOD)) {
             ThirstData eating = serverPlayer.getData(ModAttachments.THIRST.get());
@@ -154,7 +169,7 @@ public class ModServerEvents {
             foodData.foodBeforeEating = -1;
             // Gourmet food: what didn't fit becomes gold drumsticks (half, since it's eaten by hand, not off a plate);
             // with the bar already full it's gold only: a gold rush, not saturation (ThirstData.goldOnlyMeal)
-            if (KitchenRecipes.isGourmet(item)) {
+            if (GourmetFood.givesGold(item)) {
                 GourmetFood.addGold(player, wanted, GourmetFood.Serving.HAND);
                 if (wasFull) foodData.goldOnlyMeal(player.getFoodData(), foodData.saturationBeforeEating);
             }

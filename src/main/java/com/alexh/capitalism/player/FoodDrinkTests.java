@@ -204,7 +204,13 @@ public final class FoodDrinkTests {
         p.getFoodData().setFoodLevel(16);
         ItemStack cookMade = new ItemStack(Items.COOKED_BEEF);
         com.alexh.capitalism.occupation.CookMadeFood.makeCookMade(cookMade);
-        c.check(startsEating(c, p, cookMade), "Cook-made food can be eaten with the bar full (for gold)");
+        c.check(!startsEating(c, p, cookMade), "Cook-made food stops at the bar's top like ordinary food (only full strength, no gold)");
+        p.getFoodData().setFoodLevel(15);
+        c.check(startsEating(c, p, cookMade), "...below it, it can be eaten");
+        p.getFoodData().setFoodLevel(4);
+        c.check(!startsEating(c, p, new ItemStack(Items.CARROT)) && !startsEating(c, p, new ItemStack(Items.DRIED_KELP)), "raw vegetables and Dried Kelp can't be eaten");
+        c.check(!com.alexh.capitalism.occupation.GourmetFood.givesGold(cookMade) && com.alexh.capitalism.occupation.GourmetFood.givesGold(new ItemStack(ModItems.MINERS_CASSEROLE.get())), "Cook-made steak never fills gold drumsticks; a Gourmet dish does");
+        p.getFoodData().setFoodLevel(16);
         c.check(startsEating(c, p, new ItemStack(ModItems.MINERS_CASSEROLE.get())), "a Gourmet dish can be eaten with the bar full");
 
         data.foodCap = 22;

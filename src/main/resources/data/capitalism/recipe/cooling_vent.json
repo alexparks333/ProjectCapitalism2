@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": "minecraft:iron_bars",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    "BBB",
+    "IRI"
+  ],
+  "result": {
+    "id": "capitalism:cooling_vent",
+    "count": 2
+  }
+}

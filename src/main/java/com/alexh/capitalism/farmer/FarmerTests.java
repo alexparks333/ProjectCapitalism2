@@ -492,9 +492,10 @@ public final class FarmerTests {
     private static void freshness(GameTests.Checks c) {
         ServerLevel level = c.level();
         long now = level.getGameTime();
-        c.check(Freshness.shelfLife(MeatCut.PORK_SHOULDER) == 15 * Freshness.MINUTE && Freshness.shelfLife(MeatCut.PORK_HAM) == 20 * Freshness.MINUTE
-            && Freshness.shelfLife(MeatCut.BEEF_RIB) == 25 * Freshness.MINUTE && Freshness.shelfLife(MeatCut.CHICKEN_BREAST) == 10 * Freshness.MINUTE,
-            "shelf lives: 15 / 20 / 25 minutes by rarity, chicken 10");
+        c.check(Freshness.shelfLife(MeatCut.PORK_SHOULDER) == 20 * Freshness.MINUTE && Freshness.shelfLife(MeatCut.PORK_HAM) == 25 * Freshness.MINUTE
+            && Freshness.shelfLife(MeatCut.BEEF_RIB) == 30 * Freshness.MINUTE && Freshness.shelfLife(MeatCut.CHICKEN_BREAST) == 20 * Freshness.MINUTE
+            && Freshness.cutLife(MeatCut.BEEF_RIB) == 35 * Freshness.MINUTE && Freshness.SEARED_LIFE == 50 * Freshness.MINUTE,
+            "shelf lives: 20 / 25 / 30 minutes by rarity, chicken 20; cuts 5 more; seared 50");
         boolean leanOk = true;
         for (int i = 0; i < 200; i++) {
             int lean = Freshness.lean(Freshness.newSlab(MeatCut.BEEF_CHUCK, now, level.getRandom()));
@@ -509,7 +510,7 @@ public final class FarmerTests {
         chuck.set(com.alexh.capitalism.core.ModComponents.LEAN.get(), 69);
         int y69 = Freshness.yield(MeatCut.BEEF_CHUCK, chuck);
         c.check(y85 == 3 && y84 == 2 && y69 == 1, "lean: 85% gives it all, under 85% one less, under 70% two less (" + y85 + ", " + y84 + ", " + y69 + ")");
-        c.check(Freshness.cutRotsAt(now, 1000) == now + 1250, "cuts get a quarter more time");
+        c.check(Freshness.cutRotsAt(now, 1000) == now + 1000 + Freshness.CUT_EXTRA, "cuts get 5 more minutes");
 
         // rotting
         ItemStack old = Freshness.newSlab(MeatCut.BEEF_RIB, now, level.getRandom());
@@ -524,7 +525,7 @@ public final class FarmerTests {
         c.check(Freshness.update(fresh, now, level.getRandom()) == null, "a fresh slab stays as it is");
         ItemStack undated = new ItemStack(MeatCut.MUTTON_RACK.cut(), 2);
         Freshness.update(undated, now, level.getRandom());
-        c.check(Freshness.rotsAt(undated) == now + Math.round(Freshness.shelfLife(MeatCut.MUTTON_RACK) * Freshness.CUT_BONUS), "meat with no timer gets one");
+        c.check(Freshness.rotsAt(undated) == now + Freshness.cutLife(MeatCut.MUTTON_RACK), "meat with no timer gets one");
         c.check(Freshness.update(new ItemStack(Items.BEEF), now, level.getRandom()) == null, "plain meat doesn't rot");
 
         // the Fridge: 2x while it burns coal
@@ -537,12 +538,15 @@ public final class FarmerTests {
         fridge.setItem(ColdStorageBlockEntity.FUEL, new ItemStack(Items.COAL, 2));
         fridge.update(now, level);
         fridge.update(now + 600, level);
-        c.check(Freshness.rotsAt(fridge.getItem(0)) == now + 1300, "a running Fridge: 600 ticks only take 300 off (" + (Freshness.rotsAt(fridge.getItem(0)) - now) + " left of 1000)");
+        c.check(Freshness.rotsAt(fridge.getItem(0)) == now + 1400, "a running Fridge: 600 ticks only take 200 off (" + (Freshness.rotsAt(fridge.getItem(0)) - now) + " left of 1000)");
         c.check(fridge.getItem(ColdStorageBlockEntity.FUEL).getCount() == 1 && fridge.burnLeft() == ColdStorageBlockEntity.FRIDGE_FUEL - 600, "it burns one coal at a time");
         Chill chill = fridge.getItem(0).get(com.alexh.capitalism.core.ModComponents.CHILL.get());
-        c.check(chill != null && chill.slower() == 2 && chill.leftAtNormalRate(now + 600) == 700 && chill.leftAtNormalRate(now + 800) == 600,
-            "meat in a running Fridge shows it's chilled: its time left goes down half as fast");
+        c.check(chill != null && chill.slower() == 3 && chill.leftAtNormalRate(now + 600) == 800 && chill.leftAtNormalRate(now + 900) == 700,
+            "meat in a running Fridge shows it's chilled: its time left goes down a third as fast");
         c.check(!fridge.canPlaceItem(ColdStorageBlockEntity.FUEL, new ItemStack(Items.ICE)), "a Fridge doesn't take ice");
+        c.check(ColdStorageBlockEntity.Kind.FRIDGE.fuel(new ItemStack(Items.COAL)) == 6 * Freshness.MINUTE && ColdStorageBlockEntity.Kind.FRIDGE.fuel(new ItemStack(Items.CHARCOAL)) == 6 * Freshness.MINUTE
+            && ColdStorageBlockEntity.Kind.FRIDGE.fuel(new ItemStack(Items.COAL_BLOCK)) == 9 * 6 * Freshness.MINUTE && fridge.canPlaceItem(ColdStorageBlockEntity.FUEL, new ItemStack(Items.COAL_BLOCK)),
+            "Fridge fuel: coal or charcoal 6 minutes, a Block of Coal 9 times that (54 minutes)");
         level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
 
         // the Freezer: 6x on snowballs (short) or ice (long); without fuel meat rots as normal
@@ -636,8 +640,8 @@ public final class FarmerTests {
         c.check(Freshness.agedLevel(fridge.getItem(0)) == 1, "a cut in a running Fridge is Dry-Aged in time");
         fridge.update(now + Freshness.PRIME_AGED, level);
         c.check(Freshness.agedLevel(fridge.getItem(0)) == 2, "...and Prime Dry-Aged after longer");
-        c.check(Freshness.canReachPrime(MeatCut.BEEF_RIB) && Freshness.canReachPrime(MeatCut.BEEF_ROUND) && !Freshness.canReachPrime(MeatCut.BEEF_CHUCK)
-            && !Freshness.canReachPrime(MeatCut.CHICKEN_BREAST), "only uncommon and rare cuts (not common ones or chicken) last long enough to go Prime");
+        c.check(Freshness.canReachPrime(MeatCut.BEEF_RIB) && Freshness.canReachPrime(MeatCut.BEEF_ROUND) && Freshness.canReachPrime(MeatCut.BEEF_CHUCK)
+            && Freshness.canReachPrime(MeatCut.CHICKEN_BREAST), "with the Fridge at 3x every cut (chicken and common ones too) lasts long enough to go Prime");
         level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(at, ModBlocks.FREEZER.get().defaultBlockState());
         ColdStorageBlockEntity freezer = (ColdStorageBlockEntity) level.getBlockEntity(at);

@@ -84,7 +84,11 @@ public final class GameTests {
         com.alexh.capitalism.event.BossFighterTests.init();
     }
 
+    // gradlew runGameTestServer -Ptests=card_box: only the tests whose names start with that (several: comma-separated)
+    private static final String ONLY = System.getProperty("capitalism.tests", "");
+
     public static void register(String name, Consumer<Checks> body) {
+        if (!ONLY.isBlank() && java.util.Arrays.stream(ONLY.split(",")).noneMatch(p -> name.startsWith(p.trim()))) return;
         TEST_FUNCTIONS.register(name, () -> helper -> {
             // every test starts on an ordinary day (Tuesday, Spring 2, noon: no festival), so festivals don't touch prices
             com.alexh.capitalism.calendar.Calendar.setClock(helper.getLevel(), com.alexh.capitalism.calendar.Calendar.DAY_TICKS + 6000L);

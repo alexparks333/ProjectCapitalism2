@@ -118,7 +118,8 @@ public final class NpcShops {
     public static final String ISLAND_CARDS = "island_cards";
     // a booster box: 12 packs, for 12 packs' price (cards/CardItems.Box). Fair prices in nuggets, x1.5 at Shellby's: a pack
     // costs 5 gold (a box 60), an End Stone pack 6 (a box 72)
-    private static final long PACK = 30, PACK_END = 36, BOX = PACK * com.alexh.capitalism.cards.CardItems.BOX_PACKS,
+    // fair prices (the shop adds 50%): a pack 6 gold, an End Stone pack 7
+    private static final long PACK = 36, PACK_END = 42, BOX = PACK * com.alexh.capitalism.cards.CardItems.BOX_PACKS,
         BOX_END = PACK_END * com.alexh.capitalism.cards.CardItems.BOX_PACKS;
     // a day's stock for the whole server (NpcStock.daily: Shellby restocks once a calendar day): 12 packs and 1 box of each set
     private static final List<Section> ISLAND_CARDS_STOCK = List.of(new Section("Booster Packs", List.of(

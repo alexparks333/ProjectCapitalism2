@@ -213,6 +213,11 @@ public class ModBlocks {
         com.alexh.capitalism.block.OsmosisMachineBlock::new, props -> props.mapColor(MapColor.METAL).strength(3.0F).sound(SoundType.METAL)
             .requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(com.alexh.capitalism.block.OsmosisMachineBlock.LIT) ? 7 : 0));
     // The Lava Creator: Blaze Powder + water -> Refined Buckets of Lava (any smith can make one)
+    // The Cooling Vent (Decorations.md > Cooling Vent): a data center's rooftop vent. Does nothing but pollute: it belches
+    // smoke and hums, hisses and clanks (decor/CoolingVentBlock)
+    public static final DeferredBlock<com.alexh.capitalism.decor.CoolingVentBlock> COOLING_VENT = BLOCKS.registerBlock("cooling_vent",
+        com.alexh.capitalism.decor.CoolingVentBlock::new, props -> props.mapColor(MapColor.METAL).strength(2.5F).sound(SoundType.METAL)
+            .requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredBlock<LavaCreatorBlock> LAVA_CREATOR = BLOCKS.registerBlock("lava_creator",
         LavaCreatorBlock::new, props -> props
             .mapColor(MapColor.COLOR_BLACK)

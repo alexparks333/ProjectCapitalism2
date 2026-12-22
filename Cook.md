@@ -23,7 +23,7 @@ Everything the **Cook** job has: the kitchen (Sushi Table, Cooking Table, Oven, 
 - A Cook can eat raw food only with **Iron Stomach** (Zombie's Hangover Cure, a Bartender drink).
 
 ## The Cook job
-- **Pro: Cook-made vanilla food.** Ordinary food a Cook makes is **Gourmet**: anything cooked in **a Cook's own Furnace, Smoker or Blast Furnace** (the one they placed, while they're online) is Gourmet **right in the output slot**; cooked food a Cook takes out of anyone's furnace (click or shift-click) becomes Gourmet; and so does food they craft (bread, pumpkin pie, stews, cookies...). A furnace's new food always matches what's already in its output slot so it never stalls (ordinary porkchops already sitting there? it keeps making ordinary ones until they're taken out). It **escapes the food debuff** (full vanilla hunger and saturation: a Cook's Cooked Porkchop fills 4 drumsticks, not 2), shows **★ Gourmet**, and overflows into gold drumsticks like other Gourmet food. It doesn't stack with ordinary food of the same kind. In your inventory it has a **tiny gold "G"** in the bottom-left corner of its icon. Food pulled out by a hopper isn't Cook-made (nobody took it). **Dried Kelp is never Cook-made** (eaten in 0.8 s, it could be chain-eaten on a full bar for endless fast healing). Code: `occupation/CookMadeFood`, `mixin/AbstractFurnaceBlockEntityMixin` (the furnace itself), `mixin/AbstractFurnaceMenuMixin` (shift-click), `mixin/ItemMixin` (click, crafting), `FoodNerf.fullFood`.
+- **Pro: Cook-made vanilla food.** Ordinary food a Cook makes is **Gourmet**: anything cooked in **a Cook's own Furnace, Smoker or Blast Furnace** (the one they placed, while they're online) is Gourmet **right in the output slot**; cooked food a Cook takes out of anyone's furnace (click or shift-click) becomes Gourmet; and so does food they craft (bread, pumpkin pie, stews, cookies...). A furnace's new food always matches what's already in its output slot so it never stalls (ordinary porkchops already sitting there? it keeps making ordinary ones until they're taken out). It **escapes the food debuff** (full vanilla hunger and saturation: a Cook's Cooked Porkchop fills 4 drumsticks, not 2), shows **★ Gourmet**, but (0.1.4) **never fills the gold drumsticks**: it stops at your bar's top like ordinary food, by hand or off a plate (`GourmetFood.givesGold`). Only the real dishes (Oven meals, sushi, Cooking Table dishes, seared cuts) fill gold. It doesn't stack with ordinary food of the same kind. In your inventory it has a **tiny gold "G"** in the bottom-left corner of its icon. Food pulled out by a hopper isn't Cook-made (nobody took it). **Dried Kelp is never Cook-made** (eaten in 0.8 s, it could be chain-eaten on a full bar for endless fast healing). Code: `occupation/CookMadeFood`, `mixin/AbstractFurnaceBlockEntityMixin` (the furnace itself), `mixin/AbstractFurnaceMenuMixin` (shift-click), `mixin/ItemMixin` (click, crafting), `FoodNerf.fullFood`.
 - **Pro:** makes Gourmet food (sushi at the Sushi Table, baked meals from the Cooking Table + Oven), which escapes the food debuff and feeds the golden food bar (see below).
 - **Decided:** Gourmet / Cook-made meals keep their FULL hidden saturation (or more), so they keep you full much longer. Normal food has its saturation cut along with its hunger points (see below). That difference is a big part of why people buy from Cooks.
 - **Con:** can't eat raw meat or fish: raw beef, porkchop, chicken, mutton, rabbit, cod, salmon, tropical fish, pufferfish, rotten flesh, spider eye. Trying says "You're a Cook: you won't eat that raw!" (creative ignores it). List: `JobEvents.RAW`.
@@ -188,16 +188,16 @@ In the Cook's Guide under Accessories. The NPC Cook sells it too (`NPCs.md`). A 
 (`training_feed_from_rotten_meat.json`).
 
 ## Fridge and Freezer
-Cooks (and Farmers) make them: they keep Meat Slabs and fine cuts fresh 2x / 6x longer while they have fuel (coal /
+Cooks (and Farmers) make them: they keep Meat Slabs and fine cuts fresh 3x / 6x longer while they have fuel (coal /
 charcoal; ice / snowballs). See `Farmer.md` > Freshness. In the Cook's Guide: Kitchen > Blocks (Fridge, Freezer) and
 Accessories (fine cuts, Rotten Meat).
 
 ## Dry-aging (`farmer/Freshness`, `ColdStorageBlockEntity`)
 A fine cut kept in a **running Fridge** (not a Freezer: freezing stops it) ages (`ModComponents.AGING`, ticks of
 running-Fridge time): **Dry-Aged** after 20 minutes (`DRY_AGED`), **Prime Dry-Aged** after 40 (`PRIME_AGED`; 8 coal). It keeps
-rotting the whole time (slower, as in any Fridge), so aging is a gamble. A cut lasts 1.25x its slab, twice that in a running Fridge:
-common cuts 37.5 min, uncommon 50, rare 62.5, chicken 25; so only **uncommon and rare cuts can go Prime**
-(`Freshness.canReachPrime`), and then with 5-11 minutes left to sear them. The tooltip shows "Dry-aging: 45%", then
+rotting the whole time (slower, as in any Fridge), so aging is a gamble. A cut lasts its slab's time plus 5 minutes, three times that in a running Fridge:
+common cuts and chicken 75 min, uncommon 90, rare 105; so **every cut can go Prime**
+(`Freshness.canReachPrime`), with 35-65 minutes left to sear them. The tooltip shows "Dry-aging: 45%", then
 "★ Dry-Aged (Prime: 30%)", then "★★ Prime Dry-Aged"; taken out, it stays aged. Aged cuts sear into better steaks.
 
 ## The Grill (`farmer/GrillBlock`, `GrillBlockEntity`, `GrillMenu`, `Sear`, `client/GrillScreen`, `client/SearGame`)
@@ -220,7 +220,7 @@ Sear! puts every cut in the slots on the grill (one steak of heat each, as far a
   `tools/make_grill_textures.ps1`, which also draws the Grill block). Its icon has its **doneness letters** in the
   top-left corner (R, MR, M, MW, WD; RAW in red; gold when it's cooked just right; `ClientModEvents`, an item
   decoration). Tooltip: its doneness ("★ Perfectly Cooked" for Medium Rare; chicken: Well Done) and its aging. It's
-  **Cook-made**: Gourmet, gold drumsticks, plates.
+  **Cook-made**: Gourmet (full strength), plates; no gold drumsticks.
 - **Why cook it well** (`Sear.food`): the better it's cooked the more it fills, so the more gold it gives (and more off a
   plate). Base: beef / pork 8, mutton 7, chicken / rabbit 6, + the cut's rarity; then **Medium Rare +4** (and more
   saturation), Rare / Medium +2, Medium Well +1, Well Done +0 (chicken: Well Done +4, the only safe way); **Dry-Aged

@@ -35,6 +35,12 @@ public final class GourmetFood {
     private GourmetFood() {
     }
 
+    // Does this fill the gold drumsticks? The Cook's real dishes do (Oven meals, sushi, Cooking Table dishes, seared cuts);
+    // vanilla food a Cook made (cooked meat, bread...: CookMadeFood) doesn't: it's only full strength, up to the normal top
+    public static boolean givesGold(ItemStack stack) {
+        return com.alexh.capitalism.block.KitchenRecipes.isGourmet(stack) && !CookMadeFood.isCookMade(stack);
+    }
+
     public static double multiplier(Serving serving) {
         return switch (serving) {
             case HAND -> CapitalismConfig.GOURMET_GOLD_HAND.get();
@@ -65,6 +71,12 @@ public final class GourmetFood {
         if (food == null) return false;
         ThirstData data = player.getData(ModAttachments.THIRST.get());
         int before = player.getFoodData().getFoodLevel();
+        boolean fillsGold = givesGold(serving);
+        // Cook-made vanilla food (a plated steak): only up to the bar's top, no gold
+        if (!fillsGold && before >= data.foodCap) {
+            player.sendOverlayMessage(Component.literal("You're full.").withStyle(ChatFormatting.GOLD));
+            return false;
+        }
         int goldBefore = data.getGoldFood();
         float saturationBefore = player.getFoodData().getSaturationLevel();
         int wanted = before + food.nutrition();
@@ -80,9 +92,11 @@ public final class GourmetFood {
             if (!player.getInventory().add(bowl)) player.drop(bowl, false, Prediction.SERVER_ONLY);
         }
         data.fillBonusFood(player.getFoodData(), wanted);
-        addGold(player, wanted, plate);
-        // the bar was already full: gold only, so a gold rush instead of saturation
-        if (before >= data.foodCap) data.goldOnlyMeal(player.getFoodData(), saturationBefore);
+        if (fillsGold) {
+            addGold(player, wanted, plate);
+            // the bar was already full: gold only, so a gold rush instead of saturation
+            if (before >= data.foodCap) data.goldOnlyMeal(player.getFoodData(), saturationBefore);
+        }
         WellnessEvents.recordMeal(player, serving);
 
         // Make it feel like a meal: crumbs at the mouth, crunching, a happy burp, and what you got

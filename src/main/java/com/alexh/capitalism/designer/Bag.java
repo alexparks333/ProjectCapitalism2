@@ -58,13 +58,14 @@ public enum Bag implements Design {
     // the Traveler's Bag: NOT a Designer's design (only the Traveling Merchant sells it, so it's left out of Design.all):
     // 6 slots of anything, opening out to 12 far from town (designer/TravelersBag)
     TRAVELERS_BAG("Traveler's Bag", Line.UTILITY, ModItems.TRAVELERS_BAG, List.of(group(TravelersBag.FAR_SLOTS, Holds.ANYTHING)), List.of()),
-    // trading cards only, one a slot: 25 of them (cards/CardItems.Card; not packs, boxes or anything else)
+    // trading cards only, up to 3 of the same card a slot (as many as a deck may hold): 25 slots (cards/CardItems.Card; not packs, boxes or anything else)
     DECK_BOX_BAG("Deck Box Bag", Line.UTILITY, ModItems.DECK_BOX_BAG, List.of(group(25, Holds.TRADING_CARDS)),
         List.of(ModItems.SILK_PATCH, ModItems.CARD_PATCH, ModItems.CARD_PATCH, ModItems.CARD_PATCH, ModItems.GOLD_TRIM_PATCH));
 
-    // its slots hold one item each (the Deck Box Bag: one card a slot)
-    public boolean onePerSlot() {
-        return this == DECK_BOX_BAG;
+    // how many fit in one of its slots, 0 = the item's own stack size (the Deck Box Bag: 3 of the same card, as many as a
+    // deck may hold, cards/CardGame.MAX_COPIES; a numbered card never stacks anyway)
+    public int perSlot() {
+        return this == DECK_BOX_BAG ? com.alexh.capitalism.cards.CardGame.MAX_COPIES : 0;
     }
 
     // How many times slower meat rots in a bag (the Freezer Sling: like a Freezer), 1 for an ordinary bag
@@ -185,12 +186,19 @@ public enum Bag implements Design {
         return String.join(", ", parts);
     }
 
-    // Can this go in that slot of the bag? Never another bag, a shulker box or a bundle (no bags in bags for endless space)
+    // Can this go in that slot of the bag? Never another bag, a shulker box or a bundle (no bags in bags for endless space),
+    // nor anything with items packed inside it. An EMPTY furnace, chest, barrel, hopper... fits: vanilla gives all of those
+    // an empty `container` component, so only a container that holds something is turned away.
     public boolean fits(int slot, ItemStack stack) {
         Holds holds = this.holds(slot);
         if (holds == null || stack.isEmpty() || of(stack) != null || stack.is(ItemTags.SHULKER_BOXES) || stack.is(ItemTags.BUNDLES)
-            || stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS)) return false;
+            || holdsItems(stack) || stack.has(DataComponents.BUNDLE_CONTENTS)) return false;
         return holds.test.test(stack);
+    }
+
+    private static boolean holdsItems(ItemStack stack) {
+        var contents = stack.get(DataComponents.CONTAINER);
+        return contents != null && contents.nonEmptyItems().iterator().hasNext();
     }
 
     // Does it fit anywhere in the bag (shift-clicking into it)?

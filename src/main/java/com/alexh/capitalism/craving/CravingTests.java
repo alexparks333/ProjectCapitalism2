@@ -105,8 +105,8 @@ public final class CravingTests {
         c.check(Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(rib) && f.doneness() == prime)
             && Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(rib) && f.doneness() == dry), "Dry-Aged and Prime Beef Rib can be craved");
         String chuck = BuiltInRegistries.ITEM.getKey(ModItems.SEARED_CUTS.get(MeatCut.BEEF_CHUCK).get()).toString();
-        c.check(Cravings.foods().stream().noneMatch(f -> f.item().toString().equals(chuck) && f.doneness() == prime)
-            && Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(chuck) && f.doneness() == dry), "no Prime chuck craving (it spoils before it gets there), Dry-Aged yes");
+        c.check(Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(chuck) && f.doneness() == prime)
+            && Cravings.foods().stream().anyMatch(f -> f.item().toString().equals(chuck) && f.doneness() == dry), "Prime and Dry-Aged chuck can be craved (0.1.4: every cut lasts long enough to reach Prime in a Fridge)");
         c.check(Cravings.name(rib, prime).getString().startsWith("Prime Dry-Aged Medium Rare "), "a Prime craving says so (" + Cravings.name(rib, prime).getString() + ")");
         ItemStack primeSteak = mediumRare.copy();
         primeSteak.set(ModComponents.SEAR.get(), new Sear(Sear.Doneness.MEDIUM_RARE.ordinal(), 2));

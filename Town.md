@@ -161,7 +161,7 @@ How the server's game begins. Saved with the world, so a server restart keeps it
 - **Placing him:** `/admin npc travelingmerchant` (ops): exactly where you stand, facing your way, the wagon to his left.
   `/admin npc travelingmerchant remove`, `arrive` (his visit starts now: fresh wares), `leave` (today's visit ends),
   `status` (in town, or how many days until he's due).
-- **When:** once every **8-14 days** (random, `MIN/MAX_DAYS_AWAY`), for **one whole day** (until dawn), and **always on Founders' Day** (an extra visit; his next usual one stays booked). The rest of the
+- **When:** once every **1-4 days** (random, `MIN/MAX_DAYS_AWAY`), for **one whole day** (until dawn), and **always on Founders' Day** (an extra visit; his next usual one stays booked). The rest of the
   time he and his wagon are gone (invisible, can't be touched). **Nobody is told** when he rolls in or
   leaves (that's what the Traveler's Lantern is for). The schedule and today's wares are saved with the world.
 - **His wares:** a fresh pick every visit from `POOL`, each on its own chance, **5-8 of them**, **one of each (a few things two), shared

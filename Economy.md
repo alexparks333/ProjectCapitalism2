@@ -49,7 +49,7 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 | Command | What it does |
 |---|---|
 | `/balance` | How much gold you're carrying, plus all your storage (Ender Chest, Investment Chest, owned containers, Shopfront earnings: the leaderboard's count) |
-| `/price` | What the Banker pays for the item in your hand, per unit ("4 Lapis Lazuli for 1 gold nugget") |
+| `/price` | What the Banker pays for the item in your hand, per unit ("4 Lapis Lazuli for 1 gold nugget"). On a trading card: what Shellby pays at the Card Shop, its rarity and serial tier (/25 /10 /5 1/1) counted (`BankerEvents.cardPriceMessage`, `cards/CardSellBack`) |
 | `/toggle leaderboard` | Hide or show the Gold Leaderboard sidebar on your own screen (client side, remembered in `config/capitalism-client-leaderboard.txt`; a Blood Moon's kill board still shows) |
 | `/pay <player> <amount>` | Hand gold from your inventory to an online player |
 | `/pay death [gold]` | Pay your death tax: all of it, or part (`Insurance.md`) |

@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 // The Fridge and the Freezer (Farmer.md > Freshness): a chest (SLOTS) with a fuel slot. While it burns fuel, meat in it
-// (Freshness) rots SLOWER times slower: the Fridge 2x (coal or charcoal, FRIDGE_FUEL each), the Freezer 6x (an Ice
+// (Freshness) rots SLOWER times slower: the Fridge 3x (coal or charcoal FRIDGE_FUEL each, a Block of Coal 9 times that), the Freezer 6x (an Ice
 // block ICE_FUEL, a Snowball only SNOWBALL_FUEL). It only burns while there's meat in it to keep. Every second it
 // works out how much of the time since it last looked was powered (pulling in more fuel as it needs it, so time it
 // spent unloaded counts the same) and pushes its meat's rot time back by that much, less the slowed-down share. Out of
@@ -27,7 +27,10 @@ public class ColdStorageBlockEntity extends DesignerBlockEntity {
     public static final int SLOTS = 27;
     public static final int FUEL = SLOTS;
     public static final int SIZE = SLOTS + 1;
-    public static final int FRIDGE_FUEL = 5 * Freshness.MINUTE;
+    // coal or charcoal: 6 minutes each
+    public static final int FRIDGE_FUEL = 6 * Freshness.MINUTE;
+    // a Block of Coal is 9 coal: 9 times as long (54 minutes)
+    public static final int COAL_BLOCK_FUEL = 9 * FRIDGE_FUEL;
     public static final int ICE_FUEL = 5 * Freshness.MINUTE;
     // Packed Ice and Blue Ice work too, and last longer (they take 9 of the one before to make)
     public static final int PACKED_ICE_FUEL = 3 * ICE_FUEL;
@@ -37,7 +40,7 @@ public class ColdStorageBlockEntity extends DesignerBlockEntity {
     public static final int SNOWBALL_FUEL = 30 * 20;
 
     public enum Kind {
-        FRIDGE("Fridge", 2),
+        FRIDGE("Fridge", 3),
         FREEZER("Freezer", 6);
 
         public final String title;
@@ -51,7 +54,7 @@ public class ColdStorageBlockEntity extends DesignerBlockEntity {
         // How long one of this fuel runs it, in ticks (0: not its fuel)
         public int fuel(ItemStack stack) {
             return switch (this) {
-                case FRIDGE -> stack.is(Items.COAL) || stack.is(Items.CHARCOAL) ? FRIDGE_FUEL : 0;
+                case FRIDGE -> stack.is(Items.COAL) || stack.is(Items.CHARCOAL) ? FRIDGE_FUEL : stack.is(Items.COAL_BLOCK) ? COAL_BLOCK_FUEL : 0;
                 case FREEZER -> stack.is(Items.ICE) ? ICE_FUEL : stack.is(Items.PACKED_ICE) ? PACKED_ICE_FUEL
                     : stack.is(Items.BLUE_ICE) ? BLUE_ICE_FUEL : stack.is(com.alexh.capitalism.core.ModItems.BUTCHER_SHOP_ICE.get()) ? BUTCHER_ICE_FUEL
                     : stack.is(Items.SNOWBALL) ? SNOWBALL_FUEL : 0;

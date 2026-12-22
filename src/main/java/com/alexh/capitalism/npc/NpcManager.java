@@ -37,7 +37,7 @@ import java.util.UUID;
 //  - no player with that job online: its NPC should be standing at the spot;
 //  - a player with that job is online: the NPC stays LEAVE_AFTER_TICKS (10 minutes) from when they came online, then
 //    leaves; it comes back once the last of them logs out. EXCEPT on the days it comes to town anyway: each job's NPC
-//    has its own 35% chance every day (inTownToday) of staying all day, competing with the players.
+//    has its own 20% chance every day (inTownToday) of staying all day, competing with the players.
 // Only spots in loaded chunks are touched (an NPC in an unloaded chunk is dealt with when the chunk loads, and the NPC
 // also checks itself, see JobNpc.tick). Admin commands: /admin npc setspot <job>, /admin npc removespot <job>, /admin npc list.
 // The Shopkeepers (Shopkeeper: the Boat Master, Boats.md, and the Butcher, NPCs.md) use the same spots and commands
@@ -72,9 +72,11 @@ public final class NpcManager {
         return since == null || server.getTickCount() - since < LEAVE_AFTER_TICKS || inTownToday(server, job);
     }
 
-    // Each job's NPC has its own DAILY_CHANCE (35%) of coming to town for the whole day even while players with its
+    // Each job's NPC has its own DAILY_CHANCE (20%) of coming to town for the whole day even while players with its
     // job are online: a bit of competition for them. The same answer all day (seeded by the world, the day and the job).
-    public static final float DAILY_CHANCE = 0.35F;
+    public static final float DAILY_CHANCE = 0.20F;
+    // the Butcher comes to town on this share of days (his own: job NPCs went to 20%, he stayed at 35%)
+    public static final float BUTCHER_CHANCE = 0.35F;
 
     public static boolean inTownToday(MinecraftServer server, Job job) {
         long day = com.alexh.capitalism.calendar.Calendar.date(server.overworld()).index();
@@ -96,14 +98,14 @@ public final class NpcManager {
         return worldSeed ^ (day * 0x9E3779B97F4A7C15L) ^ ((long) name.hashCode() * 0xC2B2AE3D27D4EB4FL);
     }
 
-    // Is this Shopkeeper in town today? The Boat Master always is; the Butcher comes on DAILY_CHANCE of days, like a job's NPC
+    // Is this Shopkeeper in town today? The Boat Master always is; the Butcher comes on BUTCHER_CHANCE of days (35%)
     public static boolean shopkeeperInTown(MinecraftServer server, String key) {
         if (!NpcShops.BUTCHER.equals(key)) return true;
         return butcherInTownOn(server.overworld().getSeed(), com.alexh.capitalism.calendar.Calendar.date(server.overworld()).index());
     }
 
     public static boolean butcherInTownOn(long worldSeed, long day) {
-        return new java.util.Random(dailySeed(worldSeed, day, NpcShops.BUTCHER)).nextFloat() < DAILY_CHANCE;
+        return new java.util.Random(dailySeed(worldSeed, day, NpcShops.BUTCHER)).nextFloat() < BUTCHER_CHANCE;
     }
 
     // Asked by each NPC now and then: is it still the one for its job's spot?

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "capitalism:block/cooling_vent_side",
+    "side": "capitalism:block/cooling_vent_side",
+    "top": "capitalism:block/cooling_vent_top",
+    "base": "capitalism:block/cooling_vent_base"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0], "to": [16, 3, 16],
+      "faces": {
+        "down": {"texture": "#base", "cullface": "down"},
+        "up": {"texture": "#base"},
+        "north": {"uv": [0, 13, 16, 16], "texture": "#base", "cullface": "north"},
+        "south": {"uv": [0, 13, 16, 16], "texture": "#base", "cullface": "south"},
+        "west": {"uv": [0, 13, 16, 16], "texture": "#base", "cullface": "west"},
+        "east": {"uv": [0, 13, 16, 16], "texture": "#base", "cullface": "east"}
+      }
+    },
+    {
+      "from": [2, 3, 2], "to": [14, 11, 14],
+      "faces": {
+        "up": {"texture": "#top"},
+        "north": {"uv": [2, 5, 14, 13], "texture": "#side"},
+        "south": {"uv": [2, 5, 14, 13], "texture": "#side"},
+        "west": {"uv": [2, 5, 14, 13], "texture": "#side"},
+        "east": {"uv": [2, 5, 14, 13], "texture": "#side"}
+      }
+    }
+  ]
+}

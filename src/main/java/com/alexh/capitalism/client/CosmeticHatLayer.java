@@ -58,7 +58,9 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
         // the body; its hood (GHOST_HOOD, drawn along with it) sits on the head and turns and nods with it
         GHOST_SHEET(ModItems.GHOST_SHEET), GHOST_HOOD(ModItems.GHOST_SHEET),
         // the Sand Crab's Crab Eyes (Friendsville.md): drawn at full brightness, so they glow in the dark
-        CRAB_EYES(ModItems.CRAB_EYES);
+        CRAB_EYES(ModItems.CRAB_EYES),
+        // the Designer's Noise-Cancelling Headphones (designer/Headphones)
+        HEADPHONES(ModItems.NOISE_CANCELLING_HEADPHONES);
 
         final Supplier<? extends Item> item;
         public final ModelLayerLocation layer;
@@ -182,6 +184,20 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
                     k.line(BRASS, side * 1.8, -9.0, -1.6, side * 3.0, -15.2, -2.4, 1.1);
                     k.box(FIRE, side * 3.0 - 1.4, -17.6, -3.8, 2.8, 2.8, 2.8);
                     k.box(BLACK, side * 3.0 - 0.3, -17.2, -3.9, 0.6, 2.0, 0.15);
+                }
+            }
+            case HEADPHONES -> {
+                // a glossy black band over the top of the head, down each side to a big padded ear cup; a gold ring
+                // round each cup (they're luxury), soft leather cushions against the ears
+                k.box(BLACK, -4.6, -9.1, -1.0, 9.2, 0.8, 2.0);            // the band over the top
+                k.box(LEATHER, -3.4, -8.4, -0.8, 6.8, 0.25, 1.6);          // its padding underneath
+                for (int side = -1; side <= 1; side += 2) {
+                    double out = side < 0 ? -5.4 : 4.6;
+                    k.box(BLACK, side < 0 ? -5.4 : 4.6, -8.9, -0.7, 0.8, 3.6, 1.4);   // the arm down to the cup
+                    k.box(BLACK, side < 0 ? -6.0 : 4.6, -5.8, -2.2, 1.4, 4.6, 4.4);   // the ear cup
+                    k.box(GOLD, side < 0 ? -6.1 : 5.9, -5.0, -1.4, 0.2, 3.0, 2.8);     // its gold ring
+                    k.box(LEATHER, side < 0 ? -4.6 : 4.2, -5.5, -1.9, 0.4, 4.0, 3.8);  // the cushion on the ear
+                    k.box(STEEL, out + (side < 0 ? 0.1 : 0.2), -9.3, -0.4, 0.5, 0.5, 0.8); // the slider joint
                 }
             }
         }

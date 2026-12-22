@@ -94,11 +94,12 @@ public class BagSlot extends Slot {
         if (this.y != y) ((com.alexh.capitalism.mixin.SlotAccessor) this).capitalism$setY(y);
     }
 
-    // the Deck Box Bag holds one card a slot (25 cards)
+    // the Deck Box Bag holds up to 3 of the same card a slot
     @Override
     public int getMaxStackSize(ItemStack stack) {
         Bag bag = Bags.worn(this.player);
-        return bag != null && bag.onePerSlot() ? 1 : super.getMaxStackSize(stack);
+        int limit = bag == null ? 0 : bag.perSlot();
+        return limit > 0 ? Math.min(limit, super.getMaxStackSize(stack)) : super.getMaxStackSize(stack);
     }
 
     @Override

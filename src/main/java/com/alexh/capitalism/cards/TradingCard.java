@@ -374,8 +374,8 @@ public enum TradingCard {
         // in a set with none of them, their share is a Rare)
         private static final float[][] SLOTS = {
             {0.70F, 0.30F, 0, 0, 0, 0},
-            {0.55F, 0.35F, 0.10F, 0, 0, 0},
-            {0.38F, 0.40F, 0.20F, 0.02F, 0, 0},
+            {0.55F, 0.35F, 0.095F, 0.005F, 0, 0},
+            {0.38F, 0.40F, 0.21F, 0.01F, 0, 0},
             {0.149F, 0.40F, 0.40F, 0.04F, 0.01F, 0.001F},
         };
 
@@ -431,7 +431,7 @@ public enum TradingCard {
         }
 
         // One pack's cards, in slot order (they're revealed in order: the last slot's the "hit"), no card twice in a
-        // pack. Four to a pack, each slot by SLOTS: 1 Common or Uncommon; 2 up to Rare; 3 up to Epic (2%); 4 anything, Secret Rare 1%.
+        // pack. Four to a pack, each slot by SLOTS: 1 Common or Uncommon; 2 up to Epic (0.5%); 3 up to Epic (1%); 4 anything (Epic 4%, Secret Rare 1%).
         public List<TradingCard> roll(RandomSource random) {
             return this.roll(random, 1);
         }

@@ -111,6 +111,8 @@ public class BankerEvents {
     // /price: what the Banker pays for the item in your main hand, per unit ("4 Lapis Lazuli for 1 gold nugget")
     public static net.minecraft.network.chat.MutableComponent priceMessage(ItemStack held) {
         if (held.isEmpty()) return EconomyCommands.tag("Price").append(EconomyCommands.text("Hold an item to see what the Banker pays for it."));
+        // trading cards: the Banker doesn't buy them, so what Shellby pays at the Card Shop (its rarity and serial tier counted)
+        if (held.getItem() instanceof com.alexh.capitalism.cards.CardItems.Card card) return cardPriceMessage(held, card);
         Price price = priceOf(held);
         String itemName = held.getItem().getName(held).getString();
         if (price == null || price.nuggets() <= 0) {
@@ -118,6 +120,20 @@ public class BankerEvents {
         }
         return EconomyCommands.tag("Price").append(EconomyCommands.gold(price.per() + " " + itemName))
             .append(EconomyCommands.text(" for ")).append(EconomyCommands.gold(GoldMoney.format(price.nuggets())));
+    }
+
+    // "/price" on a card: "Shellby pays 150 gold for Creeper (Epic, Diamond 3/10) at the Card Shop" (and the stack's total)
+    private static net.minecraft.network.chat.MutableComponent cardPriceMessage(ItemStack held, com.alexh.capitalism.cards.CardItems.Card card) {
+        com.alexh.capitalism.cards.Serial serial = com.alexh.capitalism.cards.SerialPool.of(held);
+        long total = com.alexh.capitalism.cards.CardSellBack.value(held);
+        long each = total / Math.max(1, held.getCount());
+        String what = card.card.rarity().title + (serial != null ? ", " + serial.name() + " " + serial.label() : "");
+        var message = EconomyCommands.tag("Price").append(EconomyCommands.text("Shellby pays "))
+            .append(EconomyCommands.gold(GoldMoney.format(each)))
+            .append(EconomyCommands.text(" for " + held.getItem().getName(held).getString() + " (" + what + ")"));
+        if (held.getCount() > 1) message.append(EconomyCommands.text(", ")).append(EconomyCommands.gold(GoldMoney.format(total)))
+            .append(EconomyCommands.text(" for all " + held.getCount()));
+        return message.append(EconomyCommands.text(" at the Card Shop in Friendsville. The Banker doesn't buy cards."));
     }
 
     // What the Banker pays for this stack: its item's price, except Grandpa Phoenix's Firebird Sword and Firebird Bow (a

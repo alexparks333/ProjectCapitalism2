@@ -80,6 +80,11 @@ public class ModBlockEntities {
         BLOCK_ENTITIES.register("advanced_osmosis_machine", () ->
             new BlockEntityType<>(com.alexh.capitalism.block.OsmosisMachineBlock.Machine::new, ModBlocks.OSMOSIS_MACHINE.get()));
 
+    // the Cooling Vent: only so each vent can puff its smog on the client every few ticks (decor/CoolingVentBlock)
+    public static final Supplier<BlockEntityType<com.alexh.capitalism.decor.CoolingVentBlock.Vent>> COOLING_VENT =
+        BLOCK_ENTITIES.register("cooling_vent", () ->
+            new BlockEntityType<>(com.alexh.capitalism.decor.CoolingVentBlock.Vent::new, ModBlocks.COOLING_VENT.get()));
+
     public static final Supplier<BlockEntityType<LavaCreatorBlockEntity>> LAVA_CREATOR =
         BLOCK_ENTITIES.register("lava_creator", () ->
             new BlockEntityType<>(LavaCreatorBlockEntity::new, ModBlocks.LAVA_CREATOR.get()));

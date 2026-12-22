@@ -57,6 +57,7 @@ runs {
     gameTestServer {
         systemProperty 'forge.enabledGameTestNamespaces', mod_id
         systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        if (project.findProperty('tests')) systemProperty 'capitalism.tests', project.findProperty('tests')
     }
 }
 

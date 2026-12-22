@@ -75,14 +75,24 @@ public class FoodNerf {
         return table().keySet();
     }
 
-    // A vanilla food's full (un-nerfed) food values, for Cook-made food (CookMadeFood); null if it isn't a nerfed food
+    // A vanilla food's full (un-nerfed) food values, for Cook-made food (CookMadeFood); null if it isn't a nerfed food.
+    // Not always edible: Cook-made vanilla food is only full strength, it stops at your bar's top and never fills the gold
+    // drumsticks (only the Cook's real dishes do: Oven meals, sushi, seared cuts...; GourmetFood.givesGold)
     public static @Nullable FoodProperties fullFood(Item item) {
         int[] points = table().get(item);
         FoodProperties nerfed = item.components().get(DataComponents.FOOD);
         if (points == null || nerfed == null || points[1] <= 0) return null;
         float scale = points[1] / (float) points[0];
-        // always edible: Cook-made food is Gourmet, so with the bar full it still fills the gold drumsticks
-        return new FoodProperties(points[0], nerfed.saturation() / scale, true);
+        return new FoodProperties(points[0], nerfed.saturation() / scale, nerfed.canAlwaysEat());
+    }
+
+    // Raw fruit and vegetables (and Dried Kelp) can't be eaten: your fruit and vegetables come from a Cook's dishes.
+    // They still plant, feed animals, compost and go into recipes. Golden Apples / Carrots and Chorus Fruit stay edible.
+    private static final java.util.Set<Item> RAW_PRODUCE = java.util.Set.of(Items.APPLE, Items.CARROT, Items.POTATO,
+        Items.POISONOUS_POTATO, Items.BEETROOT, Items.MELON_SLICE, Items.SWEET_BERRIES, Items.GLOW_BERRIES, Items.DRIED_KELP);
+
+    public static boolean inedible(net.minecraft.world.item.ItemStack stack) {
+        return RAW_PRODUCE.contains(stack.getItem());
     }
 
     @SubscribeEvent

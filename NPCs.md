@@ -2,7 +2,7 @@
 
 **NPCs fill in for missing players, and sometimes compete with them.** Each job can have an NPC shopkeeper. It is
 always there while **no player with that job is online**, so job goods are always for sale, and on top of that it has
-its own **35% chance each day** of coming to town anyway (all day, even with players of its job online), a little
+its own **20% chance each day** of coming to town anyway (all day, even with players of its job online), a little
 competition for them (`NpcManager.inTownToday`, `DAILY_CHANCE`).
 
 ## Rules (decided)
@@ -153,7 +153,7 @@ a Cook can never be a Farmer, and Farmer is a Fun job nobody may take. He makes 
 Farmer is still the steady, cheaper supply. Looks like a villager in the butcher's apron with a deep red cap, a Beef Rib
 across his arms (`textures/entity/npc/butcher.png`, `tools/make_npc_skins.ps1`).
 
-- **Comes to town on 35% of days** (`NpcManager.DAILY_CHANCE`, like the job NPCs; his own roll each Calendar day,
+- **Comes to town on 35% of days** (`NpcManager.BUTCHER_CHANCE`; job NPCs are 20%; his own roll each Calendar day,
   `NpcManager.shopkeeperInTown`). The other days his spot stays empty.
 - **4 random cuts a day** (`NpcShops.CUTS_A_DAY`, `Butcher.todaysCuts`: the same all day, new ones the next), in one
   **Cuts** tab. (A second tab is planned, not decided yet.) His menu's shop key is `butcher:<mask>` so the client shows

@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "G": "minecraft:glass",
+    "G": "minecraft:glass_bottle",
     "W": "capitalism:purified_water_bucket"
   },
   "pattern": [

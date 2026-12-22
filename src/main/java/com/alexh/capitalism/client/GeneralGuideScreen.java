@@ -430,9 +430,9 @@ public class GeneralGuideScreen extends Screen {
         return new StartRecipe(table.getHoverName().getString(), new ItemStack[] {i, c, i, i, u, i, s, s, s}, table);
     }
 
-    // 3 Glass round a Purified Water Bucket, bottle-shaped = 3 Purified Water (the bucket comes back)
+    // 3 Glass Bottles round a Purified Water Bucket = 3 Purified Water (the bucket comes back; drinking one gives its bottle back)
     private static StartRecipe purifiedWater() {
-        ItemStack g = new ItemStack(net.minecraft.world.item.Items.GLASS), e = ItemStack.EMPTY, bucket = new ItemStack(ModItems.PURIFIED_WATER_BUCKET.get());
+        ItemStack g = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE), e = ItemStack.EMPTY, bucket = new ItemStack(ModItems.PURIFIED_WATER_BUCKET.get());
         ItemStack water = new ItemStack(ModItems.PURIFIED_WATER.get(), 3);
         return new StartRecipe(water.getHoverName().getString(), new ItemStack[] {g, bucket, g, e, g, e, e, e, e}, water);
     }
@@ -470,7 +470,7 @@ public class GeneralGuideScreen extends Screen {
         new StartPage("Water", List.of(
             "- Water is like food. When it gets low you can't run, and you get hurt.",
             "- You can drink from your hand in streams, rivers and ponds (source water blocks).",
-            "- Purify water: put a Bucket of Water and coal in a Purification Table, then craft the Purified Water Bucket with 3 Glass into 3 bottles."),
+            "- Purify water: put a Bucket of Water and coal in a Purification Table, then craft the Purified Water Bucket with 3 Glass Bottles into 3 bottles of Purified Water. Drinking one gives the bottle back, so keep them."),
             List.of(), List.of(GeneralGuideScreen::purificationTable, GeneralGuideScreen::purifiedWater)),
         new StartPage("Temperature", List.of(
             "- The bottom right of your screen is your Body Temperature.",

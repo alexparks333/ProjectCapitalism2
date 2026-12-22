@@ -257,7 +257,7 @@ public class CooksGuideScreen extends Screen {
         list.add(new KitchenItem(KitchenTab.BLOCKS, new ItemStack(ModItems.FRIDGE.get()),
             HowToMake.crafting(iron, iron, iron, iron, chest, iron, iron, new ItemStack(Items.REDSTONE), iron), List.of(
             "Fine cuts rot. They keep longer in it",
-            "while it burns coal or charcoal.")));
+            "while it burns coal, charcoal", "or a Block of Coal.")));
         list.add(new KitchenItem(KitchenTab.BLOCKS, new ItemStack(ModItems.FREEZER.get()),
             HowToMake.crafting(iron, iron, iron, iron, chest, iron, iron, new ItemStack(Items.PACKED_ICE), iron), List.of(
             "Keeps meat much longer while it melts",

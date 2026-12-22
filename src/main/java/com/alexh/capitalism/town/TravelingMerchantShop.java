@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
-// The Traveling Merchant (Town.md > The Traveling Merchant): his wagon rolls into town once every 8-14 days (random) and
+// The Traveling Merchant (Town.md > The Traveling Merchant): his wagon rolls into town once every 1-4 days (random) and
 // stays one whole day, with a handful of rare, expensive treasures. Every visit he brings a fresh pick from POOL (each
 // offer has its own chance; 5-8 of them), one of each, shared by everyone: first come, first served.
 // He is a special NPC: NpcPricing.specialNpcPrice (the +50% markup, Emerald sockets, the Merchant's Ledger, festival
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 @EventBusSubscriber(modid = Capitalism.MODID)
 public final class TravelingMerchantShop {
 
-    public static final int MIN_DAYS_AWAY = 8, MAX_DAYS_AWAY = 14;
+    public static final int MIN_DAYS_AWAY = 1, MAX_DAYS_AWAY = 4;
     public static final int MIN_OFFERS = 5, MAX_OFFERS = 8;
 
     // key: what it is (saved); make: the item; fair: the fair price in nuggets; chance: of being in his wagon on a visit;

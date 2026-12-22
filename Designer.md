@@ -99,14 +99,14 @@ needle.** Click to start once the needle is on the seam. Keep it inside the chal
 | **Prada Bag** (Luxury) | 14 | 10 gems or ores (gems, ores, raw ore, ingots, nuggets, coal, redstone, scrap), 2 anything, 2 food | 3 Prada, Gold Trim, Strap, Velvet |
 
 | **Freezer Sling** (Utility) | 14 | food or meat (anything eaten, and Meat Slabs / fine cuts) | Silk, Frozen, Frozen, Silk |
-| **Deck Box Bag** (Utility) | 25 | trading cards only (`Holds.TRADING_CARDS`: no packs or boxes), **one a slot** (`Bag.onePerSlot`) | Silk, 3 Card, Gold Trim |
+| **Deck Box Bag** (Utility) | 25 | trading cards only (`Holds.TRADING_CARDS`: no packs or boxes), **up to 3 of the same card a slot** (`Bag.perSlot`, `CardGame.MAX_COPIES`: as many as a deck may hold; numbered cards never stack) | Silk, 3 Card, Gold Trim |
 
 The **Freezer Sling** keeps what's in it **like a Freezer, no fuel**: meat in it rots **6x slower** (`Bag.slower`,
 `farmer/FreshnessEvents`: its time runs down from when it went in, exact even while you're offline; the tooltip shows
 "❄ Frozen: rotting 6x slower"). Meat in any other worn bag rots as normal. Art: `tools/make_utility_textures.ps1` (the
 Frozen Patch, the sling's icon and the bag on your back, recoloured to ice from the Silk Patch and Fancy Food Satchel).
 
-The **Deck Box Bag** is for card players: 25 cards on your back. With more than 16 slots its pouch lays out in **5
+The **Deck Box Bag** is for card players: 25 slots of cards on your back, up to 3 of the same card in a slot (75 cards). With more than 16 slots its pouch lays out in **5
 columns** (`BagSlot.columns`; the slots move to fit the worn bag, `mixin/SlotAccessor`), wider than the others. Art: the
 same script (royal purple with gold specks and a little playing card, from the Silk Patch and the Fancy Backpack).
 
@@ -153,6 +153,16 @@ when you come back. Test: `designer_rich_wife`.
 
 Admin (`core/AdminPlayerCommands`): **`/admin villager woman <look>`** (`karen`, `grandma`, `rich_wife`...) makes the nearest grown villager (6 blocks) that woman, with a name to match (made a Rich Wife: her Loyalty trade starts; changed away from one: it goes).
 
+## Noise-Cancelling Headphones (`Headphones`, `client/HeadphonesSound`): for players
+Also in the **Hats** tab, as hard to make as the Prada Bag: **2 Prada, 1 Gucci, 2 Velvet and 1 Strap Patch**, a Leather,
+Diamond needles. Worn in your **head slot** (a cosmetic like the Traveling Merchant's hats: a glossy black band, black
+ear cups with gold rings, leather cushions; `client/CosmeticHatLayer` HEADPHONES, icon by `tools/make_data_center.ps1`).
+While you wear them **you hear no note blocks, no jukeboxes** (vanilla plays both on the Jukebox/Note Blocks channel,
+all of it muted) **and no Cooling Vents** (`Decorations.md` > Cooling Vent, known by the vent block a sound comes from).
+The lore: the data centers a Real Estate agent built in town bang out their racket on note blocks and jukeboxes.
+Only for the wearer; putting them on also cuts off a song already playing. Design saved after the Gender Hat
+(`Design.all`), so older tables' saved choices keep their place.
+
 ### The Designer Table's tabs
 **Standard Bags, Fancy Bags, Luxury Bags, Hats** (sticking up above the table, `Design.Line`); a tab shows its
 designs (`Design`: a Bag or a Hat; the table saves its choice as a place in `Design.all()`: bags, then hats). The
@@ -172,7 +182,7 @@ the item tag `capitalism:back_items` or it can't go in the Back slot (`designer_
   inventory (`client/BagPanel`: the bag's name on a brass plate, faint pictures of what goes in the empty slots, a
   tooltip saying what it holds). Potion effects move right to make room. The creative inventory doesn't show them.
 - The inventory always has `Bag.MAX_SLOTS` (16) bag slots after the Back slot (indexes 47-62); a bag uses its first ones.
-- Only what the bag holds fits; never another bag, a shulker box or a bundle. (Bundles are off on this server anyway: none in loot, and one that is crafted or reaches a player falls apart into Leather + String, `core/NoBundles`.)
+- Only what the bag holds fits; never another bag, a shulker box or a bundle, nor a block with items packed inside it. Empty furnaces, chests, barrels, hoppers and the like do fit (vanilla gives them all an empty `container` component, so `Bag.fits` checks for items in it, not for the component). (Bundles are off on this server anyway: none in loot, and one that is crafted or reaches a player falls apart into Leather + String, `core/NoBundles`.)
 - Shift-clicking from the inventory puts what the bag holds into it first.
 - **A bag only holds things while it's worn.** The items live in the worn bag (`minecraft:container`), but when the bag
   comes off your back (picked out of the Back slot, swapped for something, shift-clicked off, thrown) everything in it

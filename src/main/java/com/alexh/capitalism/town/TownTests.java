@@ -53,19 +53,19 @@ public final class TownTests {
     private TownTests() {
     }
 
-    // The Traveling Merchant: 8-14 days away, 5-8 wares a visit, special NPC prices (a Molten Socket 225 gold), one of each
+    // The Traveling Merchant: 1-4 days away, 5-8 wares a visit, special NPC prices (a Molten Socket 225 gold), one of each
     private static void travelingMerchant(GameTests.Checks c) {
         var random = c.level().getRandom();
         boolean daysOk = true, sizeOk = true, uniqueOk = true;
         for (int i = 0; i < 300; i++) {
             int d = TravelingMerchantShop.daysAway(random);
-            if (d < 8 || d > 14) daysOk = false;
+            if (d < 1 || d > 4) daysOk = false;
             var stock = TravelingMerchantShop.rollStock(random);
             if (stock.size() < 5 || stock.size() > 8) sizeOk = false;
             if (new java.util.HashSet<>(stock).size() != stock.size()) uniqueOk = false;
             for (String key : stock) if (TravelingMerchantShop.stackFor(key).isEmpty()) c.fail("ware " + key + " makes nothing");
         }
-        c.check(daysOk, "he comes back every 8-14 days");
+        c.check(daysOk, "he comes back every 1-4 days");
         c.check(sizeOk && uniqueOk, "each visit: 5-8 wares, one of each");
         net.minecraft.server.level.ServerPlayer buyer = c.player();
         c.check(com.alexh.capitalism.economy.NpcPricing.specialNpcPrice(TravelingMerchantShop.fairFor("molten_socket"), buyer) == com.alexh.capitalism.economy.GoldMoney.fromGold(225),
@@ -333,7 +333,7 @@ public final class TownTests {
         }
     }
 
-    // Job NPCs come to town on their own 35% of days even with players of their job online (npc/NpcManager.inTownToday)
+    // Job NPCs come to town on their own 20% of days even with players of their job online (npc/NpcManager.inTownToday)
     private static void npcTownDays(GameTests.Checks c) {
         long seed = c.level().getSeed();
         int days = 2000, cook = 0, both = 0, farmer = 0;
@@ -344,9 +344,9 @@ public final class TownTests {
             if (b) farmer++;
             if (a && b) both++;
         }
-        c.near(cook / (double) days, 0.35, 0.03, "the Cook NPC is in town about 35% of days");
-        c.near(farmer / (double) days, 0.35, 0.03, "the Farmer NPC too");
-        c.near(both / (double) days, 0.1225, 0.03, "each job rolls on its own (both on the same day about 12%)");
+        c.near(cook / (double) days, 0.20, 0.03, "the Cook NPC is in town about 20% of days");
+        c.near(farmer / (double) days, 0.20, 0.03, "the Farmer NPC too");
+        c.near(both / (double) days, 0.04, 0.02, "each job rolls on its own (both on the same day about 4%)");
         c.check(com.alexh.capitalism.npc.NpcManager.inTownOn(seed, 7, com.alexh.capitalism.occupation.Job.COOK)
             == com.alexh.capitalism.npc.NpcManager.inTownOn(seed, 7, com.alexh.capitalism.occupation.Job.COOK), "the same answer all day");
     }

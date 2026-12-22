@@ -129,18 +129,18 @@ given up with Esc, or the menu closed) it gives **yield x plain raw meat** (beef
 a fatty slab (see Freshness: lean).
 
 ## Freshness (`Freshness`, `FreshnessEvents`, `ColdStorageBlockEntity`, `MeatSlabBlockEntity`)
-- **Seared cuts spoil too, slower: 30 minutes** (`Freshness.SEARED_LIFE`) from when they come off the Grill (a seared
+- **Seared cuts spoil too, slower: 50 minutes** (`Freshness.SEARED_LIFE`) from when they come off the Grill (a seared
   cut is a new item, so cooking starts its timer over), with the same freshness bar; Fridges and Freezers slow it.
 Meat Slabs and the fine cuts **rot**. Plain (botched) meat doesn't.
 - **A timer on every piece:** the game tick it rots at (`ModComponents.ROTS_AT`; game time, so it stops while the
   server is off). The tooltip shows "Fresh for 12:34" (yellow under 5 minutes, red under 2).
-- **Shelf life** of a slab when it drops (`shelfLife`): common slabs **15 min**, uncommon **20**, rare (Beef Rib, Pork
-  Loin, Mutton Rack) **25**; both chicken slabs **10**.
+- **Shelf life** of a slab when it drops (`shelfLife`): common slabs **20 min**, uncommon **25**, rare (Beef Rib, Pork
+  Loin, Mutton Rack) **30**; both chicken slabs **20**.
 - **Lean** (`ModComponents.LEAN`): each slab rolls **60-100%** lean. The leaner it is, the **less fat to trim** in the butchery
   game (fewer, thinner patches and fewer loose specks; a 60% slab has the most). **Under 85%: one less meat** when it's cut up,
   **under 70%: two less** (`leanPenalty`; never below 1). Shown on the slab's tooltip.
 - **Slabs don't stack** (each has its own timer and lean).
-- **Cutting a slab up** doesn't reset the clock: the cuts get **the time the slab had left plus 25%** (`CUT_BONUS`).
+- **Cutting a slab up** doesn't reset the clock: the cuts get **the time the slab had left plus 5 minutes** (`CUT_EXTRA`; a fresh rare slab gives 35-minute cuts).
 - **Nothing that rots stacks**: slabs and cuts are one piece per item (`MeatItems`); a clean cut of 5 gives 5 pieces.
 - **A freshness bar** under each piece, like durability (`MeatItems`): full when fresh, emptying as it rots, green to
   yellow to red; icy blue while it's chilled in a Fridge or Freezer.
@@ -167,12 +167,12 @@ Meat Slabs and the fine cuts **rot**. Plain (botched) meat doesn't.
   meat (`training_feed_from_rotten_meat.json`: any seed + Rotten Meat = 6). **Fertilizer:** it does for Rotten Flesh
   in the Decomposter (Yield Fertilizer).
 - **Fridge and Freezer** (`ColdStorageBlock`): chests (27 slots) with a fuel slot; **anyone** can use one, Farmers
-  and Cooks make them. While fuel burns, meat in them rots **2x slower (Fridge)** or **6x slower (Freezer)**:
-  - Fridge fuel: **Coal or Charcoal**, 5 minutes each (`FRIDGE_FUEL`). Freezer fuel: an **Ice** block, 5 minutes
+  and Cooks make them. While fuel burns, meat in them rots **3x slower (Fridge)** or **6x slower (Freezer)**:
+  - Fridge fuel: **Coal or Charcoal**, 6 minutes each (`FRIDGE_FUEL`), or a **Block of Coal**, 54 minutes (9x, `COAL_BLOCK_FUEL`). Freezer fuel: an **Ice** block, 5 minutes
     (`ICE_FUEL`), **Packed Ice** 15 minutes (`PACKED_ICE_FUEL`), **Blue Ice** 45 minutes (`BLUE_ICE_FUEL`), **Butcher Shop Ice** 20 minutes (`BUTCHER_ICE_FUEL`, 4 Ice), or a
     **Snowball**, only 30 seconds (`SNOWBALL_FUEL`).
   - **The tooltip in there** (`Chill`, `ModComponents.CHILL`, put on by the running Fridge / Freezer, taken off as soon
-    as the meat is out or the fuel runs out): "❄ Chilled: rotting 2x slower" (Freezer: "❄ Frozen: ... 6x"), "Keeps
+    as the meat is out or the fuel runs out): "❄ Chilled: rotting 3x slower" (Freezer: "❄ Frozen: ... 6x"), "Keeps
     26:42 in here" (counting down at the normal pace) and "(13:21 if taken out)". It counts down smoothly (the real
     timer is only pushed back once a second, which made the plain countdown jump back and forth).
   - The fuel line on its screen: "Burning 4:12", "Idle: no meat" (fuel but nothing to keep), or "Add Ice" / "Add Coal".
@@ -183,7 +183,7 @@ Meat Slabs and the fine cuts **rot**. Plain (botched) meat doesn't.
     creeping in from the edges, icicles under the lid, a frosted lid) with a blue light; both give off cold wisps while
     they run. The Freezer's screen is frozen too (ice-blue panel crusted with frost, icicles, drifting snow, frosted
     slots). Its screen
-    (`client/ColdStorageScreen`): the rows, the fuel slot and a gauge, "Meat lasts 2x / 6x".
+    (`client/ColdStorageScreen`): the rows, the fuel slot and a gauge, "Meat lasts 3x / 6x".
   - Textures: `tools/make_cold_storage_textures.ps1` (also Rotten Meat).
 
 **The butchery game** (`client/ButcheryGame`): the slab lies on the chopping block as a grid of meat, fat and hidden bone.

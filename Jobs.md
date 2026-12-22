@@ -158,7 +158,9 @@ Any crafting recipe can be made job-only (or give a job more) with the recipe ty
 ## Server-wide passive debuffs
 
 ### Non-Gourmet food fills only 1/2
-**Except Cook-made food:** the same vanilla food made by a Cook (cooked in a furnace / smoker, or crafted) keeps its full values and counts as Gourmet (`Cook.md`).
+**Except Cook-made food:** the same vanilla food made by a Cook (cooked in a furnace / smoker, or crafted) keeps its full values and counts as Gourmet, but never fills the gold drumsticks (`Cook.md`).
+
+**Raw fruit and vegetables can't be eaten** (0.1.4, `FoodNerf.inedible`): Apples, Carrots, Potatoes, Poisonous Potatoes, Beetroot, Melon Slices, Sweet Berries, Glow Berries and Dried Kelp. Your fruit and vegetables come from a Cook's dishes. They still plant, feed animals, compost and go into recipes. Golden Apples and Carrots, Chorus Fruit, stews, Baked Potatoes, Cookies, Pumpkin Pie, bread and meat are still eaten (with the debuff unless Cook-made).
 
 Always on. Every vanilla food fills 1/2 of its normal hunger. **Meat and fish (raw or cooked) round up** to the nearest hunger point (half a drumstick); **everything else (vegetables, fruit, bread, stews, snacks) rounds down, never below 1**, so living on a pile of carrots or potatoes bought off a Farmer is no match for a Cook's meal. Saturation (the hidden "fullness" that drains before the drumsticks and speeds up healing) shrinks by the same amount, on purpose: normal food shouldn't keep you full for long. Gourmet food (made by a Cook) has its own full-strength values and isn't affected. Done by changing the foods' default components at startup (`FoodNerf`), so tooltips, eating and the diet all see the new numbers. To change a food, edit its line in `FoodNerf.table()`.
 

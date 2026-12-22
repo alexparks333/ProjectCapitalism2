@@ -109,6 +109,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.alexh.capitalism.core.ModParticles.PETTING.get(), net.minecraft.client.particle.HeartParticle.Provider::new);
+        event.registerSpriteSet(com.alexh.capitalism.core.ModParticles.SMOG.get(), SmogParticle.Provider::new);
     }
 
     @SubscribeEvent

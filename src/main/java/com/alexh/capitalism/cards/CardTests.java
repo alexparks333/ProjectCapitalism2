@@ -17,12 +17,35 @@ public final class CardTests {
         GameTests.register("card_first_player_odds", CardTests::firstOdds);
         GameTests.register("card_new_epics", CardTests::newEpics);
         GameTests.register("card_new_cards", CardTests::newCards);
+        GameTests.register("card_box_opens", CardTests::boxOpens);
     }
 
     private CardTests() {
     }
 
     public static void init() {
+    }
+
+    // Right-clicking a booster box (through the real right-click path, ServerPlayerGameMode.useItem) uses it up and puts its
+    // 12 packs in the inventory: with the box the first free slot, with free slots before it, and in the off hand
+    private static void boxOpens(GameTests.Checks c) {
+        net.minecraft.world.item.Item pack = com.alexh.capitalism.core.ModItems.CARD_PACK_BASE.get();
+        for (int at : new int[]{0, 3, -1}) {
+            net.minecraft.server.level.ServerPlayer p = c.player();
+            p.getInventory().setSelectedSlot(at < 0 ? 0 : at);
+            for (int i = 0; i < at; i++) p.getInventory().setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            net.minecraft.world.InteractionHand hand = at < 0 ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+            p.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.CARD_BOX_BASE.get()));
+            p.gameMode.useItem(p, c.level(), p.getItemInHand(hand), hand);
+            int packs = 0, boxes = 0;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                net.minecraft.world.item.ItemStack s = p.getInventory().getItem(i);
+                if (s.is(pack)) packs += s.getCount();
+                if (s.is(com.alexh.capitalism.core.ModItems.CARD_BOX_BASE.get())) boxes += s.getCount();
+            }
+            String where = at < 0 ? "in the off hand" : at == 0 ? "the first free slot" : "with free slots before it";
+            c.check(boxes == 0 && packs == CardItems.BOX_PACKS, "a box opened " + where + " is used up and gives 12 packs (got " + packs + " packs, " + boxes + " boxes left)");
+        }
     }
 
     private static void fuzz(GameTests.Checks c) {

@@ -16,6 +16,10 @@ public final class ModParticles {
     // (pets/Pets.petBuff)
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PETTING = PARTICLE_TYPES.register("petting", () -> new SimpleParticleType(false));
 
+    // The Cooling Vent's smog (client/SmogParticle): huge, long-lived, and (true) never skipped for being far away, so a
+    // data center's smog cloud shows from across town
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SMOG = PARTICLE_TYPES.register("smog", () -> new SimpleParticleType(true));
+
     private ModParticles() {
     }
 }

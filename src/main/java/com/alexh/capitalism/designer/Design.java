@@ -40,6 +40,8 @@ public interface Design {
         all.addAll(java.util.Arrays.stream(Hat.values()).filter(h -> h != Hat.FEEDING_HAT).toList());
         // (the villagers' hat last, so the saved choices before it keep their place)
         all.addAll(java.util.List.of(GenderHat.values()));
+        // (the Headphones after it, for the same reason)
+        all.addAll(java.util.List.of(Headphones.values()));
         return all;
     }
 

@@ -34,6 +34,7 @@ public final class DesignerTests {
         GameTests.register("designer_freezer_sling", DesignerTests::freezerSling);
         GameTests.register("designer_gender_hat", DesignerTests::genderHat);
         GameTests.register("designer_rich_wife", DesignerTests::richWife);
+        GameTests.register("designer_headphones", DesignerTests::headphones);
     }
 
     private DesignerTests() {
@@ -93,9 +94,19 @@ public final class DesignerTests {
         c.check(bagSlot(player, 0).mayPlace(new ItemStack(Items.DIRT)), "a Backpack takes anything");
         c.check(!bagSlot(player, 0).mayPlace(new ItemStack(ModItems.FOOD_SATCHEL.get())) && !bagSlot(player, 0).mayPlace(new ItemStack(Items.SHULKER_BOX)),
             "no bags or shulker boxes in a bag");
+        c.check(bagSlot(player, 0).mayPlace(new ItemStack(Items.FURNACE)) && bagSlot(player, 0).mayPlace(new ItemStack(Items.CHEST)),
+            "an empty furnace or chest fits in a bag");
+        ItemStack fullChest = new ItemStack(Items.CHEST);
+        fullChest.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND))));
+        c.check(!bagSlot(player, 0).mayPlace(fullChest), "a chest with items packed in it doesn't");
         Back.set(player, new ItemStack(ModItems.FOOD_SATCHEL.get()));
         c.check(bagSlot(player, 3).isActive() && !bagSlot(player, 4).isActive(), "a Food Satchel has 4 slots");
         c.check(bagSlot(player, 0).mayPlace(new ItemStack(Items.BREAD)) && !bagSlot(player, 0).mayPlace(new ItemStack(Items.DIRT)), "a Food Satchel only takes food");
+        Back.set(player, new ItemStack(ModItems.DECK_BOX_BAG.get()));
+        ItemStack someCard = new ItemStack(ModItems.CARDS.values().iterator().next().get());
+        c.check(bagSlot(player, 0).mayPlace(someCard) && bagSlot(player, 0).getMaxStackSize(someCard) == 3 && bagSlot(player, 24).isActive(),
+            "a Deck Box Bag takes cards, 3 of the same card a slot, in 25 slots");
+        Back.set(player, new ItemStack(ModItems.FOOD_SATCHEL.get()));
         Back.set(player, new ItemStack(ModItems.SEED_SATCHEL.get()));
         c.check(bagSlot(player, 9).isActive() && !bagSlot(player, 10).isActive(), "a Seed Satchel has 10 slots");
         c.check(bagSlot(player, 0).mayPlace(new ItemStack(Items.WHEAT_SEEDS)) && bagSlot(player, 0).mayPlace(new ItemStack(ModItems.RICE_SEEDS.get()))
@@ -307,12 +318,48 @@ public final class DesignerTests {
         pig.discard();
     }
 
+
+    // Noise-Cancelling Headphones (Headphones): the last design, in the Hats tab, as hard as the Prada Bag, made at the
+    // table, worn on the head. (The muting itself is client-side: client/HeadphonesSound.) And the Cooling Vent block.
+    private static void headphones(GameTests.Checks c) {
+        List<Design> all = Design.all();
+        c.check(all.getLast() == Headphones.HEADPHONES && all.indexOf(GenderHat.GENDER_HAT) == all.size() - 2,
+            "the Headphones are the last design, the Gender Hat just before (saved choices keep their place)");
+        c.check(Design.inLine(Design.Line.HATS).contains(Headphones.HEADPHONES), "in the Hats tab");
+        List<Item> patches = Headphones.HEADPHONES.patches();
+        long luxury = patches.stream().filter(p -> p == ModItems.PRADA_PATCH.get() || p == ModItems.GUCCI_PATCH.get()).count();
+        c.check(patches.size() == Bag.PRADA_BAG.patches().size() && luxury == 3, "as hard as the Prada Bag: 6 patches, 3 Luxury");
+        c.check(DesignerTableBlockEntity.needleFor(Headphones.HEADPHONES) == ModItems.DIAMOND_SEWING_NEEDLE.get(), "Diamond needles");
+
+        ServerPlayer player = c.player();
+        player.getData(com.alexh.capitalism.core.ModAttachments.JOBS.get()).add(com.alexh.capitalism.occupation.Job.DESIGNER);
+        BlockPos at = c.helper.absolutePos(new BlockPos(1, 2, 3));
+        c.level().setBlockAndUpdate(at, ModBlocks.DESIGNER_TABLE.get().defaultBlockState());
+        DesignerTableBlockEntity table = (DesignerTableBlockEntity) c.level().getBlockEntity(at);
+        table.choose(all.indexOf(Headphones.HEADPHONES));
+        table.setItem(DesignerTableBlockEntity.LEATHER, new ItemStack(Items.LEATHER));
+        table.setItem(DesignerTableBlockEntity.NEEDLE, new ItemStack(ModItems.DIAMOND_SEWING_NEEDLE.get(), DesignerTableBlockEntity.NEEDLES_USED));
+        for (int i = 0; i < patches.size(); i++) table.setItem(DesignerTableBlockEntity.PATCHES + i, new ItemStack(patches.get(i)));
+        table.make(player);
+        ItemStack made = table.getItem(DesignerTableBlockEntity.OUTPUT);
+        c.check(made.is(ModItems.NOISE_CANCELLING_HEADPHONES.get()), "the Designer Table makes Noise-Cancelling Headphones");
+        var equip = made.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+        c.check(equip != null && equip.slot() == net.minecraft.world.entity.EquipmentSlot.HEAD, "worn on the head");
+        c.level().removeBlock(at, false);
+
+        // the Cooling Vent: placed, mined with a pickaxe, drops itself
+        c.level().setBlockAndUpdate(at, ModBlocks.COOLING_VENT.get().defaultBlockState());
+        c.check(c.level().getBlockState(at).is(ModBlocks.COOLING_VENT.get())
+            && c.level().getBlockState(at).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE), "a Cooling Vent places and is mined with a pickaxe");
+        c.check(ModItems.COOLING_VENT.get().getBlock() == ModBlocks.COOLING_VENT.get(), "it has an item");
+        c.level().removeBlock(at, false);
+    }
     // The Gender Hat (GenderHat, VillagerLook): made at the table, used the way a player does (the interact event)
     private static void genderHat(GameTests.Checks c) {
         List<Design> all = Design.all();
-        c.check(all.getLast() == GenderHat.GENDER_HAT && Design.inLine(Design.Line.HATS).contains(GenderHat.GENDER_HAT),
-            "the Gender Hat is a design in the Hats tab, after every other one (saved choices keep their place)");
-        c.check(all.indexOf(Hat.PRADA_FEDORA) == all.size() - 2, "the pet hats are where they were");
+        c.check(all.get(all.size() - 2) == GenderHat.GENDER_HAT && Design.inLine(Design.Line.HATS).contains(GenderHat.GENDER_HAT),
+            "the Gender Hat is a design in the Hats tab, after every other one but the Headphones (saved choices keep their place)");
+        c.check(all.indexOf(Hat.PRADA_FEDORA) == all.size() - 3, "the pet hats are where they were");
 
         // made at the Designer Table, like the pet hats
         ServerPlayer player = c.player();

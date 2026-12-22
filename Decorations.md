@@ -254,3 +254,13 @@ sold) on Fall 10; the tombstone's epitaph carved, synced and cut short; the jack
 the broom's rise and longer slow fall; the ghost sheet worn.
 `gradlew runPhoto -Pphoto=blooddecor` photographs them all (and `-Pphoto=blooditems` their 3D items, `bloodbanner` the
 banner close up in the dark).
+
+## Cooling Vent (`decor/CoolingVentBlock`): the data centers' pollution
+The lore: a Real Estate agent bought up land in town and built loud, ugly data centers, bad for the neighbours and the
+land. The **Cooling Vent** is their rooftop vent, and it does **nothing but pollute**. **Smog** (`client/SmogParticle`, `ModParticles.SMOG`): every vent (a client-side ticker, `CoolingVentBlock.Vent`) shoots a huge dirty brown-grey puff up about 3 times a second (`PUFF_EVERY` 7 ticks); each slows 15-20 blocks up and hangs for 24-35 s, growing from about 3 to 9 blocks across and drifting with the wind (`SmogParticle.wind`: every 3 minutes a new direction and strength, turned to smoothly, from the world's game time so everyone sees the same), so a roof of vents builds a smog cloud over the block. The smog ignores the 32-block particle limit, so it shows from across town; at most 2,500 puffs at once (`MAX_LIVE`). Up close it also spits soot and black ink and
+hums (a low beacon drone), hisses and clanks in its ducts. Forty on a roof fume up the whole
+area. All client-side.
+**Anyone can craft it** (an ordinary crafting table): 3 Iron Bars over Iron Ingot, Redstone, Iron Ingot makes **2**.
+Pickaxe, drops itself. Model `models/block/cooling_vent.json` (a hazard-striped base plate, a louvred housing, a fan
+grille on top), textures by `tools/make_data_center.ps1`. The Designer's **Noise-Cancelling Headphones** mute it
+(`Designer.md`).

@@ -268,6 +268,8 @@ public class ModItems {
     public static final DeferredItem<BlockItem> WEAPONSMITH_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.WEAPONSMITH_TABLE);
     public static final DeferredItem<BlockItem> WHETSTONE = ITEMS.registerSimpleBlockItem(ModBlocks.WHETSTONE);
     public static final DeferredItem<BlockItem> LAVA_CREATOR = ITEMS.registerSimpleBlockItem(ModBlocks.LAVA_CREATOR);
+    // the data centers' Cooling Vent (decor/CoolingVentBlock): it only pollutes
+    public static final DeferredItem<BlockItem> COOLING_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_VENT);
     public static final DeferredItem<BlockItem> OSMOSIS_MACHINE = ITEMS.registerSimpleBlockItem(ModBlocks.OSMOSIS_MACHINE);
     // From the Lava Creator: 2 buckets of fuel in a smith table
     public static final DeferredItem<Item> REFINED_LAVA_BUCKET = ITEMS.registerSimpleItem("refined_lava_bucket", props -> props.stacksTo(1));
@@ -504,6 +506,9 @@ public class ModItems {
     public static final DeferredItem<Item> LOYALTY = ITEMS.registerSimpleItem("loyalty", props -> props.rarity(net.minecraft.world.item.Rarity.RARE)
         .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
             net.minecraft.network.chat.Component.literal("She'll stay... for now.").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)))));
+    // the Designer's Noise-Cancelling Headphones (designer/Headphones): worn on the head, mute note blocks, jukeboxes and
+    // Cooling Vents for you (client/HeadphonesSound); drawn by client/CosmeticHatLayer
+    public static final DeferredItem<Item> NOISE_CANCELLING_HEADPHONES = cosmeticHat("noise_cancelling_headphones");
     public static final DeferredItem<Item> GENDER_HAT = ITEMS.registerSimpleItem("gender_hat", props -> props.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> GUCCI_TOP_HAT = ITEMS.registerSimpleItem("gucci_top_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
     public static final DeferredItem<Item> BURBERRY_SANTA_HAT = ITEMS.registerSimpleItem("burberry_santa_hat", props -> props.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE));
@@ -1184,6 +1189,7 @@ public class ModItems {
             event.accept(WHETSTONE);
             event.accept(LAVA_CREATOR);
             event.accept(OSMOSIS_MACHINE);
+            event.accept(COOLING_VENT);
             event.accept(OSMOSIS_FILTER);
             event.accept(ADVANCED_OSMOSIS_FILTER);
             event.accept(SPRING_WATER_BUCKET);
@@ -1276,6 +1282,7 @@ public class ModItems {
             event.accept(PRADA_BAG);
             event.accept(GUCCI_TOP_HAT);
             event.accept(GENDER_HAT);
+            event.accept(NOISE_CANCELLING_HEADPHONES);
             event.accept(LOYALTY);
             event.accept(BURBERRY_SANTA_HAT);
             event.accept(LOUIS_VUITTON_CAP);
