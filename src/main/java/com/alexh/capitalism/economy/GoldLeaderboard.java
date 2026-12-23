@@ -101,6 +101,14 @@ public class GoldLeaderboard {
         // every Investment Chest account (online or not: it lives with the world), in this same tick as the inventories
         InvestmentBank bank = InvestmentBank.get(server);
         for (java.util.UUID id : bank.investors()) ledger.setInvestment(id, bank.worth(id));
+        // every E-Wallet: the gold sitting in it (its cores, datacenter/DataCenterBank, frozen too, and market cash:
+        // datacenter/Markets), the same; NOT what is invested (Bitcoin, AI startups); one emptied goes to 0
+        com.alexh.capitalism.datacenter.DataCenterBank centers = com.alexh.capitalism.datacenter.DataCenterBank.get(server);
+        com.alexh.capitalism.datacenter.Markets.Data markets = com.alexh.capitalism.datacenter.Markets.data(server);
+        java.util.Set<java.util.UUID> wallets = ledger.ewalletOwners();
+        wallets.addAll(centers.owners());
+        wallets.addAll(markets.owners());
+        for (java.util.UUID id : wallets) ledger.setEWallet(id, centers.total(id) + markets.cash(id));
 
         for (GlobalPos pos : java.util.List.copyOf(ledger.containerPositions())) {
             ServerLevel level = server.getLevel(pos.dimension());

@@ -123,6 +123,13 @@ public class ModSetupEvents {
             })
         );
         registrar.playToServer(
+            com.alexh.capitalism.network.NameDataCenterPacket.TYPE,
+            com.alexh.capitalism.network.NameDataCenterPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) com.alexh.capitalism.datacenter.DataCenters.rename(player, packet.name());
+            })
+        );
+        registrar.playToServer(
             com.alexh.capitalism.network.RenamePetPacket.TYPE,
             com.alexh.capitalism.network.RenamePetPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> {
@@ -418,6 +425,18 @@ public class ModSetupEvents {
             com.alexh.capitalism.network.EarTrumpetPacket.TYPE,
             com.alexh.capitalism.network.EarTrumpetPacket.STREAM_CODEC,
             (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.EarTrumpetClient.receive(packet))
+        );
+        // the phone's E-Wallet (DataCenters.md)
+        registrar.playToClient(
+            com.alexh.capitalism.network.EWalletSyncPacket.TYPE,
+            com.alexh.capitalism.network.EWalletSyncPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.ClientPhoneData.receive(packet))
+        );
+        // the phone's market tabs: Bitcoin and AI (DataCenters.md > Markets)
+        registrar.playToClient(
+            com.alexh.capitalism.network.MarketSyncPacket.TYPE,
+            com.alexh.capitalism.network.MarketSyncPacket.STREAM_CODEC,
+            (packet, context) -> context.enqueueWork(() -> com.alexh.capitalism.client.ClientPhoneData.receive(packet))
         );
         // the phone (Phone.md)
         registrar.playToServer(

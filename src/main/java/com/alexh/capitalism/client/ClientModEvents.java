@@ -310,6 +310,33 @@ public class ClientModEvents {
             event.getToolTip().add(Component.literal("Anyone can drop mail in; only you can take it out.").withStyle(ChatFormatting.GRAY));
         } else if (event.getItemStack().is(ModItems.TOWN_MAILBOX.get())) {
             event.getToolTip().add(Component.literal("Anyone can post mail; only the Mayor and Vice Mayor read it.").withStyle(ChatFormatting.GRAY));
+        } else if (event.getItemStack().is(ModItems.SERVER_RACK.get())) {
+            // data centers (DataCenters.md)
+            event.getToolTip().add(Component.literal("Around a Data Center Core: everyone can keep").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal(com.alexh.capitalism.datacenter.DataCenters.goldPerRack() + " more gold in it.").withStyle(ChatFormatting.AQUA));
+            if (com.alexh.capitalism.datacenter.DataCenters.needsCooling()) {
+                event.getToolTip().add(Component.literal("Needs cooling: a Coolant Pipe from the port").withStyle(ChatFormatting.GRAY));
+                event.getToolTip().add(Component.literal("on its back to a Water Pump in water.").withStyle(ChatFormatting.GRAY));
+            }
+        } else if (event.getItemStack().is(ModItems.DATA_CENTER_CORE.get())) {
+            int size = com.alexh.capitalism.datacenter.DataCenters.areaSize();
+            event.getToolTip().add(Component.literal("Keep your gold in it, " + com.alexh.capitalism.datacenter.DataCenters.goldPerRack() + " gold for each").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("Server Rack in the " + size + "x" + size + " round it.").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("Take it out anywhere: phone > E-Wallet.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("If it's destroyed, all the gold in it is lost!").withStyle(ChatFormatting.RED));
+        } else if (event.getItemStack().is(ModItems.COOLANT_PIPE.get())) {
+            event.getToolTip().add(Component.literal("Joins up with the pipes next to it.").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("Run it from a Server Rack's port to the").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("top of a Water Pump to keep the rack cool.").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("Anyone can lay these in town.").withStyle(ChatFormatting.GRAY));
+        } else if (event.getItemStack().is(ModItems.WATER_PUMP.get())) {
+            event.getToolTip().add(Component.literal("Put it in water. A Coolant Pipe on its top").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("carries the water to up to 5 Server Racks.").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("Drinks a small pool (3x3 or less) dry.").withStyle(ChatFormatting.GRAY));
+            event.getToolTip().add(Component.literal("Anyone can put these in town.").withStyle(ChatFormatting.GRAY));
+        } else if (event.getItemStack().is(ModItems.WATER_TESTER.get())) {
+            event.getToolTip().add(Component.literal("Hold it and look at water: what water it is,").withStyle(ChatFormatting.AQUA));
+            event.getToolTip().add(Component.literal("the weather, day or night.").withStyle(ChatFormatting.AQUA));
         }
         // An Apprentice item: its armor set and the XP it's holding
         if (event.getItemStack().is(ModItems.APPRENTICE.get())) {
@@ -874,6 +901,13 @@ public class ClientModEvents {
             for (CosmeticHatLayer.Kind kind : CosmeticHatLayer.Kind.values()) cosmetics.put(kind, event.getEntityModels().bakeLayer(kind.layer));
             renderer.addLayer(new CosmeticHatLayer(renderer, cosmetics));
         }
+        // Armor Stands show off bags, Phoenix Wings and the cosmetic hats (ArmorStandDisplayLayer, back/StandDisplay)
+        if (event.getRenderer(net.minecraft.world.entity.EntityTypes.ARMOR_STAND) instanceof net.minecraft.client.renderer.entity.ArmorStandRenderer stands) {
+            java.util.Map<CosmeticHatLayer.Kind, net.minecraft.client.model.geom.ModelPart> standHats = new java.util.EnumMap<>(CosmeticHatLayer.Kind.class);
+            for (CosmeticHatLayer.Kind kind : CosmeticHatLayer.Kind.values()) standHats.put(kind, event.getEntityModels().bakeLayer(kind.layer));
+            stands.addLayer(new ArmorStandDisplayLayer(stands, event.getEntityModels().bakeLayer(BagLayer.LAYER),
+                event.getEntityModels().bakeLayer(WingsLayer.LAYER), event.getEntityModels().bakeLayer(PirateHatLayer.LAYER), standHats));
+        }
         // pets' hats (PetHatLayer): on every living thing's renderer (only pets with a hat get one drawn)
         java.util.Map<com.alexh.capitalism.designer.Hat, net.minecraft.client.model.geom.ModelPart> hats = new java.util.EnumMap<>(com.alexh.capitalism.designer.Hat.class);
         for (com.alexh.capitalism.designer.Hat hat : com.alexh.capitalism.designer.Hat.values()) hats.put(hat, event.getEntityModels().bakeLayer(PetHatLayer.LAYERS.get(hat)));
@@ -905,6 +939,9 @@ public class ClientModEvents {
                 MobLevels.extract(entity, state);
                 MobHealthBars.extract(entity, state, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             });
+        event.registerEntityModifier(new com.google.common.reflect.TypeToken<net.minecraft.client.renderer.entity.ArmorStandRenderer>() { },
+            (net.minecraft.world.entity.decoration.ArmorStand stand, net.minecraft.client.renderer.entity.state.ArmorStandRenderState state) ->
+                ArmorStandDisplayLayer.extract(stand, state));
         event.registerAvatarEntityModifier(new net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier() {
             @Override
             public <T extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity> void accept(T avatar,
@@ -971,12 +1008,31 @@ public class ClientModEvents {
             if (gem != null) graphics.fill(x + 1, y + 1, x + 2, y + 2, 0xB0FFFFFF);
             return false;
         };
+        // Dull (a sword with no edge left, a worn-out tool) or dented (armor): a small red "D" (3x5 pixels, with a dark
+        // shadow) in the bottom-left corner, above the durability bar, so it's easy to spot
+        IItemDecorator dull = (graphics, font, stack, x, y) -> {
+            if (!Sharpness.isDull(stack) && !Wear.isDullTool(stack) && !Wear.isDented(stack)) return false;
+            int left = x + 1;
+            int top = y + 8;
+            for (int row = 0; row < DULL_D.length; row++) {
+                for (int col = 0; col < 3; col++) {
+                    if (DULL_D[row].charAt(col) != '#') continue;
+                    graphics.fill(left + col + 1, top + row + 1, left + col + 2, top + row + 2, 0xE0200808);
+                    graphics.fill(left + col, top + row, left + col + 1, top + row + 1, 0xFFFF4A3A);
+                }
+            }
+            return false;
+        };
         for (var entry : BuiltInRegistries.ITEM.entrySet()) {
             String path = entry.getKey().identifier().getPath();
             if (path.endsWith("_sword") || path.endsWith("_pickaxe") || path.endsWith("_helmet") || path.endsWith("_chestplate")
                 || path.endsWith("_leggings") || path.endsWith("_boots")) {
                 event.register(entry.getValue(), edge);
                 event.register(entry.getValue(), socket);
+            }
+            if (path.endsWith("_sword") || path.endsWith("_pickaxe") || path.endsWith("_axe") || path.endsWith("_shovel") || path.endsWith("_hoe")
+                || path.endsWith("_helmet") || path.endsWith("_chestplate") || path.endsWith("_leggings") || path.endsWith("_boots")) {
+                event.register(entry.getValue(), dull);
             }
         }
         // Cook-made vanilla food (occupation/CookMadeFood): a tiny gold "G" (3x5 pixels, with a dark shadow) in the
@@ -1019,6 +1075,13 @@ public class ClientModEvents {
         };
         for (var seared : ModItems.SEARED_CUTS.values()) event.register(seared.get(), doneness);
     }
+
+    private static final String[] DULL_D = {
+        "##.",
+        "#.#",
+        "#.#",
+        "#.#",
+        "##."};
 
     private static final String[] GOURMET_G = {
         ".##",
@@ -1070,6 +1133,7 @@ public class ClientModEvents {
         event.register(ModMenus.BOUNTY_CLERK.get(), BountyClerkScreen::new);
         event.register(ModMenus.MAYORAL_CHEST.get(), MayoralChestScreen::new);
         event.register(ModMenus.INVESTMENT.get(), InvestmentChestScreen::new);
+        event.register(ModMenus.DATA_CENTER_CORE.get(), DataCenterCoreScreen::new);
         event.register(ModMenus.SHOPFRONT_OWNER.get(), ShopfrontScreen::new);
         event.register(ModMenus.SHOPFRONT_CUSTOMER.get(), ShopfrontScreen::new);
     }

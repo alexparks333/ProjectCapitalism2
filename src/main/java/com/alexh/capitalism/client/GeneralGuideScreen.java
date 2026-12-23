@@ -19,10 +19,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
-// The General Guide (everyone can read it, Economy.md > In-game: the General Guide), three areas:
+// The General Guide (everyone can read it, Economy.md > In-game: the General Guide), its areas:
 //  - Rules: the server's rules, from config/capitalism-rules.txt (core/ServerRules, sent at login: ClientRules), numbered.
 //  - Wiki: Gold, Town, Events, Jobs, Wellness: word tabs, short entries listed by title on the left, the entry on the right.
 //  - Crafting: Blocks (Shopfront, Purification Table) and Items (Purified Water, Compacted Iron / Diamond), with how to make them.
+//  - Data Centers (DataCenters.md): Build (the core, racks, pipes, pumps: their recipes), How It Works, Money.
 // Everything here is hand-written: keep the crafting grids matching data/capitalism/recipe/ and the wiki matching
 // Economy.md, Insurance.md (the death tax), Town.md, Events.md, Jobs.md, Wellness.md and Cravings.md. Some things are left to be found
 // on purpose (the Blood Moon's secrets, the Whisperer, the Wishing Well and what Wishing Stars do: never say): keep them
@@ -59,7 +60,7 @@ public class GeneralGuideScreen extends Screen {
     private static final int GOLD = 0xFFFFD24A;
 
     private enum Section {
-        START("Getting Started"), RULES("Rules"), WIKI("Wiki"), CRAFTING("Crafting");
+        START("Getting Started"), RULES("Rules"), WIKI("Wiki"), CRAFTING("Crafting"), DATA("Data Centers");
 
         final String title;
 
@@ -71,7 +72,8 @@ public class GeneralGuideScreen extends Screen {
     private enum Tab {
         GOLD("Gold", Section.WIKI), TOWN("Town", Section.WIKI), EVENTS("Events", Section.WIKI), JOBS("Jobs", Section.WIKI),
         WELLNESS("Wellness", Section.WIKI),
-        BLOCKS("Blocks", Section.CRAFTING), ITEMS("Items", Section.CRAFTING);
+        BLOCKS("Blocks", Section.CRAFTING), ITEMS("Items", Section.CRAFTING),
+        DC_BUILD("Build", Section.DATA), DC_HOW("How It Works", Section.DATA), DC_MONEY("Money", Section.DATA);
 
         final String title;
         final Section section;
@@ -94,6 +96,7 @@ public class GeneralGuideScreen extends Screen {
                 case EVENTS -> new ItemStack(Items.REDSTONE);
                 case WELLNESS -> new ItemStack(Items.APPLE);
                 case JOBS -> new ItemStack(ModItems.OVEN.get());
+                case DC_BUILD, DC_HOW, DC_MONEY -> new ItemStack(ModItems.DATA_CENTER_CORE.get());
             };
         }
     }
@@ -107,6 +110,7 @@ public class GeneralGuideScreen extends Screen {
     private Section section = Section.START;
     private Tab craftingTab = Tab.BLOCKS;
     private Tab wikiTab = Tab.GOLD;
+    private Tab dataTab = Tab.DC_BUILD;
     // how far the entry (or the rules) is scrolled, if it's longer than its panel
     private int scroll;
     private int page = 0;
@@ -177,12 +181,14 @@ public class GeneralGuideScreen extends Screen {
             HowToMake.crafting(e, new ItemStack(Items.CHEST), e, e, fence, e, e, fence, e),
             List.of(), List.of("Put one outside your home so other players can leave you things.", "Only you can open it and take the mail out. Its red flag goes up when there's mail.", "Any wooden fence works.")));
 
+        dataCenters(list, iron);
+
         // ── Crafting: Items ──
         list.add(new Entry(Tab.ITEMS, purifiedBucket, "Purified Water Bucket",
             HowToMake.table("Made in the Purification Table.", new ItemStack(Items.WATER_BUCKET), coal),
             List.of(), List.of("Can't be drunk: pour it into bottles.")));
         list.add(new Entry(Tab.ITEMS, purified, "Purified Water",
-            HowToMake.crafting(new ItemStack(Items.GLASS), purifiedBucket, new ItemStack(Items.GLASS), ItemStack.EMPTY, new ItemStack(Items.GLASS), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
+            HowToMake.crafting(bottle, purifiedBucket, bottle, ItemStack.EMPTY, bottle, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY),
             List.of(), List.of("Makes 3. Clean drinking water:", "it brings your Water Purity up to Good.")));
         ItemStack diamond = new ItemStack(Items.DIAMOND);
         list.add(new Entry(Tab.ITEMS, new ItemStack(ModItems.COMPACTED_IRON.get()), "Compacted Iron",
@@ -336,11 +342,111 @@ public class GeneralGuideScreen extends Screen {
         return list;
     }
 
+    // ── Data Centers (DataCenters.md): what to craft, how to set one up and keep it cool, and the money side ──
+    private static void dataCenters(List<Entry> list, ItemStack iron) {
+        ItemStack e = ItemStack.EMPTY;
+        ItemStack rack = new ItemStack(ModItems.SERVER_RACK.get());
+        ItemStack core = new ItemStack(ModItems.DATA_CENTER_CORE.get());
+        ItemStack pipe = new ItemStack(ModItems.COOLANT_PIPE.get());
+        ItemStack pump = new ItemStack(ModItems.WATER_PUMP.get());
+        ItemStack copper = new ItemStack(Items.COPPER_INGOT);
+        ItemStack redstone = new ItemStack(Items.REDSTONE);
+        ItemStack pane = new ItemStack(Items.GLASS_PANE);
+        ItemStack ingot = new ItemStack(Items.GOLD_INGOT);
+        ItemStack nugget = new ItemStack(Items.GOLD_NUGGET);
+        ItemStack diamond = new ItemStack(Items.DIAMOND);
+        ItemStack redstoneBlock = new ItemStack(Items.REDSTONE_BLOCK);
+        ItemStack water = new ItemStack(Items.WATER_BUCKET);
+
+        // ── Build: the four blocks ──
+        list.add(new Entry(Tab.DC_BUILD, core, "Data Center Core",
+            HowToMake.crafting(ingot, redstoneBlock, ingot, diamond, new ItemStack(Items.COMPARATOR), diamond, ingot, redstoneBlock, ingot),
+            List.of(), List.of("The heart of a data center. Put it down first.",
+                "Right-click it to put gold in. Everyone keeps their own, nobody else can touch it.",
+                "Look at it to see its area: the racks go inside the ring.",
+                "Whoever built it can name it: press Name on its screen. The name shows on everyone's E-Wallet.",
+                "Only whoever placed it can break it. If it's destroyed, ALL the gold in it is lost.")));
+        list.add(new Entry(Tab.DC_BUILD, rack, "Server Rack",
+            HowToMake.crafting(iron, pane, iron, redstone, copper, redstone, iron, pane, iron),
+            List.of(), List.of("Two blocks tall. Build them round a Data Center Core.",
+                "Every cooled rack gives everyone more room for gold in that core.",
+                "The port on the bottom of its back takes a Coolant Pipe.",
+                "Green lights: cooled. Red blinking front: too hot.")));
+        list.add(new Entry(Tab.DC_BUILD, pipe, "Coolant Pipe",
+            HowToMake.crafting(copper, new ItemStack(Items.GLASS), copper, e, e, e, e, e, e),
+            List.of(), List.of("Copper, Glass, Copper in a row.",
+                "Joins up with the pipes and racks next to it.",
+                "Run it from a rack's back port to the top of a Water Pump.",
+                "You can see the water flowing in the pipes that carry it.")));
+        list.add(new Entry(Tab.DC_BUILD, pump, "Water Pump",
+            HowToMake.crafting(e, copper, e, iron, new ItemStack(Items.PISTON), iron, iron, new ItemStack(Items.BUCKET), iron),
+            List.of(), List.of("Goes in water. Its one outlet is on top: put a Coolant Pipe there.",
+                "One pump cools up to 5 racks. More racks? More pumps.",
+                "A lake, river or the sea lasts. A small pool gets drunk dry.")));
+
+        // ── How It Works ──
+        list.add(new Entry(Tab.DC_HOW, core, "Start Here", null, List.of(core, rack, pipe, pump), List.of(
+            "1) Place a Data Center Core.",
+            "2) Build Server Racks round it, inside its ring.",
+            "3) Put a Water Pump in water nearby.",
+            "4) Run Coolant Pipes from the top of the pump to the port on the back of each rack.",
+            "5) Right-click the core and put your gold in.")));
+        list.add(new Entry(Tab.DC_HOW, rack, "Racks and Room", null, List.of(rack, core), List.of(
+            "A core only counts the cooled racks inside its ring.",
+            "Each cooled rack lets every player keep more gold there.",
+            "The core's screen shows the racks, the room and your gold.",
+            "Two cores can't share racks, so they can't be built too close.")));
+        list.add(new Entry(Tab.DC_HOW, pipe, "Cooling", null, List.of(pump, pipe, rack), List.of(
+            "Racks need water to stay cool.",
+            "A pipe has to plug into the port on the bottom of a rack's back. The top half has no port.",
+            "Pipes join each other in any direction, up and down too.",
+            "One pump waters up to 5 racks, the nearest first. Two pumps on one run water 10, and so on.")));
+        list.add(new Entry(Tab.DC_HOW, new ItemStack(Items.REDSTONE_TORCH), "Reading the Lights", null, List.of(rack, pipe), List.of(
+            "Green light on the back port: water is reaching it.",
+            "Red light on the back port: piped, but no water gets there. Add a pump.",
+            "Red blinking front and smoke: the rack is too hot and doesn't count.",
+            "Water in a pipe shows where it's flowing. An empty pipe carries nothing.")));
+        list.add(new Entry(Tab.DC_HOW, water, "Water", null, List.of(pump, water), List.of(
+            "Pumps only work in water.",
+            "A tiny pool gets drunk dry and the racks heat up. Use a lake, a river or the sea.")));
+        list.add(new Entry(Tab.DC_HOW, new ItemStack(Items.BELL), "In Town", null, List.of(pipe, pump), List.of(
+            "Anyone can lay Coolant Pipes and Water Pumps in town, so you can reach the water.",
+            "Everything else follows the town's usual building rules.")));
+
+        // ── Money ──
+        list.add(new Entry(Tab.DC_MONEY, core, "Putting Gold In", null, List.of(core, nugget, ingot), List.of(
+            "Right-click the core and press a deposit button. Nuggets, ingots and blocks all work.",
+            "Each player has their own share, up to what the cooled racks allow.",
+            "You can keep gold in as many data centers as you like.")));
+        list.add(new Entry(Tab.DC_MONEY, new ItemStack(Items.GOLD_BLOCK), "The E-Wallet", null, List.of(core, ingot), List.of(
+            "All your gold in every data center added up. Counts on the leaderboard.",
+            "Take it out anywhere: phone > E-Wallet, or /ewallet.",
+            "Winnings go into your data centers. What doesn't fit waits till you take gold out or cool more racks.")));
+        list.add(new Entry(Tab.DC_MONEY, new ItemStack(Items.ICE), "Frozen Gold", null, List.of(rack, core), List.of(
+            "If a data center's cooled racks can't hold your gold there any more, your gold there is FROZEN.",
+            "It isn't lost and still counts, but you can't take it out or spend it.",
+            "Cool more racks (or add new ones) and it thaws. Your other data centers aren't affected.")));
+        list.add(new Entry(Tab.DC_MONEY, new ItemStack(Items.TNT), "ALL DATA WAS LOST", null, List.of(core), List.of(
+            "If a core is destroyed, everyone's gold in it is gone for good.",
+            "Only that core's share is lost: gold in your other data centers is safe.",
+            "Build it somewhere safe, and don't put everything in one place.")));
+        list.add(new Entry(Tab.DC_MONEY, ingot, "Bitcoin", null, List.of(core, ingot), List.of(
+            "Phone > E-Wallet > Bitcoin. Pick an amount, then Buy, Sell or Sell all.",
+            "Very risky: it swings hard every day, up then down. It can even die.",
+            "Open by day, closed at night. Only E-Wallet gold can be invested, never gold you carry.",
+            "Bitcoin doesn't count on the leaderboard: only gold sitting in your E-Wallet does.")));
+        list.add(new Entry(Tab.DC_MONEY, new ItemStack(Items.COMPARATOR), "AI Startups", null, List.of(core, ingot), List.of(
+            "Phone > E-Wallet > AI. Three silly startups pitch each day, each with a % of success.",
+            "Pick one and how many nights. Every pitch pays differently: you judge the deal.",
+            "Its odds change every night. At the end it pays out, or goes bust and it's all gone.")));
+    }
+
     private @Nullable Tab tab() {
         return switch (this.section) {
             case START, RULES -> null;
             case WIKI -> this.wikiTab;
             case CRAFTING -> this.craftingTab;
+            case DATA -> this.dataTab;
         };
     }
 
@@ -355,7 +461,7 @@ public class GeneralGuideScreen extends Screen {
 
     // entries on one page: the Crafting grid, or the Wiki list (one row less if it needs the page arrows)
     private int perPage() {
-        if (this.section != Section.WIKI) return COLS * ROWS;
+        if (!listLayout()) return COLS * ROWS;
         return inTab(tab()).size() <= LIST_ROWS ? LIST_ROWS : LIST_ROWS - 1;
     }
 
@@ -365,11 +471,11 @@ public class GeneralGuideScreen extends Screen {
 
     // where the page arrows sit: under the grid, or in the list's last row
     private int pagerY() {
-        return this.top + GRID_Y + (this.section == Section.WIKI ? (LIST_ROWS - 1) * ROW_H + 2 : ROWS * CELL + 2);
+        return this.top + GRID_Y + (listLayout() ? (LIST_ROWS - 1) * ROW_H + 2 : ROWS * CELL + 2);
     }
 
     private int pagerW() {
-        return this.section == Section.WIKI ? LIST_W : COLS * CELL;
+        return listLayout() ? LIST_W : COLS * CELL;
     }
 
     // a Wiki tab's left edge and width (words, side by side)
@@ -390,13 +496,20 @@ public class GeneralGuideScreen extends Screen {
         return this.section == Section.START || this.section == Section.RULES;
     }
 
-    // The section buttons along the top: Getting Started is wider (its name is long), the rest share what's left
-    private static final int START_W = 112, SECTION_GAP = 4;
+    // The section buttons along the top: each as wide as its name, the spare room shared out evenly
+    private static final int SECTION_GAP = 4;
 
     private int sectionW(int i) {
-        if (i == 0) return START_W;
-        int rest = Section.values().length - 1;
-        return (W - 16 - START_W - SECTION_GAP * rest) / rest;
+        Section[] all = Section.values();
+        int names = 0;
+        for (Section s : all) names += this.font.width(s.title);
+        int spare = W - 16 - SECTION_GAP * (all.length - 1) - names;
+        return this.font.width(all[i].title) + spare / all.length;
+    }
+
+    // the Wiki and Data Centers: word tabs, a list of titles on the left, the entry on the right
+    private boolean listLayout() {
+        return this.section == Section.WIKI || this.section == Section.DATA;
     }
 
     private int sectionX(int i) {
@@ -637,7 +750,7 @@ public class GeneralGuideScreen extends Screen {
         // tabs
         List<Tab> tabs = Tab.in(this.section);
         Tab current = tab();
-        if (this.section == Section.WIKI) {
+        if (listLayout()) {
             drawWiki(graphics, tabs, current, mouseX, mouseY);
             return;
         }
@@ -837,6 +950,7 @@ public class GeneralGuideScreen extends Screen {
         if (tab != null) {
             if (this.section == Section.WIKI) this.wikiTab = Tab.valueOf(tab);
             else if (this.section == Section.CRAFTING) this.craftingTab = Tab.valueOf(tab);
+            else if (this.section == Section.DATA) this.dataTab = Tab.valueOf(tab);
         }
         this.page = 0;
         this.scroll = 0;
@@ -891,12 +1005,13 @@ public class GeneralGuideScreen extends Screen {
         if (textPage()) return super.mouseClicked(event, doubleClick);
 
         List<Tab> tabs = Tab.in(this.section);
-        boolean wiki = this.section == Section.WIKI;
+        boolean wiki = listLayout();
         for (int i = 0; i < tabs.size(); i++) {
             boolean hit = wiki ? inside(mx, my, wikiTabX(tabs, i), t + TAB_Y, wikiTabW(tabs.get(i)), 16)
                 : inside(mx, my, l + 8 + i * 30, t + TAB_Y, 26, 22);
             if (hit) {
                 if (this.section == Section.WIKI) this.wikiTab = tabs.get(i);
+                else if (this.section == Section.DATA) this.dataTab = tabs.get(i);
                 else this.craftingTab = tabs.get(i);
                 this.page = 0;
                 this.scroll = 0;

@@ -158,9 +158,11 @@ Also in the **Hats** tab, as hard to make as the Prada Bag: **2 Prada, 1 Gucci, 
 Diamond needles. Worn in your **head slot** (a cosmetic like the Traveling Merchant's hats: a glossy black band, black
 ear cups with gold rings, leather cushions; `client/CosmeticHatLayer` HEADPHONES, icon by `tools/make_data_center.ps1`).
 While you wear them **you hear no note blocks, no jukeboxes** (vanilla plays both on the Jukebox/Note Blocks channel,
-all of it muted) **and no Cooling Vents** (`Decorations.md` > Cooling Vent, known by the vent block a sound comes from).
+all of it muted) **and no Cooling Vents or Server Rack beeps** (`Decorations.md` > Cooling Vent, `DataCenters.md`; known by the block a sound comes from).
 The lore: the data centers a Real Estate agent built in town bang out their racket on note blocks and jukeboxes.
-Only for the wearer; putting them on also cuts off a song already playing. Design saved after the Gender Hat
+The catch: **everything else is muffled** while you wear them (mobs, footsteps, blocks, weather: 30% volume and a
+little lower pitch, like your ears are stuffed; music, menu clicks and voice chat are left alone). Only for the wearer;
+putting them on also cuts off a song already playing. Design saved after the Gender Hat
 (`Design.all`), so older tables' saved choices keep their place.
 
 ### The Designer Table's tabs
@@ -189,7 +191,7 @@ the item tag `capitalism:back_items` or it can't go in the Back slot (`designer_
   **spills on the ground** and you get the empty bag (`Bags.spill`, called from `Back.set`, `BackSlot.remove` and the
   inventory's shift-click). **Dying:** the things drop and **the bag is destroyed** (it burns: bags keep being bought).
   So there's no stacking full bags.
-- Everyone sees the bag on your back (`client/BagLayer`): the bag with its flap and buckle, straps over the shoulders.
+- Everyone sees the bag on your back (`client/BagLayer`): the bag with its flap and buckle, straps over the shoulders. The Louis Vuitton Bag's texture is drawn at 8x (512x256, same layout, smoothed edges) so its monogram canvas shows: the gold LV, medallion flower, star and diamond flower in a staggered grid on brown, honey-leather base and flap band, a brass lock (`-Pphoto=bags` shows the luxury bags on a back).
 
 ## Testing
 `designer/DesignerTests` (`gradlew runGameTestServer`): bag slots (how many per bag, what fits, no bags in bags), the

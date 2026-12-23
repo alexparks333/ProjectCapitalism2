@@ -1472,6 +1472,99 @@ public final class PhotoShoot {
         }, 25));
     }
 
+    // the luxury bags on a player's back (Designer.md, -Pphoto=bags): each from behind and from the side, on a plain
+    // floor away from everything
+    private static final int LX = 420;
+
+    static {
+        String[] bags = {"louis_vuitton_bag", "gucci_bag", "prada_bag", "burberry_bag"};
+        for (String bag : bags) {
+            SHOTS.add(new Shot("bags_" + bag + "_back", c -> {
+                c.mc.execute(() -> c.mc.gui.setScreen(null));
+                c.hud = false;
+                command(c, "gamemode creative @a");
+                day(c);
+                c.server.execute(() -> {
+                    var floor = Blocks.SMOOTH_STONE.defaultBlockState();
+                    for (int x = LX - 6; x <= LX + 6; x++) for (int z = -6; z <= 6; z++) {
+                        c.level.setBlock(new BlockPos(x, DY - 1, z), floor, 3);
+                        for (int y = 0; y < 5; y++) c.level.setBlock(new BlockPos(x, DY + y, z), Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    c.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(com.alexh.capitalism.Capitalism.MODID, bag));
+                    com.alexh.capitalism.back.Back.set(c.player, new net.minecraft.world.item.ItemStack(item));
+                });
+                stand(c, LX + 0.5, DY, 0.5, LX + 0.5, DY + 1.0, 4.5);
+                look(c, 0.0F, 12.0F, CameraType.THIRD_PERSON_BACK);
+                c.mc.options.fov().set(30);   // zoomed in on the bag
+            }, 25));
+            SHOTS.add(new Shot("bags_" + bag + "_side", c -> look(c, -40.0F, 12.0F, CameraType.THIRD_PERSON_BACK), 15));
+        }
+        // an Armor Stand showing off the Louis Vuitton Bag and the Chef's Hat (back/StandDisplay), from behind and the side
+        SHOTS.add(new Shot("bags_stand_back", c -> {
+            c.server.execute(() -> {
+                com.alexh.capitalism.back.Back.set(c.player, net.minecraft.world.item.ItemStack.EMPTY);
+                var stand = net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(c.level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+                stand.snapTo(LX + 0.5, DY, 3.5, 0, 0);
+                stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.CHEFS_HAT.get()));
+                com.alexh.capitalism.back.StandDisplay.set(stand, new net.minecraft.world.item.ItemStack(com.alexh.capitalism.core.ModItems.LOUIS_VUITTON_BAG.get()));
+                c.level.addFreshEntity(stand);
+            });
+            stand(c, LX + 0.5, DY + 0.2, 0.2, LX + 0.5, DY + 1.2, 3.5);
+        }, 30));
+        SHOTS.add(new Shot("bags_stand_side", c -> stand(c, LX + 2.6, DY + 0.4, 1.4, LX + 0.5, DY + 1.2, 3.5), 15));
+    }
+
+    // a data center (DataCenters.md, -Pphoto=datacenter): a Data Center Core in the middle of a ring of Server Racks, at
+    // night so their lights show; up close on the core; then the core's screen
+    private static final int DCX = 500;
+
+    static {
+        SHOTS.add(new Shot("dc_wide", c -> {
+            night(c);
+            c.server.execute(() -> {
+                ServerLevel level = c.level;
+                for (int x = DCX - 8; x <= DCX + 9; x++) for (int z = -7; z <= 7; z++) {
+                    level.setBlock(new BlockPos(x, DY - 1, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+                    for (int y = DY; y <= DY + 3; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+                }
+                BlockPos core = new BlockPos(DCX, DY, 0);
+                level.setBlock(core, com.alexh.capitalism.core.ModBlocks.DATA_CENTER_CORE.get().defaultBlockState()
+                    .setValue(com.alexh.capitalism.datacenter.DataCenterCoreBlock.FACING, net.minecraft.core.Direction.EAST), 3);
+                // two rows of racks facing the aisle the core is in, and a back row
+                for (int x = DCX - 4; x <= DCX + 4; x++) {
+                    if (x == DCX) continue;
+                    rack(level, new BlockPos(x, DY, -2), net.minecraft.core.Direction.SOUTH);
+                    rack(level, new BlockPos(x, DY, 2), net.minecraft.core.Direction.NORTH);
+                }
+                for (int x = DCX - 4; x <= DCX + 4; x++) rack(level, new BlockPos(x, DY, -4), net.minecraft.core.Direction.SOUTH);
+                // cooling: a row of Coolant Pipes behind each row of racks, over a water trench in the floor with a Water Pump in it
+                // under the row's first pipe (11 long: too
+                // big to drink dry); one back-row rack left without its pipe, too hot (it smokes, red in the ring)
+                for (int z : new int[] {-3, 3, -5}) {
+                    for (int x = DCX - 5; x <= DCX + 5; x++) level.setBlock(new BlockPos(x, DY - 1, z), Blocks.WATER.defaultBlockState(), 3);
+                    com.alexh.capitalism.datacenter.DataCenterTests.pump(level, new BlockPos(DCX - 4, DY - 1, z));
+                    for (int x = DCX - 4; x <= DCX + 4; x++) {
+                        if (z == -5 && x == DCX + 4) continue;
+                        com.alexh.capitalism.datacenter.DataCenterTests.pipe(level, new BlockPos(x, DY, z));
+                    }
+                }
+            });
+            stand(c, DCX + 8.5, DY + 1.6, 0.5, DCX - 2.0, DY + 0.8, 0.5);   // down the aisle, the core facing us
+        }, 40));
+        SHOTS.add(new Shot("dc_aisle", c -> stand(c, DCX + 3.6, DY + 0.3, 0.5, DCX - 2.5, DY + 1.2, -1.0), 20));
+        SHOTS.add(new Shot("dc_core", c -> stand(c, DCX + 2.4, DY, 0.5, DCX + 0.5, DY + 0.5, 0.5), 20));
+        // behind the back row: the Coolant Pipes on the racks' backs over the water trench, the hot rack at the end
+        SHOTS.add(new Shot("dc_pipes", c -> stand(c, DCX + 3.5, DY + 1.3, -6.6, DCX + 0.5, DY + 0.2, -4.0), 20));
+        SHOTS.add(new Shot("dc_screen", c -> c.server.execute(() -> com.alexh.capitalism.datacenter.CoreMenu.open(c.player, new BlockPos(DCX, DY, 0))), 20));
+    }
+
+    private static void rack(ServerLevel level, BlockPos at, net.minecraft.core.Direction facing) {
+        var lower = com.alexh.capitalism.core.ModBlocks.SERVER_RACK.get().defaultBlockState().setValue(com.alexh.capitalism.datacenter.ServerRackBlock.FACING, facing);
+        level.setBlock(at, lower, 3);
+        level.setBlock(at.above(), lower.setValue(com.alexh.capitalism.datacenter.ServerRackBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+    }
+
     // the Ol' Mayor (OlMayor.md, -Pphoto=olmayor): rocking in his secret cellar (front, side, his face, the back), then
     // his story screen (the first chapter, Noises Above, the last, done), his Old Trunk (shut, open, its shop), a Rocking Chair (sat in, rocked), his things
     private static final int MX = 260;
@@ -1738,6 +1831,42 @@ public final class PhotoShoot {
         SHOTS.add(new Shot("phone_settings", c -> c.mc.execute(() -> {
             if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("settings", null);
         }), 15));
+        // the E-Wallet (DataCenters.md): gold in two data centers, one of them broken (offline)
+        SHOTS.add(new Shot("phone_ewallet", c -> {
+            c.server.execute(() -> {
+                var bank = com.alexh.capitalism.datacenter.DataCenterBank.get(c.server);
+                bank.add(c.player.getUUID(), net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new BlockPos(120, 64, -30)), 9L * 64);
+                bank.add(c.player.getUUID(), net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.OVERWORLD, new BlockPos(-410, 70, 255)), 9L * 22 + 4);
+            });
+            c.mc.execute(() -> {
+                if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("ewallet", null);
+            });
+        }, 20));
+        // the markets (DataCenters.md > Markets): Bitcoin with some held and a day's chart; AI with two startups
+        SHOTS.add(new Shot("phone_bitcoin", c -> {
+            c.server.execute(() -> {
+                var m = com.alexh.capitalism.datacenter.Markets.data(c.server);
+                com.alexh.capitalism.datacenter.Markets.update(c.server);
+                for (int i = 0; i < 14; i++) com.alexh.capitalism.datacenter.Markets.stepForPhoto(m);
+                com.alexh.capitalism.datacenter.Markets.buyBitcoin(c.player, 9L * 40);
+                for (int i = 0; i < 4; i++) com.alexh.capitalism.datacenter.Markets.stepForPhoto(m);
+            });
+            c.mc.execute(() -> {
+                if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("bitcoin", null);
+            });
+        }, 25));
+        SHOTS.add(new Shot("phone_ai", c -> {
+            c.server.execute(() -> {
+                var m = com.alexh.capitalism.datacenter.Markets.data(c.server);
+                com.alexh.capitalism.datacenter.Markets.fundStartup(c.player, m.pitches.get(0).name(), 3);
+                com.alexh.capitalism.datacenter.Markets.fundStartup(c.player, m.pitches.get(1).name(), 7);
+                com.alexh.capitalism.datacenter.Markets.fundStartup(c.player, m.pitches.get(2).name(), 1);
+                com.alexh.capitalism.datacenter.Markets.closingBell(c.server, m);
+            });
+            c.mc.execute(() -> {
+                if (c.mc.gui.screen() instanceof PhoneScreen s) s.photo("ai", null);
+            });
+        }, 25));
         // tapping Microphone opens Simple Voice Chat's own microphone list (client/VoiceSettings)
         SHOTS.add(new Shot("phone_mic", c -> c.mc.execute(() -> {
             if (c.mc.gui.screen() instanceof PhoneScreen s) VoiceSettings.open(VoiceSettings.MICROPHONE, s);
@@ -1965,7 +2094,9 @@ public final class PhotoShoot {
         else if (MODE != null && MODE.contains("phone")) SHOTS.removeIf(s -> !s.name().startsWith("phone_"));
         else if (MODE != null && MODE.contains("olmayor")) SHOTS.removeIf(s -> !s.name().startsWith("olmayor_"));
         else if (MODE != null && MODE.contains("phoenix")) SHOTS.removeIf(s -> !s.name().startsWith("phoenix_"));
-        else SHOTS.removeIf(s -> s.name().startsWith("olmayor_") || s.name().startsWith("phoenix_") || s.name().startsWith("phone_") || s.name().startsWith("fish_") || s.name().startsWith("bounty_") || s.name().startsWith("ins_") || s.name().startsWith("guide_") || s.name().startsWith("mob_") || s.name().startsWith("perf_") || s.name().startsWith("well_") || s.name().startsWith("mail_") || s.name().startsWith("signs_") || s.name().startsWith("bm_") || s.name().startsWith("merch_") || s.name().startsWith("trav_") || s.name().startsWith("blood_") || s.name().startsWith("bannertest_"));
+        else if (MODE != null && MODE.contains("bags")) SHOTS.removeIf(s -> !s.name().startsWith("bags_"));
+        else if (MODE != null && MODE.contains("datacenter")) SHOTS.removeIf(s -> !s.name().startsWith("dc_"));
+        else SHOTS.removeIf(s -> s.name().startsWith("bags_") || s.name().startsWith("dc_") || s.name().startsWith("olmayor_") || s.name().startsWith("phoenix_") || s.name().startsWith("phone_") || s.name().startsWith("fish_") || s.name().startsWith("bounty_") || s.name().startsWith("ins_") || s.name().startsWith("guide_") || s.name().startsWith("mob_") || s.name().startsWith("perf_") || s.name().startsWith("well_") || s.name().startsWith("mail_") || s.name().startsWith("signs_") || s.name().startsWith("bm_") || s.name().startsWith("merch_") || s.name().startsWith("trav_") || s.name().startsWith("blood_") || s.name().startsWith("bannertest_"));
     }
 
     @SubscribeEvent

@@ -172,6 +172,9 @@ public class AdminPanelScreen extends Screen {
         {"/admin npc bosschart [remove [confirm]]", "The Boss Chart billboard (9 wide, 7 tall) 4 blocks ahead of you, facing you: nine bosses as black silhouettes until the server beats each, then painted and ticked. Only built in open space (never replaces anything). remove: the nearest one (asks first; its record is kept)."},
         {"/admin bosschart [reset [confirm] | mark <boss>]", "Shows which bosses the server has beaten. reset: every boss back to a silhouette (asks first; reset confirm does it). mark <boss>: tick one by hand."},
         {"/admin bigwheel reset", "The nearest Big Wheel starts over as if just placed (new round, seats find it again). If it gets out of sync. Bets and winnings are kept."},
+        {"/admin markets close", "Rings the markets' closing bell now: Bitcoin's close, every AI startup's night, new pitches, everyone's report (DataCenters.md > Markets)."},
+        {"/admin markets bitcoin <gold>", "Sets Bitcoin's price (gold a coin). Brings a dead Bitcoin back at that price (people keep their coins)."},
+        {"/admin markets bitcoin reset [seed]", "Bitcoin back to 47,000 gold with a new random seed (or the one given). If it was dead, the dead coins are gone."},
         {"/admin npc orderboard", "An Order Board (Friendsville's orders: 3 wide, 2 tall) 2 blocks in front of you, facing you. Also: remove (the nearest; its orders are kept)."},
         {"/admin orderboard newbatch", "A new batch of Friendsville orders on the Order Board right now (the old ones come down, filled or not)."},
         {"/admin npc ferry", "A big wooden sailing ship (23 long), its stern 2 blocks ahead of you, bow the way you look, in open water. In Friendsville: sails home. On the mainland: sails TO Friendsville, but stays hidden until the town is Best Friends (300 orders). Stand on the dock: it finds open water ahead and slides clear of the dock. Also: show (the hidden ones appear now), remove confirm (takes the nearest away, blocks and all)."},
@@ -487,7 +490,7 @@ public class AdminPanelScreen extends Screen {
         Map.entry("thirst", "Thirst & water"), Map.entry("weaponsmith", "Wear & tear"),
         Map.entry("difficulty", "Mobs"), Map.entry("chef", "Cooks & food"), Map.entry("economy", "Economy"),
         Map.entry("wellness", "Diet"), Map.entry("occupations", "Jobs"), Map.entry("town", "The town"),
-        Map.entry("events", "Events"), Map.entry("insurance", "Death tax"));
+        Map.entry("events", "Events"), Map.entry("insurance", "Death tax"), Map.entry("fishing", "Fishing"), Map.entry("datacenter", "Data centers"));
 
     private static String sectionTitle(String section) {
         return SECTIONS.getOrDefault(section, words(section));

@@ -60,7 +60,7 @@ repairs, rerolls, sockets, salvage, wear). This page is the overview; the detail
   `dullToolSpeed`, `dentedArmorShare`, all 0.5). **Swords by material:** `swordEdgeWood` ... `swordEdgeNetherite`
   multiply a sword's rolled edge (all 1 by default: a sword's edge doesn't depend on its material unless you set one).
   Material multipliers and the worn-out shares work on gear already out there; roll ranges only on new rolls.
-- Signs: red chat message, "Dull" / "Dented" in front of the name, red tooltip lines, the hairline bar under the durability bar turns grey.
+- Signs: red chat message, "Dull" / "Dented" in front of the name, red tooltip lines, the hairline bar under the durability bar turns grey, and a small red **"D"** shows in the bottom-left corner of the icon (swords, pickaxes, axes, shovels, hoes, armor; `client/ClientModEvents` DULL_D).
 - Whetstones: Grindstone + Compacted Iron at that smith's table. **Only that smith can make one; anyone can place and use it** (right-click with the item and a Water Bucket in your inventory). **One use:** the Whetstone breaks (no drop) after it sharpens / un-dents something, so you need a new one each time (creative keeps it).
 
 ## The smith crafting tables

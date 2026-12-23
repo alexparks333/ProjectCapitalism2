@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 //    Specialty Drinks for the ones with effects; icon grid, click for the recipe).
 //  - Blocks: the Bartender's machines, how to craft them and what they do (black silhouettes until crafted).
 //    Built from JuiceType, LiquorType, BartenderRecipe and GoldenBonus, so it's always current.
-//    Things you haven't made yet are black silhouettes named "???" (the recipe still shows); making one once
+//    Things you haven't made yet are black silhouettes, their names showing (tiki drinks stay "???"); having one once
 //    unlocks it (guide/Discoveries).
 //  - Information: a short step-by-step tutorial for new bartenders (INFO_PAGES below).
 public class BartendersGuideScreen extends Screen {
@@ -154,6 +154,7 @@ public class BartendersGuideScreen extends Screen {
     private int top;
     private @Nullable ItemStack hovered;
     private boolean hoveredLocked;
+    private ItemStack hoveredLockedStack = ItemStack.EMPTY;   // its name shows; the picture stays black
     // Where Esc goes back to (the /guides screen), or null to just close.
     private final @Nullable Screen parent;
 
@@ -381,7 +382,7 @@ public class BartendersGuideScreen extends Screen {
         else drawRecipes(graphics, mouseX, mouseY);
 
         if (this.hoveredLocked) {
-            graphics.setComponentTooltipForNextFrame(this.font, List.of(Component.literal("???"),
+            graphics.setComponentTooltipForNextFrame(this.font, List.of(ModItems.TIKI_DRINKS.stream().anyMatch(tiki -> this.hoveredLockedStack.is(tiki.get())) ? Component.literal("???") : this.hoveredLockedStack.getHoverName(),
                 Component.literal("Make it once to unlock").withStyle(s -> s.withColor(TEXT_DIM))), mouseX, mouseY, ItemStack.EMPTY);
         } else if (this.hovered != null && !this.hovered.isEmpty()) {
             graphics.setTooltipForNextFrame(this.font, this.hovered, mouseX, mouseY);
@@ -451,7 +452,7 @@ public class BartendersGuideScreen extends Screen {
         int y = this.top + DETAIL_Y + 6;
 
         // Name and machine
-        graphics.text(this.font, known(entry.result()) ? shortName(entry.result()) : "???", x, y, GOLD, false);
+        graphics.text(this.font, secret(entry) ? "???" : shortName(entry.result()), x, y, GOLD, false);
         if (secret(entry)) {
             // a tiki drink you haven't made: nothing about it shows, not even the recipe
             lockedSlot(graphics, entry.result(), x, y + 14, false, mouseX, mouseY);
@@ -490,7 +491,7 @@ public class BartendersGuideScreen extends Screen {
         }
         if (!known(entry.result())) {
             graphics.text(this.font, "Make it once to unlock", x, nextY, TEXT_DIM, false);
-            graphics.text(this.font, "its name and info!", x, nextY + 10, TEXT_DIM, false);
+            graphics.text(this.font, "its picture and info!", x, nextY + 10, TEXT_DIM, false);
         } else if (entry.bonus() != null) {
             if (entry.bonus().water() > 0) {
                 graphics.text(this.font, "+" + drops(entry.bonus().water()) + " water drops", x, nextY, WATER, false);
@@ -528,7 +529,7 @@ public class BartendersGuideScreen extends Screen {
         int y = t + DETAIL_Y + 6;
         ItemStack stack = this.selectedBlock.stack();
         boolean known = known(stack);
-        graphics.text(this.font, known ? stack.getHoverName().getString() : "???", x, y, GOLD, false);
+        graphics.text(this.font, stack.getHoverName().getString(), x, y, GOLD, false);
         graphics.text(this.font, "How to make:", x, y + 12, TEXT_DIM, false);
         int gy = y + 23;
         for (int i = 0; i < 9; i++) {
@@ -539,7 +540,7 @@ public class BartendersGuideScreen extends Screen {
         int ty = gy + 60;
         if (!known) {
             graphics.text(this.font, "Craft it once to unlock", x, ty, TEXT_DIM, false);
-            graphics.text(this.font, "its name and info!", x, ty + 10, TEXT_DIM, false);
+            graphics.text(this.font, "its picture and info!", x, ty + 10, TEXT_DIM, false);
             return;
         }
         for (String line : this.selectedBlock.lines()) {
@@ -612,7 +613,10 @@ public class BartendersGuideScreen extends Screen {
         graphics.fill(x + 1, y + 1, x + 17, y + 17, LOCKED_SLOT);
         Silhouettes.draw(graphics, stack, x + 1, y + 1);
         graphics.itemDecorations(this.font, stack, x + 1, y + 1);
-        if (inside(mouseX, mouseY, x, y, 18, 18)) this.hoveredLocked = true;
+        if (inside(mouseX, mouseY, x, y, 18, 18)) {
+            this.hoveredLocked = true;
+            this.hoveredLockedStack = stack;
+        }
     }
 
     private static boolean known(ItemStack stack) {

@@ -41,7 +41,9 @@ public final class FishMarket {
         }
         RareCatch kind = catchOf(stack);
         if (kind == null || kind.gold <= 0) return 0;
-        return Math.round(kind.gold * 9.0 * (0.6 + 0.8 * heft(kind, stack)));
+        // fishPayMultiplier (the admin panel's Fishing section)
+        double times = com.alexh.capitalism.core.CapitalismConfig.get(com.alexh.capitalism.core.CapitalismConfig.FISH_PAY_MULTIPLIER);
+        return Math.round(kind.gold * 9.0 * (0.6 + 0.8 * heft(kind, stack)) * times);
     }
 
     // (the town Fisherman: not Friendsville's fish, which only Salty buys: friendsville/IslandFish)
@@ -71,7 +73,8 @@ public final class FishMarket {
         RareCatch kind = catchOf(stack);
         if (kind == null || kind.plaque <= 0) return 0;
         long catchValue = Math.round(kind.gold * 9.0 * (0.6 + 0.8 * heft(kind, stack)));
-        return PLAQUE_GOLD_PER_BLOCK * 9L * kind.plaque + catchValue / 10;
+        // a seventieth: a tenth of what it sold for before the catches paid 7x (so mounting costs what it did)
+        return PLAQUE_GOLD_PER_BLOCK * 9L * kind.plaque + catchValue / 70;
     }
 
     // what `buyer` pays him to mount it

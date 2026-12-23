@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public class WingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Capitalism.MODID, "phoenix_wings"), "main");
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/phoenix_wings.png");
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/phoenix_wings.png");
     // on the player's render state: how they're wearing them
     public static final ContextKey<Pose> WORN = new ContextKey<>(Identifier.fromNamespaceAndPath(Capitalism.MODID, "phoenix_wings"));
 

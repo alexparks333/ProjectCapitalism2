@@ -65,6 +65,7 @@ public final class FoodDrinkTests {
         GameTests.register("food_npc_rule", FoodDrinkTests::npcRule);
         GameTests.register("food_bar_top", FoodDrinkTests::foodBarTop);
         GameTests.register("tiki_drinks", FoodDrinkTests::tikiDrinks);
+        GameTests.register("specialty_sushi", FoodDrinkTests::specialtySushi);
     }
 
     // The tiki drinks (Bartending.md > The tiki drinks): each has one Bartending Table recipe and no two recipes take
@@ -727,6 +728,80 @@ public final class FoodDrinkTests {
     }
 
     // NPC shops never sell anything with effects (CLAUDE.md)
+    // Specialty sushi from rare catches (Cook.md > Specialty sushi): each made from its fish, 2 a fish, gives its
+    // effect for its time, and they all stack; what the effects do; none of them is a craving
+    private static void specialtySushi(GameTests.Checks c) {
+        Object[][] rolls = {
+            {ModItems.GOLDEN_KOI_ROLL, ModEffects.ANGLERS_LUCK, 10 * 60},
+            {ModItems.CATFISH_ROLL, ModEffects.FEEDING_TIME, 10 * 60},
+            {ModItems.BLOBFISH_ROLL, ModEffects.DEEP_DIVER, 8 * 60},
+            {ModItems.SWORDFISH_ROLL, ModEffects.SWORDFISH_STRIKE, 5 * 60},
+            {ModItems.SUNFISH_ROLL, ModEffects.SUNBATHE, 90},
+            {ModItems.FUGU_ROLL, MobEffects.RESISTANCE, 5 * 60},
+            {ModItems.EEL_ROLL, MobEffects.CONDUIT_POWER, 4 * 60},
+            {ModItems.MAKO_ROLL, ModEffects.PREDATOR, 5 * 60},
+            {ModItems.ANGLER_ROLL, ModEffects.LANTERN, 6 * 60},
+            {ModItems.GROUPER_ROLL, ModEffects.REEF_BUDDY, 5 * 60},
+            {ModItems.SEAHORSE_ROLL, ModEffects.TWIN_CATCH, 10 * 60},
+            {ModItems.JACKPOT_JACK_ROLL, ModEffects.JACKPOT, 10 * 60}};
+        ServerPlayer p = c.player();
+        for (Object[] r : rolls) {
+            @SuppressWarnings("unchecked") var item = (java.util.function.Supplier<Item>) r[0];
+            @SuppressWarnings("unchecked") var effect = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) r[1];
+            int seconds = (Integer) r[2];
+            String name = BuiltInRegistries.ITEM.getKey(item.get()).getPath();
+            var recipe = com.alexh.capitalism.block.KitchenRecipes.SUSHI.stream().filter(a -> a.result().get() == item.get()).findFirst().orElse(null);
+            c.check(recipe != null && recipe.count() == 2 && com.alexh.capitalism.block.KitchenRecipes.needsRareCatch(recipe),
+                name + ": made at the Sushi Table from a rare catch, 2 at a time");
+            c.consume(p, new ItemStack(item.get()));
+            MobEffectInstance got = p.getEffect(effect);
+            c.check(got != null && got.getDuration() > (seconds - 2) * 20 && got.getDuration() <= seconds * 20, name + " gives its effect for " + seconds + " s");
+        }
+        int active = 0;
+        for (Object[] r : rolls) {
+            @SuppressWarnings("unchecked") var effect = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) r[1];
+            if (p.hasEffect(effect)) active++;
+        }
+        c.check(active == rolls.length, "all " + rolls.length + " rolls' effects stack (" + active + " active)");
+        MobEffectInstance resistance = p.getEffect(MobEffects.RESISTANCE);
+        c.check(resistance != null && resistance.getAmplifier() == 1 && p.hasEffect(MobEffects.WATER_BREATHING), "Fugu Roll: Resistance II and Water Breathing");
+        c.check(p.hasEffect(MobEffects.NIGHT_VISION), "Angler Roll: Night Vision too");
+        c.check(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.OXYGEN_BONUS) >= 2.0
+            && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SUBMERGED_MINING_SPEED) >= 0.99, "Blobfish Roll: 3x air, full digging speed underwater");
+        c.check(com.alexh.capitalism.craving.Cravings.foods().stream().noneMatch(cr -> ModItems.SPECIALTY_SUSHI.stream()
+            .anyMatch(roll -> roll != ModItems.OCEAN_SOVEREIGN_ROLL && cr.item().equals(BuiltInRegistries.ITEM.getKey(roll.get())))), "no rare-catch roll is ever a craving");
+
+        // Angler's Luck: on Luck of the Sea III the cap goes from x3 to x3.5
+        c.near(com.alexh.capitalism.fishing.RareCatch.multiplier(3, 6), 3.0, 1e-9, "without it, Luck of the Sea III tops out at x3");
+        c.near(com.alexh.capitalism.fishing.RareCatch.multiplier(3, 6, com.alexh.capitalism.fishing.RareCatch.MAX_MULTIPLIER_ANGLERS_LUCK), 3.5, 1e-9, "with it, x3.5");
+
+        // Twin Catch: ordinary fish come up doubled, rare catches don't; Jackpot is tested by its odds only
+        ServerPlayer fisher = c.player();
+        fisher.addEffect(new MobEffectInstance(ModEffects.TWIN_CATCH, 400));
+        var loot = new it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack>();
+        loot.add(new ItemStack(net.minecraft.world.item.Items.COD));
+        com.alexh.capitalism.fishing.RareCatchModifier.haul(loot, fisher);
+        c.check(loot.get(0).getCount() == 2, "Twin Catch: a cod comes up as 2 (" + loot.get(0).getCount() + ")");
+
+        // Swordfish Strike: +30% in water; Predator: +50% to anything in the water
+        BlockPos pool = BlockPos.containing(c.at(5, 1, 5));
+        c.level().setBlockAndUpdate(pool, Blocks.WATER.defaultBlockState());
+        for (int which = 0; which < 2; which++) {
+            ServerPlayer hunter = c.player();
+            hunter.addEffect(new MobEffectInstance(which == 0 ? ModEffects.SWORDFISH_STRIKE : ModEffects.PREDATOR, 400));
+            hunter.snapTo(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5, 0, 0);
+            hunter.doTick();
+            LivingEntity target = EntityTypes.DROWNED.create(c.level(), EntitySpawnReason.MOB_SUMMONED);
+            target.snapTo(hunter.getX() + 1, hunter.getY(), hunter.getZ(), 0, 0);
+            c.level().addFreshEntity(target);
+            float before = target.getHealth();
+            target.hurtServer(c.level(), c.level().damageSources().playerAttack(hunter), 4.0F);
+            c.near(before - target.getHealth(), which == 0 ? 5.2 : 6.0, 0.3, which == 0 ? "Swordfish Strike: 4 damage in water becomes 5.2" : "Predator: 4 damage to a Drowned becomes 6");
+            target.discard();
+        }
+        c.level().setBlockAndUpdate(pool, Blocks.AIR.defaultBlockState());
+    }
+
     private static void npcRule(GameTests.Checks c) {
         int offers = 0;
         for (Job job : Job.values()) {

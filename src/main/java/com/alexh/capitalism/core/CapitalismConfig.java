@@ -89,6 +89,10 @@ public class CapitalismConfig {
     public static ModConfigSpec.IntValue BOSS_MAX_FIGHTERS;
     public static ModConfigSpec.IntValue BLOOD_MOON_MINUTES;
     public static ModConfigSpec.BooleanValue NATURAL_EVENTS;
+    public static ModConfigSpec.BooleanValue RARE_FISH_ANYWHERE;
+    public static ModConfigSpec.IntValue DATA_CENTER_GOLD_PER_RACK, DATA_CENTER_AREA;
+    public static ModConfigSpec.BooleanValue DATA_CENTER_COOLING;
+    public static ModConfigSpec.DoubleValue FISH_PAY_MULTIPLIER;
     public static ModConfigSpec.IntValue BLOOD_MOON_MIN_DAYS, BLOOD_MOON_MAX_DAYS, PURGE_MIN_DAYS, PURGE_MAX_DAYS, BLOOD_MOON_WINNER_GOLD;
     public static ModConfigSpec.DoubleValue LEVEL2_MOB_CHANCE;
     public static ModConfigSpec.DoubleValue BOSS_MOB_CHANCE;
@@ -396,6 +400,14 @@ public class CapitalismConfig {
         }
     }
 
+    public static boolean get(ModConfigSpec.BooleanValue value) {
+        try {
+            return value.get();
+        } catch (IllegalStateException notLoaded) {
+            return value.getDefault();
+        }
+    }
+
     // The town (town/Town): where the Whisperer walks, and the protected town center (no breaking blocks)
     public static ModConfigSpec.IntValue TOWN_WALK_MIN_X;
     public static ModConfigSpec.IntValue TOWN_WALK_MAX_X;
@@ -488,7 +500,7 @@ public class CapitalismConfig {
         OBSIDIAN_WEAR = builder.comment("Blocks of a tool's edge one obsidian (or crying obsidian) block uses up").defineInRange("obsidianWear", 100, 1, 100000);
         STONE_WEAR = builder.comment("Blocks of a tool's edge one plain stone block uses up (stone, cobblestone, granite, diorite, andesite, tuff, basalt, blackstone, end stone...; not netherrack): strip-mining wears a pickaxe faster than mining ores (1)").defineInRange("stoneWear", 2, 1, 100000);
         DEEPSLATE_WEAR = builder.comment("Blocks of a tool's edge one deepslate or cobbled deepslate block uses up").defineInRange("deepslateWear", 3, 1, 100000);
-        DULL_TOOL_SPEED = builder.comment("Mining speed of a dull tool, as a share of its own (0.5 = half; Efficiency enchantments still add in full)").defineInRange("dullToolSpeed", 0.5, 0.0, 1.0);
+        DULL_TOOL_SPEED = builder.comment("Mining speed of a dull tool, as a share of its own (0.5 = half, Efficiency enchantments included)").defineInRange("dullToolSpeed", 0.5, 0.0, 1.0);
         // armor by material: x armorHitsBeforeDented (iron)
         ARMOR_WEAR_LEATHER = builder.comment("Leather armor: hits before dented, x the iron figure").defineInRange("armorWearLeather", 0.5, 0.01, 100.0);
         ARMOR_WEAR_CHAINMAIL = builder.comment("Chainmail armor: hits before dented, x the iron figure").defineInRange("armorWearChainmail", 0.75, 0.01, 100.0);
@@ -587,6 +599,17 @@ public class CapitalismConfig {
         builder.comment("The death tax (Insurance.md): the percent of a player's gold owed when they die. 0 turns it off: no tax, no Purgatory").push("insurance");
         DEATH_TAX_PERCENT = builder.comment("The death tax, percent of all a player's gold. 0 = off: no tax and no Purgatory (debts already owed wait, unenforced, till it's on again)").defineInRange("deathTaxPercent", 0, 0, 100);
         DEATH_TAX_CAP = builder.comment("The most gold one death can ever cost (the death tax is capped here)").defineInRange("deathTaxCap", 90, 0, 100000);
+        builder.pop();
+
+        builder.comment("Data centers (DataCenters.md): Server Racks round a Data Center Core, and the E-Wallet").push("datacenter");
+        DATA_CENTER_GOLD_PER_RACK = builder.comment("Gold each player can keep in a Data Center Core for every Server Rack round it (10 racks x 8 = 80 gold each)").defineInRange("goldPerRack", 8, 1, 1000);
+        DATA_CENTER_AREA = builder.comment("How big the square round a core is where its racks count, in blocks each way (10 = 10x10; an even size has one more row east and south of the core than west and north; on its floor, one up or down). Two cores' squares can't overlap").defineInRange("areaSize", 10, 3, 17);
+        DATA_CENTER_COOLING = builder.comment("Server Racks only count when cooled: a Coolant Pipe from the back of the rack to water. Off: every rack counts").define("needsCooling", true);
+        builder.pop();
+
+        builder.comment("Fishing (Fishing.md): the rare catches").push("fishing");
+        RARE_FISH_ANYWHERE = builder.comment("Every rare catch can bite anywhere, any time: no ocean, river, night, weather or Blood Moon needed (Friendsville's island fish still only bite in Friendsville's sea, and the mainland ones only on the mainland). Luck of the Sea is still needed").define("rareFishAnywhere", false);
+        FISH_PAY_MULTIPLIER = builder.comment("What the Fisherman and Salty pay for a rare catch, times this (1 = as listed; Soggy Notes and plaque mounting don't change)").defineInRange("fishPayMultiplier", 1.0, 0.1, 20.0);
         builder.pop();
 
         SPEC = builder.build();

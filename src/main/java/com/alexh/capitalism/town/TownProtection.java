@@ -17,6 +17,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 // The protected town center (Town.isProtected): nobody can break or place blocks there (creative players included),
 // except ops, and on a lot of town land its owner and its tenant (realestate/Properties, RealEstate.md). Explosions
 // leave its blocks alone. Below TOWN_PROTECT_MIN_Y it's ordinary ground.
+// The one exception: Coolant Pipes and Water Pumps (DataCenters.md) can be put down and taken up anywhere in the town
+// center by anyone, so a data center can be piped to the town's water (not in Friendsville).
 // All of Friendsville (orders/Friendsville.KEY: the island, its sea, everything) is protected the same way, fully:
 // only ops build there (Friendsville.md > Protection).
 @EventBusSubscriber(modid = Capitalism.MODID)
@@ -45,24 +47,32 @@ public final class TownProtection {
         return canBuild(player) || (!friendsville(level) && com.alexh.capitalism.realestate.Properties.canBuild(player, level, pos));
     }
 
+    // Coolant Pipes and Water Pumps: anyone can place and break them in town (not Friendsville)
+    public static boolean coolingBlock(Level level, net.minecraft.world.level.block.state.BlockState state) {
+        return !friendsville(level) && (state.getBlock() instanceof com.alexh.capitalism.datacenter.CoolantPipeBlock
+            || state.getBlock() instanceof com.alexh.capitalism.datacenter.WaterPumpBlock);
+    }
+
     @SubscribeEvent
     public static void onBreak(BreakBlockEvent event) {
         if (!(event.getLevel() instanceof Level level) || !isProtected(level, event.getPos())) return;
+        if (coolingBlock(level, event.getState())) return;
         Player player = event.getPlayer();
         if (canBuildAt(player, level, event.getPos())) return;
         event.setCanceled(true);
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease."));
+            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease (or lay Coolant Pipes and Water Pumps)."));
         }
     }
 
     @SubscribeEvent
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (!(event.getLevel() instanceof Level level) || !isProtected(level, event.getPos())) return;
+        if (coolingBlock(level, event.getPlacedBlock())) return;
         if (!(event.getEntity() instanceof Player player) || canBuildAt(player, level, event.getPos())) return;
         event.setCanceled(true);
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease."));
+            serverPlayer.sendOverlayMessage(Component.literal(friendsville(level) ? "Friendsville is protected: you can't build or break anything here." : "This is the town center: you can only build on a lot you own or lease (or lay Coolant Pipes and Water Pumps)."));
         }
     }
 

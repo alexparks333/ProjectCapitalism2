@@ -91,7 +91,7 @@ public final class Cravings {
             ovenInputs.add(b.input().get());
             meals.add(b.result().get());
         }
-        for (KitchenRecipes.Assembly a : KitchenRecipes.SUSHI) meals.add(a.result().get());
+        for (KitchenRecipes.Assembly a : KitchenRecipes.SUSHI) if (!KitchenRecipes.needsRareCatch(a)) meals.add(a.result().get());   // not the rare-catch rolls
         for (KitchenRecipes.Assembly a : KitchenRecipes.COOKING) if (!ovenInputs.contains(a.result().get())) meals.add(a.result().get());
         for (Item meal : meals) out.add(new Craving(id(meal), -1, 3, false));
         for (MeatCut cut : MeatCut.values()) {

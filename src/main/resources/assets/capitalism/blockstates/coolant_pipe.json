@@ -1,0 +1,123 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_core"
+      }
+    },
+    {
+      "when": {
+        "filled": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_core_water"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side"
+      }
+    },
+    {
+      "when": {
+        "wet_north": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wet_east": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wet_south": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wet_west": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "wet_up": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "wet_down": "true"
+      },
+      "apply": {
+        "model": "capitalism:block/coolant_pipe_side_water",
+        "x": 90
+      }
+    }
+  ]
+}

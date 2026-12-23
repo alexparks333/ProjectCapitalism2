@@ -244,6 +244,14 @@ public class ModAttachments {
                 .copyOnDeath()
                 .build());
 
+    // A bag (or Phoenix Wings) shown on an Armor Stand's back (back/StandDisplay). Synced to everyone who can see it.
+    public static final Supplier<AttachmentType<com.alexh.capitalism.back.Back.Worn>> STAND_BACK =
+        ATTACHMENT_TYPES.register("stand_back", () ->
+            AttachmentType.builder(() -> new com.alexh.capitalism.back.Back.Worn())
+                .serialize(com.alexh.capitalism.back.Back.Worn.CODEC.fieldOf("stack"), worn -> !worn.stack().isEmpty())
+                .sync(com.alexh.capitalism.back.Back.Worn.STREAM_CODEC)
+                .build());
+
     // The Mayoral Blessing (town/MayoralBlessing, from the Ol' Mayor's Old Trunk): for good, so kept through death.
     // Synced to that player (Wellness > Buffs & Debuffs shows it).
     // the way back to where this player last saw the sky (town/DaylightTrail, for the Ol' Mayor's Daylight Lantern)

@@ -54,8 +54,10 @@ How the server's game begins. Saved with the world, so a server restart keeps it
 
 ## Protected town center (`town/TownProtection`)
 - Nobody can **break or place** blocks there (creative players included): "This is the town center: you can only build
-  on a lot you own or lease." **Ops in creative can** (permission level 2; an op in survival is protected like everyone else), so admins can still build, and so can a **lot's owner
+  on a lot you own or lease (or lay Coolant Pipes and Water Pumps)." **Ops in creative can** (permission level 2; an op in survival is protected like everyone else), so admins can still build, and so can a **lot's owner
   and tenant** on that lot (`RealEstate.md`: the town is split into lots the Real Estate Agents buy, sell and lease).
+- **The one exception: Coolant Pipes and Water Pumps** (`DataCenters.md`): anyone can place and break them anywhere in
+  the town center, so a data center can be piped to the town's water (`TownProtection.coolingBlock`; not in Friendsville).
 - **Explosions** (creepers, TNT, fireballs, the Wither) don't ruin it: its blocks stay, and so do item frames, paintings
   and armor stands. Mobs and players in the blast still get hurt.
 - Nor can anyone (but ops, and a lot's owner and tenant on their lot) **hit or use item frames, paintings or armor

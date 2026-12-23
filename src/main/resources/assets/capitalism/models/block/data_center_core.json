@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "capitalism:block/data_center_core_side",
+    "front": "capitalism:block/data_center_core_front",
+    "side": "capitalism:block/data_center_core_side",
+    "top": "capitalism:block/data_center_core_top",
+    "glow_front": "capitalism:block/data_center_core_glow_front",
+    "glow_side": "capitalism:block/data_center_core_glow_side"
+  },
+  "elements": [
+    { "from": [0, 0, 0], "to": [16, 16, 16],
+      "faces": {
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#top", "cullface": "down" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top", "cullface": "up" },
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front", "cullface": "north" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "south" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "west" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#side", "cullface": "east" }
+      }
+    },
+    { "from": [-0.01, -0.01, -0.01], "to": [16.01, 16.01, 16.01], "light_emission": 15, "shade": false,
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#glow_front", "cullface": "north" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#glow_side", "cullface": "south" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#glow_side", "cullface": "west" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#glow_side", "cullface": "east" }
+      }
+    }
+  ]
+}

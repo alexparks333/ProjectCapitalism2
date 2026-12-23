@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waterlogged=false": {
+      "model": "capitalism:block/water_pump"
+    },
+    "waterlogged=true": {
+      "model": "capitalism:block/water_pump"
+    }
+  }
+}

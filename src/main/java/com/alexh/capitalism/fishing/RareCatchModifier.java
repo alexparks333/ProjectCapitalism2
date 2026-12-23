@@ -83,13 +83,23 @@ public class RareCatchModifier extends LootModifier {
 
     // An ordinary catch (no rare catch on this cast): fishing from the Shrimp Boat (boats/ShrimpBoat, the Collection
     // prize) or the Outrigger Canoe (boats/OutriggerCanoe, Salty's Logbook prize), every fish in it comes up x2.
-    // Junk, treasure and rare catches stay as they are.
+    // Twin Catch (a Seahorse Roll) doubles them again. Junk, treasure and rare catches stay as they are. Jackpot (a
+    // Jackpot Jack Roll): 1 cast in JACKPOT_ODDS also brings up 1-3 gold nuggets.
+    public static final int JACKPOT_ODDS = 8;
+
     public static ObjectArrayList<ItemStack> haul(ObjectArrayList<ItemStack> loot, ServerPlayer player) {
-        if (!com.alexh.capitalism.boats.ShrimpBoat.aboard(player) && !(player.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe)) return loot;
-        for (ItemStack stack : loot) {
-            if (stack.is(net.minecraft.tags.ItemTags.FISHES) && !(stack.getItem() instanceof RareCatchItem)) {
-                stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() * com.alexh.capitalism.boats.ShrimpBoat.CATCH_MULTIPLIER));
+        int times = 1;
+        if (com.alexh.capitalism.boats.ShrimpBoat.aboard(player) || player.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe) times *= com.alexh.capitalism.boats.ShrimpBoat.CATCH_MULTIPLIER;
+        if (player.hasEffect(com.alexh.capitalism.core.ModEffects.TWIN_CATCH)) times *= 2;
+        if (times > 1) {
+            for (ItemStack stack : loot) {
+                if (stack.is(net.minecraft.tags.ItemTags.FISHES) && !(stack.getItem() instanceof RareCatchItem)) {
+                    stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() * times));
+                }
             }
+        }
+        if (player.hasEffect(com.alexh.capitalism.core.ModEffects.JACKPOT) && player.getRandom().nextInt(JACKPOT_ODDS) == 0) {
+            loot.add(new ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 1 + player.getRandom().nextInt(3)));
         }
         return loot;
     }
@@ -103,7 +113,13 @@ public class RareCatchModifier extends LootModifier {
         if (player.hasEffect(com.alexh.capitalism.core.ModEffects.LUCKY_LINE)) otherLuck += 3;
         // the Outrigger Canoe (Salty's Logbook prize), in Friendsville's sea: like CANOE_LUCK more points of Luck too
         if (where.friendsville() && player.getVehicle() instanceof com.alexh.capitalism.boats.OutriggerCanoe) otherLuck += CANOE_LUCK;
-        return FishWatch.restricted(player) ? null : roll(where, luckOfTheSea, otherLuck, random);
+        // Angler's Luck (a Golden Koi Roll): like 3 more points too, and the cap goes from x3 to x3.5
+        double cap = RareCatch.MAX_MULTIPLIER;
+        if (player.hasEffect(com.alexh.capitalism.core.ModEffects.ANGLERS_LUCK)) {
+            otherLuck += 3;
+            cap = RareCatch.MAX_MULTIPLIER_ANGLERS_LUCK;
+        }
+        return FishWatch.restricted(player) ? null : roll(where, luckOfTheSea, otherLuck, cap, random);
     }
 
     // a rare catch on this cast, or null: each that lives here gets its chance, rarest first
@@ -115,11 +131,15 @@ public class RareCatchModifier extends LootModifier {
     }
 
     public static @Nullable RareCatch roll(RareCatch.Where where, int luckOfTheSea, float otherLuck, RandomSource random) {
+        return roll(where, luckOfTheSea, otherLuck, RareCatch.MAX_MULTIPLIER, random);
+    }
+
+    public static @Nullable RareCatch roll(RareCatch.Where where, int luckOfTheSea, float otherLuck, double cap, RandomSource random) {
         if (luckOfTheSea <= 0) return null;
         RareCatch[] all = RareCatch.values();
         for (int i = all.length - 1; i >= 0; i--) {
             RareCatch c = all[i];
-            if (c.livesIn(where) && random.nextDouble() < c.chanceFor(luckOfTheSea, otherLuck)) return c;
+            if (c.livesIn(where) && random.nextDouble() < c.chanceFor(luckOfTheSea, otherLuck, cap)) return c;
         }
         return null;
     }

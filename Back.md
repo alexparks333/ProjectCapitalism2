@@ -21,3 +21,14 @@ attachment's value, `BackSlot` = the slot), `mixin/InventoryMenuMixin` (adds it 
 
 ## Testing
 `pets/PetTests` > `pet_bjorn`: the inventory has the Back slot (slot 46), only `back_items` fit, and dying drops it.
+
+## On an Armor Stand (`back/StandDisplay`, `client/ArmorStandDisplayLayer`)
+
+For showing off: right-click an **Armor Stand** holding a **Designer's bag** or **Phoenix Wings** and the stand wears it
+on its back (one at a time; not the Animal Bjorn, which holds an animal). **Sneak + right-click** the stand with an
+**empty hand** to take it back. Breaking the stand drops it (with its armor). Kept on the stand
+(`ModAttachments.STAND_BACK`, synced so everyone sees it), drawn with the same models the players wear (the wings
+folded). The **cosmetic hats** (Chef's Hat, Welder's Mask, Wizard's Hat, Farmer's Hat, Founder's Hat and Spectacles,
+Phoenix's Headwrap, Traveler's Pipe, Ghost Sheet, Crab Eyes, the Noise-Cancelling Headphones) and the **Pirate Hat** go
+in a stand's head slot like any helmet (vanilla right-click) and are drawn on it too. Tested by
+`designer/DesignerTests` ("designer_stand"); `-Pphoto=bags` has a stand shot.

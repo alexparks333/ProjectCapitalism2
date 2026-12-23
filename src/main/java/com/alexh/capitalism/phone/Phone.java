@@ -56,6 +56,15 @@ public final class Phone {
     // blocking someone (they can't text, call or add you to a call) and unblocking them
     public static final int BLOCK = 10;
     public static final int UNBLOCK = 11;
+    // the E-Wallet app (datacenter/DataCenters): show it; take out `text` nuggets ("all": everything)
+    public static final int EWALLET = 12;
+    public static final int EWALLET_WITHDRAW = 13;
+    // the markets (DataCenters.md > Markets): ask for them; buy Bitcoin (nuggets); sell it ("all", "pct:25"); fund an AI
+    // startup ("nights:nuggets")
+    public static final int MARKET = 14;
+    public static final int BTC_BUY = 15;
+    public static final int BTC_SELL = 16;
+    public static final int AI_FUND = 17;
     // the most people on one call
     public static final int MAX_ON_CALL = 6;
 
@@ -150,6 +159,12 @@ public final class Phone {
             case DECLINE -> decline(player);
             case HANG_UP -> hangUp(player);
             case CALL_LINE -> callLine(player, text);
+            case EWALLET -> com.alexh.capitalism.datacenter.DataCenters.sync(player);
+            case EWALLET_WITHDRAW -> com.alexh.capitalism.datacenter.DataCenters.phoneWithdraw(player, text);
+            case MARKET -> com.alexh.capitalism.datacenter.Markets.sync(player);
+            case BTC_BUY -> com.alexh.capitalism.datacenter.Markets.phoneBuy(player, text);
+            case BTC_SELL -> com.alexh.capitalism.datacenter.Markets.phoneSell(player, text);
+            case AI_FUND -> com.alexh.capitalism.datacenter.Markets.phoneFund(player, text);
             case ADD_CONTACT -> addContact(player, target);
             case BLOCK, UNBLOCK -> {
                 // (only someone in the phone book: a made-up id would just grow the save)

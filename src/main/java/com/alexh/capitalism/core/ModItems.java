@@ -109,6 +109,43 @@ public class ModItems {
     public static final DeferredItem<Item> OCEAN_SOVEREIGN_ROLL = gourmet("ocean_sovereign_roll", 9, 0.7F, null, () -> List.of(
         new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 60 * 20), new MobEffectInstance(MobEffects.WATER_BREATHING, 90 * 20)));
 
+    // ── Specialty sushi from rare catches (Cook.md > Specialty sushi; block/KitchenRecipes: one fish makes 2). Each has
+    // its own effect (core/ModEffects), so they all stack. ──
+    public static final DeferredItem<Item> GOLDEN_KOI_ROLL = gourmet("golden_koi_roll", 8, 0.7F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.ANGLERS_LUCK, 10 * 60 * 20)));
+    public static final DeferredItem<Item> CATFISH_ROLL = gourmet("catfish_roll", 9, 0.7F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.FEEDING_TIME, 10 * 60 * 20)));
+    public static final DeferredItem<Item> BLOBFISH_ROLL = gourmet("blobfish_roll", 8, 0.7F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.DEEP_DIVER, 8 * 60 * 20)));
+    public static final DeferredItem<Item> SWORDFISH_ROLL = gourmet("swordfish_roll", 10, 0.8F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.SWORDFISH_STRIKE, 5 * 60 * 20)));
+    public static final DeferredItem<Item> SUNFISH_ROLL = gourmet("sunfish_roll", 12, 0.9F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.SUNBATHE, 90 * 20)));
+    // Fugu: Resistance II and Water Breathing for 5 minutes, and 1 in 5 also poisons you (only as safe as the chef)
+    public static final float FUGU_POISON_CHANCE = 0.2F;
+    public static final DeferredItem<Item> FUGU_ROLL = ITEMS.registerSimpleItem("fugu_roll", props -> props.stacksTo(16).food(
+        new FoodProperties.Builder().nutrition(9).saturationModifier(0.8F).alwaysEdible().build(),
+        Consumables.defaultFood()
+            .onConsume(new ApplyStatusEffectsConsumeEffect(List.of(new MobEffectInstance(MobEffects.RESISTANCE, 5 * 60 * 20, 1),
+                new MobEffectInstance(MobEffects.WATER_BREATHING, 5 * 60 * 20))))
+            .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.POISON, 10 * 20, 1), FUGU_POISON_CHANCE))
+            .build()));
+    public static final DeferredItem<Item> EEL_ROLL = gourmet("eel_roll", 9, 0.8F, null, () -> List.of(
+        new MobEffectInstance(MobEffects.CONDUIT_POWER, 4 * 60 * 20)));
+    public static final DeferredItem<Item> MAKO_ROLL = gourmet("mako_roll", 12, 0.9F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.PREDATOR, 5 * 60 * 20)));
+    public static final DeferredItem<Item> ANGLER_ROLL = gourmet("angler_roll", 10, 0.8F, null, () -> List.of(
+        new MobEffectInstance(MobEffects.NIGHT_VISION, 6 * 60 * 20), new MobEffectInstance(ModEffects.LANTERN, 6 * 60 * 20)));
+    // Friendsville's
+    public static final DeferredItem<Item> GROUPER_ROLL = gourmet("grouper_roll", 10, 0.8F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.REEF_BUDDY, 5 * 60 * 20)));
+    public static final DeferredItem<Item> SEAHORSE_ROLL = gourmet("seahorse_roll", 8, 0.7F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.TWIN_CATCH, 10 * 60 * 20)));
+    public static final DeferredItem<Item> JACKPOT_JACK_ROLL = gourmet("jackpot_jack_roll", 10, 0.8F, null, () -> List.of(
+        new MobEffectInstance(ModEffects.JACKPOT, 10 * 60 * 20)));
+    public static final List<DeferredItem<Item>> SPECIALTY_SUSHI = List.of(OCEAN_SOVEREIGN_ROLL, GOLDEN_KOI_ROLL, CATFISH_ROLL,
+        BLOBFISH_ROLL, SWORDFISH_ROLL, SUNFISH_ROLL, FUGU_ROLL, EEL_ROLL, MAKO_ROLL, ANGLER_ROLL, GROUPER_ROLL, SEAHORSE_ROLL, JACKPOT_JACK_ROLL);
+
     // What a sushi roll turns into if the ROLL is held too long. Can't be eaten.
     public static final DeferredItem<Item> SQUASHED_SUSHI = ITEMS.registerSimpleItem("squashed_sushi", props -> props);
 
@@ -270,6 +307,11 @@ public class ModItems {
     public static final DeferredItem<BlockItem> LAVA_CREATOR = ITEMS.registerSimpleBlockItem(ModBlocks.LAVA_CREATOR);
     // the data centers' Cooling Vent (decor/CoolingVentBlock): it only pollutes
     public static final DeferredItem<BlockItem> COOLING_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.COOLING_VENT);
+    public static final DeferredItem<BlockItem> SERVER_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.SERVER_RACK);
+    public static final DeferredItem<BlockItem> DATA_CENTER_CORE = ITEMS.registerItem("data_center_core",
+        props -> new BlockItem(ModBlocks.DATA_CENTER_CORE.get(), props), props -> props.rarity(Rarity.RARE).useBlockDescriptionPrefix());
+    public static final DeferredItem<BlockItem> COOLANT_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.COOLANT_PIPE);
+    public static final DeferredItem<BlockItem> WATER_PUMP = ITEMS.registerSimpleBlockItem(ModBlocks.WATER_PUMP);
     public static final DeferredItem<BlockItem> OSMOSIS_MACHINE = ITEMS.registerSimpleBlockItem(ModBlocks.OSMOSIS_MACHINE);
     // From the Lava Creator: 2 buckets of fuel in a smith table
     public static final DeferredItem<Item> REFINED_LAVA_BUCKET = ITEMS.registerSimpleItem("refined_lava_bucket", props -> props.stacksTo(1));
@@ -297,6 +339,8 @@ public class ModItems {
     // what comes out of them: a Soggy Note (only the Fisherman redeems it), the Pirate Hat (a cosmetic hat)
     public static final DeferredItem<Item> SOGGY_NOTE = ITEMS.registerItem("soggy_note",
         com.alexh.capitalism.fishing.RareFindItems.SoggyNote::new, props -> props.stacksTo(1).rarity(Rarity.UNCOMMON));
+    // The Fisherman sells it (Shop tab): held, it reads the water you look at (fishing/WaterTester)
+    public static final DeferredItem<Item> WATER_TESTER = ITEMS.registerSimpleItem("water_tester", props -> props.stacksTo(1));
     // Friendsville's Postcard in a Bottle gives an Island Postcard: only Salty redeems it (friendsville/IslandFinds)
     public static final DeferredItem<Item> ISLAND_POSTCARD = ITEMS.registerItem("island_postcard",
         com.alexh.capitalism.friendsville.IslandFinds.Postcard::new, props -> props.stacksTo(1).rarity(Rarity.UNCOMMON));
@@ -1100,6 +1144,7 @@ public class ModItems {
                 VEGETABLE_ROLL, BAKED_SALMON_ROLL, FRUIT_ROLL, STEAK_ROLL, POTATO_ROLL, SWEET_BREAD_ROLL, OCEAN_SOVEREIGN_ROLL)) {
                 event.accept(sushi);
             }
+            for (DeferredItem<Item> roll : SPECIALTY_SUSHI) if (roll != OCEAN_SOVEREIGN_ROLL) event.accept(roll);
             for (DeferredItem<Item> meal : List.of(CHICKEN_POT_PIE, LOADED_BAKED_POTATO, CHICKEN_AND_RICE, LAMB_CHOPS, SEAFOOD_PASTA, SQUID_INK_PASTA, FRUIT_SALAD,
                 SEAFOOD_CHOWDER, FIERY_MUSHROOM_BOWL, SWEET_BERRY_TART, STUFFED_PUMPKIN, GOLDEN_GLAZED_FEAST, MINERS_CASSEROLE, GARDEN_VEGGIE_CALZONE,
                 NETHER_DRAGON_POT_PIE, HONEY_GLAZED_WING_ROAST, BEEF_SKEWER, CHICKEN_SKEWER, LAMB_SKEWER, FISH_SKEWER,
@@ -1190,6 +1235,10 @@ public class ModItems {
             event.accept(LAVA_CREATOR);
             event.accept(OSMOSIS_MACHINE);
             event.accept(COOLING_VENT);
+            event.accept(SERVER_RACK);
+            event.accept(DATA_CENTER_CORE);
+            event.accept(COOLANT_PIPE);
+            event.accept(WATER_PUMP);
             event.accept(OSMOSIS_FILTER);
             event.accept(ADVANCED_OSMOSIS_FILTER);
             event.accept(SPRING_WATER_BUCKET);
@@ -1241,6 +1290,7 @@ public class ModItems {
             // the rare fishing catches (Fishing.md), and what comes of them
             for (var rare : RARE_CATCHES.values()) event.accept(rare.get());
             event.accept(SOGGY_NOTE);
+            event.accept(WATER_TESTER);
             event.accept(ISLAND_POSTCARD);
             event.accept(PIRATE_HAT);
             event.accept(BLOODSTONE_BRICKS);

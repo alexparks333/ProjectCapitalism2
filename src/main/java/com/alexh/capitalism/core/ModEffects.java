@@ -243,6 +243,66 @@ public final class ModEffects {
         () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE8B83C) {
         });
 
+    // ── Specialty sushi, made from rare catches (Cook.md > Specialty sushi; the behaviour is in player/SushiEffects
+    // unless said otherwise; icons: tools/make_effect_icons.ps1). Each roll has its own effect, so they all stack with
+    // each other and with the drinks and meals that do something alike. ──
+    // Angler's Luck (Golden Koi Roll): rare catches come more often, like 3 more points of Luck, and the most Luck can
+    // add goes from x3 to x3.5 (fishing/RareCatch.multiplier), so it still helps on a Luck of the Sea III rod.
+    public static final DeferredHolder<MobEffect, MobEffect> ANGLERS_LUCK = MOB_EFFECTS.register("anglers_luck",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xF0C030) {
+        });
+    // Feeding Time (Catfish Roll): fish bite 5 seconds sooner (mixin/FishingRodItemMixin; under the 25 s cap).
+    public static final DeferredHolder<MobEffect, MobEffect> FEEDING_TIME = MOB_EFFECTS.register("feeding_time",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8A7050) {
+        });
+    // Deep Diver (Blobfish Roll): air lasts 3x as long underwater, and you dig at full speed there.
+    public static final DeferredHolder<MobEffect, MobEffect> DEEP_DIVER = MOB_EFFECTS.register("deep_diver",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xE8A0B8) {
+        }.addAttributeModifier(Attributes.OXYGEN_BONUS, Identifier.fromNamespaceAndPath(Capitalism.MODID, "deep_diver"),
+            2.0, AttributeModifier.Operation.ADD_VALUE)
+        .addAttributeModifier(Attributes.SUBMERGED_MINING_SPEED, Identifier.fromNamespaceAndPath(Capitalism.MODID, "deep_diver_mining"),
+            0.8, AttributeModifier.Operation.ADD_VALUE));
+    // Swordfish Strike (Swordfish Roll): +30% melee damage while you're in water.
+    public static final DeferredHolder<MobEffect, MobEffect> SWORDFISH_STRIKE = MOB_EFFECTS.register("swordfish_strike",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x8AA0C8) {
+        });
+    // Sunbathe (Sunfish Roll): Regeneration II, but only while you're in water.
+    public static final DeferredHolder<MobEffect, MobEffect> SUNBATHE = MOB_EFFECTS.register("sunbathe",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xF0D040) {
+            @Override
+            public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+                return duration % 25 == 0;   // Regeneration II's pace: half a heart every 1.25 s
+            }
+
+            @Override
+            public boolean applyEffectTick(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity mob, int amplification) {
+                if (mob.isInWater() && mob.getHealth() < mob.getMaxHealth()) mob.heal(1.0F);
+                return true;
+            }
+        });
+    // Predator (Mako Roll): swim much faster (like Depth Strider II), and +50% damage to sea creatures: the Megalodon,
+    // Guardians, Drowned, and anything else that's in the water when you hit it.
+    public static final DeferredHolder<MobEffect, MobEffect> PREDATOR = MOB_EFFECTS.register("predator",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x5A6E8C) {
+        }.addAttributeModifier(Attributes.WATER_MOVEMENT_EFFICIENCY, Identifier.fromNamespaceAndPath(Capitalism.MODID, "predator"),
+            0.66, AttributeModifier.Operation.ADD_VALUE));
+    // Lantern (Angler Roll): with its Night Vision, every mob in the water near you glows, seen through walls.
+    public static final DeferredHolder<MobEffect, MobEffect> LANTERN = MOB_EFFECTS.register("lantern",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x80F0DC) {
+        });
+    // Reef Buddy (Grouper Roll): you and every player swimming near you get Dolphin's Grace and Water Breathing.
+    public static final DeferredHolder<MobEffect, MobEffect> REEF_BUDDY = MOB_EFFECTS.register("reef_buddy",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xC8784A) {
+        });
+    // Twin Catch (Seahorse Roll): ordinary fish you reel in come up doubled (fishing/RareCatchModifier.haul).
+    public static final DeferredHolder<MobEffect, MobEffect> TWIN_CATCH = MOB_EFFECTS.register("twin_catch",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xF08C50) {
+        });
+    // Jackpot (Jackpot Jack Roll): 1 cast in 8 also brings up 1-3 gold nuggets (fishing/RareCatchModifier.haul).
+    public static final DeferredHolder<MobEffect, MobEffect> JACKPOT = MOB_EFFECTS.register("jackpot",
+        () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xFAC828) {
+        });
+
     // ── Skill book lessons (librarian/Skill, not the traits): one effect each, "book_running_club" ... An attribute
     // lesson carries its modifier; the rest are done in librarian/SkillEffects. A Delicate Book gives level II (twice as
     // much). Hidden from the vanilla effect icons (client/ClientModEvents): they show in Wellness > Buffs & Debuffs. ──

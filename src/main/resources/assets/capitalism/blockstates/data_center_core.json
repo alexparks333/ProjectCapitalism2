@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "capitalism:block/data_center_core" },
+    "facing=east": { "model": "capitalism:block/data_center_core", "y": 90 },
+    "facing=south": { "model": "capitalism:block/data_center_core", "y": 180 },
+    "facing=west": { "model": "capitalism:block/data_center_core", "y": 270 }
+  }
+}

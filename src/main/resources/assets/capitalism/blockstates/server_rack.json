@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=north,half=lower,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_lower"
+    },
+    "facing=north,half=lower,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_lower_hot"
+    },
+    "facing=north,half=lower,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry"
+    },
+    "facing=north,half=lower,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry_hot"
+    },
+    "facing=north,half=lower,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet"
+    },
+    "facing=north,half=lower,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet_hot"
+    },
+    "facing=north,half=upper,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_upper"
+    },
+    "facing=north,half=upper,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_upper_hot"
+    },
+    "facing=north,half=upper,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_upper"
+    },
+    "facing=north,half=upper,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_upper_hot"
+    },
+    "facing=north,half=upper,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_upper"
+    },
+    "facing=north,half=upper,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_upper_hot"
+    },
+    "facing=east,half=lower,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_lower",
+      "y": 90
+    },
+    "facing=east,half=lower,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_lower_hot",
+      "y": 90
+    },
+    "facing=east,half=lower,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry",
+      "y": 90
+    },
+    "facing=east,half=lower,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry_hot",
+      "y": 90
+    },
+    "facing=east,half=lower,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet",
+      "y": 90
+    },
+    "facing=east,half=lower,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet_hot",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 90
+    },
+    "facing=east,half=upper,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 90
+    },
+    "facing=south,half=lower,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_lower",
+      "y": 180
+    },
+    "facing=south,half=lower,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_lower_hot",
+      "y": 180
+    },
+    "facing=south,half=lower,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry",
+      "y": 180
+    },
+    "facing=south,half=lower,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry_hot",
+      "y": 180
+    },
+    "facing=south,half=lower,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet",
+      "y": 180
+    },
+    "facing=south,half=lower,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet_hot",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 180
+    },
+    "facing=south,half=upper,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 180
+    },
+    "facing=west,half=lower,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_lower",
+      "y": 270
+    },
+    "facing=west,half=lower,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_lower_hot",
+      "y": 270
+    },
+    "facing=west,half=lower,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry",
+      "y": 270
+    },
+    "facing=west,half=lower,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_lower_dry_hot",
+      "y": 270
+    },
+    "facing=west,half=lower,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet",
+      "y": 270
+    },
+    "facing=west,half=lower,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_lower_wet_hot",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=false,port=open": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=true,port=open": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=false,port=dry": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=true,port=dry": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=false,port=wet": {
+      "model": "capitalism:block/server_rack_upper",
+      "y": 270
+    },
+    "facing=west,half=upper,hot=true,port=wet": {
+      "model": "capitalism:block/server_rack_upper_hot",
+      "y": 270
+    }
+  }
+}

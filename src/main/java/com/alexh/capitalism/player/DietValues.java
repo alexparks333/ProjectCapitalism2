@@ -70,6 +70,8 @@ public final class DietValues {
         t.put(ModItems.POTATO_ROLL.get(), new float[]{0.1f, 0, 0, 0.9f});
         t.put(ModItems.SWEET_BREAD_ROLL.get(), new float[]{0, 0.1f, 0, 0.9f});
         t.put(ModItems.OCEAN_SOVEREIGN_ROLL.get(), new float[]{0.1f, 0, 0.5f, 0.4f});
+        // specialty sushi from rare catches: fish, rice and a little of the partner ingredient
+        for (var roll : ModItems.SPECIALTY_SUSHI) if (roll != ModItems.OCEAN_SOVEREIGN_ROLL) t.put(roll.get(), new float[]{0.1f, 0, 0.55f, 0.35f});
 
         // Oven meals (Gourmet)
         t.put(ModItems.CHICKEN_POT_PIE.get(), new float[]{0.25f, 0, 0.4f, 0.35f});

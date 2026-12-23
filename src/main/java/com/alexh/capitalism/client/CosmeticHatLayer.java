@@ -71,7 +71,7 @@ public class CosmeticHatLayer extends RenderLayer<AvatarRenderState, PlayerModel
         }
     }
 
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/cosmetic_hats.png");
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/cosmetic_hats.png");
     private final Map<Kind, BloodDecorModels.Base> models = new EnumMap<>(Kind.class);
 
     public CosmeticHatLayer(RenderLayerParent<AvatarRenderState, PlayerModel> renderer, Map<Kind, ModelPart> roots) {

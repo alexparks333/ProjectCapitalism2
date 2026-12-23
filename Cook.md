@@ -39,12 +39,12 @@ Everything the **Cook** job has: the kitchen (Sushi Table, Cooking Table, Oven, 
 Type **`/guides`** and click **Cook's Guide** (oven icon). **Only Cooks see it** in the list (`/guides` only shows the guides for your jobs; the General Guide is for everyone). Three sections:
 - **Kitchen:** every Cook item in two tabs, **Blocks** (Sushi Table, Cooking Table, Oven, Sink) and **Accessories** (Silver/Golden Plate, Dirty Plate, Rice Seeds, Cooked Rice, Burnt Food, Squashed Sushi), as **black silhouettes until you've made one**. Click one: the right side shows **How to make** (the crafting grid, or for things that aren't crafted a row of icons and a note, e.g. "Smelt Rice in a Furnace or Smoker"), and once unlocked its name and what it does. Unlocks by crafting it (blocks, plates), smelting it (Cooked Rice), picking it up (wild Rice / Rice Seeds), picking up a dirty plate, or getting it out of the Oven / Sushi Table (Burnt Food, Squashed Sushi). The grids are hand-written in `CooksGuideScreen.buildKitchen`: keep them matching `data/capitalism/recipe/`.
 - **Information:** one tab, **Player Debuffs** (Weaker Food, Locked Kitchen, No Serving: what everyone without the Cook job can't do), as clickable title boxes like the other guides.
-- **Recipes:** three tabs, **Sushi** (all sushi, the Ocean Sovereign Roll too), **Food** (plain Cooking Table dishes) and **Specialty Food** (Cooking Table dishes with effects, e.g. Fiery Mushroom Bowl), each with a grid of dishes. Click one for its recipe:
+- **Recipes:** four tabs, **Sushi** (plain sushi), **Specialty Sushi** (rolls with effects: the Ocean Sovereign Roll and the rare-catch rolls below), **Food** (plain Cooking Table dishes) and **Specialty Food** (Cooking Table dishes with effects, e.g. Fiery Mushroom Bowl), each with a grid of dishes. Click one for its recipe:
   - Sushi shows "Made in the Sushi Table" over the slots in order ("The first 2 in this order; the rest in any order").
   - Cooking Table dishes show the same round plate as the table (rim, ring and shine) with each ingredient in its exact slot, then Uncooked dish > Oven > meal, the bake time and when it burns.
   - Both show the drumsticks and any effects, and a Specialty meal also shows what it does in one line (the same line as its tooltip, `client/SpecialtyTips`).
 - Built straight from `KitchenRecipes` and the items, so new dishes appear on their own. Only the Kitchen lines are hand-written (`CooksGuideScreen.buildKitchen`); keep them matching this file.
-- **Undiscovered recipes (Smash Bros style):** anything you haven't made yet shows as a **black silhouette**, and its page says **"???"** instead of the name, with its drops / drumsticks / effects hidden ("Make it once to unlock its name and info!"). The **recipe itself still shows** (ingredients aren't hidden), so you can work out how to make it. Make it **once** (take it out of the machine's result slot) and the picture, name and info unlock for good. Per player, kept through death.
+- **Undiscovered recipes (Smash Bros style):** anything you haven't got yet shows as a **black silhouette**, but its **name always shows** (on its page and when hovered), so a craving can be looked up; its drops / drumsticks / effects stay hidden ("Make it once to unlock its picture and info!"). The **recipe itself still shows** (ingredients aren't hidden). **Having one once** unlocks the picture and info for good: taking it out of a machine, crafting or smelting it, or just having it in your inventory (checked every 2 seconds: meat that spoils in a pocket, a trade, a chest). Per player, kept through death. (Tiki drinks stay "???" until made: `Bartending.md` > tiki.)
   - Counts as "made": crafting it (blocks, plates), smelting it (Cooked Rice), taking it out of the Juicer / Fermenter bucket slot, the Bartending Table result, the Sushi Table output, the Cooking Table result, or an Oven meal slot, by hand (clicking or shift-clicking). Pulling it out with a hopper doesn't count. Buying it doesn't count.
   - Ops: `/admin discoveries all [player]` unlocks everything, `/admin discoveries reset [player]` locks it all again.
   - Code: `guide/Discoveries.java` (+ `DiscoveryData`, `ClientDiscoveries`, `network/DiscoverySyncPacket`), silhouettes drawn by `client/Silhouettes.java` (reads each item's model and draws its texture layers in black).
@@ -73,6 +73,27 @@ Every roll puts **Cooked Rice in slot 1** and **Dried Kelp in slot 2** (when it 
 | Ocean Sovereign Roll | Cooked Rice, Dried Kelp, Turtle Scute, Tropical Fish | 9 (4.5) | 0.7 | 50% protein, 40% carbs, 10% veg. **Dolphin's Grace for 1:00 + Water Breathing for 1:30** (very fast swimming, no running out of air) |
 
 Balance notes: a roll is always worth more than its main ingredients eaten normally (e.g. 2 steaks fill 12 with the debuff; the Steak Roll fills 14 and keeps you full much longer), so Cooks add real value without the rolls being crazy. The big meals are the two-main rolls (Steak, Baked Salmon, Potato, Sweet Bread); the small ones (Nigiri, Kelp) are snacks. Kelp is only a pinch of vegetables.
+
+### Specialty sushi (rare-catch rolls)
+
+Made at the Sushi Table from a **rare catch** (`Fishing.md`, `Friendsville.md` > Island fish; any weight), **2 rolls a fish**: Cooked Rice, Dried Kelp (in that order), then the fish and its partner in any order. Each has **its own effect** (`core/ModEffects`, behaviour in `player/SushiEffects` unless said), so **they all stack**, with each other and with the drinks and meals that do something alike (Angler's Sunrise, Angler's Fish Pie, Shark Bite). Never a craving (`KitchenRecipes.needsRareCatch`: nobody can count on landing one); never sold by an NPC. They sit in the guide's **Specialty Sushi** tab with the Ocean Sovereign Roll. Icons: `tools/make_specialty_sushi.ps1`; effect icons `tools/make_effect_icons.ps1`.
+
+| Roll | Fish + partner | Hunger | Effect |
+|---|---|---|---|
+| Golden Koi Roll | Golden Koi, Gold Nugget | 8 | **Angler's Luck 10:00**: rare catches come more often (like 3 more Luck) and the most Luck can add goes from x3 to **x3.5** (`RareCatch.MAX_MULTIPLIER_ANGLERS_LUCK`), so it still helps on a Luck of the Sea III rod (x2 becomes x2.9; with an Angler's Sunrise too, x3.5) |
+| Catfish Roll | Giant Catfish, Brown Mushroom | 9 | **Feeding Time 10:00**: fish bite 5 s sooner (`mixin/FishingRodItemMixin`, still under the 25 s cap) |
+| Blobfish Roll | Blobfish, Slimeball | 8 | **Deep Diver 8:00**: air lasts 3x as long, full digging speed underwater (attributes) |
+| Swordfish Roll | Swordfish, Iron Nugget | 10 | **Swordfish Strike 5:00**: +30% melee damage while you're in water |
+| Sunfish Roll | Ocean Sunfish, Sunflower | 12 | **Sunbathe 1:30**: Regeneration II, only while you're in water |
+| Fugu Roll | Pufferfish King, Sea Pickle | 9 | **Resistance II + Water Breathing 5:00**; 1 in 5 also Poison II for 10 s (`ModItems.FUGU_POISON_CHANCE`) |
+| Eel Roll | Electric Eel, Prismarine Crystals | 9 | **Conduit Power 4:00** |
+| Mako Roll | Mako Shark, Prismarine Shard | 12 | **Predator 5:00**: swim much faster (like Depth Strider II) and +50% damage to sea creatures: **the Megalodon**, Guardians, Drowned, fish and squid, anything in the water when hit |
+| Angler Roll | Anglerfish, Glow Ink Sac | 10 | **Night Vision + Lantern 6:00**: every mob in the water within 24 blocks glows (through walls) |
+| Grouper Roll | Friendly Grouper, Pineapple | 10 | **Reef Buddy 5:00**: you and every player swimming within 8 blocks get Dolphin's Grace and Water Breathing |
+| Seahorse Roll | Twin Seahorses, Seagrass | 8 | **Twin Catch 10:00**: ordinary fish you reel in come up x2 (x4 on the Shrimp Boat or the Outrigger Canoe; `RareCatchModifier.haul`) |
+| Jackpot Jack Roll | Jackpot Jack, Gold Ingot | 10 | **Jackpot 10:00**: 1 cast in 8 also brings up 1-3 gold nuggets |
+
+Tested by `player/FoodDrinkTests` ("specialty_sushi").
 
 **Squashed Sushi:** what you get when the ROLL is let go outside the green zone (too early or too late) or held to the end. Inedible; the ingredients are gone.
 

@@ -35,7 +35,7 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
 
     private static final int W = 250;
     private static final int H = 250;
-    private static final String[] TABS = {"Sell", "Mount", "Collection"};
+    private static final String[] TABS = {"Sell", "Mount", "Collection", "Shop"};
     private static final int TEXT = 0xFFDCEFF0;
     private static final int DIM = 0xFF7FA4AC;
     private static final int TEAL = 0xFF3AA8B0;
@@ -176,7 +176,42 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         }
         if (this.tab == 0) this.drawSell(g, mouseX, mouseY);
         else if (this.tab == 1) this.drawMount(g, mouseX, mouseY);
-        else this.drawCollection(g, mouseX, mouseY);
+        else if (this.tab == 2) this.drawCollection(g, mouseX, mouseY);
+        else this.drawShop(g, mouseX, mouseY);
+    }
+
+    // ── Shop: the Water Tester (fishing/WaterTester) ──
+
+    private int buyX() {
+        return this.leftPos + W - 70;
+    }
+
+    private int buyY() {
+        return this.topPos + 46;
+    }
+
+    private boolean overBuy(double mx, double my) {
+        return mx >= buyX() && mx < buyX() + 60 && my >= buyY() && my < buyY() + 18;
+    }
+
+    private void drawShop(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int l = this.leftPos;
+        int t = this.topPos;
+        g.fill(l + 6, t + 38, l + W - 6, t + 72, 0xFF06121A);
+        g.fill(l + 7, t + 39, l + W - 7, t + 71, 0xFF10303A);
+        g.item(new ItemStack(com.alexh.capitalism.core.ModItems.WATER_TESTER.get()), l + 12, t + 47);
+        g.text(this.font, "Water Tester", l + 32, t + 44, TEXT, false);
+        long price = com.alexh.capitalism.town.FishermanMenu.testerPrice(this.minecraft.player);
+        g.text(this.font, GoldMoney.format(price), l + 32, t + 56, BRASS, false);
+        this.button(g, buyX(), buyY(), 60, 18, "Buy", true, this.overBuy(mouseX, mouseY));
+        List<FormattedCharSequence> help = this.font.split(Component.literal(
+            "Hold it and look at the water: it tells ye what ye're fishin' in. Deep ocean, warm ocean, river, swamp, and the weather. "
+                + "Each catch bites in its own waters: hover one in the Collection to see where.").withStyle(ChatFormatting.ITALIC), W - 20);
+        int y = t + 80;
+        for (FormattedCharSequence line : help) {
+            g.text(this.font, line, l + 10, y, 0xFF9CC8D0, false);
+            y += 10;
+        }
     }
 
     // ── Sell ──
@@ -185,7 +220,7 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
         int l = this.leftPos;
         int t = this.topPos;
         List<FormattedCharSequence> help = this.font.split(Component.literal(
-            "Rare catches and Soggy Notes, I'll pay good gold for. They only bite on a rod with Luck of the Sea. Cod and the like, take to the Cook.").withStyle(ChatFormatting.ITALIC), W - 20);
+            "Rare catches and Soggy Notes, I'll pay good gold for. They only bite on a rod with Luck of the Sea. Cod and the like, take to the Cook. Hover a catch in the Collection to see where it bites.").withStyle(ChatFormatting.ITALIC), W - 20);
         int y = t + 38;
         for (FormattedCharSequence line : help) {
             g.text(this.font, line, l + 10, y, 0xFF9CC8D0, false);
@@ -405,6 +440,11 @@ public class FishermanScreen extends AbstractContainerScreen<FishermanMenu> {
                     this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, FishermanMenu.SELL);
                     this.soldFlash = this.ticks;
                 }
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                return true;
+            }
+            if (this.tab == 3 && this.overBuy(event.x(), event.y())) {
+                this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, com.alexh.capitalism.town.FishermanMenu.BUY_TESTER);
                 this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
                 return true;
             }

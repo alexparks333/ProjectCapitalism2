@@ -119,7 +119,7 @@ _(what we agree as we go: fixed, changed, or left as it is)_
   longer deletes a Balanced player's 11th drumstick, an Excellent one's bonus drop or the bonus-heart health; seared and
   raw fine cuts now count as protein in the diet; `/cravings` is `/admin cravings`.
 - **Food / water decisions:** thirst never takes you below half a heart; Hot drain retuned (a full bar: 7:30 in the
-  desert sun, 5:00 in the Nether); Purified Water = bucket + 3 Glass -> 3 bottles (was 8); bread and baked potato fill
+  desert sun, 5:00 in the Nether); Purified Water = bucket + 3 Glass Bottles -> 3 bottles (was 8); bread and baked potato fill
   3, carrots 2 (was 2, 2, 1); the +2 hearts need a 95%+ diet (`dietExcellentScore`) with Excellent water. Cake, Poor
   diet's lost fast-healing and ocean water in a cauldron: left as they are.
 - **Hammered:** 7 drinks in a day: 6 minutes of a big wobble, the view swimming in and out, staggering, Nausea waves.
@@ -701,7 +701,7 @@ whetstone also does spears and the mace, the table smith-only to craft; `/dmg` i
 - [ ] Wild rice in swamps and rivers; plant in 1-deep water, 4 stages, smelt Cooked Rice.
 
 ### Cook's Guide
-- [ ] Silhouettes until made, "???" pages (recipe still shown). (admin) `/admin discoveries all|reset`.
+- [ ] Silhouettes until had once (names always shown; having it in your inventory unlocks it), recipe still shown. (admin) `/admin discoveries all|reset`.
 
 **Balance and loopholes**
 - 🔴 Gold-rush heal spam (`core/ModServerEvents.java:153-156`, `player/ThirstData.java:148-153`): every Gourmet bite

@@ -90,6 +90,9 @@ public class ModMenus {
     // Salty in Friendsville (friendsville/SaltyMenu): selling him island fish, mounting them, his Logbook
     public static final Supplier<MenuType<com.alexh.capitalism.friendsville.SaltyMenu>> SALTY =
         MENUS.register("salty", () -> new MenuType<>(com.alexh.capitalism.friendsville.SaltyMenu::new, FeatureFlags.VANILLA_SET));
+    // a Data Center Core (datacenter/CoreMenu): your gold in it, in and out
+    public static final Supplier<MenuType<com.alexh.capitalism.datacenter.CoreMenu>> DATA_CENTER_CORE =
+        MENUS.register("data_center_core", () -> new MenuType<>(com.alexh.capitalism.datacenter.CoreMenu::new, FeatureFlags.VANILLA_SET));
     // the Investment Chest (economy/InvestmentMenu): your vault, what it pays, COLLECT
     public static final Supplier<MenuType<com.alexh.capitalism.economy.InvestmentMenu>> INVESTMENT =
         MENUS.register("investment", () -> new MenuType<>(com.alexh.capitalism.economy.InvestmentMenu::new, FeatureFlags.VANILLA_SET));

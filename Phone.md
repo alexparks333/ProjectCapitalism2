@@ -13,7 +13,7 @@ reaching one person (and calling someone for their services).
 
 ## The apps (`client/PhoneScreen`)
 - **Home:** the **game's** time and date (the calendar's, like the clock top right: "9:40 pm", "Winter 25, Year 1"; not
-  the real world's; text timestamps are still real time), three apps (Messages and Contacts side by side, Yellow Pages under them), and whether
+  the real world's; text timestamps are still real time), the apps (Messages and Contacts side by side, Yellow Pages and Settings under them, the E-Wallet under those), and whether
   voice chat is on (top right: "♪ Voice" or "Text only").
 - **Messages:** conversations, newest first, with the last line and unread counts.
 - **Contacts:** **your own list**: only the people you added (online first, green dot), saved with the world
@@ -22,6 +22,10 @@ reaching one person (and calling someone for their services).
   text you, and Messages and the Yellow Pages still show everyone.
 - **Yellow Pages:** the job directory: pick a job with the arrows, see who has it (so you can find a Cook, a
   Weaponsmith...).
+- **E-Wallet** (under the others): your gold kept in Data Center Cores, taken out anywhere: the balance (and what's frozen, and winnings waiting for room in your data centers), pick 1 g / 5 g /
+  10 g / 25 g / 64 g / All or type an amount, then Withdraw; each data center it's in. Two more tabs: **Bitcoin** (buy and sell while
+  the market's open, today's chart) and **AI** (fund the day's silly startups for 1, 3, 5, 7 or 9 nights, each pitch paying its own odds: all or nothing on their % of success; E-Wallet gold only); the closing
+  bell rings at nightfall (`DataCenters.md` > Markets).
 - **A chat:** the conversation (your texts blue on the right), a text box (Enter sends) and a green call button at the
   top (grey when they're offline). Missed calls, declined calls and finished calls (with how long they lasted) show
   in the conversation too.

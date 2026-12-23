@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
+import com.alexh.capitalism.fishing.RareCatch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -57,6 +58,16 @@ public final class KitchenRecipes {
         }
     }
 
+    // a rare catch, as an ingredient
+    private static Supplier<Item> rare(RareCatch kind) {
+        return () -> ModItems.RARE_CATCHES.get(kind).get();
+    }
+
+    // made from a rare catch (specialty sushi): not in the cravings (nobody can count on landing one)
+    public static boolean needsRareCatch(Assembly recipe) {
+        return recipe.ingredients().stream().anyMatch(i -> i.get() instanceof com.alexh.capitalism.fishing.RareCatchItem);
+    }
+
     public static final List<Assembly> SUSHI = new ArrayList<>();
     public static final List<Assembly> COOKING = new ArrayList<>();
     public static final List<Baking> OVEN = new ArrayList<>();
@@ -82,6 +93,19 @@ public final class KitchenRecipes {
         SUSHI.add(new Assembly(ModItems.POTATO_ROLL, 1, 2, rice, kelp, () -> Items.BAKED_POTATO, () -> Items.BAKED_POTATO));
         SUSHI.add(new Assembly(ModItems.SWEET_BREAD_ROLL, 1, 1, rice, () -> Items.COCOA_BEANS, () -> Items.BREAD, () -> Items.BREAD));
         SUSHI.add(new Assembly(ModItems.OCEAN_SOVEREIGN_ROLL, 1, 2, rice, kelp, () -> Items.TURTLE_SCUTE, () -> Items.TROPICAL_FISH));
+        // Specialty sushi from rare catches (Cook.md > Specialty sushi): one fish (any weight) makes 2
+        SUSHI.add(new Assembly(ModItems.GOLDEN_KOI_ROLL, 2, 2, rice, kelp, rare(RareCatch.GOLDEN_KOI), () -> Items.GOLD_NUGGET));
+        SUSHI.add(new Assembly(ModItems.CATFISH_ROLL, 2, 2, rice, kelp, rare(RareCatch.GIANT_CATFISH), () -> Items.BROWN_MUSHROOM));
+        SUSHI.add(new Assembly(ModItems.BLOBFISH_ROLL, 2, 2, rice, kelp, rare(RareCatch.BLOBFISH), () -> Items.SLIME_BALL));
+        SUSHI.add(new Assembly(ModItems.SWORDFISH_ROLL, 2, 2, rice, kelp, rare(RareCatch.SWORDFISH), () -> Items.IRON_NUGGET));
+        SUSHI.add(new Assembly(ModItems.SUNFISH_ROLL, 2, 2, rice, kelp, rare(RareCatch.OCEAN_SUNFISH), () -> Items.SUNFLOWER));
+        SUSHI.add(new Assembly(ModItems.FUGU_ROLL, 2, 2, rice, kelp, rare(RareCatch.PUFFERFISH_KING), () -> Items.SEA_PICKLE));
+        SUSHI.add(new Assembly(ModItems.EEL_ROLL, 2, 2, rice, kelp, rare(RareCatch.ELECTRIC_EEL), () -> Items.PRISMARINE_CRYSTALS));
+        SUSHI.add(new Assembly(ModItems.MAKO_ROLL, 2, 2, rice, kelp, rare(RareCatch.MAKO_SHARK), () -> Items.PRISMARINE_SHARD));
+        SUSHI.add(new Assembly(ModItems.ANGLER_ROLL, 2, 2, rice, kelp, rare(RareCatch.ANGLERFISH), () -> Items.GLOW_INK_SAC));
+        SUSHI.add(new Assembly(ModItems.GROUPER_ROLL, 2, 2, rice, kelp, rare(RareCatch.FRIENDLY_GROUPER), ModItems.PINEAPPLE));
+        SUSHI.add(new Assembly(ModItems.SEAHORSE_ROLL, 2, 2, rice, kelp, rare(RareCatch.TWIN_SEAHORSES), () -> Items.SEAGRASS));
+        SUSHI.add(new Assembly(ModItems.JACKPOT_JACK_ROLL, 2, 2, rice, kelp, rare(RareCatch.JACKPOT_JACK), () -> Items.GOLD_INGOT));
 
         // ── Cooking Table (clockwise from the top middle) -> Oven ──
         COOKING.add(new Assembly(ModItems.UNCOOKED_CHICKEN_POT_PIE, 1, 5,

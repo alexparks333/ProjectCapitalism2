@@ -22,6 +22,8 @@ public abstract class FishingRodItemMixin {
     private float capitalism$patience(float seconds, @Local(argsOnly = true) Player player, @Local(argsOnly = true) net.minecraft.world.InteractionHand hand) {
         // Quick Bite (an Angler's Fish Pie): like one more level of Lure
         float quickBite = player.hasEffect(com.alexh.capitalism.core.ModEffects.QUICK_BITE) ? 5.0F : 0.0F;
+        // Feeding Time (a Catfish Roll): 5 seconds more, its own (stacks with Quick Bite)
+        if (player.hasEffect(com.alexh.capitalism.core.ModEffects.FEEDING_TIME)) quickBite += 5.0F;
         // Old Faithful (the Ol' Mayor's rod, town/OlMayorItems): like Lure II
         float faithful = com.alexh.capitalism.town.OlMayorItems.OldFaithful.is(player.getItemInHand(hand))
             ? com.alexh.capitalism.town.OlMayorItems.OldFaithful.LURE_SECONDS : 0.0F;

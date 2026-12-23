@@ -35,6 +35,7 @@ public final class DesignerTests {
         GameTests.register("designer_gender_hat", DesignerTests::genderHat);
         GameTests.register("designer_rich_wife", DesignerTests::richWife);
         GameTests.register("designer_headphones", DesignerTests::headphones);
+        GameTests.register("designer_stand", DesignerTests::stand);
     }
 
     private DesignerTests() {
@@ -318,6 +319,31 @@ public final class DesignerTests {
         pig.discard();
     }
 
+    // A bag on an Armor Stand (back/StandDisplay): right-click puts it on its back (one), sneak + empty hand takes it
+    // back, and breaking the stand drops it
+    private static void stand(GameTests.Checks c) {
+        ServerPlayer p = c.player();
+        var stand = net.minecraft.world.entity.EntityTypes.ARMOR_STAND.create(c.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+        net.minecraft.world.phys.Vec3 at = c.at(2, 1, 2);
+        stand.snapTo(at.x, at.y, at.z, 0, 0);
+        c.level().addFreshEntity(stand);
+        p.snapTo(at.x + 1, at.y, at.z, 90, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.LOUIS_VUITTON_BAG.get()));
+        p.interactOn(stand, net.minecraft.world.InteractionHand.MAIN_HAND, at.add(0, 1, 0));
+        c.check(com.alexh.capitalism.back.StandDisplay.get(stand).is(ModItems.LOUIS_VUITTON_BAG.get()) && p.getMainHandItem().isEmpty(),
+            "right-clicking a stand with a bag puts it on the stand's back");
+        c.check(!com.alexh.capitalism.back.StandDisplay.displayable(new ItemStack(ModItems.ANIMAL_BJORN.get()))
+            && com.alexh.capitalism.back.StandDisplay.displayable(new ItemStack(ModItems.PHOENIX_WINGS.get())), "wings go on a stand, an Animal Bjorn doesn't");
+        p.setShiftKeyDown(true);
+        p.interactOn(stand, net.minecraft.world.InteractionHand.MAIN_HAND, at.add(0, 1, 0));
+        p.setShiftKeyDown(false);
+        c.check(com.alexh.capitalism.back.StandDisplay.get(stand).isEmpty() && p.getInventory().contains(new ItemStack(ModItems.LOUIS_VUITTON_BAG.get())),
+            "sneak + right-click with an empty hand takes it back");
+        com.alexh.capitalism.back.StandDisplay.set(stand, new ItemStack(ModItems.GUCCI_BAG.get()));
+        stand.kill(c.level(), p);
+        boolean dropped = !c.level().getEntitiesOfClass(ItemEntity.class, stand.getBoundingBox().inflate(3), e -> e.getItem().is(ModItems.GUCCI_BAG.get())).isEmpty();
+        c.check(dropped, "breaking the stand drops the bag on its back");
+    }
 
     // Noise-Cancelling Headphones (Headphones): the last design, in the Hats tab, as hard as the Prada Bag, made at the
     // table, worn on the head. (The muting itself is client-side: client/HeadphonesSound.) And the Cooling Vent block.

@@ -218,6 +218,21 @@ public class ModBlocks {
     public static final DeferredBlock<com.alexh.capitalism.decor.CoolingVentBlock> COOLING_VENT = BLOCKS.registerBlock("cooling_vent",
         com.alexh.capitalism.decor.CoolingVentBlock::new, props -> props.mapColor(MapColor.METAL).strength(2.5F).sound(SoundType.METAL)
             .requiresCorrectToolForDrops().noOcclusion());
+    // Data centers (DataCenters.md): the Server Rack (2 tall, glowing) and the Data Center Core that counts them
+    public static final DeferredBlock<com.alexh.capitalism.datacenter.ServerRackBlock> SERVER_RACK = BLOCKS.registerBlock("server_rack",
+        com.alexh.capitalism.datacenter.ServerRackBlock::new, props -> props.mapColor(MapColor.COLOR_BLACK).strength(3.0F).sound(SoundType.METAL)
+            .requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> 6).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<com.alexh.capitalism.datacenter.DataCenterCoreBlock> DATA_CENTER_CORE = BLOCKS.registerBlock("data_center_core",
+        com.alexh.capitalism.datacenter.DataCenterCoreBlock::new, props -> props.mapColor(MapColor.COLOR_CYAN).strength(4.0F, 1200.0F).sound(SoundType.METAL)
+            .requiresCorrectToolForDrops().lightLevel(state -> 10).pushReaction(PushReaction.IMMOVEABLE));
+    // a copper pipe from a Server Rack's back to water: racks only count while cooled
+    public static final DeferredBlock<com.alexh.capitalism.datacenter.CoolantPipeBlock> COOLANT_PIPE = BLOCKS.registerBlock("coolant_pipe",
+        com.alexh.capitalism.datacenter.CoolantPipeBlock::new, props -> props.mapColor(MapColor.COLOR_ORANGE).strength(2.0F, 6.0F).sound(SoundType.COPPER)
+            .requiresCorrectToolForDrops().noOcclusion());
+    // goes in water: a Coolant Pipe on its top draws the water up
+    public static final DeferredBlock<com.alexh.capitalism.datacenter.WaterPumpBlock> WATER_PUMP = BLOCKS.registerBlock("water_pump",
+        com.alexh.capitalism.datacenter.WaterPumpBlock::new, props -> props.mapColor(MapColor.METAL).strength(2.5F, 6.0F).sound(SoundType.METAL)
+            .requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredBlock<LavaCreatorBlock> LAVA_CREATOR = BLOCKS.registerBlock("lava_creator",
         LavaCreatorBlock::new, props -> props
             .mapColor(MapColor.COLOR_BLACK)

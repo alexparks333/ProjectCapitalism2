@@ -13,7 +13,7 @@ import java.util.List;
 public enum Headphones implements Design {
     HEADPHONES;
 
-    public static final String DOES = "Mutes note blocks, jukeboxes and Cooling Vents";
+    public static final String DOES = "Mutes note blocks, jukeboxes and Cooling Vents; muffles everything else";
 
     @Override
     public String title() {

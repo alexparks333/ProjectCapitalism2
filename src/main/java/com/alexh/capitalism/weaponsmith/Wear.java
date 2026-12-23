@@ -31,8 +31,8 @@ import java.util.List;
 
 // Wear, like a sword's edge (Sharpness), for pickaxes and armor:
 //  - Pickaxes, shovels and axes: every block mined with one (when it's the right tool) counts (PICKAXE_WEAR); obsidian counts obsidianWear (100). After
-//    pickaxeMax (pickaxeBlocksBeforeDull for iron, 450; x toolWear<Material> for the rest) it's DULL: dullToolSpeed (half) its own mining speed (ToolForging.onBreakSpeed; the Efficiency enchantment still adds in
-//    full) until it's sharpened at a Tool Whetstone (Toolsmiths make them).
+//    pickaxeMax (pickaxeBlocksBeforeDull for iron, 450; x toolWear<Material> for the rest) it's DULL: dullToolSpeed (half) its own mining speed (ToolForging.onBreakSpeed; the Efficiency enchantment is halved too)
+//    until it's sharpened at a Tool Whetstone (Toolsmiths make them).
 //  - Armor: every hit the wearer takes that armor would block counts, on every armor piece worn (ARMOR_DENTS). After
 //    armorMax (armorHitsBeforeDented for iron, 90; x armorWear<Material> for the rest) the piece is DENTED: dentedArmorShare (half) its armor and toughness until it's fixed at an Armor
 //    Whetstone (Armorsmiths make them).

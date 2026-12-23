@@ -57,6 +57,18 @@ public final class SpecialtyTips {
         TIPS.put(ModItems.MINERS_CASSEROLE, "See in the dark; mine faster.");
         TIPS.put(ModItems.NETHER_DRAGON_POT_PIE, "Fireproof; sneak + jump to blink ahead.");
         TIPS.put(ModItems.OCEAN_SOVEREIGN_ROLL, "Swim fast; breathe underwater.");
+        TIPS.put(ModItems.GOLDEN_KOI_ROLL, "Rare fish bite more often, even past Luck of the Sea III.");
+        TIPS.put(ModItems.CATFISH_ROLL, "Fish bite sooner.");
+        TIPS.put(ModItems.BLOBFISH_ROLL, "Air lasts 3x as long; dig at full speed underwater.");
+        TIPS.put(ModItems.SWORDFISH_ROLL, "+30% melee damage while you're in water.");
+        TIPS.put(ModItems.SUNFISH_ROLL, "Regenerate fast, but only in water.");
+        TIPS.put(ModItems.FUGU_ROLL, "Resistance II; breathe underwater. 1 in 5 poisons you.");
+        TIPS.put(ModItems.EEL_ROLL, "Conduit Power: see, breathe and mine underwater.");
+        TIPS.put(ModItems.MAKO_ROLL, "Swim much faster; +50% damage to sea creatures and the Megalodon.");
+        TIPS.put(ModItems.ANGLER_ROLL, "Night Vision; mobs in the water near you glow.");
+        TIPS.put(ModItems.GROUPER_ROLL, "You and friends swimming near you: swim fast, breathe underwater.");
+        TIPS.put(ModItems.SEAHORSE_ROLL, "Fish you reel in come up doubled.");
+        TIPS.put(ModItems.JACKPOT_JACK_ROLL, "Now and then a cast brings up gold nuggets too.");
         TIPS.put(ModItems.SUGAR_RUSH_BERRY_CREPE, "Run fast, jump high.");
         TIPS.put(ModItems.FARMERS_HARVEST_LOAF, "Crops around you grow super fast.");
         TIPS.put(ModItems.SCHOLARS_BRAIN_STEW, "Mobs you kill drop double XP.");

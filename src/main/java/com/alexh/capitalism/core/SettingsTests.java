@@ -38,6 +38,8 @@ public final class SettingsTests {
         GameTests.register("settings_economy", SettingsTests::economy);
         GameTests.register("settings_town", SettingsTests::town);
         GameTests.register("settings_insurance", SettingsTests::insurance);
+        GameTests.register("settings_fishing", SettingsTests::fishing);
+        GameTests.register("settings_datacenter", SettingsTests::datacenter);
     }
 
     private SettingsTests() {
@@ -189,6 +191,13 @@ public final class SettingsTests {
         float sharpSpeed = speed(miner, stone, false);
         with(c, CapitalismConfig.DULL_TOOL_SPEED, 0.25, () -> c.near(speed(miner, stone, true), sharpSpeed * 0.25, 0.01, "dullToolSpeed 0.25: a dull pickaxe mines at a quarter speed"));
         with(c, CapitalismConfig.DULL_TOOL_SPEED, 1.0, () -> c.near(speed(miner, stone, true), sharpSpeed, 0.01, "dullToolSpeed 1: a dull pickaxe mines at full speed"));
+        // the Efficiency enchantment is halved with it (dull used to halve only the pick's own speed, so Efficiency III hid it)
+        ItemStack enchanted = new ItemStack(Items.DIAMOND_PICKAXE);
+        enchanted.set(ModComponents.TOOL_EFFICIENCY.get(), 100);
+        enchanted.enchant(c.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY), 3);
+        miner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, enchanted);
+        float sharpEnchanted = speed(miner, stone, false);
+        with(c, CapitalismConfig.DULL_TOOL_SPEED, 0.5, () -> c.near(speed(miner, stone, true), sharpEnchanted * 0.5, 0.01, "dullToolSpeed 0.5: a dull Efficiency III diamond pickaxe mines at half speed, enchantment included"));
         ItemStack dented = new ItemStack(Items.IRON_CHESTPLATE);
         double fullArmor = armorOf(dented);
         dented.set(ModComponents.ARMOR_DENTS.get(), 1_000_000);
@@ -867,6 +876,53 @@ public final class SettingsTests {
         with(c, CapitalismConfig.DEATH_TAX_CAP, 40, () -> c.check(com.alexh.capitalism.deathtax.DeathTax.maxTaxNuggets() == com.alexh.capitalism.economy.GoldMoney.fromGold(40),
             "deathTaxCap 40: one death never costs more than 40 gold"));
         checked(c, "insurance", List.of());
+    }
+
+    // ── Fishing ──
+
+    private static void fishing(GameTests.Checks c) {
+        com.alexh.capitalism.fishing.RareCatch.Where desert = new com.alexh.capitalism.fishing.RareCatch.Where(
+            c.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.DESERT),
+            true, false, false, false, false);
+        with(c, CapitalismConfig.RARE_FISH_ANYWHERE, false, () -> c.check(!com.alexh.capitalism.fishing.RareCatch.OARFISH.livesIn(desert),
+            "rareFishAnywhere off: no Oarfish in a desert pond by day"));
+        with(c, CapitalismConfig.RARE_FISH_ANYWHERE, true, () -> c.check(com.alexh.capitalism.fishing.RareCatch.OARFISH.livesIn(desert)
+            && com.alexh.capitalism.fishing.RareCatch.GHOST_KOI.livesIn(desert) && !com.alexh.capitalism.fishing.RareCatch.FOUNTAIN_KOI.livesIn(desert),
+            "rareFishAnywhere on: an Oarfish and a Ghost Koi bite in a desert pond by day (an island fish still doesn't)"));
+        ItemStack koi = new ItemStack(com.alexh.capitalism.core.ModItems.RARE_CATCHES.get(com.alexh.capitalism.fishing.RareCatch.GOLDEN_KOI).get());
+        long base = Math.round(com.alexh.capitalism.fishing.RareCatch.GOLDEN_KOI.gold * 9.0);
+        with(c, CapitalismConfig.FISH_PAY_MULTIPLIER, 3.0, () -> c.check(com.alexh.capitalism.fishing.FishMarket.valueOf(koi) == base * 3,
+            "fishPayMultiplier 3: a Golden Koi sells for three times as much (" + com.alexh.capitalism.fishing.FishMarket.valueOf(koi) + ")"));
+        checked(c, "fishing", List.of());
+    }
+
+    // ── Data centers ──
+
+    private static void datacenter(GameTests.Checks c) {
+        with(c, CapitalismConfig.DATA_CENTER_GOLD_PER_RACK, 3, () -> c.check(com.alexh.capitalism.datacenter.DataCenters.capacity(4)
+            == com.alexh.capitalism.economy.GoldMoney.fromGold(12), "goldPerRack 3: 4 racks let each player keep 12 gold"));
+        net.minecraft.server.level.ServerLevel level = c.level();
+        net.minecraft.core.BlockPos core = net.minecraft.core.BlockPos.containing(c.at(2, 1, 2));
+        level.setBlock(core, com.alexh.capitalism.core.ModBlocks.DATA_CENTER_CORE.get().defaultBlockState(), 3);
+        // a rack 2 blocks east with no Coolant Pipe: too hot
+        com.alexh.capitalism.datacenter.DataCenterTests.placeRack(level, core.east(2));
+        with(c, CapitalismConfig.DATA_CENTER_COOLING, true, () -> c.check(com.alexh.capitalism.datacenter.DataCenters.countRacks(level, core) == 0,
+            "needsCooling on: a rack with no pipe to water doesn't count"));
+        with(c, CapitalismConfig.DATA_CENTER_COOLING, false, () -> {
+            c.check(com.alexh.capitalism.datacenter.DataCenters.countRacks(level, core) == 1, "needsCooling off: it does");
+            with(c, CapitalismConfig.DATA_CENTER_AREA, 3, () -> c.check(com.alexh.capitalism.datacenter.DataCenters.countRacks(level, core) == 0,
+                "areaSize 3: a rack 2 blocks off doesn't count"));
+            with(c, CapitalismConfig.DATA_CENTER_AREA, 4, () -> {
+                c.check(com.alexh.capitalism.datacenter.DataCenters.countRacks(level, core) == 1, "areaSize 4: 2 blocks east does (the extra row is east)");
+                level.setBlock(core.east(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                com.alexh.capitalism.datacenter.DataCenterTests.placeRack(level, core.west(2));
+                c.check(com.alexh.capitalism.datacenter.DataCenters.countRacks(level, core) == 0, "...but 2 blocks west doesn't");
+            });
+        });
+        // (nothing left standing for a test box next door to count)
+        level.setBlock(core.west(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        checked(c, "datacenter", List.of());
     }
 
     // ── coverage ──

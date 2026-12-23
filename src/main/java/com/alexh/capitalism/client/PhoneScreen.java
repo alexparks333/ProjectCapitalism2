@@ -39,7 +39,7 @@ import java.util.UUID;
 // Everything the server knows comes in through ClientPhoneData; every button sends a PhoneActionPacket.
 public class PhoneScreen extends Screen {
 
-    private enum Page { HOME, MESSAGES, CONTACTS, DIRECTORY, THREAD, SETTINGS, ADD_CONTACT }
+    private enum Page { HOME, MESSAGES, CONTACTS, DIRECTORY, THREAD, SETTINGS, ADD_CONTACT, EWALLET }
 
     // how the people list behaves on this page: Contacts rows get a remove ✕; the Add Contact list adds on a tap
     private boolean rowsRemovable, rowsAdd;
@@ -140,6 +140,18 @@ public class PhoneScreen extends Screen {
         }
     }
 
+    // the market tabs ask for fresh prices every 2 seconds while they're showing
+    private int marketPoll;
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.page == Page.EWALLET && this.walletTab != WalletTab.WALLET && ++this.marketPoll >= 40) {
+            this.marketPoll = 0;
+            send(Phone.MARKET, Phone.NOBODY, "");
+        }
+    }
+
     private void go(Page page) {
         this.page = page;
         this.scroll = 0;
@@ -166,6 +178,9 @@ public class PhoneScreen extends Screen {
             case "contacts" -> this.go(Page.CONTACTS);
             case "jobs" -> { this.go(Page.DIRECTORY); this.jobIndex = 0; }
             case "settings" -> this.go(Page.SETTINGS);
+            case "ewallet" -> { this.openEWallet(); this.walletTab = WalletTab.WALLET; }
+            case "bitcoin" -> { this.openEWallet(); this.walletTab = WalletTab.BITCOIN; }
+            case "ai" -> { this.openEWallet(); this.walletTab = WalletTab.AI; }
             case "chat" -> this.openChat(with);
             default -> this.go(Page.HOME);
         }
@@ -214,6 +229,12 @@ public class PhoneScreen extends Screen {
         } else if (this.page == Page.THREAD) {
             send(Phone.TEXT, this.with, text);
             this.scroll = 0;
+        } else if (this.page == Page.EWALLET) {
+            // Enter in the Wallet tab withdraws (like its button); the Bitcoin tab only buys or sells by its buttons
+            if (this.walletTab != WalletTab.WALLET) return;
+            long want = this.typedNuggets(Long.MAX_VALUE);
+            if (want <= 0) return;
+            send(Phone.EWALLET_WITHDRAW, Phone.NOBODY, text.equalsIgnoreCase("all") ? "all" : String.valueOf(want));
         }
         this.input.setValue("");
     }
@@ -263,6 +284,7 @@ public class PhoneScreen extends Screen {
                 case ADD_CONTACT -> this.drawAddContact(g, x0, top, x1, y1);
                 case DIRECTORY -> this.drawDirectory(g, x0, top, x1, y1);
                 case SETTINGS -> this.drawSettings(g, x0, top, x1, y1);
+                case EWALLET -> this.drawEWallet(g, x0, top, x1, y1);
                 case THREAD -> this.drawThread(g, x0, top, x1, y1, mouseX, mouseY);
             }
         }
@@ -322,14 +344,17 @@ public class PhoneScreen extends Screen {
         g.centeredText(this.font, clockNow(), cx, y0 + 10, TEXT);
         String date = dateNow();
         g.centeredText(this.font, date, cx, y0 + 22, DIM);
-        // two by two (the names are too long for three in a row); Settings gets a "!" while voice chat needs setting up
+        // two by two (the names are too long for three in a row), the E-Wallet under them; Settings gets a "!" while voice
+        // chat needs setting up
         int iy = y0 + 38;
         this.app(g, cx - 50, iy, "Messages", 0xFF3FBF5C, "✉", ClientPhoneData.unreadTotal(), () -> this.go(Page.MESSAGES));
         this.app(g, cx + 18, iy, "Contacts", 0xFFE89A3C, "☺", 0, () -> this.go(Page.CONTACTS));
-        this.app(g, cx - 50, iy + 50, "Yellow Pages", 0xFFE8C21E, "⚒", 0, () -> this.go(Page.DIRECTORY));
-        this.app(g, cx + 18, iy + 50, "Settings", 0xFF7C8594, "⚙",
+        this.app(g, cx - 50, iy + 46, "Yellow Pages", 0xFFE8C21E, "⚒", 0, () -> this.go(Page.DIRECTORY));
+        this.app(g, cx + 18, iy + 46, "Settings", 0xFF7C8594, "⚙",
             VoiceSettings.status() == VoiceSettings.Status.NEEDS_SETUP ? -1 : 0, () -> this.go(Page.SETTINGS));
-        int ty = iy + 104;
+        // the E-Wallet (DataCenters.md): gold kept in Data Center Cores, taken out anywhere
+        this.app(g, cx - 50, iy + 92, "E-Wallet", 0xFF1FB8C8, "$", 0, this::openEWallet);
+        int ty = iy + 142;
         VoiceSettings.Status voice = VoiceSettings.status();
         String hint = ClientPhoneData.voice ? "Calls carry your voice. People near you hear you anyway."
             : voice == VoiceSettings.Status.NEEDS_SETUP ? "Set up voice chat in Settings to talk on calls."
@@ -337,6 +362,7 @@ public class PhoneScreen extends Screen {
             : "Voice chat isn't on: see Settings. Calls are typed till then.";
         List<FormattedCharSequence> lines = this.font.split(Component.literal(hint), x1 - x0 - 16);
         for (FormattedCharSequence line : lines) {
+            if (ty > y1 - 10) break;   // (a short window: no room for all of it under three rows of apps)
             g.centeredText(this.font, line, cx, ty, DIM);
             ty += 10;
         }
@@ -601,6 +627,404 @@ public class PhoneScreen extends Screen {
         List<PhoneSyncPacket.Entry> people = new ArrayList<>();
         for (PhoneSyncPacket.Entry e : this.everyone()) if ((e.jobs() & job.bit()) != 0) people.add(e);
         this.people(g, x0, y + 16, x1, y1, people, false, "Nobody is a " + job.title + " yet.");
+    }
+
+    // ---- the E-Wallet (DataCenters.md): gold kept in Data Center Cores, taken out anywhere; and the markets ----
+
+    // the E-Wallet's tabs: the wallet itself, and the two markets (DataCenters.md > Markets)
+    private enum WalletTab { WALLET, BITCOIN, AI }
+
+    private WalletTab walletTab = WalletTab.WALLET;
+    // how many nights the next AI startup runs (Markets.RUN_NIGHTS)
+    private int aiNights = 3;
+
+    // what there is to invest: E-Wallet gold only (gold carried has to go in a data center first)
+    private static String eWalletLine(long nuggets) {
+        return nuggets > 0 ? "E-Wallet to invest: " + com.alexh.capitalism.datacenter.Markets.nuggetsText(nuggets)
+            : "E-Wallet empty: put gold in a data center";
+    }
+
+    // what this pitch pays for this many nights (each pitch rolls its own: Markets.newPitches)
+    private static double aiMult(com.alexh.capitalism.network.MarketSyncPacket.PitchEntry p, int nights) {
+        int i = com.alexh.capitalism.datacenter.Markets.index(nights);
+        return i < 0 || i >= p.mults().size() ? 1.1 : p.mults().get(i);
+    }
+
+    private static final int GOLD_TEXT = 0xFFF2C94C;
+    private static final int BTC = 0xFFF7931A;
+    private static final int AI_PINK = 0xFFC86CF0;
+
+    private void openEWallet() {
+        this.go(Page.EWALLET);
+        send(Phone.EWALLET, Phone.NOBODY, "");
+        send(Phone.MARKET, Phone.NOBODY, "");
+    }
+
+    // the amounts one tap takes out (gold; 0 = all)
+    private static final int[] TAKE = {1, 5, 10, 25, 64, 0};
+
+    private void drawEWallet(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        this.header(g, x0, y0, x1, "E-Wallet", true);
+        // the tabs
+        int ty = y0 + 18;
+        WalletTab[] tabs = WalletTab.values();
+        String[] names = {"Wallet", "Bitcoin", "AI"};
+        int[] colors = {0xFF1F8A9A, BTC, AI_PINK};
+        int tw = (x1 - x0 - 4) / tabs.length;
+        for (int i = 0; i < tabs.length; i++) {
+            int tx = x0 + 2 + i * tw;
+            boolean on = this.walletTab == tabs[i];
+            round(g, tx + 1, ty, tx + tw - 1, ty + 13, on ? colors[i] : 0xFF2A3340, 3);
+            g.centeredText(this.font, names[i], tx + tw / 2, ty + 3, on ? TEXT : DIM);
+            WalletTab tab = tabs[i];
+            this.spots.add(new Spot(tx, ty, tx + tw, ty + 13, () -> {
+                this.walletTab = tab;
+                this.scroll = 0;
+                this.input.setValue("");
+                this.marketPoll = 0;
+                send(tab == WalletTab.WALLET ? Phone.EWALLET : Phone.MARKET, Phone.NOBODY, "");
+            }));
+        }
+        int top = ty + 17;
+        switch (this.walletTab) {
+            case WALLET -> this.drawWalletTab(g, x0, top, x1, y1);
+            case BITCOIN -> this.drawBitcoinTab(g, x0, top, x1, y1);
+            case AI -> this.drawAiTab(g, x0, top, x1, y1);
+        }
+    }
+
+    // The whole E-Wallet: every data center you have gold in, added up (each one's share tracked on its own: a destroyed
+    // core loses only its share, a hot one locks only its share). The balance (big), what's frozen, what you carry; tap
+    // an amount (it goes in the box) or type one, then Withdraw; then each data center, two lines each: where, and how
+    // much (FROZEN in red when its racks are too hot, GONE if the core's gone)
+    private void drawWalletTab(GuiGraphicsExtractor g, int x0, int y, int x1, int y1) {
+        int cx = (x0 + x1) / 2;
+        long total = ClientPhoneData.ewalletTotal;
+        long waiting = ClientPhoneData.ewalletWaiting;
+        long frozen = Math.max(0, total - ClientPhoneData.ewalletAvailable - waiting);
+        g.centeredText(this.font, "Balance", cx, y, DIM);
+        String balance = total < 0 ? "..." : com.alexh.capitalism.datacenter.Markets.nuggetsText(total);
+        g.pose().pushMatrix();
+        g.pose().translate(cx, y + 11);
+        g.pose().scale(1.5F, 1.5F);
+        g.centeredText(this.font, balance, 0, 0, GOLD_TEXT);
+        g.pose().popMatrix();
+        y += 26;
+        if (frozen > 0) {
+            g.centeredText(this.font, com.alexh.capitalism.datacenter.Markets.nuggetsText(frozen) + " frozen (too hot)", cx, y, RED);
+            y += 10;
+        }
+        // market cash that doesn't fit in their data centers yet (DataCenters.settle): in as they take gold out
+        if (waiting > 0) {
+            g.centeredText(this.font, com.alexh.capitalism.datacenter.Markets.nuggetsText(waiting) + " waiting for room", cx, y, GOLD_TEXT);
+            y += 10;
+        }
+        g.centeredText(this.font, "Carrying " + com.alexh.capitalism.datacenter.Markets.nuggetsText(ClientPhoneData.ewalletCarried), cx, y, DIM);
+        y += 13;
+        // the amounts, three to a row: a tap puts it in the box
+        int gap = 3;
+        int bw = (x1 - x0 - 8 - gap * 2) / 3;
+        String typed = this.input.getValue().strip();
+        for (int i = 0; i < TAKE.length; i++) {
+            int bx = x0 + 4 + (i % 3) * (bw + gap), by = y + (i / 3) * 17;
+            String value = TAKE[i] == 0 ? "all" : String.valueOf(TAKE[i]);
+            boolean on = typed.equalsIgnoreCase(value);
+            round(g, bx, by, bx + bw, by + 14, on ? 0xFF1F8A9A : 0xFF2A3340, 3);
+            g.centeredText(this.font, TAKE[i] == 0 ? "All" : TAKE[i] + " g", bx + bw / 2, by + 3, on ? TEXT : DIM);
+            this.spots.add(new Spot(bx, by, bx + bw, by + 14, () -> this.input.setValue(value)));
+        }
+        y += 36;
+        this.showInput(x0, y, x1, "Gold to take out");
+        y += 19;
+        long want = this.typedNuggets(ClientPhoneData.ewalletAvailable);
+        String label = want <= 0 ? "Withdraw" : "Withdraw " + (typed.equalsIgnoreCase("all") ? "all" : typed + " g");
+        this.button(g, x0 + 4, y, x1 - 4, label, 0xFF1F8A9A, want > 0 && ClientPhoneData.ewalletAvailable > 0
+            ? () -> {
+                send(Phone.EWALLET_WITHDRAW, Phone.NOBODY, typed.equalsIgnoreCase("all") ? "all" : String.valueOf(want));
+                this.input.setValue("");
+            } : null);
+        y += 19;
+        // where it is
+        List<com.alexh.capitalism.network.EWalletSyncPacket.Entry> cores = ClientPhoneData.ewalletCores;
+        if (cores.isEmpty() || waiting > 0 && ClientPhoneData.ewalletAvailable <= 0) {
+            for (FormattedCharSequence line : this.font.split(Component.literal(waiting > 0
+                ? "Winnings wait till they fit in your data centers (8 g a cooled rack). Take gold out or cool more racks and more comes in."
+                : "Put gold in at a Data Center Core (Server Racks round it). Take it out here, anywhere."), x1 - x0 - 10)) {
+                g.centeredText(this.font, line, cx, y, DIM);
+                y += 10;
+            }
+            return;
+        }
+        g.text(this.font, "Your data centers:", x0 + 4, y, DIM, false);
+        y += 11;
+        for (com.alexh.capitalism.network.EWalletSyncPacket.Entry core : cores) {
+            if (y > y1 - 19) break;
+            g.text(this.font, this.font.plainSubstrByWidth(core.where(), x1 - x0 - 8), x0 + 4, y, TEXT, false);
+            String amount = com.alexh.capitalism.datacenter.Markets.nuggetsText(core.nuggets());
+            g.text(this.font, amount, x0 + 10, y + 9, GOLD_TEXT, false);
+            String state = !core.running() ? "GONE" : core.frozen() ? "FROZEN" : "";
+            if (!state.isEmpty()) g.text(this.font, state, x1 - 4 - this.font.width(state), y + 9, RED, false);
+            y += 20;
+        }
+    }
+
+    // the box's whole gold, in nuggets ("all": everything they can take); 0 if it's not a number
+    private long typedNuggets(long all) {
+        String typed = this.input.getValue().strip();
+        if (typed.equalsIgnoreCase("all")) return all;
+        if (!typed.matches("\\d{1,7}")) return 0;
+        return Long.parseLong(typed) * com.alexh.capitalism.economy.GoldMoney.INGOT;
+    }
+
+    private void showInput(int x0, int y, int x1, String hint) {
+        this.input.visible = true;
+        this.input.setX(x0 + 3);
+        this.input.setY(y);
+        this.input.setWidth(x1 - x0 - 6);
+        this.input.setHint(Component.literal(hint));
+    }
+
+    // a small button; `action` null: greyed out
+    private void button(GuiGraphicsExtractor g, int x0, int y, int x1, String label, int color, @org.jspecify.annotations.Nullable Runnable action) {
+        round(g, x0, y, x1, y + 14, action == null ? 0xFF2A3340 : color, 3);
+        g.centeredText(this.font, label, (x0 + x1) / 2, y + 3, action == null ? DIM : TEXT);
+        if (action != null) this.spots.add(new Spot(x0, y, x1, y + 14, action));
+    }
+
+    // Bitcoin, one thing to a line: the name and OPEN / CLOSED / DEAD; the price (big, gold, with a decimal); today's
+    // change; today's chart (green up, red down, the open as a dashed line); what you hold, what it's worth, your gain;
+    // 10 / 100 / 500 gold (into the box) or type gold, then Buy / Sell (that much gold's worth) / Sell all;
+    // the last headline
+    private void drawBitcoinTab(GuiGraphicsExtractor g, int x0, int y, int x1, int y1) {
+        com.alexh.capitalism.network.MarketSyncPacket m = ClientPhoneData.market;
+        if (m == null) {
+            g.centeredText(this.font, "Loading...", (x0 + x1) / 2, y + 20, DIM);
+            return;
+        }
+        boolean dead = m.price() <= 0;
+        double change = m.open() > 0 ? m.price() / m.open() - 1 : 0;
+        int up = change >= 0 ? GREEN : RED;
+        g.text(this.font, "₿ Bitcoin", x0 + 4, y, BTC, false);
+        String status = dead ? "DEAD" : m.marketOpen() ? "OPEN" : "CLOSED";
+        g.text(this.font, status, x1 - 4 - this.font.width(status), y, !dead && m.marketOpen() ? GREEN : RED, false);
+        y += 12;
+        g.pose().pushMatrix();
+        g.pose().translate(x0 + 4, y);
+        g.pose().scale(1.5F, 1.5F);
+        g.text(this.font, com.alexh.capitalism.datacenter.Markets.priceText(Math.max(0, m.price())), 0, 0, dead ? RED : GOLD_TEXT, false);
+        g.pose().popMatrix();
+        y += 15;
+        g.text(this.font, dead ? "It's worth nothing now." : com.alexh.capitalism.datacenter.Markets.percentText(change) + " today",
+            x0 + 4, y, dead ? RED : up, false);
+        y += 12;
+
+        // today's chart
+        int cx0 = x0 + 3, cx1 = x1 - 3, cy0 = y, cy1 = y + 38;
+        g.fill(cx0, cy0, cx1, cy1, 0x50000000);
+        List<Float> pts = m.points();
+        double base = Math.max(m.open(), 1e-6);
+        double lo = base, hi = base;
+        for (float p : pts) {
+            lo = Math.min(lo, p);
+            hi = Math.max(hi, p);
+        }
+        double pad = Math.max((hi - lo) * 0.12, base * 0.01);
+        lo -= pad;
+        hi += pad;
+        int w = cx1 - cx0 - 2, h = cy1 - cy0 - 2;
+        int openY = cy1 - 1 - (int) Math.round((base - lo) / (hi - lo) * h);
+        for (int x = cx0 + 1; x < cx1 - 1; x += 4) g.fill(x, openY, x + 2, openY + 1, 0x80FFFFFF);
+        // the day so far fills the chart from the left: 27 steps make a whole trading day
+        int n = pts.size();
+        double perStep = w / 26.0;
+        int lastY = openY;
+        for (int i = 0; i < n; i++) {
+            int px = cx0 + 1 + (int) Math.round(Math.min(i, 26) * perStep);
+            int py = cy1 - 1 - (int) Math.round((pts.get(i) - lo) / (hi - lo) * h);
+            if (i > 0) {
+                int prevX = cx0 + 1 + (int) Math.round(Math.min(i - 1, 26) * perStep);
+                for (int x = prevX; x <= px; x++) {
+                    int yy = prevX == px ? py : lastY + (py - lastY) * (x - prevX) / Math.max(1, px - prevX);
+                    g.fill(x, yy, x + 1, cy1 - 1, (up & 0x00FFFFFF) | 0x28000000);
+                    g.fill(x, yy, x + 1, yy + 1, up);
+                }
+                g.fill(px, Math.min(lastY, py), px + 1, Math.max(lastY, py) + 1, up);
+            }
+            lastY = py;
+            if (i == n - 1) g.fill(px - 1, py - 1, px + 2, py + 2, 0xFFFFFFFF);
+        }
+        if (!m.marketOpen() || dead) {
+            String closed = dead ? "Dead" : "Closed · opens 6:00 am";
+            int cw = this.font.width(closed);
+            g.fill((cx0 + cx1) / 2 - cw / 2 - 3, cy0 + 13, (cx0 + cx1) / 2 + cw / 2 + 3, cy0 + 25, 0xD0101520);
+            g.centeredText(this.font, closed, (cx0 + cx1) / 2, cy0 + 15, RED);
+        }
+        y = cy1 + 5;
+
+        // what you hold, a line each
+        if (m.coins() > 0) {
+            long worth = (long) (m.coins() * Math.max(0, m.price()) * com.alexh.capitalism.economy.GoldMoney.INGOT);
+            long gain = worth - m.cost();
+            g.text(this.font, String.format(Locale.ROOT, "You hold %.6f ₿", m.coins()), x0 + 4, y, TEXT, false);
+            g.text(this.font, "Worth " + com.alexh.capitalism.datacenter.Markets.nuggetsText(worth), x0 + 4, y + 10, GOLD_TEXT, false);
+            String gs = (gain >= 0 ? "+" : "-") + com.alexh.capitalism.datacenter.Markets.nuggetsText(Math.abs(gain))
+                + (m.cost() > 0 ? " (" + com.alexh.capitalism.datacenter.Markets.percentText(worth / (double) m.cost() - 1) + ")" : "");
+            g.text(this.font, gs, x0 + 4, y + 20, gain >= 0 ? GREEN : RED, false);
+        } else {
+            g.text(this.font, "You don't hold any yet.", x0 + 4, y, DIM, false);
+            g.text(this.font, "Buy any amount of gold's worth.", x0 + 4, y + 10, DIM, false);
+        }
+        // only E-Wallet gold (in data centers) can be invested, never what you carry
+        g.text(this.font, eWalletLine(m.spendable()), x0 + 4, y + (m.coins() > 0 ? 30 : 20), m.spendable() > 0 ? DIM : RED, false);
+        if (m.coins() > 0) y += 10;
+        y += 33;
+
+        // an amount (tap one: it goes in the box, or type one), then Buy / Sell / Sell all
+        boolean open = m.marketOpen() && !dead;
+        int gap = 3;
+        int bw = (x1 - x0 - 8 - gap * 2) / 3;
+        String typed = this.input.getValue().strip();
+        int[] amounts = {10, 100, 500};
+        for (int i = 0; i < 3; i++) {
+            int bx = x0 + 4 + i * (bw + gap);
+            String value = String.valueOf(amounts[i]);
+            boolean on = typed.equals(value);
+            round(g, bx, y, bx + bw, y + 14, on ? BTC : 0xFF2A3340, 3);
+            g.centeredText(this.font, amounts[i] + " g", bx + bw / 2, y + 3, on ? TEXT : DIM);
+            this.spots.add(new Spot(bx, y, bx + bw, y + 14, () -> this.input.setValue(value)));
+        }
+        y += 17;
+        this.showInput(x0, y, x1, dead ? "Bitcoin is dead" : open ? "Gold amount" : "Closed till 6:00 am");
+        y += 19;
+        long want = typed.matches("\\d{1,7}") ? Long.parseLong(typed) * com.alexh.capitalism.economy.GoldMoney.INGOT : 0;
+        int bx0 = x0 + 4, bx1 = bx0 + bw + gap, bx2 = bx1 + bw + gap;
+        this.button(g, bx0, y, bx0 + bw, "Buy", 0xFF2E9E50, open && want > 0 && m.spendable() > 0
+            ? () -> { send(Phone.BTC_BUY, Phone.NOBODY, String.valueOf(want)); this.input.setValue(""); } : null);
+        this.button(g, bx1, y, bx1 + bw, "Sell", 0xFFB0503A, open && want > 0 && m.coins() > 0
+            ? () -> { send(Phone.BTC_SELL, Phone.NOBODY, "gold:" + want); this.input.setValue(""); } : null);
+        this.button(g, bx2, y, bx2 + bw, "Sell all", 0xFFB0503A, open && m.coins() > 0 ? () -> send(Phone.BTC_SELL, Phone.NOBODY, "all") : null);
+        y += 19;
+        // the last headline
+        for (FormattedCharSequence line : this.font.split(Component.literal(m.btcNews()), x1 - x0 - 8)) {
+            if (y > y1 - 9) break;
+            g.text(this.font, line, x0 + 4, y, DIM, false);
+            y += 9;
+        }
+    }
+
+    // which of today's AI pitches is picked
+    private int aiPitch;
+
+    private static int chanceColor(float chance) {
+        return chance >= 0.6F ? GREEN : chance >= 0.4F ? 0xFFE8C21E : RED;
+    }
+
+    // AI: today's three pitches (a name and its % of success; tap one), its line; how long (1, 3, 7 nights) and what
+    // it pays if it makes it; one Fund button at that length's price (25 / 75 / 150 gold, no other amounts); then your
+    // startups (scrolls): name, % of success now,
+    // what you put in and what it pays, nights left, last night's news
+    private void drawAiTab(GuiGraphicsExtractor g, int x0, int y, int x1, int y1) {
+        com.alexh.capitalism.network.MarketSyncPacket m = ClientPhoneData.market;
+        if (m == null) {
+            g.centeredText(this.font, "Loading...", (x0 + x1) / 2, y + 20, DIM);
+            return;
+        }
+        g.text(this.font, "Pitches today", x0 + 4, y, AI_PINK, false);
+        g.text(this.font, "% success", x1 - 4 - this.font.width("% success"), y, DIM, false);
+        y += 11;
+        List<com.alexh.capitalism.network.MarketSyncPacket.PitchEntry> pitches = m.pitches();
+        this.aiPitch = Math.max(0, Math.min(this.aiPitch, pitches.size() - 1));
+        for (int i = 0; i < pitches.size(); i++) {
+            var p = pitches.get(i);
+            boolean on = i == this.aiPitch;
+            round(g, x0 + 3, y, x1 - 3, y + 13, on ? 0xFF5E2F80 : 0xFF2A3340, 3);
+            if (on) g.fill(x0 + 3, y + 2, x0 + 5, y + 11, AI_PINK);
+            String pct = Math.round(p.chance() * 100) + "%";
+            int pw = this.font.width(pct);
+            g.text(this.font, this.font.plainSubstrByWidth(p.name(), x1 - x0 - 18 - pw), x0 + 8, y + 3, on ? TEXT : DIM, false);
+            g.text(this.font, pct, x1 - 7 - pw, y + 3, chanceColor(p.chance()), false);
+            int index = i;
+            this.spots.add(new Spot(x0 + 3, y, x1 - 3, y + 13, () -> this.aiPitch = index));
+            y += 15;
+        }
+        var picked = pitches.isEmpty() ? null : pitches.get(this.aiPitch);
+        if (picked != null) g.text(this.font, this.font.plainSubstrByWidth("\"" + picked.tagline() + "\"", x1 - x0 - 8), x0 + 4, y, 0xFF9C86B0, false);
+        y += 12;
+
+        // how long (nights), then how much
+        int gap = 3;
+        int[] nights = com.alexh.capitalism.datacenter.Markets.RUN_NIGHTS;
+        int lw = this.font.width("Nights") + 4;
+        g.text(this.font, "Nights", x0 + 4, y + 3, DIM, false);
+        int bw = (x1 - x0 - 8 - lw - gap * (nights.length - 1)) / nights.length;
+        for (int i = 0; i < nights.length; i++) {
+            int bx = x0 + 4 + lw + i * (bw + gap);
+            int nn = nights[i];
+            boolean on = this.aiNights == nn;
+            round(g, bx, y, bx + bw, y + 14, on ? AI_PINK : 0xFF2A3340, 3);
+            g.centeredText(this.font, String.valueOf(nn), bx + bw / 2, y + 3, on ? TEXT : DIM);
+            this.spots.add(new Spot(bx, y, bx + bw, y + 14, () -> this.aiNights = nn));
+        }
+        y += 17;
+        if (picked != null) {
+            double mult = aiMult(picked, this.aiNights);
+            g.centeredText(this.font, this.aiNights + (this.aiNights == 1 ? " night" : " nights") + ": pays x" + com.alexh.capitalism.datacenter.Markets.multText(mult) + " if it makes it", (x0 + x1) / 2, y, GOLD_TEXT);
+        }
+        y += 11;
+        // one price for each length: the Fund button says what it costs and what it pays
+        boolean full = m.runs().size() >= com.alexh.capitalism.datacenter.Markets.MAX_RUNS;
+        long stake = com.alexh.capitalism.datacenter.Markets.stakeGold(this.aiNights);
+        long nuggets = stake * com.alexh.capitalism.economy.GoldMoney.INGOT;
+        String label = full ? com.alexh.capitalism.datacenter.Markets.MAX_RUNS + " startups is the most"
+            : picked == null ? "No pitches today"
+            : "Fund " + stake + " g, win " + Math.round(Math.floor(stake * aiMult(picked, this.aiNights))) + " g";
+        String name = picked == null ? "" : picked.name();
+        int length = this.aiNights;
+        this.button(g, x0 + 4, y, x1 - 4, label, 0xFF7A3EA8, picked != null && !full && m.spendable() >= nuggets
+            ? () -> send(Phone.AI_FUND, Phone.NOBODY, name + "|" + length) : null);
+        y += 18;
+        g.centeredText(this.font, eWalletLine(m.spendable()), (x0 + x1) / 2, y, m.spendable() > 0 ? DIM : RED);
+        y += 12;
+
+        // your startups
+        g.fill(x0 + 3, y - 2, x1 - 3, y - 1, 0xFF2A3340);
+        String count = m.runs().size() + "/" + com.alexh.capitalism.datacenter.Markets.MAX_RUNS;
+        g.text(this.font, "Your startups", x0 + 4, y + 1, TEXT, false);
+        g.text(this.font, count, x1 - 4 - this.font.width(count), y + 1, DIM, false);
+        y += 12;
+        if (m.runs().isEmpty()) {
+            for (FormattedCharSequence line : this.font.split(Component.literal(
+                "Its % of success moves every night. When its nights are up it makes it and pays out, or goes bust and you lose it all."), x1 - x0 - 8)) {
+                if (y > y1 - 9) break;
+                g.text(this.font, line, x0 + 4, y, DIM, false);
+                y += 9;
+            }
+            return;
+        }
+        int row = 31;
+        this.scroll = Math.min(this.scroll, Math.max(0, m.runs().size() * row - (y1 - y)));
+        g.enableScissor(x0, y, x1, y1);
+        int ry = y - this.scroll;
+        for (com.alexh.capitalism.network.MarketSyncPacket.RunEntry r : m.runs()) {
+            if (ry > y1) break;
+            if (ry + row >= y) {
+                String pct = Math.round(r.chance() * 100) + "%";
+                int moved = Math.round(r.moved() * 100);
+                String move = moved == 0 ? "" : (moved > 0 ? " +" : " ") + moved;
+                int pw = this.font.width(pct + move);
+                g.text(this.font, this.font.plainSubstrByWidth(r.name(), x1 - x0 - 14 - pw), x0 + 4, ry, TEXT, false);
+                g.text(this.font, pct, x1 - 4 - pw, ry, chanceColor(r.chance()), false);
+                if (!move.isEmpty()) g.text(this.font, move, x1 - 4 - this.font.width(move), ry, moved > 0 ? GREEN : RED, false);
+                String money = com.alexh.capitalism.datacenter.Markets.nuggetsText(r.stake()) + " pays x"
+                    + com.alexh.capitalism.datacenter.Markets.multText(r.mult());
+                String left = r.left() + (r.left() == 1 ? " night" : " nights");
+                g.text(this.font, money, x0 + 4, ry + 10, GOLD_TEXT, false);
+                g.text(this.font, left, x1 - 4 - this.font.width(left), ry + 10, AI_PINK, false);
+                g.text(this.font, this.font.plainSubstrByWidth(r.news(), x1 - x0 - 10), x0 + 4, ry + 20, 0xFF6A7488, false);
+            }
+            ry += row;
+        }
+        g.disableScissor();
     }
 
     private void drawThread(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int mouseX, int mouseY) {

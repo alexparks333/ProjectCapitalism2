@@ -1,6 +1,10 @@
 {
   "values": [
     "capitalism:cooling_vent",
+    "capitalism:server_rack",
+    "capitalism:data_center_core",
+    "capitalism:coolant_pipe",
+    "capitalism:water_pump",
     "capitalism:bloodstone_bricks",
     "capitalism:butcher_shop_ice",
     "capitalism:blood_crystal_block",

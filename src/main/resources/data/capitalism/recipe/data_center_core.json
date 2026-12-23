@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone_block",
+    "D": "minecraft:diamond",
+    "C": "minecraft:comparator"
+  },
+  "pattern": [
+    "GRG",
+    "DCD",
+    "GRG"
+  ],
+  "result": {
+    "id": "capitalism:data_center_core",
+    "count": 1
+  }
+}

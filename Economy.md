@@ -12,7 +12,7 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
 
 ## In-game: the General Guide
 
-`/guides` -> **General Guide** (everyone sees it; `client/GeneralGuideScreen`). Three areas:
+`/guides` -> **General Guide** (everyone sees it; `client/GeneralGuideScreen`). Its areas:
 - **Rules:** the server's rules, numbered.
   - They come from a plain text file the admin edits, `config/capitalism-rules.txt`: one rule per line, and lines
     starting with `#` are notes.
@@ -40,6 +40,10 @@ Money works like Project Capitalism 1: **it's real gold** you carry and store.
     says what Wishing Stars or the Changing Star do.**
 - **Crafting:** **Blocks** (Shopfront, Purification Table, Mailbox) and **Items** (Purified Water Bucket, Purified Water,
   Compacted Iron and Diamond), each with how to make it.
+- **Data Centers** (`DataCenters.md`), word tabs and a list like the Wiki: **Build** (the Data Center Core, Server Rack,
+  Coolant Pipe and Water Pump, each with its crafting grid and what it's for), **How It Works** (Start Here: the five
+  steps; Racks and Room; Cooling; Reading the Lights; Water; In Town) and **Money** (Putting Gold In, The E-Wallet,
+  Frozen Gold, ALL DATA WAS LOST, Bitcoin, AI Startups). The section buttons are as wide as their names.
 - A long entry scrolls with the mouse wheel. `gradlew runPhoto -Pphoto=guide` photographs each area and logs any entry
   too long for its panel.
 - All of it is hand-written in `GeneralGuideScreen.buildEntries`. Keep it matching this file, `Insurance.md`,
@@ -267,7 +271,7 @@ The sidebar shows the **top 6** players' **total gold** (`GoldLeaderboard.SHOWN`
 updated every 10 seconds, drawn at **75% of vanilla's size** against the right edge (`LeaderboardToggle.SCALE`, client
 only; a Blood Moon's kill board stays full size):
 
-**Net worth = gold on you + gold in your Ender Chest + your Investment Chest vault + gold in every container you own** (Investment returns waiting in Ready count only once collected)
+**Net worth = gold on you + gold in your Ender Chest + your Investment Chest vault + your E-Wallet (the gold sitting in it: Data Center Cores and market cash; not Bitcoin or AI startups: `DataCenters.md`) + gold in every container you own** (Investment returns waiting in Ready count only once collected)
 
 - **Raw Gold counts** at its smelted value: 1 Raw Gold = 1 gold, a Block of Raw Gold = 9 (`GoldMoney.rawValueOf`). It isn't money for `/pay` or Shopfronts until it's smelted, and `/balance`'s "carrying" figure is spendable gold only (Raw Gold shows in its storage figure).
 - Gold inside **shulker boxes and bundles** counts too, and so does what's **on your back**: a worn Backpack's

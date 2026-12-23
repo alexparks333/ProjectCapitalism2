@@ -226,3 +226,105 @@ Icon 'night_watch' @{ k = '10182A'; n = '2A3A6A'; w = 'D8E0F0'; p = '4A6AC8'; m 
     'kwwwpppwwwk.',
     '.kwwpkpwwk..',
     '..kkkkkkk...')
+
+# ── Specialty sushi (core/ModEffects, Cook.md > Specialty sushi) ──
+# Angler's Luck: a golden koi with a sparkle
+Icon 'anglers_luck' @{ k = '6A4A10'; g = 'F0BE28'; o = 'E8781E'; w = 'FFF4C0' } @(
+    '.........w..',
+    '........www.',
+    '..kkkk...w..',
+    '.kggggk..kk.',
+    'kgogwggkkgk.',
+    'kggoggggggk.',
+    '.kggggk..kk.',
+    '..kkkk......')
+# Feeding Time: a catfish with whiskers
+Icon 'feeding_time' @{ k = '2E2418'; c = '786450'; l = 'A88A64'; w = 'E8E0D0' } @(
+    '............',
+    '..kkkkk..kk.',
+    '.kccccck.kck',
+    'kcwcccclkcck',
+    'kccccccckcck',
+    'w.kkkkk..kk.',
+    '.w..........',
+    'w...........')
+# Deep Diver: a pink blobfish with bubbles
+Icon 'deep_diver' @{ k = '7A3A4A'; p = 'F0AABE'; l = 'F8CCD8'; b = '8CCCF8' } @(
+    '........b...',
+    '..........b.',
+    '..kkkkk..b..',
+    '.kplllpk....',
+    'kpkpppkpk...',
+    'kpppkkppk...',
+    '.kpppppk....',
+    '..kkkkk.....')
+# Swordfish Strike: a swordfish's bill
+Icon 'swordfish_strike' @{ k = '2A3040'; s = '96AAC8'; l = 'D2DCEC'; w = 'FFFFFF' } @(
+    '............',
+    '.......kk...',
+    'w.....kssk..',
+    '.wwwwkslssk.',
+    '.....ksssk.k',
+    '......kskksk',
+    '.......k..kk',
+    '............')
+# Sunbathe: a sun over water
+Icon 'sunbathe' @{ y = 'FAD228'; o = 'F0A020'; b = '46A0E8'; l = '8CCCF8' } @(
+    '.y..y..y....',
+    '..yyyyy.....',
+    'y.yoooy.y...',
+    '..yyyyy.....',
+    '.y..y..y....',
+    '............',
+    'bblbbbblbbbb',
+    'bbbbblbbbbbb')
+# Predator: a shark fin cutting the water
+Icon 'predator' @{ k = '1E2A3C'; s = '5A6E8C'; l = '8AA0BE'; b = '46A0E8'; w = 'E6F0FA' } @(
+    '....k.......',
+    '....kk......',
+    '....ksk.....',
+    '....kssk....',
+    '....kslsk...',
+    '...kkkkkkk..',
+    'bwbbbbbbbwbb',
+    'bbbbwbbbbbbb')
+# Lantern: an anglerfish's glowing lure
+Icon 'lantern' @{ k = '1E1828'; d = '3C3246'; g = '82F0DC'; y = 'FAE678' } @(
+    '.....yy.....',
+    '....yggy....',
+    '.....yy.....',
+    '......k.....',
+    '..kkkkk.....',
+    '.kddddk.....',
+    'kdgdddkk....',
+    '.kkkkk......')
+# Reef Buddy: two fish swimming together
+Icon 'reef_buddy' @{ k = '4A2A14'; o = 'C8784A'; y = 'F5D23C' } @(
+    '.kkk..k.....',
+    'kooook.k....',
+    '.kkk..k.....',
+    '............',
+    '.....kkk..k.',
+    '....kyyyykk.',
+    '.....kkk..k.',
+    '............')
+# Twin Catch: two seahorses
+Icon 'twin_catch' @{ k = '6A2A10'; o = 'F08C3C'; p = 'F078A0' } @(
+    '.kk....kk...',
+    'koo...kpp...',
+    '.ko....kp...',
+    '.oo....pp...',
+    '..o.....p...',
+    '.oo....pp...',
+    '.o.....p....',
+    '..o.....p...')
+# Jackpot: a stack of gold coins with a sparkle
+Icon 'jackpot' @{ k = '6A4A10'; g = 'FAC828'; y = 'FFE880'; w = 'FFFFFF' } @(
+    '.........w..',
+    '..kkkk..www.',
+    '.kyyyyk..w..',
+    '.kggggk.....',
+    '.kyyyyk.....',
+    '.kggggk.....',
+    '.kyyyyk.....',
+    '..kkkk......')

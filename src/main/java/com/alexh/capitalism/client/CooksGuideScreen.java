@@ -32,7 +32,8 @@ import java.util.function.Supplier;
 //  - Recipes: tabs for Sushi (the specialty roll too), Food (Cooking Table dishes) and Specialty Food (the ones that give
 //    effects), an icon grid, click a dish for its recipe.
 //    Built straight from KitchenRecipes, so new dishes show up on their own. Dishes you haven't made yet are black
-//    silhouettes named "???" (the recipe still shows); making one once unlocks it (guide/Discoveries).
+//    silhouettes with their names showing (so a craving can be looked up; the recipe shows too); having one once
+//    unlocks the picture and info (guide/Discoveries).
 public class CooksGuideScreen extends Screen {
 
     private static final int W = 280;
@@ -75,7 +76,7 @@ public class CooksGuideScreen extends Screen {
     }
 
     private enum Tab {
-        SUSHI("Sushi"), FOOD("Food"), SPECIALTY("Specialty Food");
+        SUSHI("Sushi"), SPECIALTY_SUSHI("Specialty Sushi"), FOOD("Food"), SPECIALTY("Specialty Food");
 
         final String title;
 
@@ -86,6 +87,7 @@ public class CooksGuideScreen extends Screen {
         ItemStack icon() {
             return new ItemStack(switch (this) {
                 case SUSHI -> ModItems.SALMON_NIGIRI.get();
+                case SPECIALTY_SUSHI -> ModItems.GOLDEN_KOI_ROLL.get();
                 case FOOD -> ModItems.CHICKEN_POT_PIE.get();
                 case SPECIALTY -> ModItems.FIERY_MUSHROOM_BOWL.get();
             });
@@ -145,6 +147,7 @@ public class CooksGuideScreen extends Screen {
     private int top;
     private @Nullable ItemStack hovered;
     private boolean hoveredLocked;
+    private ItemStack hoveredLockedStack = ItemStack.EMPTY;   // its name shows; the picture stays black
     // Where Esc goes back to (the /guides screen), or null to just close.
     private final @Nullable Screen parent;
 
@@ -292,7 +295,7 @@ public class CooksGuideScreen extends Screen {
         List<Dish> list = new ArrayList<>();
         for (KitchenRecipes.Assembly recipe : KitchenRecipes.SUSHI) {
             ItemStack made = new ItemStack(recipe.result().get(), recipe.count());
-            list.add(new Dish(Tab.SUSHI, true, recipe, made, null, made));   // (the specialty roll too: there's only one)
+            list.add(new Dish(hasEffects(made) ? Tab.SPECIALTY_SUSHI : Tab.SUSHI, true, recipe, made, null, made));
         }
         for (KitchenRecipes.Assembly recipe : KitchenRecipes.COOKING) {
             ItemStack made = new ItemStack(recipe.result().get(), recipe.count());
@@ -353,7 +356,7 @@ public class CooksGuideScreen extends Screen {
         }
 
         if (this.hoveredLocked) {
-            graphics.setComponentTooltipForNextFrame(this.font, List.of(Component.literal("???"),
+            graphics.setComponentTooltipForNextFrame(this.font, List.of(this.hoveredLockedStack.getHoverName(),
                 Component.literal("Make it once to unlock").withStyle(s -> s.withColor(TEXT_DIM))), mouseX, mouseY, ItemStack.EMPTY);
         } else if (this.hovered != null && !this.hovered.isEmpty()) {
             graphics.setTooltipForNextFrame(this.font, this.hovered, mouseX, mouseY);
@@ -439,12 +442,12 @@ public class CooksGuideScreen extends Screen {
         int y = t + DETAIL_Y + 6;
         ItemStack stack = this.selectedItem.stack();
         lockedSlot(graphics, stack, x, y, false, mouseX, mouseY);
-        graphics.text(this.font, known(stack) ? stack.getHoverName() : Component.literal("???"), x + 22, y + 5, GOLD, false);
+        graphics.text(this.font, stack.getHoverName(), x + 22, y + 5, GOLD, false);
 
         int ty = drawHowToMake(graphics, this.selectedItem.how(), stack, x, y + 24, mouseX, mouseY);
         if (!known(stack)) {
             graphics.text(this.font, "Make it once to unlock", x, ty, TEXT_DIM, false);
-            graphics.text(this.font, "its name and info!", x, ty + 10, TEXT_DIM, false);
+            graphics.text(this.font, "its picture and info!", x, ty + 10, TEXT_DIM, false);
             return;
         }
         for (String line : this.selectedItem.lines()) {
@@ -531,7 +534,7 @@ public class CooksGuideScreen extends Screen {
     private void drawSushi(GuiGraphicsExtractor graphics, Dish dish, int mouseX, int mouseY) {
         int x = this.left + DETAIL_X + 6;
         int y = this.top + DETAIL_Y + 6;
-        graphics.text(this.font, known(dish.meal()) ? dish.meal().getHoverName() : Component.literal("???"), x, y, GOLD, false);
+        graphics.text(this.font, dish.meal().getHoverName(), x, y, GOLD, false);
 
         List<Supplier<? extends Item>> ingredients = dish.recipe().ingredients();
         int rowY = y + 24;
@@ -562,7 +565,7 @@ public class CooksGuideScreen extends Screen {
     private void drawCooking(GuiGraphicsExtractor graphics, Dish dish, int mouseX, int mouseY) {
         int x = this.left + DETAIL_X + 6;
         int y = this.top + DETAIL_Y + 6;
-        graphics.text(this.font, known(dish.meal()) ? dish.meal().getHoverName() : Component.literal("???"), x, y, GOLD, false);
+        graphics.text(this.font, dish.meal().getHoverName(), x, y, GOLD, false);
 
         // Mini plate: the table's 5 slot spots, shifted to start at (x, y + 12)
         int px = x;
@@ -628,7 +631,7 @@ public class CooksGuideScreen extends Screen {
     private void drawFood(GuiGraphicsExtractor graphics, ItemStack meal, int x, int y) {
         if (!known(meal)) {
             graphics.text(this.font, "Make it once to unlock", x, y, TEXT_DIM, false);
-            graphics.text(this.font, "its name and info!", x, y + 10, TEXT_DIM, false);
+            graphics.text(this.font, "its picture and info!", x, y + 10, TEXT_DIM, false);
             return;
         }
         FoodProperties food = meal.get(DataComponents.FOOD);
@@ -677,7 +680,10 @@ public class CooksGuideScreen extends Screen {
         graphics.fill(x, y, x + 18, y + 18, selected ? SELECTED : SLOT_EDGE);
         graphics.fill(x + 1, y + 1, x + 17, y + 17, LOCKED_SLOT);
         Silhouettes.draw(graphics, stack, x + 1, y + 1);
-        if (inside(mouseX, mouseY, x, y, 18, 18)) this.hoveredLocked = true;
+        if (inside(mouseX, mouseY, x, y, 18, 18)) {
+            this.hoveredLocked = true;
+            this.hoveredLockedStack = stack;
+        }
     }
 
     private static boolean known(ItemStack stack) {

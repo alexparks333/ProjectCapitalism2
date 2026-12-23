@@ -24,13 +24,15 @@ import org.jspecify.annotations.Nullable;
 //  - Mount: one slot for a catch that can go on a wall plaque (FishMarket.mountable); MOUNT takes the plaque's price
 //    (FishMarket.plaquePrice, through NpcPricing) and gives the plaque (FishMarket.plaqueFor) with the catch's story on it.
 //    Or five Meg Teeth (the slot holds five of those): MOUNT makes them into the Megalodon Jaws.
-// Menu buttons: SELL, MOUNT, and TAB + which tab (the screen tells the server which tab shows, for shift-clicks).
+//  - Collection: the catches caught, with where each bites (CLAIM the prize). Shop: a Water Tester (BUY_TESTER).
+// Menu buttons: SELL, MOUNT, CLAIM, BUY_TESTER, and TAB + which tab (the screen tells the server which tab shows, for shift-clicks).
 // Anything left in the slots goes back to you when you close it. Your inventory is along the bottom.
 public class FishermanMenu extends AbstractContainerMenu {
 
     public static final int SELL = 100;
     public static final int MOUNT = 101;
     public static final int CLAIM = 102;
+    public static final int BUY_TESTER = 103;
     public static final int TAB = 200;
     public static final int SELL_SLOTS = 9;
     // the slot indexes: the sell row, then the mount slot, then your inventory
@@ -135,7 +137,7 @@ public class FishermanMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id >= TAB && id < TAB + 3) {
+        if (id >= TAB && id < TAB + 4) {
             this.tab = id - TAB;
             return true;
         }
@@ -143,6 +145,7 @@ public class FishermanMenu extends AbstractContainerMenu {
         if (id == SELL) return this.sell(customer);
         if (id == MOUNT) return this.mount(customer);
         if (id == CLAIM) return com.alexh.capitalism.fishing.CatchCollection.claim(customer);
+        if (id == BUY_TESTER) return this.buyTester(customer);
         return false;
     }
 
@@ -160,6 +163,24 @@ public class FishermanMenu extends AbstractContainerMenu {
         customer.level().playSound(null, customer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6F, 0.7F);
         say(customer, "\"A fine haul! " + GoldMoney.format(total) + ", fair and square.\"", Fisherman.COLOR);
         this.broadcastChanges();
+        return true;
+    }
+
+    // the Shop tab: a Water Tester (fishing/WaterTester), its price through NpcPricing
+    public static long testerPrice(Player buyer) {
+        return com.alexh.capitalism.economy.NpcPricing.npcPrice(com.alexh.capitalism.fishing.WaterTester.FAIR, buyer);
+    }
+
+    private boolean buyTester(ServerPlayer customer) {
+        long price = testerPrice(customer);
+        if (!customer.isCreative() && !GoldMoney.take(customer, price)) {
+            say(customer, "\"A Water Tester's " + GoldMoney.format(price) + ", matey. Come back with the gold.\"", 0xFF5050);
+            return false;
+        }
+        give(customer, new ItemStack(com.alexh.capitalism.core.ModItems.WATER_TESTER.get()));
+        customer.level().playSound(null, customer.blockPosition(), SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 0.8F, 1.2F);
+        customer.level().playSound(null, customer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6F, 0.7F);
+        say(customer, "\"Dip it, read it. Ye'll know what water ye're fishin', and what bites in it.\"", Fisherman.COLOR);
         return true;
     }
 

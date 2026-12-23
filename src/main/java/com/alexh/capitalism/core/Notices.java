@@ -36,7 +36,8 @@ public final class Notices {
         FISHING("Rare catches and finished logbooks"),
         BOUNTIES("Bounty standings"),
         BOSSES("First kills on the Boss Chart"),
-        TOWN("Town Hall: offices, meetings and votes");
+        TOWN("Town Hall: offices, meetings and votes"),
+        MARKETS("The markets' closing bell at nightfall: Bitcoin and AI");
 
         public final String about;
 

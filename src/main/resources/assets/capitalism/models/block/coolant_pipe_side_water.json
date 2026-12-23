@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "capitalism:block/coolant_pipe",
+    "copper": "capitalism:block/coolant_pipe",
+    "glass": "capitalism:block/coolant_pipe_glass",
+    "water": "capitalism:block/coolant_water"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        6.5,
+        1.5
+      ],
+      "to": [
+        9.5,
+        9.5,
+        6
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            1.5,
+            6,
+            6,
+            10
+          ],
+          "texture": "#water"
+        },
+        "west": {
+          "uv": [
+            1.5,
+            6,
+            6,
+            10
+          ],
+          "texture": "#water"
+        },
+        "up": {
+          "uv": [
+            6,
+            1.5,
+            10,
+            6
+          ],
+          "texture": "#water"
+        },
+        "down": {
+          "uv": [
+            6,
+            1.5,
+            10,
+            6
+          ],
+          "texture": "#water"
+        }
+      }
+    }
+  ]
+}

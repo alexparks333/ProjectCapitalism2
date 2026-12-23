@@ -306,7 +306,81 @@ BagTexture 'bag_fancy_food_satchel' @(200,90,120) @(120,40,70) @(90,30,50) { par
 BagTexture 'bag_fancy_seed_satchel' @(236,170,196) @(110,48,150) @(80,30,110) { param($b) P $b 15 5 @(232,210,110); P $b 17 5 @(220,60,80); P $b 16 6 @(60,150,50) }
 BagTexture 'bag_gucci_bag' @(70,52,38) @(56,40,28) @(40,110,50) { param($b) for($y=3;$y -le 11;$y++){ P $b 15 $y @(40,110,50); P $b 16 $y @(190,30,40); P $b 17 $y @(40,110,50) } }
 BagTexture 'bag_burberry_bag' @(196,160,108) @(150,120,80) @(60,40,24) { param($b) foreach($x in @(14,18)){ for($y=3;$y -le 11;$y++){ P $b $x $y @(30,30,30) } }; for($x=13;$x -le 19;$x++){ P $b $x 7 @(200,40,40) } }
-BagTexture 'bag_louis_vuitton_bag' @(108,72,40) @(84,54,30) @(60,38,20) { param($b) foreach($pt in @(@(14,4),@(17,4),@(15,6),@(18,6),@(14,8),@(17,8),@(15,10))){ P $b $pt[0] $pt[1] @(226,190,110) } }
+# The Louis Vuitton bag, drawn at 8x (512x256: same UV layout, every pixel above is 8x8 here) so the monogram canvas
+# reads: smooth brown canvas with the four gold motifs (the LV, a medallion flower, a star, a pointed flower) in
+# rows like the real canvas, smoothed edges; a plain honey-leather (vachetta) base and flap band, no stitches; a brass lock.
+for($i=0;$i -lt 643;$i++){ [void]$rng.Next(-5,6) }   # the 4 Fills the old small texture made: keeps the pet hats' noise below the same
+function LvBag(){
+  $S = 8; $b = NewBmp (64*$S) (32*$S); $lr = New-Object System.Random 7
+  $canvas = @(82,54,38); $gold = @(192,150,88); $tan = @(222,168,118); $tanDark = @(180,126,84); $seam = @(62,40,28)
+  $brass = @(236,200,110); $brassDark = @(160,118,52); $brassLight = @(255,240,180)
+  function Mix($a,$c,[double]$t){ @(($a[0]+($c[0]-$a[0])*$t),($a[1]+($c[1]-$a[1])*$t),($a[2]+($c[2]-$a[2])*$t)) }
+  function Seg([double]$px,[double]$py,[double]$ax,[double]$ay,[double]$bx,[double]$by){
+    $dx=$bx-$ax; $dy=$by-$ay; $t=(($px-$ax)*$dx+($py-$ay)*$dy)/($dx*$dx+$dy*$dy); $t=[Math]::Max(0.0,[Math]::Min(1.0,$t))
+    $ex=$px-($ax+$t*$dx); $ey=$py-($ay+$t*$dy); [Math]::Sqrt($ex*$ex+$ey*$ey) }
+  # the four monogram motifs, (x,y) from the motif's centre: is this point gold? (like the real canvas: the LV, a
+  # circle with a four-petal flower cut out, a solid four-point star, a flower of four pointed petals round a hole)
+  function Motif([int]$m,[double]$x,[double]$y){
+    $r = [Math]::Sqrt($x*$x+$y*$y)
+    switch($m){
+      0 { # the interlocked LV: a slanted L with its foot, a V crossing it, little serifs
+        $x = $x / 0.85; $y = $y / 0.85
+        if((Seg $x $y -3.2 -5.2 -4.4 4.6) -lt 0.9){ return $true }
+        if((Seg $x $y -4.4 4.6 0.6 4.6) -lt 0.8){ return $true }
+        if((Seg $x $y -4.3 -5.2 -2.1 -5.2) -lt 0.55){ return $true }
+        if((Seg $x $y -1.6 -5.0 1.7 4.4) -lt 0.8){ return $true }
+        if((Seg $x $y 5.0 -5.0 1.7 4.4) -lt 0.6){ return $true }
+        if((Seg $x $y -2.6 -5.1 -0.6 -5.1) -lt 0.5){ return $true }
+        if((Seg $x $y 4.0 -5.1 5.9 -5.1) -lt 0.5){ return $true }
+        return $false }
+      1 { # a round medallion with a four-petal flower cut out of it, a dot in the middle
+        if($r -gt 4.4){ return $false }
+        if($r -lt 0.7){ return $true }
+        foreach($c in @(@(1.9,0),@(-1.9,0),@(0,1.9),@(0,-1.9))){ $dx=$x-$c[0]; $dy=$y-$c[1]; if(($dx*$dx+$dy*$dy) -lt 1.35){ return $false } }
+        return $true }
+      2 { # a solid four-point star, its points up, down and to the sides
+        return ([Math]::Pow([Math]::Abs($x),0.6) + [Math]::Pow([Math]::Abs($y),0.6)) -lt 2.5 }
+      3 { # a flower of four pointed petals round a little hollow centre
+        if($r -lt 1.5){ return ($r -gt 0.75) }
+        foreach($p in @(@($x,$y),@($y,$x),@($x,(-$y)),@($y,(-$x)))){
+          $a = $p[1]; $w = $p[0]
+          if($a -gt 1.2 -and $a -lt 4.8){ $k = ($a - 3.0) / 1.8; if([Math]::Abs($w) -lt (1.55 * (1 - $k*$k))){ return $true } } }
+        return $false } }
+  }
+  # monogram canvas over a rectangle: motifs in rows 11 apart, 14 apart along a row, every other row shifted half;
+  # LV rows (the LV and the medallion take turns) and flower rows (the star and the pointed flower), with (ox,oy)
+  # the first LV's centre. Every pixel sampled 3x3 for smooth edges.
+  function Canvas($x0,$y0,$x1,$y1,$ox,$oy){
+    for($y=$y0;$y -le $y1;$y++){ for($x=$x0;$x -le $x1;$x++){
+      $hit = 0
+      foreach($sy in @(0.17,0.5,0.83)){ foreach($sx in @(0.17,0.5,0.83)){
+        $fx = $x - $ox + $sx; $fy = $y - $oy + $sy
+        $row = [Math]::Round($fy / 11); $odd = ([Math]::Abs($row) % 2) -eq 1
+        $shift = if($odd){ 7 } else { 0 }
+        $col = [Math]::Round(($fx - $shift) / 14); $even = ([Math]::Abs($col) % 2) -eq 0
+        $m = if($odd){ if($even){ 2 } else { 3 } } else { if($even){ 0 } else { 1 } }
+        if(Motif $m ($fx - $shift - $col*14) ($fy - $row*11)){ $hit++ } } }
+      P $b $x $y (Mix $canvas $gold ($hit/9)) } } }
+  function Leather($x0,$y0,$x1,$y1){ for($y=$y0;$y -le $y1;$y++){ for($x=$x0;$x -le $x1;$x++){ P $b $x $y $tan } } }
+  function Edge($x0,$y0,$x1,$y1,$c){ for($x=$x0;$x -le $x1;$x++){ P $b $x $y0 $c; P $b $x $y1 $c }; for($y=$y0;$y -le $y1;$y++){ P $b $x0 $y $c; P $b $x1 $y $c } }
+  # UV (x8): body 7x10x3 at 0,0: top 24,0 56x24; bottom 80,0; sides 0,24 and 80,24 24x80; inner 24,24; outer 104,24 56x80
+  #          flap 7x3x4 at 0,112: top 32,112 56x32; outer 120,144 56x24; sides 0,144 and 88,144; inner 32,144
+  Canvas 0 0 159 103 118 32
+  Canvas 0 112 175 167 134 149
+  # Only the monogram is fine-drawn: everything else is in whole bag pixels (8x8 here), flat colors, like the other bags.
+  function Block([int]$px,[int]$py,$c){ for($y=$py*8;$y -lt $py*8+8;$y++){ for($x=$px*8;$x -lt $px*8+8;$x++){ P $b $x $y $c } } }
+  # the body: a plain honey-leather base all round (the bottom face, its lowest row of pixels)
+  Leather 80 0 135 23
+  Leather 0 96 159 103
+  # the flap: a plain honey-leather band along its bottom, a brass lock in the middle (one pixel, its shadow under it)
+  Leather 0 160 175 167
+  Block 18 19 $brass; Block 18 20 $brassDark
+  # the straps: plain honey leather, a brass buckle on each chest strap
+  Leather 192 0 287 47
+  Leather 320 0 343 67
+  for($x=40;$x -le 42;$x++){ Block $x 4 $brass }
+  Save $b 'entity\bag_louis_vuitton_bag.png' }
+LvBag
 BagTexture 'bag_prada_bag' @(30,30,34) @(20,20,24) @(14,14,16) { param($b) foreach($pt in @(@(15,5),@(16,5),@(14,6),@(17,6),@(14,7),@(15,7),@(16,7),@(17,7))){ P $b $pt[0] $pt[1] @(200,206,216) } }
 'luxury saved'
 

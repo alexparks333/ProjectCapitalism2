@@ -68,6 +68,20 @@ public final class FishermanTests {
         c.check(GoldMoney.carried(seller) - before == value, "selling paid " + GoldMoney.format(value));
         c.check(sellMenu.getSlot(0).getItem().isEmpty() && sellMenu.offer() == 0, "the catch is gone from the slot");
         c.check(!sellMenu.clickMenuButton(seller, FishermanMenu.SELL), "an empty row sells nothing");
+        // ── the Shop: a Water Tester, through NpcPricing; what it reads ──
+        long testerPrice = FishermanMenu.testerPrice(seller);
+        c.check(testerPrice == com.alexh.capitalism.economy.NpcPricing.npcPrice(com.alexh.capitalism.fishing.WaterTester.FAIR, seller),
+            "a Water Tester's price goes through NpcPricing (" + GoldMoney.format(testerPrice) + ")");
+        GoldMoney.give(seller, testerPrice);
+        long hadGold = GoldMoney.carried(seller);
+        c.check(sellMenu.clickMenuButton(seller, FishermanMenu.BUY_TESTER) && hadGold - GoldMoney.carried(seller) == testerPrice
+            && seller.getInventory().contains(new ItemStack(com.alexh.capitalism.core.ModItems.WATER_TESTER.get())), "buying one takes its price and gives a Water Tester");
+        var biomes = c.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        String deep = com.alexh.capitalism.fishing.WaterTester.read(new com.alexh.capitalism.fishing.RareCatch.Where(
+            biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.DEEP_OCEAN), false, true, true, false));
+        String river = com.alexh.capitalism.fishing.WaterTester.read(new com.alexh.capitalism.fishing.RareCatch.Where(
+            biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.RIVER), true, false, false, false));
+        c.check(deep.equals("Deep Ocean · Night · Thunderstorm") && river.equals("River · Day"), "it reads the water: " + deep + " / " + river);
 
         // ── mounting ──
         ServerPlayer mounter = c.player();

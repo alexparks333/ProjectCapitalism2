@@ -43,6 +43,31 @@ public final class ClientPhoneData {
         version++;
     }
 
+    // the E-Wallet app (DataCenters.md): balance, gold carried, each core with gold in it; -1 until the first sync
+    public static long ewalletTotal = -1;
+    // market cash waiting for room in their data centers (DataCenters.settle)
+    public static long ewalletWaiting;
+    public static long ewalletCarried;
+    public static long ewalletAvailable;
+    public static List<com.alexh.capitalism.network.EWalletSyncPacket.Entry> ewalletCores = List.of();
+
+    public static void receive(com.alexh.capitalism.network.EWalletSyncPacket packet) {
+        ewalletTotal = packet.total();
+        ewalletCarried = packet.carried();
+        ewalletAvailable = packet.available();
+        ewalletWaiting = packet.waiting();
+        ewalletCores = List.copyOf(packet.cores());
+        version++;
+    }
+
+    // the market tabs (DataCenters.md > Markets): null until the first sync
+    public static com.alexh.capitalism.network.@org.jspecify.annotations.Nullable MarketSyncPacket market;
+
+    public static void receive(com.alexh.capitalism.network.MarketSyncPacket packet) {
+        market = packet;
+        version++;
+    }
+
     public static void receive(PhoneThreadPacket packet) {
         threadWith = packet.other();
         thread = List.copyOf(packet.lines());

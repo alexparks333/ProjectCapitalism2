@@ -31,21 +31,21 @@ mounts them, and they're in Salty's Logbook, not the Collection (`Friendsville.m
 
 | Catch | Chance (1 in) | Where / when | Weight (lb) | Plaque | Server-wide |
 |---|---|---|---|---|---|
-| Giant Catfish | 60 | swamp or river, night | 30–90 | 1 wide | |
-| Golden Koi | 80 | anywhere, day | 4–12 | 1 | |
+| Giant Catfish | 6 g 3 n | 10 g 5 n | 14 g 6 n | 1 wide | |
+| Golden Koi | 8 g 4 n | 14 g | 19 g 5 n | 1 | |
 | Message in a Bottle | 100 | ocean | — | — | |
-| Pufferfish King | 120 | warm / lukewarm ocean | 8–20 | 1 | |
-| Blobfish | 150 | deep ocean | 3–8 | 1 | |
-| Swordfish | 200 | ocean, day | 150–600 | 2 | |
-| Ocean Sunfish | 250 | ocean, day, not raining | 500–2000 | 2 | |
+| Pufferfish King | 12 g 5 n | 21 g | 29 g 4 n | 1 | |
+| Blobfish | 14 g 6 n | 24 g 5 n | 34 g 3 n | 1 | |
+| Swordfish | 21 g | 35 g | 49 g | 2 | |
+| Ocean Sunfish | 25 g 2 n | 42 g | 58 g 7 n | 2 | |
 | Sunken Pirate Chest | 300 | ocean | — | — | |
-| Electric Eel | 350 | river, thunderstorm | 20–45 | 1 | |
-| Mako Shark | 500 | deep ocean | 150–400 | 2 | yes |
-| Anglerfish | 600 | deep ocean, night | 10–40 | 1 | yes |
-| Ghost Koi | 800 | anywhere, Blood Moon (`Events.md`) | 4–12 | 1 | yes |
-| Kraken Tentacle | 1500 | deep ocean, thunderstorm | 80–250 | 2 | yes |
-| Oarfish | 3000 | deep ocean, night | 100–600 | 3 | yes |
-| Golden Leviathan Scale | 10000 | anywhere | 2–6 | 1 | yes, with a fanfare |
+| Electric Eel | 33 g 5 n | 56 g | 78 g 4 n | 1 | |
+| Mako Shark | 63 g | 105 g | 147 g | 2 | yes |
+| Anglerfish | 75 g 5 n | 126 g | 176 g 4 n | 1 | yes |
+| Ghost Koi | 105 g | 175 g | 245 g | 1 | yes |
+| Kraken Tentacle | 168 g | 280 g | 392 g | 2 | yes |
+| Oarfish | 252 g | 420 g | 588 g | 3 | yes |
+| Golden Leviathan Scale | 630 g | 1050 g | 1470 g | 1 | yes, with a fanfare |
 
 - A weighed catch is weighed within its range, middling weights likeliest (whole pounds; one decimal under 20 lb). It
   carries a `CatchInfo` component (weight, who caught it, the in-game day: `Calendar.md`), shown in the tooltip as
@@ -55,6 +55,8 @@ mounts them, and they're in Salty's Logbook, not the Collection (`Friendsville.m
 - Landing the Pufferfish King poisons you for 5 seconds; the Electric Eel zaps you (3 damage, sparks).
 - Rarity colours: Epic for 1 in 1000 or rarer, Rare for 1 in 300 or rarer, else Uncommon. They're in the creative
   tab after the Bottle of Blood, with the Soggy Note and the Pirate Hat.
+
+- **Specialty sushi:** a Cook turns most rare fish (Uncommon to Epic, and three island fish) into 2 specialty rolls with fishing and swimming effects (`Cook.md` > Specialty sushi). Angler's Luck (the Golden Koi Roll) lifts the Luck cap here from x3 to x3.5; Twin Catch (the Seahorse Roll) doubles ordinary fish; Jackpot (the Jackpot Jack Roll) brings up gold nuggets now and then.
 
 ## Tiers
 
@@ -86,31 +88,37 @@ Right-click to crack it open (`RareFindItems.PirateChest.loot`):
 
 ## The Fisherman's prices
 
-He buys **only** rare catches and Soggy Notes (ordinary fish go to the Cook). A catch pays its base gold for one of
+**Admin panel > Fishing** (`fishing.*` in the config, `core/SettingsTests` "settings_fishing"): **Fish pay multiplier**
+(`fishPayMultiplier`, 1 = as listed) multiplies what the Fisherman and Salty pay for every rare catch (`FishMarket.valueOf`;
+Soggy Notes and plaque mounting stay the same); **Rare fish anywhere** (`rareFishAnywhere`, off) drops every catch's
+biome / time / weather / Blood Moon rule (`RareCatch.livesIn`): the island fish still only bite in Friendsville's sea and
+the mainland ones on the mainland, and Luck of the Sea is still needed.
+
+He buys **only** rare catches and Soggy Notes (ordinary fish go to the Cook), and sells one thing (below, the Water Tester). A catch pays its base gold (7x what it first paid, `RareCatch.gold`) for one of
 middling weight, from 60% for the lightest of its kind to 140% for the heaviest (`FishMarket.valueOf`). He doesn't
 buy unopened bottles or chests. A Soggy Note pays what's written on it.
 
-Plaques: he mounts a catch on a wall plaque for **3 gold per block of width + a tenth of what the catch would sell
+Plaques: he mounts a catch on a wall plaque for **3 gold per block of width + a seventieth of what the catch would sell
 for** (the fair price), and since he's an NPC that goes through `NpcPricing.npcPrice` (his +50% markup, Emerald armour
 discount, festival sales). The catch is used up.
 
 | Catch | He pays: lightest | middling | heaviest | Plaque fair | Plaque, NPC price (no discounts) |
 |---|---|---|---|---|---|
-| Giant Catfish | 8 n | 1 g 5 n | 2 g 1 n | 3 g 1 n | 4 g 6 n |
-| Golden Koi | 1 g 2 n | 2 g | 2 g 7 n | 3 g 1 n | 4 g 6 n |
-| Pufferfish King | 1 g 7 n | 3 g | 4 g 2 n | 3 g 2 n | 4 g 8 n |
-| Blobfish | 2 g 1 n | 3 g 5 n | 4 g 8 n | 3 g 3 n | 5 g |
-| Swordfish | 3 g | 5 g | 7 g | 6 g 4 n | 9 g 6 n |
-| Ocean Sunfish | 3 g 5 n | 6 g | 8 g 4 n | 6 g 5 n | 9 g 7 n |
-| Electric Eel | 4 g 7 n | 8 g | 11 g 2 n | 3 g 7 n | 5 g 6 n |
-| Mako Shark | 9 g | 15 g | 21 g | 7 g 4 n | 11 g 1 n |
-| Anglerfish | 10 g 7 n | 18 g | 25 g 2 n | 4 g 7 n | 7 g 1 n |
-| Ghost Koi | 15 g | 25 g | 35 g | 5 g 4 n | 8 g 2 n |
-| Kraken Tentacle | 24 g | 40 g | 56 g | 10 g | 15 g |
-| Oarfish | 36 g | 60 g | 84 g | 15 g | 22 g 4 n |
-| Golden Leviathan Scale | 90 g | 150 g | 210 g | 18 g | 27 g |
+| Giant Catfish | 6 g 3 n | 10 g 5 n | 14 g 6 n | 3 g 1 n | 4 g 6 n |
+| Golden Koi | 8 g 4 n | 14 g | 19 g 5 n | 3 g 1 n | 4 g 6 n |
+| Pufferfish King | 12 g 5 n | 21 g | 29 g 4 n | 3 g 2 n | 4 g 8 n |
+| Blobfish | 14 g 6 n | 24 g 5 n | 34 g 3 n | 3 g 3 n | 5 g |
+| Swordfish | 21 g | 35 g | 49 g | 6 g 4 n | 9 g 6 n |
+| Ocean Sunfish | 25 g 2 n | 42 g | 58 g 7 n | 6 g 5 n | 9 g 7 n |
+| Electric Eel | 33 g 5 n | 56 g | 78 g 4 n | 3 g 7 n | 5 g 6 n |
+| Mako Shark | 63 g | 105 g | 147 g | 7 g 4 n | 11 g 1 n |
+| Anglerfish | 75 g 5 n | 126 g | 176 g 4 n | 4 g 7 n | 7 g 1 n |
+| Ghost Koi | 105 g | 175 g | 245 g | 5 g 4 n | 8 g 2 n |
+| Kraken Tentacle | 168 g | 280 g | 392 g | 10 g | 15 g |
+| Oarfish | 252 g | 420 g | 588 g | 15 g | 22 g 4 n |
+| Golden Leviathan Scale | 630 g | 1050 g | 1470 g | 18 g | 27 g |
 | Soggy Note | 1–5 g (as written) | | | — | — |
-(g gold, n nuggets, 9 to a gold; the plaque columns are for a middling catch. Priced for an economy of 25–60 gold an hour: a rare catch is a nice bonus, the Leviathan Scale a fortune. The plaque's 3 gold a block makes it cost more than a cheap catch is worth: it's a trophy, not an investment.)
+(g gold, n nuggets, 9 to a gold, at `fishPayMultiplier` 1; the plaque columns are for a middling catch. The catches pay 7x what they first did (2026-12-22: too little for the effort); the plaque kept its old price (a seventieth = a tenth of the old pay). Priced for an economy of 25–60 gold an hour: a rare catch is a nice bonus, the Leviathan Scale a fortune. The plaque's 3 gold a block makes it cost more than a cheap catch is worth: it's a trophy, not an investment.)
 
 ## Plaques
 
@@ -235,3 +243,13 @@ going through NpcPricing, uncorking a bottle, the pirate chest's loot, and a pla
 its block entity, and breaking it into one plaque with its story. `fishing/FishingTests` ("fishing_collection"): landing a catch records it (count, heaviest), being given one doesn't, the prize (the Shrimp Boat and a star) can't be claimed incomplete and can be claimed once; fish caught aboard the Shrimp Boat come up x2 (junk and rare catches don't), ashore x1. ("fishwatch"): an inhuman pattern is flagged, a human-like one (varied reactions, looking around) isn't, flagging never restricts, restrict stops rare rolls and unrestrict brings them back, clear wipes the stats. `town/FishermanTests` covers his shop (`Town.md`).
 `gradlew runPhoto -Pphoto=fish` shows every catch, the opened pirate chest with the hat worn, the Fisherman and the
 plaques.
+
+## The Water Tester (`fishing/WaterTester`)
+
+The Fisherman's **Shop** tab sells a **Water Tester** for about **2 gold** (`WaterTester.FAIR` 7 nuggets fair, through
+`NpcPricing.npcPrice`; `FishermanMenu.BUY_TESTER`). Held in either hand, it reads the water you're looking at (up to 12
+blocks) or standing in, above the hotbar twice a second: **Deep Ocean, Deep Warm Ocean, Warm Ocean, Ocean, River,
+Swamp, Pond or lake, Friendsville's sea**, then Day / Night, Rain / Thunderstorm and Blood Moon: the things the rare
+catches care about (`RareCatch.Where`). Where each catch bites is in the Collection tab's hover (`RareCatch.hint`, "Anywhere,
+any time" when `rareFishAnywhere` is on); the Sell tab points there. Icon `tools/make_water_tester.ps1`. Tested in
+`town/FishermanTests`.

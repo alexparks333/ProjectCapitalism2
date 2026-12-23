@@ -58,6 +58,11 @@ public class BagLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
+    // a bag's texture (also for an Armor Stand wearing one: ArmorStandDisplayLayer)
+    static Identifier texture(Bag bag) {
+        return TEXTURES.computeIfAbsent(bag, b -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/bag_" + b.name().toLowerCase(Locale.ROOT) + ".png"));
+    }
+
     public static void extract(Player player, AvatarRenderState state) {
         Bag bag = Bag.of(Back.get(player));
         if (bag != null) state.setRenderData(WORN, bag);
@@ -69,7 +74,7 @@ public class BagLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         if (bag == null || state.isInvisible) return;
         poseStack.pushPose();
         this.getParentModel().body.translateAndRotate(poseStack);
-        Identifier texture = TEXTURES.computeIfAbsent(bag, b -> Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/bag_" + b.name().toLowerCase(Locale.ROOT) + ".png"));
+        Identifier texture = texture(bag);
         collector.submitModel(this.model, Unit.INSTANCE, poseStack, texture, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         poseStack.popPose();
     }

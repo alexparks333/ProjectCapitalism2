@@ -82,6 +82,7 @@ public final class GameTests {
         com.alexh.capitalism.cases.PhoenixTests.init();
         com.alexh.capitalism.cards.CardTests.init();
         com.alexh.capitalism.event.BossFighterTests.init();
+        com.alexh.capitalism.datacenter.DataCenterTests.init();
     }
 
     // gradlew runGameTestServer -Ptests=card_box: only the tests whose names start with that (several: comma-separated)

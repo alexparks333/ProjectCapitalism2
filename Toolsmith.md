@@ -21,7 +21,7 @@ Creative mode ignores the crafting and Netherite rules, but **not** the Efficien
 ## Efficiency (mining speed)
 Every **pickaxe, shovel and axe** in the world gets an Efficiency stat, rolled once and saved on the tool (hoes don't get one):
 - **Efficiency** = the tool's own mining speed as a % of normal (92 = 92% speed, 125 = 125%).
-- It only scales the tool's own speed: the **Efficiency enchantment, Haste and Beacons still add on top in full**, like vanilla.
+- It only scales the tool's own speed: the **Efficiency enchantment, Haste and Beacons still add on top in full**, like vanilla. **A dull tool is the exception:** its WHOLE speed is halved, the Efficiency enchantment included (a dull Efficiency III diamond pick really mines at half speed).
 - **When it's rolled:** crafted tools as they leave the result slot (Toolsmith ranges if a Toolsmith made it); tools in generated loot (chests, mob drops, fishing) as the loot is generated; anything else (villager trades, the creative menu) within a second of landing in a player's inventory. A Diamond tool upgraded to Netherite keeps its roll.
 - **Grail:** 1 in 150 for a Toolsmith only, exactly 125 (never 111-124).
 - **Tooltip:** "Efficiency: 92 (92% mining speed)" (green 100+, yellow 85+, orange below). Before it's rolled (e.g. in the crafting result slot): "Efficiency: ?/105" (a Toolsmith sees ?/110). A Grail shows in light purple with "★ Grail".

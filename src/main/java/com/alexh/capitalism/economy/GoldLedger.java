@@ -57,7 +57,8 @@ public class GoldLedger extends SavedData {
     private static final Codec<GoldLedger> CODEC = RecordCodecBuilder.create(inst -> inst.group(
         ContainerRow.CODEC.listOf().fieldOf("containers").forGetter(GoldLedger::containerRows),
         PlayerRow.CODEC.listOf().fieldOf("players").forGetter(GoldLedger::playerRows),
-        Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("investments", Map.of()).forGetter(l -> new HashMap<>(l.investments))
+        Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("investments", Map.of()).forGetter(l -> new HashMap<>(l.investments)),
+        Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("ewallets", Map.of()).forGetter(l -> new HashMap<>(l.ewallets))
     ).apply(inst, GoldLedger::new));
 
     public static final SavedDataType<GoldLedger> TYPE = new SavedDataType<>(
@@ -68,12 +69,15 @@ public class GoldLedger extends SavedData {
     // each player's Investment Chest account (InvestmentBank: the gold in it + returns waiting), counted in the same
     // recount as their inventory (GoldLeaderboard.recount), so gold moving in or out is never counted twice or missed
     private final Map<UUID, Long> investments = new HashMap<>();
+    // each player's gold in Data Center Cores (datacenter/DataCenterBank: their E-Wallet), counted the same way
+    private final Map<UUID, Long> ewallets = new HashMap<>();
 
     public GoldLedger() {
     }
 
-    private GoldLedger(List<ContainerRow> containerRows, List<PlayerRow> playerRows, Map<UUID, Long> investments) {
+    private GoldLedger(List<ContainerRow> containerRows, List<PlayerRow> playerRows, Map<UUID, Long> investments, Map<UUID, Long> ewallets) {
         this.investments.putAll(investments);
+        this.ewallets.putAll(ewallets);
         containerRows.forEach(row -> this.containers.put(row.pos(), row.entry()));
         playerRows.forEach(row -> this.players.put(row.id(), row.entry()));
     }
@@ -135,11 +139,25 @@ public class GoldLedger extends SavedData {
         return this.investments.getOrDefault(id, 0L);
     }
 
+    public void setEWallet(UUID id, long nuggets) {
+        Long old = nuggets > 0 ? this.ewallets.put(id, nuggets) : this.ewallets.remove(id);
+        if (old == null ? nuggets > 0 : old != nuggets) this.setDirty();
+    }
+
+    public long ewallet(UUID id) {
+        return this.ewallets.getOrDefault(id, 0L);
+    }
+
+    public Set<UUID> ewalletOwners() {
+        return new HashSet<>(this.ewallets.keySet());
+    }
+
     // Everyone with carried gold on record or at least one owned container.
     public Set<UUID> knownPlayers() {
         Set<UUID> ids = new HashSet<>(this.players.keySet());
         this.containers.values().forEach(entry -> ids.add(entry.owner()));
         ids.addAll(this.investments.keySet());
+        ids.addAll(this.ewallets.keySet());
         return ids;
     }
 
@@ -148,10 +166,10 @@ public class GoldLedger extends SavedData {
         return entry == null ? null : entry.name();
     }
 
-    // Carried gold (last known) + their Investment Chest account + gold in every container they own, in nuggets.
+    // Carried gold (last known) + their Investment Chest account + their E-Wallet + gold in every container they own, in nuggets.
     public long netWorth(UUID id) {
         PlayerEntry entry = this.players.get(id);
-        long total = (entry == null ? 0 : entry.carriedNuggets()) + this.investment(id);
+        long total = (entry == null ? 0 : entry.carriedNuggets()) + this.investment(id) + this.ewallet(id);
         for (ContainerEntry container : this.containers.values()) {
             if (container.owner().equals(id)) total += container.nuggets();
         }

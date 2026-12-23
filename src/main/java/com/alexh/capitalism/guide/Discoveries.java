@@ -25,7 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-// Unlocking guide entries: taking something out of a machine's result slot (Juicer, Fermenter, Bartending Table,
+// Unlocking guide entries: having it in your inventory (checked every 2 seconds), taking something out of a machine's result slot (Juicer, Fermenter, Bartending Table,
 // Sushi Table, Cooking Table, Oven), crafting it, smelting it, or (wild rice) picking it up "discovers" it.
 // Ops: /admin discoveries all|reset [player].
 @EventBusSubscriber(modid = Capitalism.MODID)
@@ -72,6 +72,24 @@ public final class Discoveries {
     public static void onPickup(ItemEntityPickupEvent.Post event) {
         ItemStack stack = event.getOriginalStack();
         if (stack.is(ModItems.RICE_SEEDS.get()) || stack.is(ModItems.RICE.get())) discover(event.getPlayer(), stack);
+    }
+
+    // Having something is enough: every 2 seconds whatever's in a player's inventory unlocks too. Catches what no
+    // machine hands over (meat spoiling in a pocket, a trade, a chest, /give) and anything a menu misses (a roll
+    // shift-clicked out of the Sushi Table).
+    @SubscribeEvent
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0) return;
+        DiscoveryData data = player.getData(ModAttachments.DISCOVERIES.get());
+        List<Identifier> found = new java.util.ArrayList<>();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+            Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (data.add(id)) found.add(id);
+        }
+        if (!found.isEmpty()) PacketDistributor.sendToPlayer(player, new DiscoverySyncPacket(found, false));
     }
 
     @SubscribeEvent

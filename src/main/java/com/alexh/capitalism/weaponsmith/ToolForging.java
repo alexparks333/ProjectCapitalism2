@@ -73,19 +73,21 @@ public final class ToolForging {
     }
 
     // Vanilla mining speed = (tool speed + Efficiency enchantment) x Haste, fatigue, water, jumping...
-    // Scale only the tool speed part, by its Efficiency and by half if it's dull (Wear: pickaxes, shovels, axes):
-    // new = original x (tool x factor + enchant) / (tool + enchant).
+    // Scale the tool speed part by its forged Efficiency, then the WHOLE speed (the Efficiency enchantment too) by
+    // dullToolSpeed (half) if it's dull (Wear: pickaxes, shovels, axes), so a dull Efficiency III pick is really half:
+    // new = original x (tool x efficiency + enchant) / (tool + enchant) x dull.
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
         ItemStack tool = player.getMainHandItem();
         if (!isTool(tool)) return;
-        float factor = efficiency(tool) / 100.0F * (Wear.isDullTool(tool) ? (float) CapitalismConfig.get(CapitalismConfig.DULL_TOOL_SPEED) : 1.0F);
-        if (factor == 1.0F) return;
+        float factor = efficiency(tool) / 100.0F;
+        float dull = Wear.isDullTool(tool) ? (float) CapitalismConfig.get(CapitalismConfig.DULL_TOOL_SPEED) : 1.0F;
+        if (factor == 1.0F && dull == 1.0F) return;
         float toolSpeed = tool.getDestroySpeed(event.getState());
         if (toolSpeed <= 1.0F) return; // wrong tool for this block: no bonus either way
         float enchant = (float) player.getAttributeValue(Attributes.MINING_EFFICIENCY);
-        float scaled = event.getNewSpeed() * (toolSpeed * factor + enchant) / (toolSpeed + enchant);
+        float scaled = event.getNewSpeed() * (toolSpeed * factor + enchant) / (toolSpeed + enchant) * dull;
         event.setNewSpeed(scaled);
     }
 

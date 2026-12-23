@@ -27,7 +27,7 @@ import static com.alexh.capitalism.client.BoatKit.*;
 public class PirateHatLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(Capitalism.MODID, "pirate_hat"), "main");
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/pirate_hat.png");
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Capitalism.MODID, "textures/entity/pirate_hat.png");
 
     private final BloodDecorModels.Base model;
 

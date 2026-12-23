@@ -144,7 +144,7 @@ public final class FishingTests {
         long lightPay = FishMarket.valueOf(light), midPay = FishMarket.valueOf(mid), heavyPay = FishMarket.valueOf(heavy);
         c.check(lightPay < midPay && midPay < heavyPay, "a heavier shark sells for more (" + lightPay + " < " + midPay + " < " + heavyPay + " nuggets)");
         c.check(midPay == 15L * GoldMoney.INGOT, "a middling Mako Shark sells for 15 gold");
-        c.check(heavyPay == Math.round(15 * 9 * 1.4) && lightPay == Math.round(15 * 9 * 0.6), "the heaviest pays 140%, the lightest 60%");
+        c.check(heavyPay == Math.round(105 * 9 * 1.4) && lightPay == Math.round(105 * 9 * 0.6), "the heaviest pays 140%, the lightest 60%");
         c.check(!FishMarket.buys(new ItemStack(Items.COD)) && !FishMarket.buys(new ItemStack(ModItems.RARE_CATCHES.get(RareCatch.SUNKEN_PIRATE_CHEST).get())),
             "he doesn't buy cod, nor an unopened chest");
         ItemStack note = RareFindItems.MessageInABottle.note(random);
@@ -152,7 +152,7 @@ public final class FishingTests {
         c.check(noteGold != null && FishMarket.valueOf(note) == noteGold && noteGold >= 9 && noteGold <= 5 * 9 && noteGold % 9 == 0,
             "a Soggy Note is worth the 1 to 5 gold written on it (" + noteGold + " nuggets)");
         long fair = FishMarket.plaqueFair(mid);
-        c.check(fair == 3L * 9 * 2 + midPay / 10, "a Mako plaque's fair price: 3 gold a block of its 2 + a tenth of the shark");
+        c.check(fair == 3L * 9 * 2 + midPay / 70, "a Mako plaque's fair price: 3 gold a block of its 2 + a seventieth of the shark (a tenth of its old price)");
         c.check(FishMarket.plaquePrice(mid, player) == NpcPricing.npcPrice(fair, player) && FishMarket.plaquePrice(mid, player) > fair,
             "the plaque's price goes through NpcPricing (with his markup)");
         c.check(!FishMarket.mountable(note) && !FishMarket.mountable(bottle) && FishMarket.mountable(koi), "notes and bottles can't be mounted; a koi can");
